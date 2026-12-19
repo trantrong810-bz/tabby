@@ -82,7 +82,7 @@ describe('account forms', () => {
   it('edits an account', async () => {
     const user = userEvent.setup()
     await renderApp()
-    const row = screen.getByText('10 (Tài khoản 1)').closest('li')!
+    const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
     await user.click(within(row).getByRole('button', { name: 'Sửa' }))
     const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
@@ -173,7 +173,7 @@ describe('account forms', () => {
     })
     const user = userEvent.setup()
     await renderApp()
-    const row = screen.getByText('10 (Tài khoản 1)').closest('li')!
+    const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
     await user.click(within(row).getByRole('button', { name: 'Sửa' }))
     const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))
@@ -219,7 +219,7 @@ describe('account forms', () => {
   it('pins an account and sets its own sleep and close minutes', async () => {
     const user = userEvent.setup()
     await renderApp()
-    const row = screen.getByText('10 (Tài khoản 1)').closest('li')!
+    const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
     await user.click(within(row).getByRole('button', { name: 'Sửa' }))
     const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))

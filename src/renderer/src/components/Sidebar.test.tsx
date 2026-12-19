@@ -96,7 +96,7 @@ describe('Sidebar', () => {
     await renderSidebar({ types: [type], accounts: [account] })
 
     expect(screen.getByText('Facebook')).toBeTruthy()
-    expect(screen.getByText('10 (acc1) - u1')).toBeTruthy()
+    expect(screen.getByText('#10 (acc1) - u1')).toBeTruthy()
   })
 
   it('collapses and expands a type to hide and show its accounts', async () => {
@@ -105,19 +105,19 @@ describe('Sidebar', () => {
     const user = userEvent.setup()
 
     await renderSidebar({ types: [type], accounts: [account] })
-    expect(screen.getByText('10 (acc1) - user1')).toBeTruthy()
+    expect(screen.getByText('#10 (acc1) - user1')).toBeTruthy()
 
     const collapse = screen.getByRole('button', { name: /Facebook/ })
     expect(collapse.getAttribute('title')).toBe('Thu gọn')
     expect(collapse.getAttribute('aria-expanded')).toBe('true')
     await user.click(collapse)
-    expect(screen.queryByText('10 (acc1) - user1')).toBeNull()
+    expect(screen.queryByText('#10 (acc1) - user1')).toBeNull()
 
     const expand = screen.getByRole('button', { name: /Facebook/ })
     expect(expand.getAttribute('title')).toBe('Mở rộng')
     expect(expand.getAttribute('aria-expanded')).toBe('false')
     await user.click(expand)
-    expect(screen.getByText('10 (acc1) - user1')).toBeTruthy()
+    expect(screen.getByText('#10 (acc1) - user1')).toBeTruthy()
   })
 
   it('calls onSelectAccount when an account is clicked', async () => {
@@ -127,7 +127,7 @@ describe('Sidebar', () => {
     const user = userEvent.setup()
 
     await renderSidebar({ types: [type], accounts: [account], onSelectAccount })
-    await user.click(screen.getByText('10 (acc1) - user1'))
+    await user.click(screen.getByText('#10 (acc1) - user1'))
 
     expect(onSelectAccount).toHaveBeenCalledWith(account)
   })

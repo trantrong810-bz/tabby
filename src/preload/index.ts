@@ -90,6 +90,8 @@ const api: AppApi = {
   },
   downloadUpdate: () => ipcRenderer.invoke(IPC.updatesDownload),
   installUpdate: () => ipcRenderer.invoke(IPC.updatesInstall),
+  checkForUpdates: () => ipcRenderer.invoke(IPC.updatesCheck),
+  getAppVersion: () => ipcRenderer.invoke(IPC.appVersion),
   getWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewGet),
   dismissWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewDismiss),
   getVaultStatus: () => ipcRenderer.invoke(IPC.vaultStatus),

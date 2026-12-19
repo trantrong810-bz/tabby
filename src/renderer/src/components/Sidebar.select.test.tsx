@@ -90,7 +90,7 @@ async function setup(accounts: Account[] = ACCOUNTS) {
 }
 
 const row = (name: string) =>
-  screen.getByRole('button', { name: new RegExp(`^\\d+ \\(${name}\\)`) })
+  screen.getByRole('button', { name: new RegExp(`^#\\d+ \\(${name}\\)`) })
 const lastSelection = (spies: { selection: number[][] }) => spies.selection.at(-1)
 
 describe('Sidebar selection, filter and ordering', () => {

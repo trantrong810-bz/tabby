@@ -117,7 +117,7 @@ describe('MCP tools', () => {
       {
         id: a1.id,
         type_id: a1.typeId,
-        name: `${a1.id} (FB 1) - a@x.vn`,
+        name: `#${a1.id} (FB 1) - a@x.vn`,
         label: 'FB 1',
         username: 'a@x.vn',
       },

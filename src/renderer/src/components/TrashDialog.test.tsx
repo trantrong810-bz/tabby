@@ -64,7 +64,7 @@ describe('TrashDialog', () => {
     const { onChanged } = await setup()
     await user.click(screen.getByRole('checkbox', { name: 'Chọn “Muse”' }))
     await user.keyboard('{Shift>}')
-    await user.click(screen.getByText('6 (Bình)'))
+    await user.click(screen.getByText('#6 (Bình)'))
     await user.keyboard('{/Shift}')
     expect(screen.getByText('Đã chọn 3 mục')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Khôi phục' }))
