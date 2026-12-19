@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.19.0 — 2026-12-19
+
+### Developer
+
+- `TabState.pages` (home page first, `home: true`) and `activePageId`; `url/title/loading/canGoBack/canGoForward` of `TabState` mirror the active page, so MCP, RAM metrics and sleep/discard stay per account
+- `setWindowOpenHandler`: `foreground-tab`/`background-tab` dispositions (target=_blank, unsized `window.open`) become pages in the same partition (background-tab does not switch); `new-window` (sized popups, OAuth) stays a child window; child popups opening new-tab links also add pages
+- Max 10 pages per account; beyond that the link loads in the active page
+- Sleep freezes all pages; discard closes all pages but keeps their URLs, the active page reloads on reopen and others load when activated
+- New IPC `tabs:openHomePage`, `tabs:activatePage`, `tabs:closePage` (closing the home page is rejected)
+- `PageStrip.tsx` body and the read-only home address in `AddressBar.tsx` written by DeepSeek (`deepseek-flash` via `scripts/ds-task.mjs`, 1 call); main, IPC, types, CSS, i18n, App wiring and tests by Claude
+- New real-app check `scripts/e2e/ui-dot-4-pages.mjs` (22 checks); screenshots in `docs/screenshots/ui-dot-4/`
+- The `## User` section of this release was written by Claude, not ChatGPT
+- Review note: with 10 pages the last tab is clipped at the right edge of the strip
+
+### Commits
+
+#### Features
+
+- 6768b29 feat(tabs): open new-tab links as pages of the same account
+- 11afadd feat(ui): show pages of an account as tabs and lock the home page address
+
 ## 0.18.0 — 2026-12-19
 
 ### Developer

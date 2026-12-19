@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.19.0 — 2026-12-19
+
+- Mỗi tài khoản giờ mở được nhiều trang cùng lúc: bấm link mở tab mới thì trang đó hiện thành một tab ngay trên thanh địa chỉ, vẫn đúng tài khoản đang đăng nhập, không bật cửa sổ riêng
+- Nút + cạnh dải tab mở thêm trang chủ của tài khoản; nút x trên từng tab đóng trang đó
+- Trang chủ luôn ở tab đầu, không đóng được, và ô địa chỉ của trang chủ không sửa được; các trang khác vẫn gõ địa chỉ như thường
+- Mỗi tài khoản mở tối đa 10 trang; khi đủ 10, link mới mở ngay trong trang đang xem
+- Cửa sổ đăng nhập nhỏ (như "Đăng nhập bằng Google") vẫn mở như trước
+
 ## 0.18.0 — 2026-12-19
 
 - Mỗi loại tài khoản giờ có icon thay cho ô màu: app tự lấy icon của trang chủ, hoặc bạn chọn icon riêng
