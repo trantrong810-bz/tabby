@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.18.0 — 2026-12-19
+
+### Developer
+
+- Migration 8: `account_types.icon` (`lucide:<name>` or 64×64 PNG data URL) and `auto_icon`; `color` kept but no longer shown
+- Main: favicon fetch from the home page via an in-memory session (public http(s) only, redirects re-checked, 512 KB image / 1 MB HTML, 8 s), plus `page-favicon-updated` from open tabs; images re-encoded to 64×64 PNG
+- ICO favicons and uploads are decoded through a temporary file with `nativeImage.createFromPath`, because `createFromBuffer` cannot read ICO
+- New IPC `accountTypes:setIcon` (validated by `validateTypeIcon`, no SVG) and `accountTypes:pickIcon` (native file dialog, PNG/JPG/ICO ≤ 512 KB)
+- Lucide loaded lazily from the `lucide` devDependency and rendered as React elements (`lucide.tsx`), no raw SVG
+- `TypeIcon.tsx`, `IconPicker.tsx` and `AccountTypeForm.tsx` bodies written by DeepSeek (`deepseek-flash` via `scripts/ds-task.mjs`); data, main, IPC, Lucide loader, CSS, wiring and tests by Claude
+- Review note: Lucide result buttons in `IconPicker` stay clickable while an icon is saving
+
+### Commits
+
+#### Features
+
+- 5e94cad feat(security): fetch account type favicons safely and accept custom icons
+- 3faa4a5 feat(ui): plan UI batch 3 with Lucide loader, tests and icon wiring
+- 4578141 feat(ui): show account type icons instead of colours
+- d15aba7 feat(ui): pick a Lucide icon or upload one for an account type
+- 5260277 feat(ui): edit account type icons in the type dialog
+
+#### Fixes
+
+- 2875d97 fix(security): decode ICO favicons through a temporary file
+
 ## 0.17.0 — 2026-12-19
 
 ### Developer

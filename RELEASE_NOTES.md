@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.18.0 — 2026-12-19
+
+- Mỗi loại tài khoản giờ có icon thay cho ô màu: app tự lấy icon của trang chủ, hoặc bạn chọn icon riêng
+- Trong hộp Sửa loại có thể tìm icon theo tên tiếng Anh (vd: mail, shop, chat), tải ảnh PNG, JPG hoặc ICO của mình lên, hoặc quay lại icon tự động
+- Icon loại hiện ở thanh bên, tab đang mở, thanh địa chỉ và bảng tìm nhanh Ctrl+K
+
 ## 0.17.0 — 2026-12-19
 
 - Mở khóa nhanh hơn: gõ hoặc dán đủ 6 số mã PIN là app tự mở, không cần bấm nút "Mở ứng dụng"
