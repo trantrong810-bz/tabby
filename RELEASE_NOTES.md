@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.16.0 — 2026-12-19
+
+- Nút Cài đặt giờ là hình bánh răng
+- Số ID của tài khoản có dấu # đứng trước ở mọi nơi, ví dụ #12 (Shop A) - a@x.vn
+- Rê chuột lên một tài khoản đang chạy thì chấm xanh vẫn hiện, không bị nút thao tác che mất
+- Cài đặt có thêm mục Cập nhật: xem phiên bản đang dùng, bấm kiểm tra bản mới bất cứ lúc nào, rồi tải, theo dõi tiến độ và khởi động lại để cài ngay tại đó
+
 ## 0.15.0 — 2026-12-19
 
 - Bỏ mật khẩu chính: app chỉ còn một mật khẩu là mã PIN 6 số. Nếu đã dùng bản cũ, mật khẩu chính 6 số cũ giờ là mã PIN của bạn
