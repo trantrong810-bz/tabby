@@ -41,6 +41,7 @@ function fakeView(partition: string) {
 }
 
 function setup() {
+  const onFavicon = vi.fn()
   const views: ReturnType<typeof fakeView>[] = []
   const host = { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() }
   const accounts: Record<number, { uid: string; homeUrl: string }> = {
@@ -55,8 +56,9 @@ function setup() {
       return v as unknown as TabView
     },
     resolveAccount: (id) => accounts[id] ?? null,
+    onFavicon,
   })
-  return { tabs, views, host }
+  return { tabs, views, host, onFavicon }
 }
 
 describe('TabManager', () => {
@@ -98,6 +100,13 @@ describe('TabManager', () => {
     expect(views[1]!.setVisible).toHaveBeenLastCalledWith(false)
     // Tab ẩn giữ cỡ vùng gần nhất (để chụp ảnh được khi đang ở màn khác).
     expect(views[1]!.setBounds).toHaveBeenLastCalledWith(area)
+  })
+
+  it('passes the favicon URLs a page reports, with its account id', () => {
+    const { tabs, views, onFavicon } = setup()
+    tabs.open(2)
+    views[0]!.webContents.emit('page-favicon-updated', {}, ['https://muse.ai/favicon.ico'])
+    expect(onFavicon).toHaveBeenCalledWith(2, ['https://muse.ai/favicon.ico'])
   })
 
   it('reports the page on screen (for the lock snapshot), or null when none is showing', () => {

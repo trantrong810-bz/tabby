@@ -12,6 +12,8 @@ const type: AccountType = {
   name: 'Facebook',
   homeUrl: 'https://facebook.com',
   color: '#1877f2',
+  icon: null,
+  autoIcon: null,
   sortOrder: 0,
   mcpEnabled: false,
   updatedAt: '2026-12-18T00:00:00.000Z',
@@ -73,7 +75,13 @@ describe('CommandPalette', () => {
     const input = screen.getByRole('combobox', { name: 'Tìm tài khoản hoặc lệnh' })
     expect(document.activeElement).toBe(input)
     const options = screen.getAllByRole('option')
-    expect(options.map((o) => o.textContent)).toEqual([
+    // Bỏ phần icon ẩn (aria-hidden), chỉ so chữ người dùng đọc được.
+    const visibleText = (o: HTMLElement): string => {
+      const copy = o.cloneNode(true) as HTMLElement
+      copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove())
+      return copy.textContent ?? ''
+    }
+    expect(options.map(visibleText)).toEqual([
       '#12 (Shop Hoa Mai) - hoamaiFacebook · đang mở',
       'Khóa app',
     ])

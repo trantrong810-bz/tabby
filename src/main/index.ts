@@ -39,6 +39,7 @@ import { DownloadManager } from './downloads'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isPaletteShortcut } from './shortcuts'
 import { LockSnapshotStore } from './lock-snapshot'
+import { setupTypeIcons, type TypeIconsSetup } from './type-icons-setup'
 import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
 import { AUDIT_PRUNE_INTERVAL_MS, AuditLog } from './mcp/audit'
@@ -136,6 +137,8 @@ void app.whenReady().then(() => {
     log: (message, error) => console.error(`[downloads] ${message}`, error ?? ''),
   })
   const freezer = createFreezer((message, error) => console.error(`[tabs] ${message}`, error))
+  // Icon loại tài khoản (favicon tự động, file tải lên); tạo sau khi có repo và notifyDataChanged.
+  let typeIcons: TypeIconsSetup | null = null
   const tabs = new TabManager({
     host: {
       addView: (view) => win.contentView.addChildView(view as WebContentsView),
@@ -166,6 +169,7 @@ void app.whenReady().then(() => {
       const type = repo.listAccountTypes().find((t) => t.id === account.typeId)
       return type ? { uid: account.uid, homeUrl: type.homeUrl } : null
     },
+    onFavicon: (accountId, urls) => typeIcons?.fromPage(accountId, urls),
   })
   const recorder = new MetricsRecorder({
     collect: () => {
@@ -228,6 +232,8 @@ void app.whenReady().then(() => {
   const notifyDataChanged = (): void => {
     if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.dataChanged)
   }
+  typeIcons = setupTypeIcons(win, repo, notifyDataChanged)
+  typeIcons.fillMissing()
   const toolDeps: ToolDeps = {
     repo,
     tabs,
@@ -393,6 +399,10 @@ void app.whenReady().then(() => {
       },
     },
     downloads,
+    {
+      pickFile: () => (typeIcons ? typeIcons.pickFile() : Promise.resolve(null)),
+      refresh: (typeId) => typeIcons?.refresh(typeId),
+    },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()

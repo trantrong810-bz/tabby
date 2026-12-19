@@ -31,9 +31,22 @@ describe('createRepository', () => {
     expect(created.name).toBe('Zalo')
     expect(created.homeUrl).toBe('https://chat.zalo.me')
     expect(created.color).toBeNull()
+    expect(created.icon).toBeNull()
+    expect(created.autoIcon).toBeNull()
     expect(created.sortOrder).toBe(3)
     expect(created.mcpEnabled).toBe(false)
     expect(created.updatedAt).toBe(new Date(created.updatedAt).toISOString())
+  })
+
+  it('sets a custom icon and the automatic favicon separately', () => {
+    const t = repo.createAccountType({ name: 'Zalo', homeUrl: 'https://chat.zalo.me' })
+    expect(repo.setAccountTypeIcon(t.id, 'lucide:mail').icon).toBe('lucide:mail')
+    repo.setAccountTypeAutoIcon(t.id, 'data:image/png;base64,AA==')
+    const listed = repo.listAccountTypes().find((x) => x.id === t.id)!
+    expect(listed.icon).toBe('lucide:mail')
+    expect(listed.autoIcon).toBe('data:image/png;base64,AA==')
+    expect(repo.setAccountTypeIcon(t.id, null).icon).toBeNull()
+    expect(() => repo.setAccountTypeIcon(9999, null)).toThrow(NotFoundError)
   })
 
   it('assigns increasing sort_order and lists only non-deleted rows ordered by sort_order, id', () => {

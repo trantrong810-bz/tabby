@@ -203,9 +203,9 @@ function UnlockedApp({
       ),
     [snapshot.tabs],
   )
-  const colorFor = (accountId: number): string | null => {
+  const typeFor = (accountId: number): AccountType | null => {
     const account = accounts.find((a) => a.id === accountId)
-    return types.find((type) => type.id === account?.typeId)?.color ?? null
+    return types.find((type) => type.id === account?.typeId) ?? null
   }
 
   // Bỏ khỏi lựa chọn các tài khoản không còn (đã xóa, đổi từ MCP).
@@ -277,7 +277,7 @@ function UnlockedApp({
             <TabBar
               snapshot={snapshot}
               labelFor={labelFor}
-              colorFor={colorFor}
+              typeFor={typeFor}
               alwaysOnFor={(accountId) =>
                 accounts.find((account) => account.id === accountId)?.alwaysOn ?? false
               }
@@ -374,7 +374,7 @@ function UnlockedApp({
                 <AddressBar
                   tab={activeTab}
                   accountLabel={labelFor(activeTab.id)}
-                  accountColor={colorFor(activeTab.id)}
+                  accountType={typeFor(activeTab.id)}
                   onBack={() => {
                     void window.api.goBack(activeTab.id)
                   }}
@@ -453,7 +453,14 @@ function UnlockedApp({
         />
       )}
       {modal?.kind === 'type' && (
-        <AccountTypeForm type={modal.type} onDone={done} onCancel={close} />
+        <AccountTypeForm
+          type={modal.type}
+          onDone={done}
+          onCancel={close}
+          onIconChanged={() => {
+            void reload()
+          }}
+        />
       )}
       {modal?.kind === 'account' && (
         <AccountForm

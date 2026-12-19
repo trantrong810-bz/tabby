@@ -362,5 +362,19 @@
     "dangerousMessage": "“{{name}}” là chương trình hoặc tệp lệnh, có thể thay đổi máy tính. Chỉ mở khi bạn tin nguồn của file ({{host}}).",
     "dangerousConfirm": "Vẫn mở",
     "openFailed": "Không mở được file. Có thể file đã bị xóa hoặc chưa có ứng dụng mở loại file này."
+  },
+  "typeIcon": {
+    "label": "Icon",
+    "search": "Tìm icon",
+    "searchPlaceholder": "vd: mail, shop, chat",
+    "searchHint": "Gõ tên icon bằng tiếng Anh để tìm trong thư viện Lucide.",
+    "none": "Không tìm thấy icon nào.",
+    "upload": "Tải ảnh lên…",
+    "uploadHint": "PNG, JPG hoặc ICO, tối đa 512 KB.",
+    "uploadFailed": "Không dùng được file này: chọn ảnh PNG, JPG hoặc ICO, tối đa 512 KB.",
+    "reset": "Dùng icon tự động",
+    "auto": "Đang dùng icon tự động (favicon của trang chủ).",
+    "afterCreate": "Icon được lấy tự động từ trang chủ. Bạn có thể chọn icon riêng sau khi tạo.",
+    "saveFailed": "Không lưu được icon. Thử lại."
   }
 }

@@ -22,6 +22,7 @@ import {
   MoreIcon,
   PlusIcon,
 } from './icons'
+import { TypeIcon } from './TypeIcon'
 
 /** Chiều cao một hàng (= --row-height). Danh sách chỉ vẽ các hàng đang nhìn thấy. */
 export const ROW_HEIGHT = 30
@@ -422,13 +423,7 @@ export function Sidebar(props: SidebarProps) {
             onKeyDown={(event) => onRowKeyDown(event, row)}
           >
             {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
-            {type.color !== null && (
-              <span
-                className="type-mark"
-                style={{ backgroundColor: type.color }}
-                aria-hidden="true"
-              />
-            )}
+            <TypeIcon type={type} />
             <span className="nav-row-label type-name">{type.name}</span>
             <span className="nav-row-meta type-count">{count}</span>
           </button>

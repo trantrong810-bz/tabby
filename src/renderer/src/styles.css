@@ -2110,3 +2110,74 @@ h3 {
   position: relative;
   z-index: 1;
 }
+
+/* ===== Icon loại tài khoản (ui-dot-3), thay ô màu .type-mark ===== */
+.type-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-xs);
+}
+
+.type-icon-img {
+  object-fit: contain;
+}
+
+.type-icon-letter {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.icon-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.icon-picker-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.icon-picker-preview .type-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+  gap: var(--space-1);
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.icon-picker-grid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.icon-picker-grid button[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  outline: 2px solid var(--color-accent);
+}
+
+.icon-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

@@ -13,7 +13,8 @@ import type {
 } from '../shared/types'
 import { accountMatches } from '../shared/text'
 
-const ACCOUNT_TYPE_COLUMNS = 'id, name, home_url, color, sort_order, mcp_enabled, updated_at'
+const ACCOUNT_TYPE_COLUMNS =
+  'id, name, home_url, color, icon, auto_icon, sort_order, mcp_enabled, updated_at'
 const ACCOUNT_COLUMNS =
   'id, type_id, uid, label, username, notes, tags, password_enc IS NOT NULL AS has_password, totp_enc IS NOT NULL AS has_totp, sort_order, mcp_enabled, always_on, sleep_after, close_after, updated_at'
 
@@ -32,6 +33,8 @@ function mapAccountType(row: Record<string, unknown>): AccountType {
     name: row.name as string,
     homeUrl: row.home_url as string,
     color: (row.color as string | null) ?? null,
+    icon: (row.icon as string | null) ?? null,
+    autoIcon: (row.auto_icon as string | null) ?? null,
     sortOrder: Number(row.sort_order),
     mcpEnabled: Number(row.mcp_enabled) === 1,
     updatedAt: row.updated_at as string,
@@ -151,6 +154,22 @@ export function createRepository(db: DatabaseSync): Repository {
       if (result.changes === 0) throw new NotFoundError()
 
       return getAccountTypeById(id)!
+    },
+
+    /** Icon riêng (`lucide:<tên>` hoặc PNG data URL); null = quay lại icon tự động. Đã kiểm tra ở IPC. */
+    setAccountTypeIcon(id: number, icon: string | null): AccountType {
+      const result = db
+        .prepare(
+          'UPDATE account_types SET icon = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+        )
+        .run(icon, new Date().toISOString(), id)
+      if (result.changes === 0) throw new NotFoundError()
+      return getAccountTypeById(id)!
+    },
+
+    /** Favicon tự lấy (PNG data URL) hoặc null. Không đổi updated_at (không phải người dùng sửa). */
+    setAccountTypeAutoIcon(id: number, icon: string | null): void {
+      db.prepare('UPDATE account_types SET auto_icon = ? WHERE id = ?').run(icon, id)
     },
 
     removeAccountType(id: number): void {

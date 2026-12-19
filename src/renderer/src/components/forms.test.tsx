@@ -12,6 +12,8 @@ const fb: AccountType = {
   name: 'Facebook',
   homeUrl: 'https://www.facebook.com/',
   color: '#1877f2',
+  icon: null,
+  autoIcon: null,
   sortOrder: 1,
   mcpEnabled: false,
   updatedAt: '2026-12-18T00:00:00.000Z',
@@ -69,12 +71,10 @@ describe('account forms', () => {
     const url = within(dialog).getByLabelText('Trang chủ')
     await user.clear(url)
     await user.type(url, 'https://muse.ai')
-    await user.click(within(dialog).getByLabelText('Dùng màu'))
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
     expect(window.api.createAccountType).toHaveBeenCalledWith({
       name: 'Muse',
       homeUrl: 'https://muse.ai',
-      color: null,
     })
     expect(screen.queryByRole('dialog')).toBeNull()
   })

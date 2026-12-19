@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next'
-import type { TabsSnapshot } from '../../../shared/types'
+import type { AccountType, TabsSnapshot } from '../../../shared/types'
 import { CloseIcon, PinIcon } from './icons'
+import { TypeIcon } from './TypeIcon'
 
 export interface TabBarProps {
   snapshot: TabsSnapshot
   /** Tên hiển thị của tài khoản theo id tab (= accountId). */
   labelFor: (accountId: number) => string
-  /** Màu loại tài khoản của tab (ô vuông đầu hàng); null thì không vẽ. */
-  colorFor?: (accountId: number) => string | null
+  /** Loại của tài khoản (để vẽ icon loại); null nếu không rõ. */
+  typeFor?: (accountId: number) => Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | null
   /** Tài khoản được ghim "luôn chạy". */
   alwaysOnFor?: (accountId: number) => boolean
   onActivate: (accountId: number) => void
@@ -25,7 +26,7 @@ export interface TabBarProps {
 export function TabBar({
   snapshot,
   labelFor,
-  colorFor,
+  typeFor,
   alwaysOnFor,
   onActivate,
   onClose,
@@ -46,7 +47,7 @@ export function TabBar({
         {snapshot.tabs.map((tab) => {
           const active = tab.id === snapshot.activeId
           const label = labelFor(tab.id)
-          const color = colorFor?.(tab.id) ?? null
+          const type = typeFor?.(tab.id) ?? null
           const pinned = alwaysOnFor?.(tab.id) ?? false
           const resting = tab.status === 'sleeping' || tab.status === 'unloaded'
           const statusText =
@@ -71,13 +72,7 @@ export function TabBar({
                 className={resting ? 'nav-row tab-button sleeping' : 'nav-row tab-button'}
                 onClick={() => onActivate(tab.id)}
               >
-                {color !== null && (
-                  <span
-                    className="type-mark"
-                    style={{ backgroundColor: color }}
-                    aria-hidden="true"
-                  />
-                )}
+                {type !== null && <TypeIcon type={type} />}
                 <span className="nav-row-label">{label}</span>
                 {pinned && (
                   <span

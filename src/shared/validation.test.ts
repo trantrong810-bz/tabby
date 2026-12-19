@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_ICON_DATA_URL,
   ValidationError,
   validateAccountPatch,
   validateAccountTypePatch,
@@ -10,6 +11,7 @@ import {
   validateNewAccountType,
   validateNavUrl,
   validateQuery,
+  validateTypeIcon,
   validateRect,
   validateTestTabCount,
   validateTags,
@@ -317,4 +319,36 @@ describe('validateAccountLifecyclePatch', () => {
     { other: 1 },
     [],
   ])('rejects %o', (v) => expect(() => validateAccountLifecyclePatch(v)).toThrow(ValidationError))
+})
+
+describe('validateTypeIcon', () => {
+  it('accepts null, a Lucide name and a PNG data URL', () => {
+    expect(validateTypeIcon(null)).toBeNull()
+    expect(validateTypeIcon('lucide:mail')).toBe('lucide:mail')
+    expect(validateTypeIcon('lucide:shopping-cart')).toBe('lucide:shopping-cart')
+    expect(validateTypeIcon('data:image/png;base64,iVBORw0KGgo=')).toBe(
+      'data:image/png;base64,iVBORw0KGgo=',
+    )
+  })
+
+  it('refuses SVG, other images, bad names, scripts and huge strings', () => {
+    for (const bad of [
+      undefined,
+      1,
+      '',
+      'lucide:',
+      'lucide:Mail',
+      'lucide:mail;alert(1)',
+      'lucide:-mail',
+      `lucide:${'a'.repeat(65)}`,
+      'data:image/svg+xml;base64,PHN2Zz4=',
+      'data:image/jpeg;base64,AAAA',
+      'data:image/png;base64,<script>',
+      'javascript:alert(1)',
+      'https://evil.example/x.png',
+      `data:image/png;base64,${'A'.repeat(MAX_ICON_DATA_URL)}`,
+    ]) {
+      expect(() => validateTypeIcon(bad), String(bad).slice(0, 40)).toThrow(ValidationError)
+    }
+  })
 })

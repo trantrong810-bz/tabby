@@ -9,8 +9,10 @@ function setup() {
   const handlers = new Map<string, Handler>()
   const repo = {
     listAccountTypes: vi.fn(() => []),
-    createAccountType: vi.fn(),
-    updateAccountType: vi.fn(),
+    createAccountType: vi.fn((input: { name: string }) => ({ id: 7, ...input }) as never),
+    updateAccountType: vi.fn((id: number) => ({ id }) as never),
+    setAccountTypeIcon: vi.fn((id: number, icon: string | null) => ({ id, icon }) as never),
+    setAccountTypeAutoIcon: vi.fn(),
     removeAccountType: vi.fn(),
     listAccounts: vi.fn(() => []),
     searchAccounts: vi.fn(() => []),
@@ -87,6 +89,10 @@ function setup() {
     set: vi.fn((s: unknown) => s as never),
     accountChanged: vi.fn(),
   }
+  const typeIcons = {
+    pickFile: vi.fn(() => Promise.resolve<string | null>('data:image/png;base64,AQID')),
+    refresh: vi.fn(),
+  }
   const downloads = {
     list: vi.fn(() => []),
     pause: vi.fn(),
@@ -109,6 +115,7 @@ function setup() {
     partitions,
     lifecycle,
     downloads,
+    typeIcons,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -124,6 +131,7 @@ function setup() {
     partitions,
     lifecycle,
     downloads,
+    typeIcons,
     call,
   }
 }
@@ -159,6 +167,42 @@ describe('registerIpc', () => {
       homeUrl: 'https://facebook.com/',
       color: null,
     })
+  })
+})
+
+describe('account type icons', () => {
+  it('fetches the automatic icon after creating a type or changing its home page only', () => {
+    const { call, typeIcons } = setup()
+    call(IPC.accountTypesCreate, 'app://ok', { name: 'Zalo', homeUrl: 'https://chat.zalo.me' })
+    expect(typeIcons.refresh).toHaveBeenLastCalledWith(7)
+    call(IPC.accountTypesUpdate, 'app://ok', 3, { name: 'Zalo 2' })
+    expect(typeIcons.refresh).toHaveBeenCalledTimes(1)
+    call(IPC.accountTypesUpdate, 'app://ok', 3, { homeUrl: 'https://zalo.me' })
+    expect(typeIcons.refresh).toHaveBeenLastCalledWith(3)
+  })
+
+  it('sets a Lucide icon or resets it, refusing anything else', () => {
+    const { call, repo } = setup()
+    call(IPC.accountTypesSetIcon, 'app://ok', 3, 'lucide:mail')
+    expect(repo.setAccountTypeIcon).toHaveBeenLastCalledWith(3, 'lucide:mail')
+    call(IPC.accountTypesSetIcon, 'app://ok', 3, null)
+    expect(repo.setAccountTypeIcon).toHaveBeenLastCalledWith(3, null)
+    expect(() =>
+      call(IPC.accountTypesSetIcon, 'app://ok', 3, 'data:image/svg+xml;base64,PHN2Zz4='),
+    ).toThrow(ValidationError)
+    expect(() => call(IPC.accountTypesSetIcon, 'app://ok', 'x', null)).toThrow(/id/)
+    expect(repo.setAccountTypeIcon).toHaveBeenCalledTimes(2)
+  })
+
+  it('saves a picked image file as the icon, and does nothing when the user cancels', async () => {
+    const { call, repo, typeIcons } = setup()
+    expect(await call(IPC.accountTypesPickIcon, 'app://ok', 3)).toEqual({
+      id: 3,
+      icon: 'data:image/png;base64,AQID',
+    })
+    typeIcons.pickFile.mockResolvedValueOnce(null)
+    expect(await call(IPC.accountTypesPickIcon, 'app://ok', 3)).toBeNull()
+    expect(repo.setAccountTypeIcon).toHaveBeenCalledTimes(1)
   })
 })
 

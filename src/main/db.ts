@@ -119,6 +119,12 @@ CREATE TABLE downloads (
   dangerous INTEGER NOT NULL DEFAULT 0
 );
 `,
+  // 8 (ui-dot-3): icon loại tài khoản. icon = icon riêng (lucide:<tên> hoặc ảnh PNG data URL),
+  // auto_icon = favicon tự lấy. Không dùng màu nữa nhưng giữ cột color.
+  `
+ALTER TABLE account_types ADD COLUMN icon TEXT;
+ALTER TABLE account_types ADD COLUMN auto_icon TEXT;
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {
