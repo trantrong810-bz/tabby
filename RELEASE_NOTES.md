@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.17.0 — 2026-12-19
+
+- Mở khóa nhanh hơn: gõ hoặc dán đủ 6 số mã PIN là app tự mở, không cần bấm nút "Mở ứng dụng"
+- Khi app khóa tạm, phía sau hộp nhập mã PIN là hình mờ của app và trang đang mở, để biết mình đang ở đâu mà không lộ nội dung
+- Mục Cập nhật trong Cài đặt gọn hơn, và nút "Kiểm tra cập nhật" tạm tắt khi đang tải bản mới
+
 ## 0.16.0 — 2026-12-19
 
 - Nút Cài đặt giờ là hình bánh răng

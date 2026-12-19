@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.17.0 — 2026-12-19
+
+### Developer
+
+- `LockScreen`: in `locked` and `pin` modes the PIN unlocks via `PinInput.onComplete` with no submit button; PIN setup and 3-username unlock keep their buttons; inputs disabled while busy or waiting
+- `LockScreen` takes an optional `backdrop`; new `LockBackdrop` draws the app-shell snapshot full-size and the visible page at its bounds, blurred, behind the dialog
+- Main: `LockSnapshotStore` (`src/main/lock-snapshot.ts`) captures renderer and `TabManager.visiblePage()` at 1/4 size, JPEG 60, in memory only, max 300 ms before hiding the page; cleared on unlock; new IPC `vault:lockSnapshot` returns null when unlocked
+- Updates section: buttons use `btn btn-primary`, spacing between rows, "Check for updates" disabled while downloading
+- `LockScreen.tsx` and `LockBackdrop.tsx` bodies written by DeepSeek (`deepseek-flash` via `scripts/ds-task.mjs`); tests, main, IPC, CSS and wiring by Claude
+- e2e `gd2-dot1-vault` (26/26) and `gd2-dot2-pin` (21/21) pass on Windows; screenshots in `docs/screenshots/ui-dot-2/`
+
+### Commits
+
+#### Features
+
+- ad5cc91 feat(security): capture a small in-memory snapshot to blur behind the lock
+- 3d2a932 feat(ui): plan UI batch 2 with tests, backdrop wiring and Updates fixes
+- 176be44 feat(ui): unlock as soon as six digits are entered
+- d39f0d0 feat(ui): blur a snapshot of the app behind the lock screen
+
 ## 0.16.0 — 2026-12-19
 
 ### Developer
