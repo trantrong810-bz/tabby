@@ -7,6 +7,7 @@ import {
   validateId,
   validateNewAccount,
   validateNewAccountType,
+  validateTypeIcon,
   validateOptionalTypeId,
   validateNavUrl,
   validateQuery,
@@ -93,6 +94,14 @@ export type DownloadsController = Pick<
   'list' | 'pause' | 'resume' | 'cancel' | 'open' | 'showInFolder' | 'remove' | 'clearFinished'
 >
 
+/** Icon loại tài khoản (main/type-icons.ts). */
+export interface TypeIconsController {
+  /** Mở hộp chọn file ảnh; trả PNG 64×64 data URL, null nếu người dùng hủy. Ném ValidationError nếu file không dùng được. */
+  pickFile(): Promise<string | null>
+  /** Lấy lại favicon tự động của loại (chạy nền, không chờ). */
+  refresh(typeId: number): void
+}
+
 /** Phần Security (main/security.ts) mà IPC dùng. */
 export type SecurityController = Pick<
   Security,
@@ -131,6 +140,7 @@ export function registerIpc(
   partitions: PartitionCleaner,
   lifecycle: LifecycleController,
   downloads: DownloadsController,
+  typeIcons: TypeIconsController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -144,10 +154,25 @@ export function registerIpc(
   }
 
   handle(IPC.accountTypesList, () => repo.listAccountTypes())
-  handle(IPC.accountTypesCreate, (input) => repo.createAccountType(validateNewAccountType(input)))
-  handle(IPC.accountTypesUpdate, (id, patch) =>
-    repo.updateAccountType(validateId(id), validateAccountTypePatch(patch)),
+  handle(IPC.accountTypesCreate, (input) => {
+    const created = repo.createAccountType(validateNewAccountType(input))
+    typeIcons.refresh(created.id)
+    return created
+  })
+  handle(IPC.accountTypesUpdate, (id, patch) => {
+    const checked = validateAccountTypePatch(patch)
+    const updated = repo.updateAccountType(validateId(id), checked)
+    if (checked.homeUrl !== undefined) typeIcons.refresh(updated.id)
+    return updated
+  })
+  handle(IPC.accountTypesSetIcon, (id, icon) =>
+    repo.setAccountTypeIcon(validateId(id), validateTypeIcon(icon)),
   )
+  handle(IPC.accountTypesPickIcon, async (id) => {
+    const typeId = validateId(id)
+    const icon = await typeIcons.pickFile()
+    return icon === null ? null : repo.setAccountTypeIcon(typeId, validateTypeIcon(icon))
+  })
   handle(IPC.accountTypesRemove, (id) => {
     const typeId = validateId(id)
     const accountIds = repo.listAccounts(typeId).map((a) => a.id)

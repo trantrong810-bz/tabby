@@ -416,3 +416,27 @@ export function validateAccountLifecyclePatch(v: unknown): AccountLifecyclePatch
     throw new ValidationError('closeAfterMinutes', 'must be greater than sleepAfterMinutes')
   return out
 }
+
+/** Ảnh PNG 64×64 dạng data URL chỉ cỡ vài KB; chặn ở 200 000 ký tự cho chắc. */
+export const MAX_ICON_DATA_URL = 200_000
+const LUCIDE_ICON = /^lucide:[a-z0-9]+(?:-[a-z0-9]+)*$/
+const PNG_DATA_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/
+
+/**
+ * Icon riêng của loại tài khoản: null (dùng icon tự động), `lucide:<tên-kebab>` (tối đa 64 ký tự tên)
+ * hoặc `data:image/png;base64,…` (chỉ PNG, không SVG).
+ */
+export function validateTypeIcon(v: unknown, field = 'icon'): string | null {
+  if (v === null) return null
+  if (typeof v !== 'string') throw new ValidationError(field, 'must be a string or null')
+  if (v.startsWith('lucide:')) {
+    if (v.length > 'lucide:'.length + 64 || !LUCIDE_ICON.test(v)) {
+      throw new ValidationError(field, 'must be lucide:<kebab-name>')
+    }
+    return v
+  }
+  if (v.length > MAX_ICON_DATA_URL || !PNG_DATA_URL.test(v)) {
+    throw new ValidationError(field, 'must be a PNG data URL')
+  }
+  return v
+}

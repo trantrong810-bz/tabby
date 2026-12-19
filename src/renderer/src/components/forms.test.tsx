@@ -12,6 +12,8 @@ const fb: AccountType = {
   name: 'Facebook',
   homeUrl: 'https://www.facebook.com/',
   color: '#1877f2',
+  icon: null,
+  autoIcon: null,
   sortOrder: 1,
   mcpEnabled: false,
   updatedAt: '2026-12-18T00:00:00.000Z',

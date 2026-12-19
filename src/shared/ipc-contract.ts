@@ -55,6 +55,10 @@ export const IPC = {
   tabsOpenTest: 'tabs:openTest',
   metricsLatest: 'metrics:latest',
   accountTypesSetMcp: 'accountTypes:setMcp',
+  /** Icon riêng: `lucide:<tên>` hoặc null (icon tự động). */
+  accountTypesSetIcon: 'accountTypes:setIcon',
+  /** Chọn file ảnh làm icon riêng (hộp chọn file ở main). */
+  accountTypesPickIcon: 'accountTypes:pickIcon',
   accountsSetMcp: 'accounts:setMcp',
   mcpStatus: 'mcp:status',
   mcpSetEnabled: 'mcp:setEnabled',
@@ -169,6 +173,10 @@ export interface Repository {
   reorderAccountTypes(ids: number[]): void
   /** Bật/tắt MCP cho cả loại (mặc định tắt). Ném NotFoundError nếu không có. */
   setAccountTypeMcp(id: number, enabled: boolean): AccountType
+  /** Icon riêng của loại (`lucide:<tên>` hoặc PNG data URL), null = icon tự động. Ném NotFoundError. */
+  setAccountTypeIcon(id: number, icon: string | null): AccountType
+  /** Favicon tự lấy của loại (PNG data URL) hoặc null. */
+  setAccountTypeAutoIcon(id: number, icon: string | null): void
   /** Bật/tắt MCP riêng một tài khoản (mặc định bật; chỉ có tác dụng khi loại đã bật). */
   setAccountMcp(id: number, enabled: boolean): Account
   /** Ghim "luôn chạy" và thời gian ngủ/đóng riêng. Ném NotFoundError nếu không có. */
@@ -179,13 +187,19 @@ export interface Repository {
 type PurgeKeys = 'purgeAccounts' | 'purgeAccountType' | 'emptyTrash'
 
 /** API renderer gọi qua `window.api` (preload). Giống Repository nhưng bất đồng bộ. */
+/** Chỉ main gọi (favicon tự động), giao diện không có. */
+type MainOnlyKeys = 'setAccountTypeAutoIcon'
+
 export type AccApi = {
-  [K in Exclude<keyof Repository, PurgeKeys>]: (
+  [K in Exclude<keyof Repository, PurgeKeys | MainOnlyKeys>]: (
     ...args: Parameters<Repository[K]>
   ) => Promise<ReturnType<Repository[K]>>
 } & {
   /** Xóa vĩnh viễn (kể cả cookie, dữ liệu đăng nhập của trang). Trả số tài khoản đã xóa. */
   [K in PurgeKeys]: (...args: Parameters<Repository[K]>) => Promise<number>
+} & {
+  /** Mở hộp chọn file ảnh (PNG, JPG, ICO, WEBP ≤ 512 KB) làm icon riêng; null nếu hủy. */
+  pickAccountTypeIcon: (id: number) => Promise<AccountType | null>
 }
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */

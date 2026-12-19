@@ -13,6 +13,8 @@ const type = (id: number, name: string): AccountType => ({
   name,
   homeUrl: 'https://example.com/',
   color: null,
+  icon: null,
+  autoIcon: null,
   sortOrder: id,
   mcpEnabled: false,
   updatedAt: '',

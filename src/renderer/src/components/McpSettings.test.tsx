@@ -20,6 +20,8 @@ const type = (id: number, name: string, mcpEnabled: boolean): AccountType => ({
   name,
   homeUrl: 'https://x/',
   color: null,
+  icon: null,
+  autoIcon: null,
   sortOrder: id,
   mcpEnabled,
   updatedAt: '',

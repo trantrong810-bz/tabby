@@ -10,6 +10,8 @@ import { TrashDialog } from './TrashDialog'
 const base = {
   homeUrl: 'https://x.vn/',
   color: null,
+  icon: null,
+  autoIcon: null,
   sortOrder: 1,
   mcpEnabled: false,
   updatedAt: '',

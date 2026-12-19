@@ -26,6 +26,8 @@ export interface TabManagerDeps {
   createView(partition: string): TabView
   /** uid và trang chủ của tài khoản chưa xóa; null nếu không có. */
   resolveAccount(accountId: number): { uid: string; homeUrl: string } | null
+  /** Trang của tài khoản báo favicon mới (page-favicon-updated): URL theo thứ tự trang khai báo. */
+  onFavicon?(accountId: number, urls: string[]): void
   /** Đóng băng (ngủ) hoặc chạy lại trang. Không có thì tab "ngủ" chỉ là ẩn (Chromium tự giảm tốc). */
   setFrozen?(wc: WebContents, frozen: boolean): void
   /** Đồng hồ (ms), để test. Mặc định Date.now. */
@@ -352,6 +354,9 @@ export class TabManager {
     for (const name of STATE_EVENTS) {
       view.webContents.on(name as 'did-start-loading', () => this.publish())
     }
+    view.webContents.on('page-favicon-updated', (_event, favicons: string[]) => {
+      this.deps.onFavicon?.(accountId, favicons)
+    })
     view.setBounds(this.lastArea)
     view.setVisible(false)
     this.deps.host.addView(view)

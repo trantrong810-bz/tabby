@@ -4,7 +4,15 @@ export interface AccountType {
   id: number
   name: string
   homeUrl: string
+  /** Màu cũ (đã bỏ khỏi giao diện từ ui-dot-3, vẫn giữ trong dữ liệu). */
   color: string | null
+  /**
+   * Icon riêng người dùng chọn: `lucide:<tên>` (thư viện Lucide) hoặc `data:image/png;base64,…`
+   * (ảnh tải lên, đã thu về 64×64). null = dùng icon tự động.
+   */
+  icon: string | null
+  /** Favicon tự lấy từ trang (data:image/png, 64×64); null nếu chưa có. */
+  autoIcon: string | null
   sortOrder: number
   mcpEnabled: boolean
   updatedAt: string
