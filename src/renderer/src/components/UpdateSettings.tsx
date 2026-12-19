@@ -61,14 +61,14 @@ export function UpdateSettings({
   const manual = state.status === 'available' && state.manual === true
 
   return (
-    <section aria-labelledby="update-settings-title">
+    <section className="update-settings" aria-labelledby="update-settings-title">
       <h2 id="update-settings-title">{t('updates.open')}</h2>
       <p>{t('updates.current', { version: version ?? '…' })}</p>
       <button
         type="button"
         className="btn"
         aria-busy={checking}
-        disabled={checking}
+        disabled={checking || state.status === 'downloading'}
         onClick={() => {
           void handleCheck()
         }}
@@ -92,7 +92,7 @@ export function UpdateSettings({
           <h3>{t('update.title', { version: state.version })}</h3>
           {manual && <p>{t('update.manualHint')}</p>}
           <Notes notes={state.notes} />
-          <button type="button" className="btn-primary" onClick={onDownload}>
+          <button type="button" className="btn btn-primary" onClick={onDownload}>
             {manual ? t('update.downloadMsi') : t('update.now')}
           </button>
         </div>
@@ -108,7 +108,7 @@ export function UpdateSettings({
       {state.status === 'downloaded' && (
         <div>
           <p>{t('update.downloaded')}</p>
-          <button type="button" className="btn-primary" onClick={onInstall}>
+          <button type="button" className="btn btn-primary" onClick={onInstall}>
             {t('update.restart')}
           </button>
         </div>
@@ -119,7 +119,7 @@ export function UpdateSettings({
           <p className="field-error" role="alert">
             {t('update.error', { message: state.message })}
           </p>
-          <button type="button" className="btn-primary" onClick={onDownload}>
+          <button type="button" className="btn btn-primary" onClick={onDownload}>
             {t('update.retry')}
           </button>
         </div>

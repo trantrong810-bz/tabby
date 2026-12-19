@@ -263,9 +263,42 @@ describe('App', () => {
     expect(screen.getByText(/các tab vẫn chạy/)).toBeTruthy()
     expect(window.api.listAccounts).not.toHaveBeenCalled()
     await user.click(screen.getAllByLabelText(/^Mã PIN \d\/6$/)[0]!)
-    await user.keyboard('123456{Enter}')
+    await user.keyboard('123456')
     expect(window.api.unlockVault).toHaveBeenCalledWith('123456')
     expect(await screen.findByRole('button', { name: 'Cài đặt' })).toBeTruthy()
+  })
+
+  it('shows the blurred snapshot behind the temporary lock, but not on a cold start', async () => {
+    window.api = createMockApi({
+      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'pin' })),
+      getLockSnapshot: vi.fn().mockResolvedValue({
+        shell: 'data:image/jpeg;base64,U0hFTEw=',
+        page: null,
+        pageBounds: null,
+      }),
+    })
+    const i18n = await initI18n()
+    const { unmount } = render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    expect(await screen.findByTestId('lock-backdrop')).toBeTruthy()
+    expect(screen.getByRole('main').classList.contains('has-backdrop')).toBe(true)
+    unmount()
+
+    window.api = createMockApi({
+      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'locked' })),
+    })
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
+    await new Promise((r) => setTimeout(r, 400))
+    expect(window.api.getLockSnapshot).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('lock-backdrop')).toBeNull()
   })
 
   it('shows only the lock screen while locked and loads no data', async () => {
@@ -289,7 +322,7 @@ describe('App', () => {
     expect(window.api.listAccounts).not.toHaveBeenCalled()
     expect(window.api.listTabs).not.toHaveBeenCalled()
     await user.click(screen.getAllByLabelText(/^Mã PIN \d\/6$/)[0]!)
-    await user.keyboard('246813{Enter}')
+    await user.keyboard('246813')
     expect(window.api.unlockVault).toHaveBeenCalledWith('246813')
     expect(await screen.findByRole('button', { name: 'Cài đặt' })).toBeTruthy()
     expect(window.api.listAccounts).toHaveBeenCalled()

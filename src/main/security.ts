@@ -6,6 +6,7 @@ import type {
   CopyField,
   TotpCode,
   VaultStatus,
+  LockSnapshot,
 } from '../shared/types'
 import type { ClipboardGuard } from './clipboard'
 import type { AccountSecrets } from './secrets'
@@ -36,6 +37,8 @@ export interface SecurityDeps {
   onUnlocked(): void | Promise<void>
   /** Sau khi khóa: ẩn trang web, xóa clipboard. */
   onLocked(): void
+  /** Ảnh nền mờ đã chụp lúc khóa (lock-snapshot.ts); null nếu không có. */
+  lockSnapshot?(): LockSnapshot | null
   now?: () => number
 }
 
@@ -123,6 +126,12 @@ export class Security {
       return this.changed()
     }
     return this.changed()
+  }
+
+  /** Ảnh nền mờ cho màn khóa; chỉ trả khi đang khóa (mở rồi thì không lộ ảnh trang ra nữa). */
+  lockSnapshot(): LockSnapshot | null {
+    if (this.isUnlocked()) return null
+    return this.deps.lockSnapshot?.() ?? null
   }
 
   /** Khóa tạm: giữ khóa dữ liệu (tab vẫn chạy, nhận tin), chặn giao diện, IPC và MCP. */

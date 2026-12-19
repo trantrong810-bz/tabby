@@ -38,6 +38,11 @@ function setup() {
     publish: vi.fn(),
     onUnlocked: vi.fn(),
     onLocked: vi.fn(),
+    lockSnapshot: vi.fn(() => ({
+      shell: 'data:image/jpeg;base64,AA==',
+      page: null,
+      pageBounds: null,
+    })),
     now: () => 59_000,
   }
   const type = repo.createAccountType({ name: 'FB', homeUrl: 'https://facebook.com/', color: null })
@@ -57,6 +62,16 @@ function setup() {
 }
 
 describe('Security', () => {
+  it('hands out the lock snapshot only while locked', async () => {
+    const { security } = setup()
+    await security.setup('123456')
+    expect(security.lockSnapshot()).toBeNull()
+    security.lock()
+    expect(security.lockSnapshot()?.shell).toBe('data:image/jpeg;base64,AA==')
+    await security.unlock('123456')
+    expect(security.lockSnapshot()).toBeNull()
+  })
+
   it('goes setup → unlocked → pin (temporary lock) → unlocked and tells the app each time', async () => {
     const { security, deps, vault } = setup()
     expect(security.status()).toEqual({

@@ -108,6 +108,7 @@ const api: AppApi = {
   changePin: (oldPin, newPin) => ipcRenderer.invoke(IPC.vaultChangePin, oldPin, newPin),
   setAutoLockMinutes: (minutes) => ipcRenderer.invoke(IPC.vaultSetAutoLock, minutes),
   unlockWithUsernames: (usernames) => ipcRenderer.invoke(IPC.vaultUnlockUsernames, usernames),
+  getLockSnapshot: () => ipcRenderer.invoke(IPC.vaultLockSnapshot),
   setUsernameUnlock: (enabled) => ipcRenderer.invoke(IPC.vaultSetUsernameUnlock, enabled),
   setAccountSecrets: (id, patch) => ipcRenderer.invoke(IPC.accountsSetSecrets, id, patch),
   copyAccountField: (id, field) => ipcRenderer.invoke(IPC.accountsCopy, id, field),

@@ -100,6 +100,18 @@ describe('TabManager', () => {
     expect(views[1]!.setBounds).toHaveBeenLastCalledWith(area)
   })
 
+  it('reports the page on screen (for the lock snapshot), or null when none is showing', () => {
+    const { tabs, views } = setup()
+    expect(tabs.visiblePage()).toBeNull()
+    tabs.open(1)
+    expect(tabs.visiblePage()).toBeNull()
+    const area = { x: 264, y: 44, width: 800, height: 600 }
+    tabs.setArea(area)
+    expect(tabs.visiblePage()).toEqual({ webContents: views[0]!.webContents, area })
+    tabs.setArea(null)
+    expect(tabs.visiblePage()).toBeNull()
+  })
+
   it('captures only the tab on screen and refuses hidden ones without touching them', async () => {
     const { tabs, views } = setup()
     tabs.open(1)

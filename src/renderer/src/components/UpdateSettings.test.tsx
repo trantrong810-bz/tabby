@@ -25,6 +25,12 @@ async function renderUpdates(props: Partial<UpdateSettingsProps> = {}) {
 }
 
 describe('UpdateSettings', () => {
+  it('styles its action buttons like every other primary button', async () => {
+    await renderUpdates({ state: { status: 'downloaded', version: '0.16.0' } })
+    const restart = screen.getByRole('button', { name: 'Khởi động lại ngay' })
+    expect(restart.className.split(' ')).toEqual(expect.arrayContaining(['btn', 'btn-primary']))
+  })
+
   it('shows the running version under a "Cập nhật" heading', async () => {
     await renderUpdates()
     expect(screen.getByRole('heading', { level: 2, name: 'Cập nhật' })).toBeTruthy()
@@ -80,6 +86,10 @@ describe('UpdateSettings', () => {
     })
     expect(screen.getByText('Đang tải bản 0.16.0: 42%')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Cập nhật' })).toBeNull()
+    // Đang tải thì không cho kiểm tra chồng lên.
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Kiểm tra cập nhật' }).disabled,
+    ).toBe(true)
   })
 
   it('restarts to install once downloaded', async () => {

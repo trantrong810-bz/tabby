@@ -302,6 +302,14 @@ export class TabManager {
     return this.loadedView(accountId).webContents
   }
 
+  /** Trang đang hiện trên màn hình và vùng của nó (ảnh nền mờ khi khóa); null nếu không có. */
+  visiblePage(): { webContents: WebContents; area: Rect } | null {
+    const area = this.area
+    if (area === null || area.width <= 0 || area.height <= 0 || this.activeId === null) return null
+    const view = this.tabs.get(this.activeId)?.view
+    return view ? { webContents: view.webContents, area } : null
+  }
+
   /**
    * Chụp ảnh tab cho MCP. Chỉ chụp được tab đang hiện trên màn hình: trên Windows, chụp trang
    * đang ẩn trả ảnh rỗng hoặc treo, nên báo lỗi rõ thay vì thử.
