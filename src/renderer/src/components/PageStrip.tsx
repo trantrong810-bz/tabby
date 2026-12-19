@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import type { TabState } from '../../../shared/types'
+import { CloseIcon, PlusIcon } from './icons'
 
 export interface PageStripProps {
   /** Tài khoản đang xem; vẽ `tab.pages`, trang đang xem là `tab.activePageId`. */
@@ -21,9 +23,60 @@ export interface PageStripProps {
  * t('pages.close', { title }) với CloseIcon, bấm → onClose(id). Sau danh sách: nút
  * `btn btn-icon btn-sm page-new` nhãn t('pages.new') với PlusIcon → onNewPage.
  * Hợp đồng: PageStrip.test.tsx.
- * TODO(DeepSeek, Task 1 của docs/plans/ui-dot-4.md): viết thân component.
  */
-export function PageStrip(props: PageStripProps) {
-  void props
-  return null
+export function PageStrip({ tab, onActivate, onClose, onNewPage }: PageStripProps) {
+  const { t } = useTranslation()
+
+  return (
+    <div className="page-strip">
+      <div
+        role="tablist"
+        aria-label={t('pages.label')}
+        aria-orientation="horizontal"
+        className="page-tabs"
+      >
+        {tab.pages.map((page) => {
+          const active = page.id === tab.activePageId
+          const trimmed = page.title.trim()
+          const name =
+            trimmed.length > 0 ? trimmed : page.home ? t('pages.home') : t('pages.untitled')
+          const className = `page-tab${active ? ' active' : ''}${page.loading ? ' loading' : ''}`
+          return (
+            <div key={page.id} className={className}>
+              <button
+                type="button"
+                role="tab"
+                className="page-tab-button"
+                aria-selected={active}
+                title={name}
+                onClick={() => onActivate(page.id)}
+              >
+                {name}
+              </button>
+              {!page.home && (
+                <button
+                  type="button"
+                  className="btn btn-icon btn-sm page-tab-close"
+                  aria-label={t('pages.close', { title: name })}
+                  title={t('pages.close', { title: name })}
+                  onClick={() => onClose(page.id)}
+                >
+                  <CloseIcon />
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <button
+        type="button"
+        className="btn btn-icon btn-sm page-new"
+        aria-label={t('pages.new')}
+        title={t('pages.new')}
+        onClick={onNewPage}
+      >
+        <PlusIcon />
+      </button>
+    </div>
+  )
 }
