@@ -94,6 +94,18 @@ describe('faviconFor', () => {
     expect(d.toPngDataUrl).toHaveBeenCalledTimes(2)
   })
 
+  it('waits for an async decoder, as used for ICO files', async () => {
+    const d = deps({
+      fetchText: () => Promise.resolve('<link rel="icon" href="/broken.png">'),
+      fetchBytes: (url) =>
+        Promise.resolve(url.endsWith('/broken.png') ? new Uint8Array([0]) : new Uint8Array([9])),
+      toPngDataUrl: vi.fn((bytes: Uint8Array) =>
+        Promise.resolve(bytes[0] === 0 ? null : 'data:image/png;base64,ICO'),
+      ),
+    })
+    expect(await faviconFor('https://site.example/', d)).toBe('data:image/png;base64,ICO')
+  })
+
   it('still tries /favicon.ico when the page cannot be read', async () => {
     const fetchBytes = vi.fn(() => Promise.resolve(new Uint8Array([1])))
     const d = deps({ fetchText: () => Promise.reject(new Error('offline')), fetchBytes })

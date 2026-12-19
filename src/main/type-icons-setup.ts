@@ -1,5 +1,7 @@
 // Nối type-icons.ts với Electron (ui-dot-3). CHỈ CLAUDE sửa: mạng, hộp chọn file, giải mã ảnh.
-import { readFile, stat } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { dialog, nativeImage, session, type BrowserWindow } from 'electron'
 import type { Repository } from '../shared/ipc-contract'
 import { ValidationError } from '../shared/validation'
@@ -17,9 +19,27 @@ const FETCH_TIMEOUT_MS = 8000
 const MAX_REDIRECTS = 3
 const ICON_SIZE = 64
 
-/** Giải mã ảnh (PNG, JPEG, ICO trên Windows) và thu về PNG 64×64 data URL; null nếu không phải ảnh. */
-export function iconToPng(bytes: Uint8Array): string | null {
-  const image = nativeImage.createFromBuffer(Buffer.from(bytes))
+/** File ICO bắt đầu bằng 00 00 01 00. */
+function isIco(bytes: Uint8Array): boolean {
+  return bytes.length > 6 && bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 1 && bytes[3] === 0
+}
+
+/**
+ * Giải mã ảnh (PNG, JPEG, ICO) và thu về PNG 64×64 data URL; null nếu không phải ảnh.
+ * `createFromBuffer` không đọc được ICO, nên ICO được ghi ra file tạm rồi đọc bằng `createFromPath`.
+ */
+export async function iconToPng(bytes: Uint8Array): Promise<string | null> {
+  let image = nativeImage.createFromBuffer(Buffer.from(bytes))
+  if (image.isEmpty() && isIco(bytes)) {
+    const dir = await mkdtemp(join(tmpdir(), 'tabby-icon-'))
+    try {
+      const file = join(dir, 'icon.ico')
+      await writeFile(file, bytes)
+      image = nativeImage.createFromPath(file)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  }
   if (image.isEmpty()) return null
   const png = image.resize({ width: ICON_SIZE, height: ICON_SIZE, quality: 'best' }).toPNG()
   return `data:image/png;base64,${png.toString('base64')}`
@@ -132,7 +152,7 @@ export function setupTypeIcons(
       if ((await stat(path)).size > MAX_ICON_BYTES) {
         throw new ValidationError('icon', 'file must be at most 512 KB')
       }
-      const png = iconToPng(await readFile(path))
+      const png = await iconToPng(await readFile(path))
       if (!png) throw new ValidationError('icon', 'file is not a supported image')
       return png
     },

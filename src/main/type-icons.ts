@@ -10,7 +10,7 @@ export interface IconFetchDeps {
   /** Nội dung file ảnh (đã giới hạn cỡ và thời gian); null nếu không tải được. */
   fetchBytes(url: string): Promise<Uint8Array | null>
   /** Giải mã ảnh và thu về PNG 64×64 data URL; null nếu không phải ảnh dùng được. */
-  toPngDataUrl(bytes: Uint8Array): string | null
+  toPngDataUrl(bytes: Uint8Array): Promise<string | null> | string | null
 }
 
 /** Cỡ tối đa của ảnh icon (tải về hoặc người dùng chọn). */
@@ -86,7 +86,7 @@ async function firstImage(urls: string[], deps: IconFetchDeps): Promise<string |
     try {
       const bytes = await deps.fetchBytes(url)
       if (!bytes || bytes.length === 0) continue
-      const png = deps.toPngDataUrl(bytes)
+      const png = await deps.toPngDataUrl(bytes)
       if (png) return png
     } catch {
       // thử URL kế
