@@ -74,7 +74,7 @@ describe('CommandPalette', () => {
     expect(document.activeElement).toBe(input)
     const options = screen.getAllByRole('option')
     expect(options.map((o) => o.textContent)).toEqual([
-      '12 (Shop Hoa Mai) - hoamaiFacebook · đang mở',
+      '#12 (Shop Hoa Mai) - hoamaiFacebook · đang mở',
       'Khóa app',
     ])
     expect(options[0]!.getAttribute('aria-selected')).toBe('true')

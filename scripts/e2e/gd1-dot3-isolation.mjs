@@ -217,7 +217,7 @@ await shot(app, 'gd1-dot3-3-hop-thoai.png')
 await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()
 
 // Đóng tab A rồi mở lại: vẫn còn cookie
-await page.getByRole('button', { name: /^Đóng tab \d+ \(Tài khoản A\)/ }).click()
+await page.getByRole('button', { name: /^Đóng tab #\d+ \(Tài khoản A\)/ }).click()
 await waitFor(async () => !(await webPages(app)).some((p) => p.id === a.id))
 check('closing tab A destroys its page', !(await webPages(app)).some((p) => p.id === a.id))
 const n1 = seen.length

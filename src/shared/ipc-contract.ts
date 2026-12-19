@@ -64,6 +64,10 @@ export const IPC = {
   updatesState: 'updates:state',
   updatesDownload: 'updates:download',
   updatesInstall: 'updates:install',
+  /** Kiểm tra cập nhật ngay (mục Cập nhật trong Cài đặt), trả trạng thái sau khi kiểm tra. */
+  updatesCheck: 'updates:check',
+  /** Số phiên bản app đang chạy. */
+  appVersion: 'app:version',
   whatsNewGet: 'whatsNew:get',
   whatsNewDismiss: 'whatsNew:dismiss',
   vaultStatus: 'vault:status',
@@ -243,6 +247,10 @@ export interface UpdatesApi {
   downloadUpdate: () => Promise<void>
   /** Khởi động lại và cài ngay (chỉ khi `downloaded`). Không gọi thì bản mới cài khi thoát app. */
   installUpdate: () => Promise<void>
+  /** Mục Cập nhật trong Cài đặt: kiểm tra bản mới ngay, trả trạng thái sau khi kiểm tra (`idle` = đang dùng bản mới nhất, hoặc bản chạy từ mã nguồn). */
+  checkForUpdates: () => Promise<UpdateState>
+  /** Số phiên bản app đang chạy, ví dụ "0.15.0". */
+  getAppVersion: () => Promise<string>
   /** Mục "Có gì mới" cần hiện cho version đang chạy, hoặc null (đã xem, cài mới, hay không có mục). */
   getWhatsNew: () => Promise<WhatsNew | null>
   /** Ghi nhận đã xem "Có gì mới" của version đang chạy. */

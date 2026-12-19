@@ -129,11 +129,11 @@ describe('McpSettings', () => {
     expect([fb.checked, muse.checked]).toEqual([true, false])
     await user.click(muse)
     expect(onSetTypeMcp).toHaveBeenCalledWith(2, true)
-    const fb2 = screen.getByRole<HTMLInputElement>('checkbox', { name: '11 (FB 2)' })
+    const fb2 = screen.getByRole<HTMLInputElement>('checkbox', { name: '#11 (FB 2)' })
     expect(fb2.checked).toBe(false)
     await user.click(fb2)
     expect(onSetAccountMcp).toHaveBeenCalledWith(11, true)
-    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: '20 (Muse 1)' }).disabled).toBe(
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: '#20 (Muse 1)' }).disabled).toBe(
       true,
     )
   })

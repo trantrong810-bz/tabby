@@ -58,6 +58,8 @@ function setup() {
     install: vi.fn(),
     whatsNew: vi.fn(() => null),
     dismissWhatsNew: vi.fn(),
+    check: vi.fn(() => Promise.resolve({ status: 'idle' })),
+    version: vi.fn(() => '1.2.3'),
   }
   const unlocked = { value: true }
   const security = {
@@ -260,6 +262,15 @@ describe('update channels', () => {
     expect(updates.dismissWhatsNew).toHaveBeenCalledOnce()
     expect(() => call(IPC.updatesInstall, 'https://evil.example')).toThrow(/untrusted/)
     expect(updates.install).toHaveBeenCalledOnce()
+  })
+
+  it('checks for updates on demand and returns the new state, and reports the app version', async () => {
+    const { call, updates } = setup()
+    expect(await call(IPC.updatesCheck, 'app://ok')).toEqual({ status: 'idle' })
+    expect(updates.check).toHaveBeenCalledOnce()
+    expect(await call(IPC.appVersion, 'app://ok')).toBe('1.2.3')
+    expect(() => call(IPC.updatesCheck, 'https://evil.example')).toThrow(/untrusted/)
+    expect(updates.check).toHaveBeenCalledOnce()
   })
 
   it('refuse every data channel while locked, but allow unlocking and updates', async () => {

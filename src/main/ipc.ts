@@ -68,6 +68,10 @@ export interface UpdatesController {
   install(): void
   whatsNew(): unknown
   dismissWhatsNew(): void
+  /** Kiểm tra bản mới ngay, trả trạng thái sau khi kiểm tra. */
+  check(): Promise<unknown>
+  /** Số phiên bản app đang chạy. */
+  version(): string
 }
 
 /** Xóa dữ liệu trang web (cookie, cache…) của tài khoản bị xóa vĩnh viễn (main/partitions.ts). */
@@ -238,6 +242,8 @@ export function registerIpc(
   handle(IPC.updatesState, () => updates.state())
   handle(IPC.updatesDownload, () => updates.download())
   handle(IPC.updatesInstall, () => updates.install())
+  handle(IPC.updatesCheck, () => updates.check())
+  handle(IPC.appVersion, () => updates.version())
   handle(IPC.whatsNewGet, () => updates.whatsNew())
   handle(IPC.whatsNewDismiss, () => updates.dismissWhatsNew())
 

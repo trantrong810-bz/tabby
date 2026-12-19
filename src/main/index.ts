@@ -347,6 +347,11 @@ void app.whenReady().then(() => {
       install: () => updates.install(),
       whatsNew: () => whatsNew.pending(),
       dismissWhatsNew: () => whatsNew.dismiss(),
+      check: async () => {
+        await updates.check()
+        return updates.state()
+      },
+      version: () => app.getVersion(),
     },
     security,
     createPartitionCleaner({

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.16.0 — 2026-12-19
+
+### Developer
+
+- `accountDisplayName` prefixes the ID with `#`; download file names and the CSV `accountId` column keep the bare number
+- New IPC `updates:check` (`checkForUpdates(): Promise<UpdateState>`) and `app:version` (`getAppVersion(): Promise<string>`), validated in `ipc.ts` and exposed in preload
+- New `UpdateSettings` component as the sixth Settings section (`'updates'`), reusing the `update.*` strings plus new `updates.*` keys in vi/en
+- `SettingsIcon` is now an 8-tooth gear; removed the CSS rule that hid `.status-dot` on hover/focus
+- `UpdateSettings.tsx` body and the gear path written by DeepSeek (`deepseek-flash` via `scripts/ds-task.mjs`); tests, IPC and wiring by Claude
+- Screenshots in `docs/screenshots/ui-dot-1/` (vi and en)
+
+### Commits
+
+#### Features
+
+- 2bcc8b0 feat(ui): show account IDs with a leading # and add on-demand update check IPC
+- bd6090a feat(ui): wire the Updates section and keep the status dot on hover
+- e642a41 feat(ui): add an Updates section to Settings
+- cc32ece feat(ui): use a gear for the settings icon
+
 ## 0.15.0 — 2026-12-19
 
 ### Developer

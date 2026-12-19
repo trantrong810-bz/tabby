@@ -185,6 +185,14 @@
     "manualHint": "Bản cài MSI không tự cập nhật được: bấm “Tải bản MSI mới”, rồi mở file vừa tải để cài đè lên. Tài khoản và dữ liệu được giữ nguyên.",
     "downloadMsi": "Tải bản MSI mới"
   },
+  "updates": {
+    "open": "Cập nhật",
+    "current": "Phiên bản hiện tại: {{version}}",
+    "check": "Kiểm tra cập nhật",
+    "checking": "Đang kiểm tra…",
+    "upToDate": "Bạn đang dùng bản mới nhất.",
+    "checkFailed": "Không kiểm tra được bản mới. Thử lại sau."
+  },
   "whatsNew": {
     "title": "Có gì mới ở bản {{version}}",
     "close": "Đã hiểu"

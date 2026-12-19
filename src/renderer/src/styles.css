@@ -1025,11 +1025,6 @@ select.input {
   right: 2px;
 }
 
-.account-item:hover .status-dot,
-.account-item:focus-within .status-dot {
-  visibility: hidden;
-}
-
 /* ===== Hộp thoại, form, màn khóa, Cài đặt (UI-4b) =====
    Các màn cũ dùng thẻ HTML trơn; vùng dưới đây cho chúng kiểu của .input/.btn để khỏi sửa từng ô. */
 :is(.dialog, .lock-form, .settings-content)
