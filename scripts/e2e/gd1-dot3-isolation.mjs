@@ -162,7 +162,7 @@ check(
 )
 await run(app, b.id, "document.cookie = 'who=B; max-age=86400; path=/'; location.reload(); 1")
 await waitFor(() => seen.some((s) => s.cookie.includes('who=B')))
-await page.locator('.tab', { hasText: 'Tài khoản B' }).waitFor()
+await page.locator('.account-item', { hasText: 'Tài khoản B' }).locator('.status-dot').waitFor()
 await shot(app, 'gd1-dot3-1-tab-B.png')
 
 // UA và quyền
@@ -182,7 +182,7 @@ const cam = await run(
 check('camera denied', String(cam).startsWith('denied'), String(cam))
 
 // Popup từ tab A mở cùng partition, thấy cookie A
-await page.getByRole('tab', { name: 'Tài khoản A' }).click()
+await page.locator('.account-row', { hasText: 'Tài khoản A' }).click()
 const n0 = seen.length
 await run(app, a.id, `window.open('${base}popup', '_blank', 'width=500,height=500'); 1`)
 await waitFor(() => seen.slice(n0).some((s) => s.url === '/popup'))
@@ -242,7 +242,7 @@ check(
   'after restart tab B keeps its cookie',
   seen.slice(n2).some((s) => s.cookie.includes('who=B') && !s.cookie.includes('who=A')),
 )
-await page.locator('.tab', { hasText: 'Tài khoản B' }).waitFor()
+await page.locator('.account-item', { hasText: 'Tài khoản B' }).locator('.status-dot').waitFor()
 await shot(app, 'gd1-dot3-4-sau-khoi-dong-lai.png')
 await app.close()
 server.close()

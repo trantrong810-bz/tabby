@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { createMockApi, vaultStatus } from './test-api'
@@ -97,7 +97,7 @@ describe('App', () => {
     expect(window.api.openTab).toHaveBeenCalledWith(10)
   })
 
-  it('shows the tab bar, address bar and page area for open tabs', async () => {
+  it('shows the address bar and page area for open tabs, and closes a tab from the sidebar', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
@@ -126,8 +126,8 @@ describe('App', () => {
       </I18nextProvider>,
     )
     const main = await screen.findByRole('main')
-    const tabs = await screen.findByRole('tablist', { name: 'Tab đang mở' })
-    expect(within(tabs).getByRole('tab', { name: '#10 (acc1) - u1' })).toBeTruthy()
+    await waitFor(() => expect(screen.getByRole('img', { name: 'đang mở' })).toBeTruthy())
+    expect(screen.queryByRole('tablist', { name: 'Tab đang mở' })).toBeNull()
     expect(screen.queryByText('Chọn một tài khoản ở thanh bên để mở.')).toBeNull()
     expect(within(main).getByTestId('tab-area')).toBeTruthy()
 
@@ -139,7 +139,9 @@ describe('App', () => {
     await user.clear(input)
     await user.type(input, 'muse.ai{Enter}')
     expect(window.api.navigateTab).toHaveBeenCalledWith(10, 'muse.ai')
-    await user.click(within(tabs).getByRole('button', { name: 'Đóng tab #10 (acc1) - u1' }))
+    const row = screen.getByRole('img', { name: 'đang mở' }).closest('li')!
+    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
+    await user.click(within(row).getByRole('button', { name: 'Đóng tab' }))
     expect(window.api.closeTab).toHaveBeenCalledWith(10)
   })
 

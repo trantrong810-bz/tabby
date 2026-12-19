@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountType } from '../../../shared/types'
+import type { Account, AccountType, TabStatus } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import { accountMatches } from '../../../shared/text'
 import {
@@ -20,6 +20,7 @@ import {
   CloseIcon,
   FilterIcon,
   MoreIcon,
+  PinIcon,
   PlusIcon,
 } from './icons'
 import { TypeIcon } from './TypeIcon'
@@ -33,8 +34,10 @@ interface SidebarProps {
   types: AccountType[]
   accounts: Account[]
   selectedAccountId: number | null
-  /** Tài khoản đang có tab mở (chấm "đang chạy" ở cuối hàng). */
-  openAccountIds?: ReadonlySet<number>
+  /** Trạng thái tab của tài khoản (chấm ở cuối hàng, bộ lọc); null nếu chưa mở. */
+  tabStatusFor?: (accountId: number) => TabStatus | null
+  /** Đóng tab của tài khoản (menu ⋯ của hàng, chỉ khi đang mở). */
+  onCloseTab?: (account: Account) => void
   /** Phần đặt giữa đầu thanh bên và cây tài khoản (ô tìm nhanh, tab đang mở). */
   children?: ReactNode
   /** Chữ lọc danh sách (theo ID, tên, tên đăng nhập, ghi chú, nhãn). */
@@ -54,6 +57,15 @@ interface SidebarProps {
   onReorderAccounts?: (typeId: number, ids: number[]) => void
   /** Thứ tự mới của mọi loại. */
   onReorderTypes?: (ids: number[]) => void
+}
+
+/** Bộ lọc trạng thái (chip). Bộ lọc loại dùng id loại. Không lưu khi tắt app. */
+type StatusFilter = 'open' | 'sleeping' | 'alwaysOn'
+const STATUS_FILTERS: StatusFilter[] = ['open', 'sleeping', 'alwaysOn']
+const STATUS_LABEL: Record<StatusFilter, string> = {
+  open: 'sidebar.filterOpen',
+  sleeping: 'sidebar.filterSleeping',
+  alwaysOn: 'sidebar.filterAlwaysOn',
 }
 
 type Row =
@@ -89,7 +101,8 @@ export function Sidebar(props: SidebarProps) {
     types,
     accounts,
     selectedAccountId,
-    openAccountIds,
+    tabStatusFor,
+    onCloseTab,
     children,
     filter = '',
     onFilterChange,
@@ -117,8 +130,24 @@ export function Sidebar(props: SidebarProps) {
   const [dropMark, setDropMark] = useState<DropMark | null>(null)
   const [range, setRange] = useState<{ start: number; end: number } | null>(null)
 
-  const filtering = filter.trim() !== ''
+  const [statusFilters, setStatusFilters] = useState<ReadonlySet<StatusFilter>>(() => new Set())
+  const [typeFilters, setTypeFilters] = useState<ReadonlySet<number>>(() => new Set())
+  const hasChips = statusFilters.size > 0 || typeFilters.size > 0
+  const filtering = filter.trim() !== '' || hasChips
   const canReorder = !filtering
+
+  const toggleStatusFilter = (f: StatusFilter): void =>
+    setStatusFilters((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(f)) next.add(f)
+      return next
+    })
+  const toggleTypeFilter = (id: number): void =>
+    setTypeFilters((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
 
   // Bấm ra ngoài hoặc Esc thì đóng menu.
   useEffect(() => {
@@ -141,14 +170,23 @@ export function Sidebar(props: SidebarProps) {
   /** Tài khoản đang hiện theo bộ lọc, nhóm theo loại (giữ thứ tự sort_order). */
   const byType = useMemo(() => {
     const map = new Map<number, Account[]>()
+    const text = filter.trim() !== ''
     for (const account of accounts) {
-      if (filtering && !accountMatches(account, filter)) continue
+      if (text && !accountMatches(account, filter)) continue
+      if (typeFilters.size > 0 && !typeFilters.has(account.typeId)) continue
+      if (statusFilters.size > 0) {
+        const status = tabStatusFor?.(account.id) ?? null
+        if (statusFilters.has('open') && status === null) continue
+        if (statusFilters.has('sleeping') && status !== 'sleeping' && status !== 'unloaded')
+          continue
+        if (statusFilters.has('alwaysOn') && !account.alwaysOn) continue
+      }
       const list = map.get(account.typeId)
       if (list) list.push(account)
       else map.set(account.typeId, [account])
     }
     return map
-  }, [accounts, filter, filtering])
+  }, [accounts, filter, typeFilters, statusFilters, tabStatusFor])
 
   const rows = useMemo<Row[]>(() => {
     const result: Row[] = []
@@ -362,7 +400,12 @@ export function Sidebar(props: SidebarProps) {
     }
   }
 
-  const renderMenu = (key: string, onEdit: () => void, onDelete: () => void) => (
+  const renderMenu = (
+    key: string,
+    onEdit: () => void,
+    onDelete: () => void,
+    onCloseTabItem?: () => void,
+  ) => (
     <div className="row-menu" data-open-menu={openMenu === key ? '' : undefined}>
       <button
         type="button"
@@ -376,6 +419,18 @@ export function Sidebar(props: SidebarProps) {
       </button>
       {openMenu === key && (
         <div className="menu menu-list">
+          {onCloseTabItem && (
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => {
+                onCloseTabItem()
+                setOpenMenu(null)
+              }}
+            >
+              {t('sidebar.closeTab')}
+            </button>
+          )}
           <button
             type="button"
             className="menu-item"
@@ -447,7 +502,9 @@ export function Sidebar(props: SidebarProps) {
     const { account } = row
     const current = account.id === selectedAccountId
     const picked = selectedIds.has(account.id)
-    const running = openAccountIds?.has(account.id) ?? false
+    const status = tabStatusFor?.(account.id) ?? null
+    const running = status === 'active' || status === 'running'
+    const resting = status === 'sleeping' || status === 'unloaded'
     let className = 'account-item'
     if (current) className += ' selected'
     if (picked) className += ' picked'
@@ -470,12 +527,31 @@ export function Sidebar(props: SidebarProps) {
             {accountDisplayName(account)}
             {picked && <span className="sr-only"> ({t('sidebar.picked')})</span>}
           </span>
+          {account.alwaysOn && (
+            <span
+              className="row-pin"
+              role="img"
+              aria-label={t('tabs.alwaysOn')}
+              title={t('tabs.alwaysOn')}
+            >
+              <PinIcon />
+            </span>
+          )}
           {running && <span className="status-dot" role="img" aria-label={t('palette.tabOpen')} />}
+          {resting && (
+            <span
+              className="status-dot resting"
+              role="img"
+              aria-label={status === 'sleeping' ? t('tabs.sleeping') : t('tabs.unloaded')}
+              title={status === 'sleeping' ? t('tabs.sleeping') : t('tabs.unloaded')}
+            />
+          )}
         </button>
         {renderMenu(
           `account:${account.id}`,
           () => onEditAccount(account),
           () => onDeleteAccount(account),
+          status !== null && onCloseTab ? () => onCloseTab(account) : undefined,
         )}
       </li>
     )
@@ -513,7 +589,6 @@ export function Sidebar(props: SidebarProps) {
           <>
             {onFilterChange && (
               <div className="tree-filter">
-                <FilterIcon />
                 <input
                   type="search"
                   className="tree-filter-input"
@@ -530,7 +605,7 @@ export function Sidebar(props: SidebarProps) {
                     }
                   }}
                 />
-                {filtering && (
+                {filter.trim() !== '' && (
                   <button
                     type="button"
                     className="btn btn-ghost btn-icon btn-sm"
@@ -541,7 +616,90 @@ export function Sidebar(props: SidebarProps) {
                     <CloseIcon />
                   </button>
                 )}
+                <div
+                  className="filter-menu"
+                  data-open-menu={openMenu === 'filter' ? '' : undefined}
+                >
+                  <button
+                    type="button"
+                    className={`btn btn-ghost btn-icon btn-sm filter-button${hasChips ? ' active' : ''}`}
+                    aria-label={t('sidebar.filterMenu')}
+                    title={t('sidebar.filterMenu')}
+                    aria-haspopup="menu"
+                    aria-expanded={openMenu === 'filter'}
+                    onClick={() => toggleMenu('filter')}
+                  >
+                    <FilterIcon />
+                  </button>
+                  {openMenu === 'filter' && (
+                    <div
+                      className="menu menu-list"
+                      role="menu"
+                      aria-label={t('sidebar.filterMenu')}
+                    >
+                      {STATUS_FILTERS.map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          role="menuitemcheckbox"
+                          aria-checked={statusFilters.has(f)}
+                          className="menu-item"
+                          onClick={() => toggleStatusFilter(f)}
+                        >
+                          {t(STATUS_LABEL[f])}
+                        </button>
+                      ))}
+                      <div className="menu-separator" role="separator" />
+                      {types.map((type) => (
+                        <button
+                          key={type.id}
+                          type="button"
+                          role="menuitemcheckbox"
+                          aria-checked={typeFilters.has(type.id)}
+                          className="menu-item"
+                          onClick={() => toggleTypeFilter(type.id)}
+                        >
+                          {type.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
+            )}
+            {hasChips && (
+              <ul className="filter-chips" aria-label={t('sidebar.activeFilters')}>
+                {[...statusFilters].map((f) => (
+                  <li key={f} className="chip">
+                    {t(STATUS_LABEL[f])}
+                    <button
+                      type="button"
+                      className="chip-remove"
+                      aria-label={t('sidebar.removeFilter', { name: t(STATUS_LABEL[f]) })}
+                      title={t('sidebar.removeFilter', { name: t(STATUS_LABEL[f]) })}
+                      onClick={() => toggleStatusFilter(f)}
+                    >
+                      <CloseIcon />
+                    </button>
+                  </li>
+                ))}
+                {types
+                  .filter((type) => typeFilters.has(type.id))
+                  .map((type) => (
+                    <li key={`t${type.id}`} className="chip">
+                      {type.name}
+                      <button
+                        type="button"
+                        className="chip-remove"
+                        aria-label={t('sidebar.removeFilter', { name: type.name })}
+                        title={t('sidebar.removeFilter', { name: type.name })}
+                        onClick={() => toggleTypeFilter(type.id)}
+                      >
+                        <CloseIcon />
+                      </button>
+                    </li>
+                  ))}
+              </ul>
             )}
             {filtering && (
               <div className="tree-filter-status">

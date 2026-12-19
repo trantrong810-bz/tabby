@@ -24,7 +24,15 @@
     "matches_one": "1 tài khoản khớp",
     "matches_other": "{{count}} tài khoản khớp",
     "selectAllMatches": "Chọn tất cả",
-    "picked": "đã chọn"
+    "picked": "đã chọn",
+    "filterMenu": "Bộ lọc",
+    "activeFilters": "Bộ lọc đang dùng",
+    "removeFilter": "Bỏ lọc {{name}}",
+    "filterOpen": "Đang mở",
+    "filterSleeping": "Đang ngủ",
+    "filterAlwaysOn": "Luôn chạy",
+    "filterTypes": "Loại tài khoản",
+    "closeTab": "Đóng tab"
   },
   "main": {
     "placeholder": "Chọn một tài khoản ở thanh bên để mở.",
