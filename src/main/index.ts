@@ -8,6 +8,7 @@ import {
   session,
   shell,
   WebContentsView,
+  type NativeImage,
 } from 'electron'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import electronUpdater from 'electron-updater'
@@ -37,6 +38,7 @@ import { createFreezer } from './freeze'
 import { DownloadManager } from './downloads'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isPaletteShortcut } from './shortcuts'
+import { LockSnapshotStore } from './lock-snapshot'
 import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
 import { AUDIT_PRUNE_INTERVAL_MS, AuditLog } from './mcp/audit'
@@ -299,6 +301,20 @@ void app.whenReady().then(() => {
     regenerateToken: () => mcp.regenerateToken(),
     audit: (limit: number) => audit.list(limit),
   }
+  // Ảnh nền mờ của màn khóa: chụp khung app + trang đang xem lúc khóa, thu nhỏ 1/4, JPEG,
+  // chỉ trong bộ nhớ; xóa khi mở khóa (lock-snapshot.ts).
+  const lockSnapshot = new LockSnapshotStore({
+    captureShell: async () => {
+      if (win.isDestroyed() || !win.isVisible() || win.isMinimized()) return null
+      return smallJpeg(await win.webContents.capturePage())
+    },
+    capturePage: async () => {
+      const page = tabs.visiblePage()
+      if (!page) return null
+      const dataUrl = smallJpeg(await page.webContents.capturePage())
+      return dataUrl ? { dataUrl, bounds: page.area } : null
+    },
+  })
   const security = new Security({
     vault,
     settings,
@@ -310,12 +326,19 @@ void app.whenReady().then(() => {
       if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.vaultChanged, status)
     },
     onUnlocked: async () => {
+      lockSnapshot.clear()
       // Tài khoản "luôn chạy" mở sẵn ở nền (đã mở rồi thì thôi).
       lifecycle.openAlwaysOn()
       await mcp.unlocked()
     },
     // Tab vẫn chạy (nhận tin nhắn), chỉ ẩn trang web; giao diện hiện màn khóa và đặt lại vùng khi mở.
-    onLocked: () => tabs.setArea(null),
+    // Chụp ảnh nền mờ trước khi ẩn (tối đa 300 ms); mở khóa trong lúc chụp thì không ẩn nữa.
+    onLocked: () => {
+      void lockSnapshot.capture().finally(() => {
+        if (!security.isUnlocked()) tabs.setArea(null)
+      })
+    },
+    lockSnapshot: () => lockSnapshot.get(),
   })
   security.start()
   // Khóa Windows (Win+L) hoặc máy ngủ thì khóa app luôn.
@@ -464,3 +487,11 @@ function setupUpdates(win: BrowserWindow): UpdateController {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
+
+/** Ảnh thu nhỏ 1/4, JPEG chất lượng 60, dạng data URL (đủ cho nền mờ, nhẹ bộ nhớ). Ảnh rỗng → null. */
+function smallJpeg(image: NativeImage): string | null {
+  if (image.isEmpty()) return null
+  const { width } = image.getSize()
+  const small = image.resize({ width: Math.max(1, Math.round(width / 4)), quality: 'good' })
+  return `data:image/jpeg;base64,${small.toJPEG(60).toString('base64')}`
+}

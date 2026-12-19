@@ -71,6 +71,7 @@ function setup() {
     changePin: vi.fn(() => Promise.resolve(true)),
     setAutoLockMinutes: vi.fn(() => ({ autoLockMinutes: 5 })),
     unlockWithUsernames: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    lockSnapshot: vi.fn(() => null),
     setUsernameUnlock: vi.fn(() => ({ usernameUnlock: false })),
     setSecrets: vi.fn(() => ({ id: 1 })),
     copy: vi.fn(() => Promise.resolve()),
@@ -287,6 +288,9 @@ describe('update channels', () => {
     expect(security.unlock).toHaveBeenCalledWith('123456')
     call(IPC.vaultStatus, 'app://ok')
     call(IPC.updatesState, 'app://ok')
+    // Ảnh nền mờ của màn khóa đọc được khi đang khóa (Security tự trả null khi đã mở).
+    call(IPC.vaultLockSnapshot, 'app://ok')
+    expect(security.lockSnapshot).toHaveBeenCalledOnce()
     // Vẫn kiểm tra người gửi trước.
     expect(() => call(IPC.vaultUnlock, 'https://evil.example', 'x')).toThrow(/untrusted/)
     // Khóa tạm: mở bằng 3 tên được; đổi PIN và bật/tắt đường 3 tên thì không.

@@ -8,6 +8,7 @@ import type {
   AccountSecretsPatch,
   CopyField,
   DownloadEntry,
+  LockSnapshot,
   NewAccount,
   NewAccountType,
   McpAuditEntry,
@@ -77,6 +78,8 @@ export const IPC = {
   vaultChangePin: 'vault:changePin',
   vaultSetAutoLock: 'vault:setAutoLock',
   vaultUnlockUsernames: 'vault:unlockUsernames',
+  /** Ảnh nền mờ của màn khóa tạm (null khi đã mở hoặc không chụp được). */
+  vaultLockSnapshot: 'vault:lockSnapshot',
   vaultSetUsernameUnlock: 'vault:setUsernameUnlock',
   accountsSetSecrets: 'accounts:setSecrets',
   accountsCopy: 'accounts:copy',
@@ -101,6 +104,7 @@ export const IPC_WHEN_LOCKED: ReadonlySet<string> = new Set([
   IPC.vaultUnlock,
   IPC.vaultLock,
   IPC.vaultUnlockUsernames,
+  IPC.vaultLockSnapshot,
   IPC.updatesState,
   IPC.updatesDownload,
   IPC.updatesInstall,
@@ -268,6 +272,8 @@ export interface VaultApi {
   unlockVault: (pin: string) => Promise<VaultStatus>
   /** Khi `pin`: mở bằng 3 tên đăng nhập khác nhau đang có (không phân biệt hoa thường). Sai tính như PIN sai. */
   unlockWithUsernames: (usernames: string[]) => Promise<VaultStatus>
+  /** Ảnh nền mờ cho màn khóa tạm: khung app và trang đang xem lúc khóa. null khi không có. */
+  getLockSnapshot: () => Promise<LockSnapshot | null>
   /** Bật/tắt cách mở bằng 3 tên đăng nhập. */
   setUsernameUnlock: (enabled: boolean) => Promise<VaultStatus>
   /** Khóa tạm ngay: trang web bị ẩn nhưng tab vẫn chạy. */

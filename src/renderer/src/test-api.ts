@@ -82,6 +82,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     getAppVersion: vi.fn().mockResolvedValue('0.15.0'),
     getWhatsNew: vi.fn().mockResolvedValue(null),
     dismissWhatsNew: vi.fn().mockResolvedValue(undefined),
+    getLockSnapshot: vi.fn().mockResolvedValue(null),
     getVaultStatus: vi.fn().mockResolvedValue(vaultStatus()),
     onVaultStatus: vi.fn(() => () => undefined),
     setupVault: vi.fn(),

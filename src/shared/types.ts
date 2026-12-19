@@ -212,6 +212,16 @@ export interface TotpCode {
  * - `unlocked`: đang dùng.
  * `retryAfterMs` > 0 khi sai nhiều lần (PIN và 3 tên cộng dồn), phải chờ.
  */
+/**
+ * Ảnh nền mờ của màn khóa tạm (data URL JPEG đã thu nhỏ, chỉ trong bộ nhớ):
+ * khung app, và trang đang xem đặt tại `pageBounds` (tọa độ cửa sổ, px).
+ */
+export interface LockSnapshot {
+  shell: string
+  page: string | null
+  pageBounds: Rect | null
+}
+
 export interface VaultStatus {
   state: 'setup' | 'locked' | 'pin' | 'unlocked'
   retryAfterMs: number

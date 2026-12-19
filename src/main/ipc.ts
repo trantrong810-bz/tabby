@@ -104,6 +104,7 @@ export type SecurityController = Pick<
   | 'changePin'
   | 'setAutoLockMinutes'
   | 'unlockWithUsernames'
+  | 'lockSnapshot'
   | 'setUsernameUnlock'
   | 'setSecrets'
   | 'copy'
@@ -257,6 +258,7 @@ export function registerIpc(
   handle(IPC.vaultSetAutoLock, (minutes) =>
     security.setAutoLockMinutes(validateAutoLockMinutes(minutes)),
   )
+  handle(IPC.vaultLockSnapshot, () => security.lockSnapshot())
   handle(IPC.vaultUnlockUsernames, (names) =>
     security.unlockWithUsernames(validateUsernameAttempt(names)),
   )
