@@ -14,6 +14,8 @@ const tab = (id: number, title: string, loading = false, status: TabStatus = 'ru
   loading,
   canGoBack: false,
   canGoForward: false,
+  pages: [],
+  activePageId: 0,
 })
 
 async function setup() {

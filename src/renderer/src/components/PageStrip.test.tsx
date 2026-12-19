@@ -1,0 +1,86 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { I18nextProvider } from 'react-i18next'
+import { describe, expect, it, vi } from 'vitest'
+import type { PageState, TabState } from '../../../shared/types'
+import { initI18n } from '../i18n'
+import { PageStrip } from './PageStrip'
+
+const page = (id: number, title: string, home = false, loading = false): PageState => ({
+  id,
+  home,
+  url: `https://www.facebook.com/${id}`,
+  title,
+  loading,
+})
+
+const tab = (pages: PageState[], activePageId: number): TabState => ({
+  id: 12,
+  status: 'active',
+  url: '',
+  title: '',
+  loading: false,
+  canGoBack: false,
+  canGoForward: false,
+  pages,
+  activePageId,
+})
+
+async function setup(t: TabState) {
+  const i18n = await initI18n()
+  const handlers = { onActivate: vi.fn(), onClose: vi.fn(), onNewPage: vi.fn() }
+  render(
+    <I18nextProvider i18n={i18n}>
+      <PageStrip tab={t} {...handlers} />
+    </I18nextProvider>,
+  )
+  return { ...handlers, user: userEvent.setup() }
+}
+
+describe('PageStrip', () => {
+  it('lists the pages of the account as horizontal tabs and marks the active one', async () => {
+    await setup(tab([page(1, 'Facebook', true), page(2, 'Nhóm bán hàng')], 2))
+    const list = screen.getByRole('tablist', { name: 'Trang trong tài khoản' })
+    expect(list.getAttribute('aria-orientation')).toBe('horizontal')
+    const tabs = within(list).getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent)).toEqual(['Facebook', 'Nhóm bán hàng'])
+    expect(tabs.map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'true'])
+    expect(tabs[1]!.title).toBe('Nhóm bán hàng')
+  })
+
+  it('names a page without a title "Trang mới", and the home page without a title "Trang chủ"', async () => {
+    await setup(tab([page(1, '', true), page(2, '')], 1))
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Trang chủ', 'Trang mới'])
+  })
+
+  it('has no close button on the home page; other pages close without switching', async () => {
+    const { onClose, onActivate, user } = await setup(
+      tab([page(1, 'Facebook', true), page(2, 'Bài viết')], 1),
+    )
+    expect(screen.queryByRole('button', { name: 'Đóng trang Facebook' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Đóng trang Bài viết' }))
+    expect(onClose).toHaveBeenCalledWith(2)
+    expect(onActivate).not.toHaveBeenCalled()
+  })
+
+  it('switches page on click', async () => {
+    const { onActivate, user } = await setup(
+      tab([page(1, 'Facebook', true), page(2, 'Bài viết')], 1),
+    )
+    await user.click(screen.getByRole('tab', { name: 'Bài viết' }))
+    expect(onActivate).toHaveBeenCalledWith(2)
+  })
+
+  it('opens the home page in a new tab with the + button', async () => {
+    const { onNewPage, user } = await setup(tab([page(1, 'Facebook', true)], 1))
+    await user.click(screen.getByRole('button', { name: 'Mở trang chủ trong tab mới' }))
+    expect(onNewPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks loading pages', async () => {
+    await setup(tab([page(1, 'Facebook', true), page(2, 'Bài viết', false, true)], 1))
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs[1]!.closest('.page-tab')!.classList.contains('loading')).toBe(true)
+    expect(tabs[0]!.closest('.page-tab')!.classList.contains('loading')).toBe(false)
+  })
+})

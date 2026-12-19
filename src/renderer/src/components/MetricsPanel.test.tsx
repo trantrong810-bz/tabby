@@ -92,6 +92,8 @@ describe('MetricsPanel', () => {
       loading: false,
       canGoBack: false,
       canGoForward: false,
+      pages: [],
+      activePageId: 0,
     })
     render(
       <I18nextProvider i18n={i18n}>

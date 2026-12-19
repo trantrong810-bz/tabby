@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Account, AccountType, LockSnapshot, VaultStatus, WhatsNew } from '../../shared/types'
 import { AccountForm } from './components/AccountForm'
 import { AccountTypeForm } from './components/AccountTypeForm'
+import { PageStrip } from './components/PageStrip'
 import { AddressBar } from './components/AddressBar'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { SettingsScreen, type SettingsSection } from './components/SettingsScreen'
@@ -370,9 +371,26 @@ function UnlockedApp({
         ) : (
           <>
             {activeTab && (
+              <PageStrip
+                tab={activeTab}
+                onActivate={(pageId) => {
+                  void window.api.activatePage(activeTab.id, pageId)
+                }}
+                onClose={(pageId) => {
+                  void window.api.closePage(activeTab.id, pageId)
+                }}
+                onNewPage={() => {
+                  void window.api.openHomePage(activeTab.id)
+                }}
+              />
+            )}
+            {activeTab && (
               <div className="toolbar">
                 <AddressBar
                   tab={activeTab}
+                  readOnly={
+                    activeTab.pages.find((p) => p.id === activeTab.activePageId)?.home ?? false
+                  }
                   accountLabel={labelFor(activeTab.id)}
                   accountType={typeFor(activeTab.id)}
                   onBack={() => {

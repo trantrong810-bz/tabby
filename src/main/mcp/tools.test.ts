@@ -38,6 +38,8 @@ function setup(answer: ApprovalResult = 'allowed') {
           loading: false,
           canGoBack: false,
           canGoForward: false,
+          pages: [],
+          activePageId: 0,
         })),
       }),
       open: tabOpen,

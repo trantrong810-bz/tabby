@@ -2,7 +2,7 @@
 // Phần bảo mật (secureWebContents: popup, điều hướng) CHỈ CLAUDE sửa.
 import type { WebContents } from 'electron'
 import { NotFoundError } from '../shared/ipc-contract'
-import type { Rect, TabState, TabStatus, TabsSnapshot } from '../shared/types'
+import type { PageState, Rect, TabState, TabStatus, TabsSnapshot } from '../shared/types'
 import { isWebUrl, partitionFor } from './partitions'
 import { createPopupWindowOptions } from './window-options'
 
@@ -34,17 +34,32 @@ export interface TabManagerDeps {
   now?(): number
 }
 
+/** Link mở "tab mới" trong trang: mở thành trang mới của cùng tài khoản (ui-dot-4). */
+export type OpenPageHandler = (url: string, background: boolean) => void
+
+/** Số trang tối đa mỗi tài khoản; quá thì link mở trong trang đang xem. */
+export const MAX_PAGES = 10
+
 /**
- * Khóa một webContents của trang tài khoản: popup chỉ http(s) và mở trong cùng partition
- * (áp dụng lại cho popup con), không điều hướng ra scheme khác, không gắn webview.
+ * Khóa một webContents của trang tài khoản: không điều hướng ra scheme khác, không gắn webview.
+ * Link "tab mới" (target=_blank, window.open không kích thước) → `onOpenPage` (không có thì
+ * thành popup như cũ); popup có kích thước (đăng nhập Google, OAuth) vẫn là cửa sổ con cùng
+ * partition. Áp dụng lại cho popup con.
  */
-export function secureWebContents(wc: WebContents, partition: string): void {
-  wc.setWindowOpenHandler(({ url }) =>
-    isWebUrl(url)
-      ? { action: 'allow', overrideBrowserWindowOptions: createPopupWindowOptions(partition) }
-      : { action: 'deny' },
-  )
-  wc.on('did-create-window', (child) => secureWebContents(child.webContents, partition))
+export function secureWebContents(
+  wc: WebContents,
+  partition: string,
+  onOpenPage?: OpenPageHandler,
+): void {
+  wc.setWindowOpenHandler(({ url, disposition }) => {
+    if (!isWebUrl(url)) return { action: 'deny' }
+    if (onOpenPage && (disposition === 'foreground-tab' || disposition === 'background-tab')) {
+      onOpenPage(url, disposition === 'background-tab')
+      return { action: 'deny' }
+    }
+    return { action: 'allow', overrideBrowserWindowOptions: createPopupWindowOptions(partition) }
+  })
+  wc.on('did-create-window', (child) => secureWebContents(child.webContents, partition, onOpenPage))
   const blockNonWeb = (event: { preventDefault(): void }, url: string): void => {
     if (!isWebUrl(url)) event.preventDefault()
   }
@@ -73,12 +88,20 @@ export class TabUnloadedError extends Error {
   override name = 'TabUnloadedError'
 }
 
-interface TabEntry {
-  /** null khi đã đóng để trả RAM (`unloaded`). */
+interface PageEntry {
+  id: number
+  home: boolean
+  /** null khi chưa tải (trang mở lại sau khi trả RAM) hoặc đã đóng để trả RAM. */
   view: TabView | null
-  /** Trang và tiêu đề cuối, để tải lại khi đánh thức tab đã đóng. */
+  /** Trang và tiêu đề cuối, để tải lại. */
   url: string
   title: string
+}
+
+interface TabEntry {
+  /** Trang chủ luôn đứng đầu. */
+  pages: PageEntry[]
+  activePageId: number
   sleeping: boolean
   /** Lần cuối người dùng xem tab (ms). */
   lastUsedAt: number
@@ -95,12 +118,22 @@ export interface TabUsage {
   pid: number | null
 }
 
+function activePage(entry: TabEntry): PageEntry {
+  return entry.pages.find((p) => p.id === entry.activePageId) ?? entry.pages[0]!
+}
+
+/** View của trang đang xem; null nếu tài khoản đã đóng để trả RAM. */
+function activeView(entry: TabEntry): TabView | null {
+  return activePage(entry).view
+}
+
 export class TabManager {
   private readonly tabs = new Map<number, TabEntry>()
   private activeId: number | null = null
   private area: Rect | null = null
   /** Kích thước gần nhất của vùng trang; tab ẩn vẫn giữ cỡ này để MCP chụp ảnh được. */
   private lastArea: Rect = { x: 0, y: 0, width: 1280, height: 800 }
+  private nextPageId = 1
   private readonly now: () => number
 
   constructor(private readonly deps: TabManagerDeps) {
@@ -114,24 +147,28 @@ export class TabManager {
     }
   }
 
-  /** Tab đã tải theo thứ tự, kèm pid tiến trình trang (null nếu chưa có). */
+  /** Tab đã tải theo thứ tự, kèm pid tiến trình trang đang xem (null nếu chưa có). */
   processes(): { accountId: number; pid: number | null }[] {
     const out: { accountId: number; pid: number | null }[] = []
     for (const [accountId, entry] of this.tabs) {
-      if (entry.view) out.push({ accountId, pid: pidOf(entry.view) })
+      const view = activeView(entry)
+      if (view) out.push({ accountId, pid: pidOf(view) })
     }
     return out
   }
 
   /** Mọi tab (kể cả đã đóng để trả RAM) với thời gian dùng, cho bộ quản lý ngủ/đóng. */
   usage(): TabUsage[] {
-    return [...this.tabs].map(([accountId, entry]) => ({
-      accountId,
-      status: this.statusOf(accountId, entry),
-      lastUsedAt: entry.lastUsedAt,
-      loadedAt: entry.loadedAt,
-      pid: entry.view ? pidOf(entry.view) : null,
-    }))
+    return [...this.tabs].map(([accountId, entry]) => {
+      const view = activeView(entry)
+      return {
+        accountId,
+        status: this.statusOf(accountId, entry),
+        lastUsedAt: entry.lastUsedAt,
+        loadedAt: entry.loadedAt,
+        pid: view ? pidOf(view) : null,
+      }
+    })
   }
 
   has(accountId: number): boolean {
@@ -149,16 +186,22 @@ export class TabManager {
     const account = this.deps.resolveAccount(accountId)
     if (!account) throw new NotFoundError(`account ${accountId} not found`)
     const now = this.now()
-    const entry: TabEntry = {
+    const home: PageEntry = {
+      id: this.nextPageId++,
+      home: true,
       view: null,
       url: account.homeUrl,
       title: '',
+    }
+    const entry: TabEntry = {
+      pages: [home],
+      activePageId: home.id,
       sleeping: false,
       lastUsedAt: now,
       loadedAt: now,
     }
     this.tabs.set(accountId, entry)
-    this.load(accountId, entry)
+    this.loadPage(accountId, entry, home)
     this.publish()
   }
 
@@ -166,8 +209,59 @@ export class TabManager {
     const entry = this.get(accountId)
     this.activeId = accountId
     entry.lastUsedAt = this.now()
-    if (!entry.view) this.load(accountId, entry)
+    if (!activeView(entry)) this.loadActive(accountId, entry)
     else if (entry.sleeping) this.wake(accountId)
+    this.layout()
+    this.publish()
+  }
+
+  /**
+   * Mở trang mới trong tài khoản (link "tab mới", MCP). Trả id trang. Tài khoản đã có
+   * MAX_PAGES trang thì tải vào trang đang xem và trả id của nó.
+   */
+  openPage(accountId: number, url: string, background = false): number {
+    if (!isWebUrl(url)) throw new Error('only http and https URLs can be opened')
+    const entry = this.get(accountId)
+    if (entry.pages.length >= MAX_PAGES) {
+      this.navigate(accountId, url)
+      return entry.activePageId
+    }
+    return this.addPage(accountId, entry, url, background)
+  }
+
+  /** Mở trang chủ của tài khoản thành trang mới (nút +). */
+  openHomePage(accountId: number): number {
+    const account = this.deps.resolveAccount(accountId)
+    if (!account) throw new NotFoundError(`account ${accountId} not found`)
+    return this.openPage(accountId, account.homeUrl)
+  }
+
+  activatePage(accountId: number, pageId: number): void {
+    const entry = this.get(accountId)
+    const page = this.getPage(entry, pageId)
+    entry.activePageId = page.id
+    entry.lastUsedAt = this.now()
+    if (!page.view) this.loadPage(accountId, entry, page)
+    else if (entry.sleeping) this.wake(accountId)
+    this.layout()
+    this.publish()
+  }
+
+  /** Đóng một trang (không phải trang chủ). Đang xem thì chuyển sang trang đứng trước. */
+  closePage(accountId: number, pageId: number): void {
+    const entry = this.get(accountId)
+    const page = this.getPage(entry, pageId)
+    if (page.home) throw new Error('the home page of an account cannot be closed')
+    const index = entry.pages.indexOf(page)
+    entry.pages.splice(index, 1)
+    if (page.view) this.destroyView(page.view)
+    if (entry.activePageId === pageId) {
+      const next = entry.pages[index - 1] ?? entry.pages[0]!
+      entry.activePageId = next.id
+      if (!next.view && (accountId === this.activeId || entry.pages.some((p) => p.view))) {
+        this.loadPage(accountId, entry, next)
+      }
+    }
     this.layout()
     this.publish()
   }
@@ -176,7 +270,7 @@ export class TabManager {
   ensureRunning(accountId: number): void {
     const entry = this.tabs.get(accountId)
     if (!entry) this.openInBackground(accountId)
-    else if (!entry.view) this.reloadInBackground(accountId)
+    else if (!activeView(entry)) this.reloadInBackground(accountId)
     else if (entry.sleeping) this.wake(accountId)
   }
 
@@ -187,44 +281,52 @@ export class TabManager {
     if (entry) entry.lastUsedAt = this.now()
   }
 
-  /** Cho tab ngủ (đóng băng trang). Bỏ qua tab đang xem, đã ngủ hoặc đã đóng. */
+  /** Cho tab ngủ (đóng băng mọi trang). Bỏ qua tab đang xem, đã ngủ hoặc đã đóng. */
   sleep(accountId: number): void {
     const entry = this.tabs.get(accountId)
-    if (!entry?.view || entry.sleeping || accountId === this.activeId) return
+    if (!entry || !activeView(entry) || entry.sleeping || accountId === this.activeId) return
     entry.sleeping = true
-    this.deps.setFrozen?.(entry.view.webContents, true)
+    for (const page of entry.pages) {
+      if (page.view) this.deps.setFrozen?.(page.view.webContents, true)
+    }
     this.publish()
   }
 
   /** Đánh thức tab đang ngủ (không đổi tab đang xem). */
   wake(accountId: number): void {
     const entry = this.tabs.get(accountId)
-    if (!entry?.view || !entry.sleeping) return
+    if (!entry || !entry.sleeping) return
     entry.sleeping = false
-    this.deps.setFrozen?.(entry.view.webContents, false)
+    for (const page of entry.pages) {
+      if (page.view) this.deps.setFrozen?.(page.view.webContents, false)
+    }
     this.publish()
   }
 
   /** Tải lại tab đã đóng để trả RAM, ở nền (chế độ luân phiên). */
   reloadInBackground(accountId: number): void {
     const entry = this.tabs.get(accountId)
-    if (!entry || entry.view) return
-    this.load(accountId, entry)
+    if (!entry || activeView(entry)) return
+    this.loadActive(accountId, entry)
     this.layout()
     this.publish()
   }
 
   /**
-   * Đóng trang để trả RAM nhưng giữ tab trong danh sách (đăng nhập vẫn còn trong partition);
-   * bấm vào thì tải lại trang cuối. Bỏ qua tab đang xem.
+   * Đóng mọi trang để trả RAM nhưng giữ tab và danh sách trang (đăng nhập vẫn còn trong
+   * partition); bấm vào thì tải lại trang đang xem, các trang khác tải khi chuyển tới.
+   * Bỏ qua tab đang xem.
    */
   unload(accountId: number): void {
     const entry = this.tabs.get(accountId)
-    if (!entry?.view || accountId === this.activeId) return
-    entry.url = entry.view.webContents.getURL() || entry.url
-    entry.title = entry.view.webContents.getTitle() || entry.title
-    this.destroyView(entry.view)
-    entry.view = null
+    if (!entry || !activeView(entry) || accountId === this.activeId) return
+    for (const page of entry.pages) {
+      if (!page.view) continue
+      page.url = page.view.webContents.getURL() || page.url
+      page.title = page.view.webContents.getTitle() || page.title
+      this.destroyView(page.view)
+      page.view = null
+    }
     entry.sleeping = false
     this.publish()
   }
@@ -233,13 +335,13 @@ export class TabManager {
     const entry = this.tabs.get(accountId)
     if (!entry) return
     this.tabs.delete(accountId)
-    if (entry.view) this.destroyView(entry.view)
+    for (const page of entry.pages) if (page.view) this.destroyView(page.view)
     if (this.activeId === accountId) this.activeId = [...this.tabs.keys()].at(-1) ?? null
     // Tab mới được chọn có thể đang ngủ hoặc đã đóng: đánh thức/tải lại.
     if (this.activeId !== null) {
       const next = this.tabs.get(this.activeId)!
       next.lastUsedAt = this.now()
-      if (!next.view) this.load(this.activeId, next)
+      if (!activeView(next)) this.loadActive(this.activeId, next)
       else if (next.sleeping) this.wake(this.activeId)
     }
     this.layout()
@@ -254,40 +356,41 @@ export class TabManager {
     this.closeMany([...this.tabs.keys()])
   }
 
+  /** Điều hướng trang đang xem của tài khoản. */
   navigate(accountId: number, url: string): void {
     if (!isWebUrl(url)) throw new Error('only http and https URLs can be opened')
     const entry = this.get(accountId)
-    if (!entry.view) {
-      entry.url = url
-      this.load(accountId, entry)
+    const page = activePage(entry)
+    if (!page.view) {
+      page.url = url
+      this.loadPage(accountId, entry, page)
       this.layout()
       this.publish()
       return
     }
-    entry.view.webContents.loadURL(url).catch(() => undefined)
+    page.view.webContents.loadURL(url).catch(() => undefined)
   }
 
   goBack(accountId: number): void {
-    const view = this.get(accountId).view
-    const history = view?.webContents.navigationHistory
+    const history = activeView(this.get(accountId))?.webContents.navigationHistory
     if (history?.canGoBack()) history.goBack()
   }
 
   goForward(accountId: number): void {
-    const view = this.get(accountId).view
-    const history = view?.webContents.navigationHistory
+    const history = activeView(this.get(accountId))?.webContents.navigationHistory
     if (history?.canGoForward()) history.goForward()
   }
 
   reload(accountId: number): void {
     const entry = this.get(accountId)
-    if (!entry.view) {
-      this.load(accountId, entry)
+    const view = activeView(entry)
+    if (!view) {
+      this.loadActive(accountId, entry)
       this.layout()
       this.publish()
       return
     }
-    entry.view.webContents.reload()
+    view.webContents.reload()
   }
 
   setArea(rect: Rect | null): void {
@@ -297,8 +400,8 @@ export class TabManager {
   }
 
   /**
-   * webContents của tab đang mở (để MCP đọc chữ/chụp ảnh). Tab đang ngủ được đánh thức.
-   * Ném NotFoundError nếu chưa mở, TabUnloadedError nếu đã đóng để trả RAM.
+   * webContents của trang đang xem của tài khoản (để MCP đọc chữ/chụp ảnh). Tab đang ngủ được
+   * đánh thức. Ném NotFoundError nếu chưa mở, TabUnloadedError nếu đã đóng để trả RAM.
    */
   webContentsOf(accountId: number): WebContents {
     return this.loadedView(accountId).webContents
@@ -308,7 +411,8 @@ export class TabManager {
   visiblePage(): { webContents: WebContents; area: Rect } | null {
     const area = this.area
     if (area === null || area.width <= 0 || area.height <= 0 || this.activeId === null) return null
-    const view = this.tabs.get(this.activeId)?.view
+    const entry = this.tabs.get(this.activeId)
+    const view = entry ? activeView(entry) : null
     return view ? { webContents: view.webContents, area } : null
   }
 
@@ -330,13 +434,14 @@ export class TabManager {
 
   private loadedView(accountId: number): TabView {
     const entry = this.get(accountId)
-    if (!entry.view) {
+    const view = activeView(entry)
+    if (!view) {
       throw new TabUnloadedError(
         `tab ${accountId} was closed to save memory: call switch_tab to load it again`,
       )
     }
     if (entry.sleeping) this.wake(accountId)
-    return entry.view
+    return view
   }
 
   private get(accountId: number): TabEntry {
@@ -345,12 +450,40 @@ export class TabManager {
     return entry
   }
 
-  private load(accountId: number, entry: TabEntry): void {
+  private getPage(entry: TabEntry, pageId: number): PageEntry {
+    const page = entry.pages.find((p) => p.id === pageId)
+    if (!page) throw new NotFoundError(`page ${pageId} is not open`)
+    return page
+  }
+
+  private addPage(accountId: number, entry: TabEntry, url: string, background: boolean): number {
+    const page: PageEntry = { id: this.nextPageId++, home: false, view: null, url, title: '' }
+    entry.pages.push(page)
+    if (!background) {
+      entry.activePageId = page.id
+      entry.lastUsedAt = this.now()
+    }
+    this.loadPage(accountId, entry, page)
+    if (entry.sleeping) this.deps.setFrozen?.(page.view!.webContents, true)
+    this.layout()
+    this.publish()
+    return page.id
+  }
+
+  private loadActive(accountId: number, entry: TabEntry): void {
+    this.loadPage(accountId, entry, activePage(entry))
+  }
+
+  private loadPage(accountId: number, entry: TabEntry, page: PageEntry): void {
     const account = this.deps.resolveAccount(accountId)
     if (!account) throw new NotFoundError(`account ${accountId} not found`)
     const partition = partitionFor(account.uid)
     const view = this.deps.createView(partition)
-    secureWebContents(view.webContents, partition)
+    secureWebContents(view.webContents, partition, (url, background) => {
+      // Trang có thể đã đóng hoặc tài khoản đã đóng khi link được bấm.
+      const current = this.tabs.get(accountId)
+      if (current) this.openPage(accountId, url, background)
+    })
     for (const name of STATE_EVENTS) {
       view.webContents.on(name as 'did-start-loading', () => this.publish())
     }
@@ -360,10 +493,10 @@ export class TabManager {
     view.setBounds(this.lastArea)
     view.setVisible(false)
     this.deps.host.addView(view)
-    entry.view = view
+    page.view = view
     entry.sleeping = false
     entry.loadedAt = this.now()
-    view.webContents.loadURL(entry.url).catch(() => undefined)
+    view.webContents.loadURL(page.url).catch(() => undefined)
   }
 
   private destroyView(view: TabView): void {
@@ -374,24 +507,26 @@ export class TabManager {
   }
 
   private statusOf(accountId: number, entry: TabEntry): TabStatus {
-    if (!entry.view) return 'unloaded'
+    if (!activeView(entry)) return 'unloaded'
     if (accountId === this.activeId) return 'active'
     return entry.sleeping ? 'sleeping' : 'running'
   }
 
-  /** Chỉ tab đang chọn hiện, đúng vùng giao diện báo; vùng null/rỗng thì ẩn hết. */
+  /** Chỉ trang đang xem của tab đang chọn hiện, đúng vùng giao diện báo; vùng rỗng thì ẩn hết. */
   private layout(): void {
     const area = this.area
     const visible = area !== null && area.width > 0 && area.height > 0
     for (const [id, entry] of this.tabs) {
-      const view = entry.view
-      if (!view) continue
-      if (visible && id === this.activeId) {
-        view.setBounds(area)
-        view.setVisible(true)
-      } else {
-        view.setBounds(this.lastArea)
-        view.setVisible(false)
+      for (const page of entry.pages) {
+        const view = page.view
+        if (!view) continue
+        if (visible && id === this.activeId && page.id === entry.activePageId) {
+          view.setBounds(area)
+          view.setVisible(true)
+        } else {
+          view.setBounds(this.lastArea)
+          view.setVisible(false)
+        }
       }
     }
   }
@@ -402,34 +537,36 @@ export class TabManager {
 
   private tabState(id: number, entry: TabEntry): TabState {
     const status = this.statusOf(id, entry)
-    const wc = entry.view?.webContents
-    if (!wc) {
-      return {
-        id,
-        status,
-        url: entry.url,
-        title: entry.title,
-        loading: false,
-        canGoBack: false,
-        canGoForward: false,
-      }
+    const pages = entry.pages.map(pageState)
+    const active = pages.find((p) => p.id === entry.activePageId) ?? pages[0]!
+    const wc = activeView(entry)?.webContents
+    return {
+      id,
+      status,
+      url: active.url,
+      title: active.title,
+      loading: active.loading,
+      canGoBack: wc ? wc.navigationHistory.canGoBack() : false,
+      canGoForward: wc ? wc.navigationHistory.canGoForward() : false,
+      pages,
+      activePageId: entry.activePageId,
     }
-    return { ...tabState(id, wc), status }
+  }
+}
+
+function pageState(page: PageEntry): PageState {
+  const wc = page.view?.webContents
+  if (!wc) return { id: page.id, home: page.home, url: page.url, title: page.title, loading: false }
+  return {
+    id: page.id,
+    home: page.home,
+    url: wc.getURL() || page.url,
+    title: wc.getTitle(),
+    loading: wc.isLoading(),
   }
 }
 
 function pidOf(view: TabView): number | null {
   const pid = view.webContents.getOSProcessId()
   return pid > 0 ? pid : null
-}
-
-function tabState(id: number, wc: WebContents): Omit<TabState, 'status'> {
-  return {
-    id,
-    url: wc.getURL(),
-    title: wc.getTitle(),
-    loading: wc.isLoading(),
-    canGoBack: wc.navigationHistory.canGoBack(),
-    canGoForward: wc.navigationHistory.canGoForward(),
-  }
 }

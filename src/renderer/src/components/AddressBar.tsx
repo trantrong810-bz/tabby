@@ -15,6 +15,12 @@ export interface AddressBarProps {
   accountLabel?: string
   /** Loại của tài khoản đang xem (để vẽ icon loại). */
   accountType?: Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | null
+  /**
+   * Trang chủ của tài khoản (ui-dot-4): ô địa chỉ chỉ đọc (`readOnly`, vẫn chọn/copy được,
+   * `title` = t('address.readOnly')), Enter không gọi onNavigate. Lùi/Tiến/Tải lại vẫn dùng được.
+   * TODO(DeepSeek, Task 1 của docs/plans/ui-dot-4.md).
+   */
+  readOnly?: boolean
 }
 
 /**

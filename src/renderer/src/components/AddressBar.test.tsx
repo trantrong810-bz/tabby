@@ -14,6 +14,8 @@ const base: TabState = {
   loading: false,
   canGoBack: true,
   canGoForward: false,
+  pages: [],
+  activePageId: 0,
 }
 
 async function setup(tab: TabState = base) {
@@ -73,5 +75,42 @@ describe('AddressBar', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Địa chỉ trang').value).toBe(
       'https://www.facebook.com/messages',
     )
+  })
+})
+
+describe('AddressBar on the home page', () => {
+  async function setupReadOnly() {
+    const i18n = await initI18n()
+    const onNavigate = vi.fn()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AddressBar
+          tab={base}
+          readOnly
+          onBack={vi.fn()}
+          onForward={vi.fn()}
+          onReload={vi.fn()}
+          onNavigate={onNavigate}
+        />
+      </I18nextProvider>,
+    )
+    return { onNavigate, user: userEvent.setup() }
+  }
+
+  it('shows the address read-only, still selectable, and never navigates', async () => {
+    const { onNavigate, user } = await setupReadOnly()
+    const input = screen.getByLabelText<HTMLInputElement>('Địa chỉ trang')
+    expect(input.readOnly).toBe(true)
+    expect(input.value).toBe('https://www.facebook.com/')
+    expect(input.title).toBe('Trang chủ: không đổi được địa chỉ')
+    await user.type(input, 'x{Enter}')
+    expect(input.value).toBe('https://www.facebook.com/')
+    expect(onNavigate).not.toHaveBeenCalled()
+  })
+
+  it('keeps back, forward and reload working', async () => {
+    await setupReadOnly()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Lùi' }).disabled).toBe(false)
+    expect(screen.getByRole('button', { name: 'Tải lại' })).toBeTruthy()
   })
 })
