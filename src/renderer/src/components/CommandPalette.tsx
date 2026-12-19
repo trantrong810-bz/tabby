@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Account, AccountType } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import { SearchIcon } from './icons'
+import { TypeIcon } from './TypeIcon'
 
 export interface PaletteCommand {
   id: string
@@ -152,8 +153,8 @@ export function CommandPalette({
     }
   }
 
-  const colorOf = (account: Account): string | null =>
-    types.find((type) => type.id === account.typeId)?.color ?? null
+  const typeOf = (account: Account): AccountType | null =>
+    types.find((type) => type.id === account.typeId) ?? null
   const typeName = (account: Account): string =>
     types.find((type) => type.id === account.typeId)?.name ?? ''
   const openSet = new Set(openAccountIds)
@@ -225,10 +226,8 @@ export function CommandPalette({
               >
                 {item.kind === 'account' ? (
                   <>
-                    <span
-                      className="type-mark"
-                      style={{ backgroundColor: colorOf(item.account) ?? undefined }}
-                      aria-hidden="true"
+                    <TypeIcon
+                      type={typeOf(item.account) ?? { name: '', icon: null, autoIcon: null }}
                     />
                     <span className="nav-row-label">{accountDisplayName(item.account)}</span>
                     <span className="nav-row-meta">

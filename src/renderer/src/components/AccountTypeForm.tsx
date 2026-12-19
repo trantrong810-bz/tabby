@@ -9,6 +9,11 @@ interface AccountTypeFormProps {
   type?: AccountType
   onDone: () => void
   onCancel: () => void
+  /**
+   * Icon riêng đã được lưu ngay (chọn Lucide, tải ảnh lên, dùng icon tự động): App tải lại danh sách.
+   * (ui-dot-3) Icon lưu ngay khi chọn, không chờ nút Lưu; chỉ có khi sửa loại đã có.
+   */
+  onIconChanged?: () => void
 }
 
 const DEFAULT_COLOR = '#4a7bd0'

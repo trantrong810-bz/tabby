@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TabState } from '../../../shared/types'
+import type { AccountType, TabState } from '../../../shared/types'
 import { BackIcon, ForwardIcon, ReloadIcon } from './icons'
+import { TypeIcon } from './TypeIcon'
 
 export interface AddressBarProps {
   tab: TabState
@@ -12,8 +13,8 @@ export interface AddressBarProps {
   onNavigate: (url: string) => void
   /** Tên tài khoản của tab, hiện trước ô địa chỉ để không nhầm tài khoản. */
   accountLabel?: string
-  /** Màu loại tài khoản (ô vuông trước tên). */
-  accountColor?: string | null
+  /** Loại của tài khoản đang xem (để vẽ icon loại). */
+  accountType?: Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | null
 }
 
 /**
@@ -28,7 +29,7 @@ export function AddressBar({
   onReload,
   onNavigate,
   accountLabel,
-  accountColor,
+  accountType,
 }: AddressBarProps) {
   const { t } = useTranslation()
   const [value, setValue] = useState(tab.url)
@@ -78,13 +79,7 @@ export function AddressBar({
       </button>
       {accountLabel && (
         <span className="address-account" title={accountLabel}>
-          {accountColor && (
-            <span
-              className="type-mark"
-              style={{ backgroundColor: accountColor }}
-              aria-hidden="true"
-            />
-          )}
+          {accountType && <TypeIcon type={accountType} />}
           <span className="address-account-label">{accountLabel}</span>
         </span>
       )}

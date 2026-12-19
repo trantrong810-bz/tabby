@@ -23,7 +23,6 @@
     "release:should-publish": "tsx scripts/release/should-publish.ts",
     "prepare": "husky"
   },
-  "dependencies": {},
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
@@ -47,6 +46,7 @@
     "i18next": "^27.2.13",
     "jsdom": "^31.3.0",
     "lint-staged": "^17.7.0",
+    "lucide": "^1.94.0",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

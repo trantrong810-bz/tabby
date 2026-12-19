@@ -71,12 +71,10 @@ describe('account forms', () => {
     const url = within(dialog).getByLabelText('Trang chủ')
     await user.clear(url)
     await user.type(url, 'https://muse.ai')
-    await user.click(within(dialog).getByLabelText('Dùng màu'))
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
     expect(window.api.createAccountType).toHaveBeenCalledWith({
       name: 'Muse',
       homeUrl: 'https://muse.ai',
-      color: null,
     })
     expect(screen.queryByRole('dialog')).toBeNull()
   })

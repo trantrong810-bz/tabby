@@ -362,5 +362,19 @@
     "dangerousMessage": "“{{name}}” is a program or script that can change your computer. Open it only if you trust where it came from ({{host}}).",
     "dangerousConfirm": "Open anyway",
     "openFailed": "Couldn't open the file. It may have been deleted, or no app can open this file type."
+  },
+  "typeIcon": {
+    "label": "Icon",
+    "search": "Search icons",
+    "searchPlaceholder": "e.g. mail, shop, chat",
+    "searchHint": "Type an icon name in English to search the Lucide library.",
+    "none": "No icons found.",
+    "upload": "Upload image…",
+    "uploadHint": "PNG, JPG or ICO, up to 512 KB.",
+    "uploadFailed": "This file can't be used: choose a PNG, JPG or ICO image up to 512 KB.",
+    "reset": "Use automatic icon",
+    "auto": "Using the automatic icon (the home page's favicon).",
+    "afterCreate": "The icon is taken from the home page automatically. You can pick your own after creating the type.",
+    "saveFailed": "Couldn't save the icon. Try again."
   }
 }
