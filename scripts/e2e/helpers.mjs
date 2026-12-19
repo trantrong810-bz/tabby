@@ -27,8 +27,9 @@ export async function passVault(page, pin = E2E_PIN) {
   const title = await form.locator('h1').innerText()
   const setup = /Đặt mã PIN|Set a PIN/.test(title)
   await typePin(page, pin)
-  await form.locator('button[type="submit"]').click()
+  // Đặt PIN: bấm "Tiếp tục"/"Mở ứng dụng". Mở khóa: đủ 6 số là tự mở, không có nút.
   if (setup) {
+    await form.locator('button[type="submit"]').click()
     await typePin(page, pin)
     await form.locator('button[type="submit"]').click()
   }

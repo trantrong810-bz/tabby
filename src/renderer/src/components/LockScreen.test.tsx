@@ -41,19 +41,21 @@ async function typePin(user: ReturnType<typeof userEvent.setup>, pin: string) {
 }
 
 const boxes = () => screen.getAllByLabelText<HTMLInputElement>(/^Mã PIN \d\/6$/)
+/** Nút "Mở ứng dụng": chỉ còn ở bước 2 khi đặt PIN và khi mở bằng 3 tên đăng nhập. */
 const submit = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Mở ứng dụng' })
 
 describe('LockScreen', () => {
   afterEach(() => vi.useRealTimers())
 
-  it('shows the shared PIN dialog: lock icon, title, 6-digit hint, 6 boxes, one button, no Cancel', async () => {
+  it('shows the shared PIN dialog: lock icon, title, 6-digit hint, 6 boxes, no button at all', async () => {
     await setup(status('locked'))
     expect(screen.getByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
     expect(screen.getByText('Mã PIN gồm đúng 6 chữ số')).toBeTruthy()
     expect(document.querySelector('.pin-dialog-icon svg')).toBeTruthy()
     expect(boxes()).toHaveLength(6)
     for (const b of boxes()) expect(b.getAttribute('type')).toBe('password')
-    expect(screen.getAllByRole('button')).toHaveLength(1)
+    // Đủ 6 số là tự mở: không còn nút "Mở ứng dụng", cũng không có nút Hủy.
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
     expect(screen.queryByRole('button', { name: /Hủy/ })).toBeNull()
     expect(screen.queryByText(/mật khẩu chính/i)).toBeNull()
   })
@@ -88,28 +90,55 @@ describe('LockScreen', () => {
     expect(onSetup).toHaveBeenCalledWith('123456')
   })
 
+  it('unlock: tries as soon as the 6th digit is typed, not before', async () => {
+    const user = userEvent.setup()
+    const { onUnlock } = await setup(
+      status('locked'),
+      vi.fn().mockResolvedValue(status('unlocked')),
+    )
+    await typePin(user, '12345')
+    expect(onUnlock).not.toHaveBeenCalled()
+    await user.keyboard('6')
+    expect(onUnlock).toHaveBeenCalledOnce()
+    expect(onUnlock).toHaveBeenCalledWith('123456')
+  })
+
   it('unlock: a wrong PIN shows an error and clears the boxes', async () => {
     const user = userEvent.setup()
     const { onUnlock } = await setup(status('locked'), vi.fn().mockResolvedValue(status('locked')))
-    expect(submit().disabled).toBe(true)
     await typePin(user, '000000')
-    await user.click(submit())
     expect(onUnlock).toHaveBeenCalledWith('000000')
     expect(screen.getByRole('alert').textContent).toBe('Mã PIN không đúng.')
     expect(boxes().every((b) => b.value === '')).toBe(true)
   })
 
-  it('pasting 6 digits fills every box', async () => {
+  it('pasting 6 digits unlocks at once', async () => {
     const user = userEvent.setup()
-    await setup(status('locked'))
+    const { onUnlock } = await setup(
+      status('locked'),
+      vi.fn().mockResolvedValue(status('unlocked')),
+    )
     await user.click(boxes()[0]!)
     await user.paste('246813')
-    expect(
-      boxes()
-        .map((b) => b.value)
-        .join(''),
-    ).toBe('246813')
-    expect(submit().disabled).toBe(false)
+    expect(onUnlock).toHaveBeenCalledOnce()
+    expect(onUnlock).toHaveBeenCalledWith('246813')
+  })
+
+  it('tries only once while a try is running, and disables the boxes meanwhile', async () => {
+    const user = userEvent.setup()
+    let resolve: (s: VaultStatus) => void = () => undefined
+    const onUnlock = vi.fn(() => new Promise<VaultStatus>((r) => (resolve = r)))
+    await setup(status('locked'), onUnlock)
+    await user.click(boxes()[0]!)
+    await user.paste('246813')
+    expect(boxes().every((b) => b.disabled)).toBe(true)
+    await user.paste('246813')
+    expect(onUnlock).toHaveBeenCalledOnce()
+    await act(async () => {
+      resolve(status('locked'))
+      await Promise.resolve()
+    })
+    expect(screen.getByRole('alert').textContent).toBe('Mã PIN không đúng.')
   })
 
   it('backspace on an empty box goes back one box', async () => {
@@ -129,9 +158,8 @@ describe('LockScreen', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     await setup(status('locked'), vi.fn().mockResolvedValue(status('locked', 60_000)))
     await typePin(user, '000000')
-    await user.click(submit())
     expect(screen.getByRole('alert').textContent).toMatch(/60 giây/)
-    expect(submit().disabled).toBe(true)
+    expect(boxes().every((b) => b.disabled)).toBe(true)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60_000)
     })
@@ -141,7 +169,31 @@ describe('LockScreen', () => {
   it('starts in the waiting state when the status already has a delay', async () => {
     await setup(status('locked', 3_000))
     expect(screen.getByRole('alert').textContent).toMatch(/3 giây/)
-    expect(submit().disabled).toBe(true)
+    expect(boxes().every((b) => b.disabled)).toBe(true)
+  })
+
+  it('draws the blurred backdrop behind the dialog when given one', async () => {
+    const i18n = await initI18n()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <LockScreen
+          status={pinStatus()}
+          onSetup={vi.fn()}
+          onUnlock={vi.fn()}
+          onUnlockUsernames={vi.fn()}
+          backdrop={<div data-testid="backdrop" />}
+        />
+      </I18nextProvider>,
+    )
+    const main = screen.getByRole('main')
+    expect(main.classList.contains('lock-screen')).toBe(true)
+    expect(main.classList.contains('has-backdrop')).toBe(true)
+    expect(main.firstElementChild?.getAttribute('data-testid')).toBe('backdrop')
+  })
+
+  it('keeps the plain background without a backdrop', async () => {
+    await setup(status('locked'))
+    expect(screen.getByRole('main').classList.contains('has-backdrop')).toBe(false)
   })
 
   describe('temporary lock', () => {
@@ -149,8 +201,8 @@ describe('LockScreen', () => {
       const user = userEvent.setup()
       const { onUnlock } = await setup(pinStatus(), vi.fn().mockResolvedValue(status('unlocked')))
       expect(screen.getByText(/các tab vẫn chạy/)).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Mở ứng dụng' })).toBeNull()
       await typePin(user, '123456')
-      await user.click(submit())
       expect(onUnlock).toHaveBeenCalledWith('123456')
     })
 

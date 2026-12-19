@@ -161,7 +161,6 @@ check(
 // Sai 5 lần thì phải chờ 1 phút.
 for (let i = 0; i < 5; i++) {
   await typePin(page, '00000' + i)
-  await lockForm.getByRole('button', { name: 'Mở ứng dụng' }).click()
   await page.locator('.lock-form [role="alert"]').waitFor()
   await page.waitForFunction(() =>
     [...document.querySelectorAll('.lock-form .pin-box')].every((b) => !b.value),
@@ -170,8 +169,14 @@ for (let i = 0; i < 5; i++) {
 const waitText = await page.locator('.lock-form [role="alert"]').innerText()
 check('5 wrong PINs → must wait', /Thử lại sau \d+ giây/.test(waitText), waitText)
 check(
-  'unlock button disabled while waiting',
-  await lockForm.getByRole('button', { name: 'Mở ứng dụng' }).isDisabled(),
+  'PIN boxes disabled while waiting',
+  await page.evaluate(() =>
+    [...document.querySelectorAll('.lock-form .pin-box')].every((b) => b.disabled),
+  ),
+)
+check(
+  'no "Mở ứng dụng" button when unlocking',
+  (await lockForm.getByRole('button', { name: 'Mở ứng dụng' }).count()) === 0,
 )
 await page.waitForFunction(() => !document.querySelector('.lock-form .pin-box')?.disabled, null, {
   timeout: 75000,

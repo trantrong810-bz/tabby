@@ -143,11 +143,9 @@ check(
 
 // Sai PIN rồi đúng PIN (PIN cũ không còn dùng được).
 await typePin(page, E2E_PIN)
-await submit().click()
 await lockForm.getByText('Mã PIN không đúng.').waitFor()
 check('old PIN no longer works', true)
 await typePin(page, PIN)
-await submit().click()
 await unlockedNow()
 check('new PIN unlocks', true)
 const back = await client.callTool({ name: 'list_accounts', arguments: {} })
@@ -179,7 +177,6 @@ check(
 // Sai 5 lần → phải chờ 1 phút; tab vẫn chạy; hết giờ thì PIN đúng mở được.
 for (let i = 0; i < 5; i++) {
   await typePin(page, '11111' + i)
-  await submit().click()
   await lockForm.locator('[role="alert"]').waitFor()
 }
 const waitText = await lockForm.locator('[role="alert"]').innerText()
@@ -195,7 +192,6 @@ await page.waitForFunction(() => !document.querySelector('.lock-form .pin-box')?
   timeout: 75000,
 })
 await typePin(page, PIN)
-await submit().click()
 await unlockedNow()
 check('right PIN unlocks after the wait', true)
 await client.close()

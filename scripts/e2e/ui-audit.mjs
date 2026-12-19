@@ -223,7 +223,6 @@ async function tour() {
     await page.waitForTimeout(300)
     await shot('16-man-khoa')
     await typePin(page, E2E_PIN)
-    await page.locator('.lock-form button[type="submit"]').click()
     await page.waitForSelector('.sidebar-content')
   })
 }

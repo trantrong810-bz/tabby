@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { VaultStatus } from '../../../shared/types'
 import { LockIcon } from './icons'
@@ -16,6 +16,11 @@ export interface LockScreenProps {
   onUnlock: (pin: string) => Promise<VaultStatus>
   /** Gọi window.api.unlockWithUsernames với đúng 3 tên; trả trạng thái mới. */
   onUnlockUsernames: (usernames: string[]) => Promise<VaultStatus>
+  /**
+   * Nền mờ (LockBackdrop) khi khóa tạm. Có thì vẽ làm con đầu tiên của `<main>` và thêm class
+   * `has-backdrop` cho `<main class="lock-screen">`; không có thì nền trơn như cũ.
+   */
+  backdrop?: ReactNode
 }
 
 type Mode = 'pin' | 'names'
