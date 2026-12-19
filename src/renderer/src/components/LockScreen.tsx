@@ -30,12 +30,20 @@ type Mode = 'pin' | 'names'
  * dòng "Mã PIN gồm đúng 6 chữ số", 6 ô số, một nút chính). Không có nút Hủy.
  * - `setup`: tiêu đề t('lock.setupTitle'), nhập PIN rồi nhập lại (bước 2 tiêu đề t('lock.confirmTitle')),
  *   cảnh báo t('lock.setupWarning'). Hai lần khác nhau → t('lock.mismatch'), quay lại bước 1.
- * - `locked`: tiêu đề t('lock.unlockTitle'), nút t('lock.unlock') ("Mở ứng dụng").
- * - `pin` (khóa tạm): như `locked`, thêm dòng t('lock.pinHint') và nút chuyển sang
- *   t('lock.useNames') (khi status.usernameUnlockAvailable) để mở bằng 3 tên đăng nhập.
+ *   Bấm nút / Enter mới đi tiếp.
+ * - `locked`: tiêu đề t('lock.unlockTitle'), đủ 6 số là tự mở (không có nút "Mở ứng dụng").
+ * - `pin` (khóa tạm): như `locked` (đủ 6 số là tự mở, không có nút "Mở ứng dụng"), thêm dòng
+ *   t('lock.pinHint') và nút chuyển sang t('lock.useNames') (khi status.usernameUnlockAvailable)
+ *   để mở bằng 3 tên đăng nhập.
  * - Sai: t('lock.wrong'), xóa ô. `retryAfterMs` > 0 → t('lock.wait', { seconds }) và khóa nút tới khi hết giờ.
  */
-export function LockScreen({ status, onSetup, onUnlock, onUnlockUsernames }: LockScreenProps) {
+export function LockScreen({
+  status,
+  onSetup,
+  onUnlock,
+  onUnlockUsernames,
+  backdrop,
+}: LockScreenProps) {
   const { t } = useTranslation()
   const [pin, setPin] = useState('')
   const [firstPin, setFirstPin] = useState<string | null>(null)
@@ -173,9 +181,12 @@ export function LockScreen({ status, onSetup, onUnlock, onUnlockUsernames }: Loc
       : t('lock.create')
     : t('lock.unlock')
   const showPin = !(isTemporary && mode === 'names')
+  const showSubmit = isSetup || !showPin
+  const hasBackdrop = Boolean(backdrop)
 
   return (
-    <main className="lock-screen">
+    <main className={hasBackdrop ? 'lock-screen has-backdrop' : 'lock-screen'}>
+      {backdrop}
       <form ref={formRef} className="lock-form pin-dialog" noValidate onSubmit={handleSubmit}>
         <div className="pin-dialog-icon" aria-hidden="true">
           <LockIcon />
@@ -196,6 +207,7 @@ export function LockScreen({ status, onSetup, onUnlock, onUnlockUsernames }: Loc
               setPin(next)
               if (error) setError(null)
             }}
+            onComplete={!isSetup && showPin ? (value) => void submit(value) : undefined}
             autoFocus
             disabled={busy || waiting}
             invalid={Boolean(message)}
@@ -215,13 +227,15 @@ export function LockScreen({ status, onSetup, onUnlock, onUnlockUsernames }: Loc
             {message}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy || waiting || (showPin && pin.length !== PIN_LENGTH)}
-          aria-busy={busy || undefined}
-        >
-          {submitLabel}
-        </button>
+        {showSubmit && (
+          <button
+            type="submit"
+            disabled={busy || waiting || (showPin && pin.length !== PIN_LENGTH)}
+            aria-busy={busy || undefined}
+          >
+            {submitLabel}
+          </button>
+        )}
         {isTemporary && (
           <div className="lock-modes">
             {mode === 'names' && (
