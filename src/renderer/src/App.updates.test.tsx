@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -98,5 +98,18 @@ describe('App updates and what is new', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('net')
     await user.click(screen.getByRole('button', { name: 'Thử lại' }))
     expect(window.api.downloadUpdate).toHaveBeenCalledOnce()
+  })
+  it('has a "Cập nhật" section in Settings that shows the version and checks on demand', async () => {
+    const user = userEvent.setup()
+    vi.mocked(window.api.getAppVersion).mockResolvedValue('0.15.0')
+    await renderApp()
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
+    const settings = await screen.findByRole('dialog', { name: 'Cài đặt' })
+    await user.click(within(settings).getByRole('button', { name: 'Cập nhật' }))
+    expect(within(settings).getByRole('heading', { level: 2, name: 'Cập nhật' })).toBeTruthy()
+    expect(await within(settings).findByText('Phiên bản hiện tại: 0.15.0')).toBeTruthy()
+    await user.click(within(settings).getByRole('button', { name: 'Kiểm tra cập nhật' }))
+    expect(window.api.checkForUpdates).toHaveBeenCalledOnce()
+    expect(await within(settings).findByText('Bạn đang dùng bản mới nhất.')).toBeTruthy()
   })
 })
