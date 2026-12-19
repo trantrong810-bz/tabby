@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AccountType } from '../../../shared/types'
 import { Dialog } from './Dialog'
+import { IconPicker } from './IconPicker'
 import { fieldFromError, type FormField } from './form-error'
 
 interface AccountTypeFormProps {
@@ -16,22 +17,61 @@ interface AccountTypeFormProps {
   onIconChanged?: () => void
 }
 
-const DEFAULT_COLOR = '#4a7bd0'
+type IconError = 'uploadFailed' | 'saveFailed'
 
-export function AccountTypeForm({ type, onDone, onCancel }: AccountTypeFormProps) {
+export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: AccountTypeFormProps) {
   const { t } = useTranslation()
   const [name, setName] = useState(type?.name ?? '')
   const [homeUrl, setHomeUrl] = useState(type?.homeUrl ?? 'https://')
-  const [useColor, setUseColor] = useState(type ? type.color !== null : true)
-  const [color, setColor] = useState(type?.color ?? DEFAULT_COLOR)
+  const [icon, setIcon] = useState<string | null>(type?.icon ?? null)
+  const [autoIcon, setAutoIcon] = useState<string | null>(type?.autoIcon ?? null)
+  const [iconBusy, setIconBusy] = useState(false)
+  const [iconError, setIconError] = useState<IconError | null>(null)
   const [error, setError] = useState<{ field: FormField | null } | null>(null)
   const [saving, setSaving] = useState(false)
+
+  const applyType = (next: AccountType): void => {
+    setIcon(next.icon)
+    setAutoIcon(next.autoIcon)
+  }
+
+  const changeIcon = async (nextIcon: string | null): Promise<void> => {
+    if (!type) return
+    setIconBusy(true)
+    setIconError(null)
+    try {
+      const updated = await window.api.setAccountTypeIcon(type.id, nextIcon)
+      applyType(updated)
+      onIconChanged?.()
+    } catch {
+      setIconError('saveFailed')
+    } finally {
+      setIconBusy(false)
+    }
+  }
+
+  const uploadIcon = async (): Promise<void> => {
+    if (!type) return
+    setIconBusy(true)
+    setIconError(null)
+    try {
+      const updated = await window.api.pickAccountTypeIcon(type.id)
+      if (updated) {
+        applyType(updated)
+        onIconChanged?.()
+      }
+    } catch {
+      setIconError('uploadFailed')
+    } finally {
+      setIconBusy(false)
+    }
+  }
 
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault()
     setSaving(true)
     setError(null)
-    const data = { name, homeUrl, color: useColor ? color : null }
+    const data = { name, homeUrl }
     try {
       if (type) await window.api.updateAccountType(type.id, data)
       else await window.api.createAccountType(data)
@@ -76,24 +116,24 @@ export function AccountTypeForm({ type, onDone, onCancel }: AccountTypeFormProps
           />
         </label>
         {fieldError('homeUrl')}
-        <div className="color-field">
-          <label className="inline">
-            <input
-              type="checkbox"
-              checked={useColor}
-              onChange={(e) => setUseColor(e.target.checked)}
-            />
-            {t('form.useColor')}
-          </label>
-          <input
-            type="color"
-            aria-label={t('form.color')}
-            value={color}
-            disabled={!useColor}
-            onChange={(e) => setColor(e.target.value)}
+        {type ? (
+          <IconPicker
+            name={name}
+            value={icon}
+            autoIcon={autoIcon}
+            busy={iconBusy}
+            onPickLucide={(next) => void changeIcon(next)}
+            onUpload={() => void uploadIcon()}
+            onReset={() => void changeIcon(null)}
           />
-        </div>
-        {fieldError('color')}
+        ) : (
+          <p className="field-hint">{t('typeIcon.afterCreate')}</p>
+        )}
+        {iconError && (
+          <p className="field-error" role="alert">
+            {t(`typeIcon.${iconError}`)}
+          </p>
+        )}
         {error && error.field === null && (
           <p className="field-error" role="alert">
             {t('form.errorGeneric')}
