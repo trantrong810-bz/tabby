@@ -109,7 +109,8 @@
     "label": "Page address",
     "back": "Back",
     "forward": "Forward",
-    "reload": "Reload"
+    "reload": "Reload",
+    "readOnly": "Home page: the address can't be changed"
   },
   "metrics": {
     "open": "RAM usage",
@@ -376,5 +377,12 @@
     "auto": "Using the automatic icon (the home page's favicon).",
     "afterCreate": "The icon is taken from the home page automatically. You can pick your own after creating the type.",
     "saveFailed": "Couldn't save the icon. Try again."
+  },
+  "pages": {
+    "label": "Pages in this account",
+    "home": "Home",
+    "untitled": "New page",
+    "close": "Close page {{title}}",
+    "new": "Open the home page in a new tab"
   }
 }

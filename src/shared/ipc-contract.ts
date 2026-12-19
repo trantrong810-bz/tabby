@@ -51,6 +51,9 @@ export const IPC = {
   tabsBack: 'tabs:back',
   tabsForward: 'tabs:forward',
   tabsReload: 'tabs:reload',
+  tabsOpenHomePage: 'tabs:openHomePage',
+  tabsActivatePage: 'tabs:activatePage',
+  tabsClosePage: 'tabs:closePage',
   tabsSetArea: 'tabs:setArea',
   tabsOpenTest: 'tabs:openTest',
   metricsLatest: 'metrics:latest',
@@ -214,6 +217,12 @@ export interface TabsApi {
   goBack: (accountId: number) => Promise<void>
   goForward: (accountId: number) => Promise<void>
   reload: (accountId: number) => Promise<void>
+  /** Mở trang chủ của tài khoản thành trang (tab con) mới và chuyển sang (nút +). */
+  openHomePage: (accountId: number) => Promise<void>
+  /** Chuyển sang một trang trong tài khoản (id lấy từ TabState.pages). */
+  activatePage: (accountId: number, pageId: number) => Promise<void>
+  /** Đóng một trang; trang chủ không đóng được (main ném lỗi). */
+  closePage: (accountId: number, pageId: number) => Promise<void>
   /** Vùng đặt trang web; null = ẩn trang (ví dụ khi đang mở hộp thoại). */
   setTabArea: (rect: Rect | null) => Promise<void>
   /** Trả hàm hủy đăng ký. */

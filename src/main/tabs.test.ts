@@ -8,7 +8,7 @@ const UID2 = '22222222-2222-4222-8222-222222222222'
 
 class FakeWebContents extends EventEmitter {
   url = ''
-  openHandler: ((d: { url: string }) => unknown) | null = null
+  openHandler: ((d: { url: string; disposition?: string }) => unknown) | null = null
   loadURL = vi.fn((url: string) => {
     this.url = url
     return Promise.resolve()
@@ -26,7 +26,7 @@ class FakeWebContents extends EventEmitter {
   getURL = () => this.url
   getTitle = () => 'Title'
   isLoading = () => false
-  setWindowOpenHandler(fn: (d: { url: string }) => unknown) {
+  setWindowOpenHandler(fn: (d: { url: string; disposition?: string }) => unknown) {
     this.openHandler = fn
   }
 }
@@ -170,6 +170,16 @@ describe('TabManager', () => {
           loading: false,
           canGoBack: true,
           canGoForward: false,
+          pages: [
+            {
+              id: expect.any(Number) as number,
+              home: true,
+              url: 'https://www.facebook.com/',
+              title: 'Title',
+              loading: false,
+            },
+          ],
+          activePageId: expect.any(Number) as number,
         },
       ],
     })
@@ -370,5 +380,222 @@ describe('TabManager sleep and unload', () => {
     tabs.unload(1)
     tabs.navigate(1, 'https://www.facebook.com/x')
     expect(views[3]!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/x')
+  })
+})
+
+describe('secureWebContents: new-tab links', () => {
+  it('turns new-tab links into pages of the same account and keeps sized popups as popups', () => {
+    const wc = new FakeWebContents()
+    const onOpenPage = vi.fn()
+    secureWebContents(wc as never, `persist:acc-${UID1}`, onOpenPage)
+    expect(wc.openHandler!({ url: 'https://a.example/', disposition: 'foreground-tab' })).toEqual({
+      action: 'deny',
+    })
+    expect(wc.openHandler!({ url: 'https://b.example/', disposition: 'background-tab' })).toEqual({
+      action: 'deny',
+    })
+    expect(onOpenPage).toHaveBeenNthCalledWith(1, 'https://a.example/', false)
+    expect(onOpenPage).toHaveBeenNthCalledWith(2, 'https://b.example/', true)
+    const popup = wc.openHandler!({
+      url: 'https://accounts.google.com/o/oauth2/auth',
+      disposition: 'new-window',
+    }) as { action: string }
+    expect(popup.action).toBe('allow')
+    expect(onOpenPage).toHaveBeenCalledTimes(2)
+  })
+
+  it('never opens a page for non-web links, and popups of popups also open pages', () => {
+    const wc = new FakeWebContents()
+    const onOpenPage = vi.fn()
+    secureWebContents(wc as never, `persist:acc-${UID1}`, onOpenPage)
+    expect(wc.openHandler!({ url: 'file:///C:/x', disposition: 'foreground-tab' })).toEqual({
+      action: 'deny',
+    })
+    expect(onOpenPage).not.toHaveBeenCalled()
+    const child = new FakeWebContents()
+    wc.emit('did-create-window', { webContents: child })
+    child.openHandler!({ url: 'https://c.example/', disposition: 'foreground-tab' })
+    expect(onOpenPage).toHaveBeenCalledWith('https://c.example/', false)
+  })
+})
+
+describe('TabManager pages', () => {
+  it('starts each account with one home page that the snapshot marks as home', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    const tab = tabs.snapshot().tabs[0]!
+    expect(tab.pages).toHaveLength(1)
+    expect(tab.pages[0]).toMatchObject({ home: true, url: 'https://www.facebook.com/' })
+    expect(tab.activePageId).toBe(tab.pages[0]!.id)
+  })
+
+  it('opens a new-tab link as a page of the same account and switches to it', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    views[0]!.webContents.openHandler!({
+      url: 'https://www.facebook.com/x',
+      disposition: 'foreground-tab',
+    })
+    expect(views).toHaveLength(2)
+    expect(views[1]!.partition).toBe(`persist:acc-${UID1}`)
+    expect(views[1]!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/x')
+    const tab = tabs.snapshot().tabs[0]!
+    expect(tab.pages.map((p) => p.home)).toEqual([true, false])
+    expect(tab.activePageId).toBe(tab.pages[1]!.id)
+    expect(tab.url).toBe('https://www.facebook.com/x')
+  })
+
+  it('opens background-tab links without switching page', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    views[0]!.webContents.openHandler!({
+      url: 'https://www.facebook.com/y',
+      disposition: 'background-tab',
+    })
+    const tab = tabs.snapshot().tabs[0]!
+    expect(tab.pages).toHaveLength(2)
+    expect(tab.activePageId).toBe(tab.pages[0]!.id)
+  })
+
+  it('shows only the active page of the active account', () => {
+    const { tabs, views } = setup()
+    tabs.setArea({ x: 0, y: 40, width: 800, height: 600 })
+    tabs.open(1)
+    const home = tabs.snapshot().tabs[0]!.pages[0]!.id
+    tabs.openPage(1, 'https://www.facebook.com/x')
+    expect(views[1]!.setVisible).toHaveBeenLastCalledWith(true)
+    expect(views[0]!.setVisible).toHaveBeenLastCalledWith(false)
+    tabs.activatePage(1, home)
+    expect(views[0]!.setVisible).toHaveBeenLastCalledWith(true)
+    expect(views[1]!.setVisible).toHaveBeenLastCalledWith(false)
+  })
+
+  it('opens the home page as a new page', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.openHomePage(1)
+    expect(views[1]!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/')
+    const pages = tabs.snapshot().tabs[0]!.pages
+    expect(pages.map((p) => p.home)).toEqual([true, false])
+  })
+
+  it('closes a page, destroys its view and shows the page before it; the home page cannot be closed', () => {
+    const { tabs, views, host } = setup()
+    tabs.open(1)
+    const id = tabs.openPage(1, 'https://www.facebook.com/x')
+    const home = tabs.snapshot().tabs[0]!.pages[0]!.id
+    tabs.closePage(1, id)
+    expect(host.removeView).toHaveBeenCalledWith(views[1])
+    expect(views[1]!.webContents.close).toHaveBeenCalled()
+    expect(tabs.snapshot().tabs[0]!.activePageId).toBe(home)
+    expect(() => tabs.closePage(1, home)).toThrow()
+    expect(tabs.snapshot().tabs[0]!.pages).toHaveLength(1)
+  })
+
+  it('throws NotFoundError for an unknown page', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    expect(() => tabs.activatePage(1, 999)).toThrow(NotFoundError)
+    expect(() => tabs.closePage(1, 999)).toThrow(NotFoundError)
+  })
+
+  it('loads links in the current page once an account has 10 pages', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    for (let i = 0; i < 9; i++) tabs.openPage(1, `https://www.facebook.com/p${i}`)
+    expect(views).toHaveLength(10)
+    const active = tabs.snapshot().tabs[0]!.activePageId
+    tabs.openPage(1, 'https://www.facebook.com/extra')
+    expect(views).toHaveLength(10)
+    expect(tabs.snapshot().tabs[0]!.activePageId).toBe(active)
+    expect(views[9]!.webContents.loadURL).toHaveBeenLastCalledWith('https://www.facebook.com/extra')
+  })
+
+  it('refuses non-web URLs for new pages', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    expect(() => tabs.openPage(1, 'file:///C:/x')).toThrow()
+  })
+
+  it('navigates, goes back and reloads the active page', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.openPage(1, 'https://www.facebook.com/x')
+    tabs.navigate(1, 'https://www.facebook.com/z')
+    expect(views[1]!.webContents.loadURL).toHaveBeenLastCalledWith('https://www.facebook.com/z')
+    tabs.goBack(1)
+    expect(views[1]!.webContents.navigationHistory.goBack).toHaveBeenCalled()
+    tabs.reload(1)
+    expect(views[1]!.webContents.reload).toHaveBeenCalled()
+    expect(views[0]!.webContents.reload).not.toHaveBeenCalled()
+  })
+
+  it('closing the account destroys every page', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.openPage(1, 'https://www.facebook.com/x')
+    tabs.close(1)
+    expect(views[0]!.webContents.close).toHaveBeenCalled()
+    expect(views[1]!.webContents.close).toHaveBeenCalled()
+    expect(tabs.snapshot().tabs).toEqual([])
+  })
+})
+
+describe('TabManager pages: sleep and unload', () => {
+  it('freezes every page of a sleeping account', () => {
+    const setFrozen = vi.fn()
+    const views: ReturnType<typeof fakeView>[] = []
+    const tabs = new TabManager({
+      host: { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() },
+      createView: (p) => {
+        const v = fakeView(p)
+        views.push(v)
+        return v as unknown as TabView
+      },
+      resolveAccount: (id) =>
+        id === 1
+          ? { uid: UID1, homeUrl: 'https://a.example/' }
+          : { uid: UID2, homeUrl: 'https://b.example/' },
+      setFrozen,
+    })
+    tabs.open(1)
+    tabs.openPage(1, 'https://a.example/x')
+    tabs.open(2)
+    tabs.sleep(1)
+    expect(setFrozen).toHaveBeenCalledWith(views[0]!.webContents, true)
+    expect(setFrozen).toHaveBeenCalledWith(views[1]!.webContents, true)
+  })
+
+  it('unloads every page, keeps their addresses, and reloads only the active page', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.openPage(1, 'https://www.facebook.com/x')
+    tabs.open(2)
+    tabs.unload(1)
+    expect(views[0]!.webContents.close).toHaveBeenCalled()
+    expect(views[1]!.webContents.close).toHaveBeenCalled()
+    const tab = tabs.snapshot().tabs[0]!
+    expect(tab.status).toBe('unloaded')
+    expect(tab.pages.map((p) => p.url)).toEqual([
+      'https://www.facebook.com/',
+      'https://www.facebook.com/x',
+    ])
+    tabs.activate(1)
+    expect(views).toHaveLength(4)
+    expect(views[3]!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/x')
+    tabs.activatePage(1, tab.pages[0]!.id)
+    expect(views).toHaveLength(5)
+    expect(views[4]!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/')
+  })
+
+  it('reads and captures the active page for MCP', async () => {
+    const { tabs, views } = setup()
+    tabs.setArea({ x: 0, y: 40, width: 800, height: 600 })
+    tabs.open(1)
+    tabs.openPage(1, 'https://www.facebook.com/x')
+    expect(tabs.webContentsOf(1)).toBe(views[1]!.webContents)
+    const shot = await tabs.capture(1, (wc) => Promise.resolve(wc))
+    expect(shot).toBe(views[1]!.webContents)
+    expect(tabs.visiblePage()?.webContents).toBe(views[1]!.webContents)
   })
 })

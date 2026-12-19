@@ -43,6 +43,9 @@ function setup() {
     goBack: vi.fn(),
     goForward: vi.fn(),
     reload: vi.fn(),
+    openHomePage: vi.fn(),
+    activatePage: vi.fn(),
+    closePage: vi.fn(),
     setArea: vi.fn(),
     has: vi.fn((id: number) => id === 11),
   }
@@ -220,6 +223,18 @@ describe('tab channels', () => {
     expect(tabs.navigate).toHaveBeenCalledWith(1, 'https://muse.ai/')
     call(IPC.tabsSetArea, 'app://ok', null)
     expect(tabs.setArea).toHaveBeenCalledWith(null)
+  })
+
+  it('route page commands for an account with validated ids', () => {
+    const { call, tabs } = setup()
+    call(IPC.tabsOpenHomePage, 'app://ok', 1)
+    expect(tabs.openHomePage).toHaveBeenCalledWith(1)
+    call(IPC.tabsActivatePage, 'app://ok', 1, 7)
+    expect(tabs.activatePage).toHaveBeenCalledWith(1, 7)
+    call(IPC.tabsClosePage, 'app://ok', 1, 7)
+    expect(tabs.closePage).toHaveBeenCalledWith(1, 7)
+    expect(() => call(IPC.tabsClosePage, 'app://ok', 1, 'x')).toThrow(/id/)
+    expect(() => call(IPC.tabsActivatePage, 'app://ok', -1, 7)).toThrow(/id/)
   })
 
   it('reject untrusted senders', () => {

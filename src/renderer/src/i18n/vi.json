@@ -109,7 +109,8 @@
     "label": "Địa chỉ trang",
     "back": "Lùi",
     "forward": "Tiến",
-    "reload": "Tải lại"
+    "reload": "Tải lại",
+    "readOnly": "Trang chủ: không đổi được địa chỉ"
   },
   "metrics": {
     "open": "Đo RAM",
@@ -376,5 +377,12 @@
     "auto": "Đang dùng icon tự động (favicon của trang chủ).",
     "afterCreate": "Icon được lấy tự động từ trang chủ. Bạn có thể chọn icon riêng sau khi tạo.",
     "saveFailed": "Không lưu được icon. Thử lại."
+  },
+  "pages": {
+    "label": "Trang trong tài khoản",
+    "home": "Trang chủ",
+    "untitled": "Trang mới",
+    "close": "Đóng trang {{title}}",
+    "new": "Mở trang chủ trong tab mới"
   }
 }

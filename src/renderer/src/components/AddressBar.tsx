@@ -15,6 +15,11 @@ export interface AddressBarProps {
   accountLabel?: string
   /** Loại của tài khoản đang xem (để vẽ icon loại). */
   accountType?: Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | null
+  /**
+   * Trang chủ của tài khoản (ui-dot-4): ô địa chỉ chỉ đọc (`readOnly`, vẫn chọn/copy được,
+   * `title` = t('address.readOnly')), Enter không gọi onNavigate. Lùi/Tiến/Tải lại vẫn dùng được.
+   */
+  readOnly?: boolean
 }
 
 /**
@@ -30,6 +35,7 @@ export function AddressBar({
   onNavigate,
   accountLabel,
   accountType,
+  readOnly,
 }: AddressBarProps) {
   const { t } = useTranslation()
   const [value, setValue] = useState(tab.url)
@@ -42,6 +48,7 @@ export function AddressBar({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (readOnly) return
     const next = value.trim()
     if (next.length > 0) onNavigate(next)
   }
@@ -89,6 +96,8 @@ export function AddressBar({
         aria-label={t('address.label')}
         value={value}
         onChange={(event) => setValue(event.target.value)}
+        readOnly={readOnly}
+        title={readOnly ? t('address.readOnly') : undefined}
         autoComplete="off"
         spellCheck={false}
       />

@@ -2181,3 +2181,84 @@ h3 {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Dải tab các trang trong tài khoản (ui-dot-4), trên thanh địa chỉ. */
+.page-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: 36px;
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.page-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.page-tab {
+  display: flex;
+  align-items: center;
+  flex: 0 1 200px;
+  min-width: 96px;
+  height: 30px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--color-text-muted);
+}
+
+.page-tab:hover {
+  background: var(--color-surface-muted);
+}
+
+.page-tab.active {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.page-tab-button {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.page-tab-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.page-tab.loading .page-tab-button {
+  font-style: italic;
+}
+
+.page-tab-close {
+  flex-shrink: 0;
+  margin-right: var(--space-1);
+}
+
+.page-new {
+  flex-shrink: 0;
+  margin-bottom: 3px;
+}
+
+.address-input[readonly] {
+  color: var(--color-text-muted);
+  cursor: default;
+}

@@ -98,14 +98,28 @@ export type AccountPatch = Partial<Omit<NewAccount, 'typeId'>>
 export type TabStatus = 'active' | 'running' | 'sleeping' | 'unloaded'
 
 /** Một tab = một tài khoản đang mở. `id` chính là `accountId` (mỗi tài khoản tối đa một tab). */
+/** Một trang (tab con) trong tài khoản (ui-dot-4). Trang chủ (`home`) luôn đứng đầu, không đóng được. */
+export interface PageState {
+  id: number
+  home: boolean
+  url: string
+  title: string
+  loading: boolean
+}
+
 export interface TabState {
+  /** = accountId. */
   id: number
   status: TabStatus
+  /** url, title, loading, canGoBack, canGoForward: của trang đang xem (`activePageId`). */
   url: string
   title: string
   loading: boolean
   canGoBack: boolean
   canGoForward: boolean
+  /** Các trang theo thứ tự mở, trang chủ đầu tiên. */
+  pages: PageState[]
+  activePageId: number
 }
 
 export interface TabsSnapshot {

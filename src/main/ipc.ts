@@ -43,6 +43,9 @@ export type TabController = Pick<
   | 'goBack'
   | 'goForward'
   | 'reload'
+  | 'openHomePage'
+  | 'activatePage'
+  | 'closePage'
   | 'setArea'
   | 'has'
 >
@@ -221,6 +224,13 @@ export function registerIpc(
   handle(IPC.tabsBack, (id) => tabs.goBack(validateId(id)))
   handle(IPC.tabsForward, (id) => tabs.goForward(validateId(id)))
   handle(IPC.tabsReload, (id) => tabs.reload(validateId(id)))
+  handle(IPC.tabsOpenHomePage, (id) => {
+    tabs.openHomePage(validateId(id))
+  })
+  handle(IPC.tabsActivatePage, (id, pageId) =>
+    tabs.activatePage(validateId(id), validateId(pageId)),
+  )
+  handle(IPC.tabsClosePage, (id, pageId) => tabs.closePage(validateId(id), validateId(pageId)))
   handle(IPC.tabsSetArea, (rect) => tabs.setArea(validateRect(rect)))
   handle(IPC.tabsLifecycleGet, () => lifecycle.get())
   handle(IPC.tabsLifecycleSet, (settings) => lifecycle.set(validateTabLifecycleSettings(settings)))
