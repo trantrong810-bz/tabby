@@ -1,6 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountType, LockSnapshot, VaultStatus, WhatsNew } from '../../shared/types'
+import type {
+  Account,
+  AccountType,
+  LockSnapshot,
+  TabStatus,
+  VaultStatus,
+  WhatsNew,
+} from '../../shared/types'
 import { AccountForm } from './components/AccountForm'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { PageStrip } from './components/PageStrip'
@@ -11,7 +18,6 @@ import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
 import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
-import { TabBar } from './components/TabBar'
 import { TabSettings } from './components/TabSettings'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
 import { DownloadIcon, LockIcon, SearchIcon, SettingsIcon, TrashIcon } from './components/icons'
@@ -194,15 +200,14 @@ function UnlockedApp({
   }
 
   const openIds = useMemo(() => snapshot.tabs.map((tab) => tab.id), [snapshot.tabs])
-  // Chấm xanh ở thanh bên: chỉ tab đang chạy (không tính tab ngủ hay đã đóng để trả RAM).
-  const runningIdSet = useMemo(
-    () =>
-      new Set(
-        snapshot.tabs
-          .filter((tab) => tab.status === 'active' || tab.status === 'running')
-          .map((tab) => tab.id),
-      ),
+  // Trạng thái tab theo tài khoản: chấm ở thanh bên và bộ lọc Đang mở / Đang ngủ.
+  const statusById = useMemo(
+    () => new Map(snapshot.tabs.map((tab) => [tab.id, tab.status] as const)),
     [snapshot.tabs],
+  )
+  const tabStatusFor = useCallback(
+    (accountId: number): TabStatus | null => statusById.get(accountId) ?? null,
+    [statusById],
   )
   const typeFor = (accountId: number): AccountType | null => {
     const account = accounts.find((a) => a.id === accountId)
@@ -247,7 +252,10 @@ function UnlockedApp({
           types={types}
           accounts={accounts}
           selectedAccountId={snapshot.activeId}
-          openAccountIds={runningIdSet}
+          tabStatusFor={tabStatusFor}
+          onCloseTab={(account) => {
+            void window.api.closeTab(account.id)
+          }}
           onSelectAccount={(account) => {
             void window.api.openTab(account.id)
           }}
@@ -274,22 +282,6 @@ function UnlockedApp({
             <span className="palette-trigger-label">{t('palette.open')}</span>
             <kbd className="kbd">Ctrl K</kbd>
           </button>
-          {snapshot.tabs.length > 0 && (
-            <TabBar
-              snapshot={snapshot}
-              labelFor={labelFor}
-              typeFor={typeFor}
-              alwaysOnFor={(accountId) =>
-                accounts.find((account) => account.id === accountId)?.alwaysOn ?? false
-              }
-              onActivate={(accountId) => {
-                void window.api.activateTab(accountId)
-              }}
-              onClose={(accountId) => {
-                void window.api.closeTab(accountId)
-              }}
-            />
-          )}
         </Sidebar>
         {pickedIds.length > 0 && (
           <div className="selection-bar" role="region" aria-label={t('selection.label')}>

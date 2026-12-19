@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.20.0 — 2026-12-19
+
+### Developer
+
+- Remove `TabBar` (sidebar "open tabs" list); `Sidebar` gets `tabStatusFor` and `onCloseTab`, in-memory status/type filters AND-combined with the text filter, chips and a filter menu (`menuitemcheckbox`)
+- Account rows: running dot, hollow dot for sleeping/unloaded, pin for always-on; "Đóng tab" in the row menu when a tab is open
+- e2e `gd1-dot3-isolation` and `gd1-dot5-metrics` now use sidebar rows instead of the removed tab list
+- Written entirely by Claude at the owner's request (no DeepSeek); the `## User` section was written by Claude, not ChatGPT
+
+### Commits
+
+#### Features
+
+- b726d89 feat(ui): replace the open tabs list with sidebar filters
+
 ## 0.19.0 — 2026-12-19
 
 ### Developer

@@ -24,7 +24,15 @@
     "matches_one": "1 matching account",
     "matches_other": "{{count}} matching accounts",
     "selectAllMatches": "Select all",
-    "picked": "selected"
+    "picked": "selected",
+    "filterMenu": "Filters",
+    "activeFilters": "Active filters",
+    "removeFilter": "Remove filter {{name}}",
+    "filterOpen": "Open",
+    "filterSleeping": "Sleeping",
+    "filterAlwaysOn": "Always on",
+    "filterTypes": "Account types",
+    "closeTab": "Close tab"
   },
   "main": {
     "placeholder": "Pick an account in the sidebar to open it.",
