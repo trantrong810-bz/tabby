@@ -19,6 +19,7 @@ import { useDownloads } from './hooks/useDownloads'
 import { TrashDialog } from './components/TrashDialog'
 import { formatMemory } from './format'
 import { UpdateDialog } from './components/UpdateDialog'
+import { UpdateSettings } from './components/UpdateSettings'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
 import { CredentialBar } from './components/CredentialBar'
 import { LockScreen } from './components/LockScreen'
@@ -75,6 +76,17 @@ function UnlockedApp({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [section, setSection] = useState<SettingsSection>('general')
   const update = useUpdateState()
+  const [appVersion, setAppVersion] = useState<string | null>(null)
+  useEffect(() => {
+    if (!settingsOpen || section !== 'updates' || appVersion !== null) return
+    let alive = true
+    void window.api.getAppVersion().then((v) => {
+      if (alive) setAppVersion(v)
+    })
+    return () => {
+      alive = false
+    }
+  }, [settingsOpen, section, appVersion])
   // "Để sau" giấu hộp thoại cập nhật tới khi có bản khác hoặc tải xong.
   const [dismissedUpdate, setDismissedUpdate] = useState<string | null>(null)
   const [whatsNew, setWhatsNew] = useState<WhatsNew | null>(null)
@@ -374,6 +386,19 @@ function UnlockedApp({
               accounts={accounts}
               onDataChanged={() => {
                 void reload()
+              }}
+            />
+          }
+          updates={
+            <UpdateSettings
+              version={appVersion}
+              state={update}
+              onCheck={() => window.api.checkForUpdates()}
+              onDownload={() => {
+                void window.api.downloadUpdate()
+              }}
+              onInstall={() => {
+                void window.api.installUpdate()
               }}
             />
           }

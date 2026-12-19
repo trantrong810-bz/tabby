@@ -3,6 +3,8 @@
 Chủ dự án duyệt 2026-12-19 (kế hoạch 4 đợt, đây là đợt 1). Quyết định: `docs/quyet-dinh.md` (2026-12-19, "Giao diện đợt 1").
 Chia việc theo `docs/chien-luoc-ai.md`: Claude viết test, chữ ký và phần chỉ Claude được sửa (đã commit trên nhánh); DeepSeek (`deepseek-flash` qua `scripts/ds-task.mjs`) viết thân Task 1 và Task 2.
 
+**Sửa 2026-12-19 20:20:** lần chạy đầu Task 1 hỏng vì script bắt DeepSeek trả lại nguyên file mà `styles.css` 42 KB vượt trần 16.000 token mỗi lần trả lời; Task 2 cũng vướng (App.tsx + 2 file ngôn ngữ > 50 KB). Nên Claude làm luôn phần nối dây nhỏ (xóa khối CSS, thêm khóa i18n, mục `updates` trong `SettingsScreen`, nối `UpdateSettings` vào `App.tsx`); DeepSeek chỉ viết thân `SettingsIcon` và `UpdateSettings`. Bài học: không đưa file lớn (> ~25 KB) vào `--write`.
+
 ## Thiết kế (ngắn)
 
 - **Icon Cài đặt hình bánh răng**: đổi `SettingsIcon` (hiện là mặt trời 8 tia) thành bánh răng nét viền 16×16 cùng kiểu các icon khác.
@@ -34,35 +36,32 @@ Cách khác đã cân nhắc cho mục Cập nhật: chỉ thêm nút "Kiểm tr
 
 **Files:**
 - Modify: `src/renderer/src/components/icons.tsx` (chỉ `SettingsIcon`)
-- Modify: `src/renderer/src/styles.css` (bỏ khối `.account-item:hover .status-dot, .account-item:focus-within .status-dot { visibility: hidden; }`)
 - Read: `.claude/skills/tabby-ui/SKILL.md`
+- (Phần CSS bỏ ẩn chấm trạng thái: Claude đã làm.)
 
 - [ ] **Bước 1:** Đổi thân `SettingsIcon` thành bánh răng: giữ `<Icon>` bọc ngoài và `<circle cx="8" cy="8" r="2.2" />` ở giữa; thay `<path>` tia nắng bằng **một** `<path>` vẽ viền bánh răng 8 răng quanh tâm (8, 8), bán kính trong ≈ 4.6, răng ra tới ≈ 6.5, nằm gọn trong khung 1.5–14.5. Không thêm thuộc tính màu hay `stroke-width` (đã có ở `Icon`).
-- [ ] **Bước 2:** Xóa khối CSS ẩn `.status-dot` khi hover/focus nói trên. Không sửa quy tắc nào khác.
-- [ ] **Bước 3:** Chạy `npm run lint && npm run typecheck && npm test && npm run build`. Kỳ vọng: xanh, số test không đổi.
-- [ ] **Bước 4:** Commit `feat(ui): use a gear for the settings icon and keep the status dot on hover`.
+- [ ] **Bước 2:** Chạy `npm run lint && npm run typecheck && npm test && npm run build`. Kỳ vọng: xanh, số test không đổi.
+- [ ] **Bước 3:** Commit `feat(ui): use a gear for the settings icon`.
 
 Lệnh giao:
 ```
-node scripts/ds-task.mjs --plan docs/plans/ui-dot-1.md --task 1 --write src/renderer/src/components/icons.tsx,src/renderer/src/styles.css --read .claude/skills/tabby-ui/SKILL.md
+node scripts/ds-task.mjs --plan docs/plans/ui-dot-1.md --task 1 --write src/renderer/src/components/icons.tsx --read .claude/skills/tabby-ui/SKILL.md
 ```
 
 ## Task 2: Mục "Cập nhật" trong Cài đặt
 
 **Files:**
 - Modify: `src/renderer/src/components/UpdateSettings.tsx` (viết thân; giữ nguyên `UpdateSettingsProps`)
-- Modify: `src/renderer/src/components/SettingsScreen.tsx` (thêm `'updates'` vào `SettingsSection`, prop `updates: ReactNode`, mục menu nhãn `t('updates.open')` sau "Đo RAM")
-- Modify: `src/renderer/src/App.tsx` (truyền `updates={<UpdateSettings … />}`)
-- Modify: `src/renderer/src/i18n/vi.json`, `src/renderer/src/i18n/en.json`
+- Đã có sẵn (Claude): mục `'updates'` trong `SettingsScreen`, nối vào `App.tsx`, khóa i18n `updates.*`.
 - Test (Claude viết sẵn, không sửa): `src/renderer/src/components/UpdateSettings.test.tsx`, `src/renderer/src/App.updates.test.tsx`
-- Read: `src/shared/types.ts`, `src/shared/ipc-contract.ts`, `src/renderer/src/components/UpdateDialog.tsx`, `src/renderer/src/hooks/useUpdateState.ts`, `.claude/skills/tabby-ui/SKILL.md`
+- Read: `src/shared/types.ts`, `src/renderer/src/components/UpdateDialog.tsx`, `src/renderer/src/i18n/vi.json`, `.claude/skills/tabby-ui/SKILL.md`
 
 **Interfaces:**
 - Dùng: `window.api.checkForUpdates(): Promise<UpdateState>`, `window.api.getAppVersion(): Promise<string>`, `window.api.downloadUpdate()`, `window.api.installUpdate()`, `useUpdateState()` (đã có).
 - Tạo: `UpdateSettings(props: UpdateSettingsProps)` như chữ ký trong file.
 
 - [ ] **Bước 1:** Chạy test, xác nhận đỏ: `npx vitest run src/renderer/src/components/UpdateSettings.test.tsx src/renderer/src/App.updates.test.tsx` → 10 test đỏ.
-- [ ] **Bước 2:** Thêm khóa i18n (vi / en):
+- [ ] **Bước 2:** Khóa i18n đã có (Claude thêm), chỉ dùng:
   - `updates.open`: "Cập nhật" / "Updates" (nhãn mục menu và tiêu đề `<h2>`)
   - `updates.current`: "Phiên bản hiện tại: {{version}}" / "Current version: {{version}}"
   - `updates.check`: "Kiểm tra cập nhật" / "Check for updates"
@@ -71,13 +70,12 @@ node scripts/ds-task.mjs --plan docs/plans/ui-dot-1.md --task 1 --write src/rend
   - `updates.checkFailed`: "Không kiểm tra được bản mới. Thử lại sau." / "Couldn't check for updates. Try again later."
   - Dùng lại `update.title`, `update.noNotes`, `update.now`, `update.downloadMsi`, `update.manualHint`, `update.downloading`, `update.downloaded`, `update.restart`, `update.error`, `update.retry`.
 - [ ] **Bước 3:** Viết thân `UpdateSettings`: `<section aria-labelledby>` có `<h2>` `updates.open`; dòng `updates.current` (version `null` → "…"); nút kiểm tra (state cục bộ `checking`, `checked`, `failed`); sau khi kiểm tra mà trạng thái trả về là `idle` thì hiện `updates.upToDate` trong `role="status"`; `onCheck` ném lỗi thì hiện `updates.checkFailed` trong `role="alert"`. Phần theo `state`: `available` → `update.title` + danh sách ghi chú (hoặc `update.noNotes`) + nút `update.now` (hoặc `update.downloadMsi` khi `manual`, kèm `update.manualHint`) gọi `onDownload`; `downloading` → `<progress>` + `update.downloading`, không có nút tải; `downloaded` → `update.downloaded` + nút `update.restart` gọi `onInstall`; `error` → `update.error` trong `role="alert"` + nút `update.retry` gọi `onDownload`. Ghi chú hiện như chữ thường, không dùng HTML thô.
-- [ ] **Bước 4:** Nối vào `SettingsScreen` (section `'updates'`) và `App.tsx`: lấy version bằng `window.api.getAppVersion()` khi mở mục; `state` từ `useUpdateState()` sẵn có trong App; `onCheck={() => window.api.checkForUpdates()}`.
-- [ ] **Bước 5:** Chạy lại 2 file test → xanh; rồi `npm run lint && npm run typecheck && npm test && npm run build` → xanh.
-- [ ] **Bước 6:** Commit `feat(ui): add an Updates section to Settings`.
+- [ ] **Bước 4:** Chạy lại 2 file test → xanh; rồi `npm run lint && npm run typecheck && npm test && npm run build` → xanh.
+- [ ] **Bước 5:** Commit `feat(ui): add an Updates section to Settings`.
 
 Lệnh giao:
 ```
-node scripts/ds-task.mjs --plan docs/plans/ui-dot-1.md --task 2 --write src/renderer/src/components/UpdateSettings.tsx,src/renderer/src/components/SettingsScreen.tsx,src/renderer/src/App.tsx,src/renderer/src/i18n/vi.json,src/renderer/src/i18n/en.json --read src/shared/types.ts,src/shared/ipc-contract.ts,src/renderer/src/components/UpdateDialog.tsx,src/renderer/src/hooks/useUpdateState.ts,.claude/skills/tabby-ui/SKILL.md --test src/renderer/src/components/UpdateSettings.test.tsx,src/renderer/src/App.updates.test.tsx
+node scripts/ds-task.mjs --plan docs/plans/ui-dot-1.md --task 2 --write src/renderer/src/components/UpdateSettings.tsx --read src/shared/types.ts,src/renderer/src/components/UpdateDialog.tsx,src/renderer/src/i18n/vi.json,.claude/skills/tabby-ui/SKILL.md --test src/renderer/src/components/UpdateSettings.test.tsx,src/renderer/src/App.updates.test.tsx
 ```
 
 ## Sau 2 task (phiên trên máy chủ dự án)
