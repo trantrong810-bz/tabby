@@ -7,7 +7,9 @@ import { Vault } from './vault'
 
 const KEY = 'abcDEF123_key-xyz'
 
-async function setup(fetchImpl?: ReturnType<typeof vi.fn>) {
+type Fetch = ConstructorParameters<typeof MuseService>[0]['fetch']
+
+async function setup(fetchImpl?: Fetch) {
   const db = openDatabase(':memory:')
   const repo = createRepository(db)
   const vault = new Vault(new Settings(db), { kdf: { memory: 1024, passes: 1, parallelism: 1 } })
@@ -15,7 +17,7 @@ async function setup(fetchImpl?: ReturnType<typeof vi.fn>) {
   const type = repo.createAccountType({ name: 'Muse', homeUrl: 'https://muse.ai/' })
   const a = repo.createAccount({ typeId: type.id, username: 'a' })
   const b = repo.createAccount({ typeId: type.id, username: 'b' })
-  const fetch = fetchImpl ?? vi.fn()
+  const fetch: Fetch = fetchImpl ?? vi.fn<Fetch>()
   const now = new Date(2026, 11, 20, 16)
   const muse = new MuseService({ db, vault, fetch, now: () => now })
   return { db, repo, vault, muse, fetch, a, b, now }
@@ -100,7 +102,10 @@ describe('MuseService', () => {
 
 describe('watchMuseSession', () => {
   function fakeSession() {
-    const handlers: Record<string, (details: never, cb?: (r: object) => void) => void> = {}
+    const handlers: {
+      before?: (d: never, cb: (r: object) => void) => void
+      completed?: (d: never) => void
+    } = {}
     return {
       handlers,
       webRequest: {
