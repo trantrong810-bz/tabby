@@ -6,27 +6,7 @@ import type { Account, AccountColumnKey, TabStatus } from '../../../shared/types
 import { initI18n } from '../i18n'
 import type { SortState } from '../accounts-table'
 import { AccountsTable } from './AccountsTable'
-
-export function makeAccount(id: number, patch: Partial<Account> = {}): Account {
-  return {
-    id,
-    typeId: 1,
-    uid: `u${id}`,
-    label: `Acc ${id}`,
-    username: `user${id}`,
-    notes: '',
-    tags: [],
-    hasPassword: false,
-    hasTotp: false,
-    sortOrder: id,
-    mcpEnabled: true,
-    alwaysOn: false,
-    sleepAfterMinutes: null,
-    closeAfterMinutes: null,
-    updatedAt: '2026-12-20T00:00:00.000Z',
-    ...patch,
-  }
-}
+import { makeAccount } from '../test-accounts'
 
 async function setup(
   props: {
