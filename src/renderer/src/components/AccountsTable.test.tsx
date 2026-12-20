@@ -15,6 +15,7 @@ async function setup(
     sort?: SortState
     selected?: Set<number>
     status?: Record<number, TabStatus>
+    cookies?: Record<number, number>
   } = {},
 ) {
   const i18n = await initI18n()
@@ -27,6 +28,7 @@ async function setup(
     onCloseTab: vi.fn(),
     onToggleAlwaysOn: vi.fn(),
     onDelete: vi.fn(),
+    onCopyCookies: vi.fn(),
   }
   const status = props.status ?? {}
   render(
@@ -36,7 +38,11 @@ async function setup(
         columns={props.columns ?? ['id', 'label', 'username']}
         sort={props.sort ?? null}
         selected={props.selected ?? new Set()}
-        ctx={{ statusFor: (id) => status[id] ?? null, memoryFor: () => null }}
+        ctx={{
+          statusFor: (id) => status[id] ?? null,
+          memoryFor: () => null,
+          cookiesFor: (id) => props.cookies?.[id] ?? null,
+        }}
         {...handlers}
       />
     </I18nextProvider>,
@@ -124,5 +130,22 @@ describe('AccountsTable', () => {
     const many = Array.from({ length: 1000 }, (_, i) => makeAccount(i + 1))
     await setup({ accounts: many })
     expect(screen.getAllByRole('row').length).toBeLessThan(60)
+  })
+
+  it('shows cookie counts and copies in the chosen format', async () => {
+    const { user, onCopyCookies } = await setup({
+      columns: ['cookies'],
+      cookies: { 12: 12, 13: 0 },
+    })
+    expect(screen.getByText('12 cookie')).toBeTruthy()
+    expect(screen.getByText('Chưa có')).toBeTruthy()
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', {
+        name: 'Copy cookie của #13 (Acc 13) - user13',
+      }).disabled,
+    ).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Copy cookie của #12 (Acc 12) - user12' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Copy dạng Cookie:' }))
+    expect(onCopyCookies).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), 'header')
   })
 })

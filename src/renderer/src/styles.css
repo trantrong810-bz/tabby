@@ -2688,3 +2688,26 @@ h3 {
 .bulk-idle .field-error {
   grid-column: 1 / -1;
 }
+
+/* Cột Cookie (ql-tai-khoan phần 2): menu copy phải tràn ra ngoài ô. */
+.accounts-table td.col-cookies {
+  overflow: visible;
+}
+
+.table-cookies {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.table-cookies .row-menu {
+  display: inline-block;
+}
+
+.accounts-notice {
+  margin: 0 var(--space-3) var(--space-2);
+}
+
+.accounts-columns + .accounts-columns {
+  margin-left: 0;
+}

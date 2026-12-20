@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { AppApi } from '../../shared/ipc-contract'
+import { DEFAULT_ACCOUNT_COLUMNS } from '../../shared/account-columns'
 import type { AccountColumnKey, TabLifecycleSettings, VaultStatus } from '../../shared/types'
 
 /** VaultStatus mẫu cho test (mặc định: đã mở khóa). */
@@ -28,9 +29,9 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     removeAccount: vi.fn().mockResolvedValue(undefined),
     removeAccounts: vi.fn().mockResolvedValue(0),
     updateAccounts: vi.fn().mockResolvedValue(0),
-    getAccountColumns: vi
-      .fn()
-      .mockResolvedValue(['id', 'label', 'username', 'tags', 'status', 'alwaysOn', 'memory']),
+    getCookieCounts: vi.fn().mockResolvedValue({}),
+    copyCookies: vi.fn().mockResolvedValue(0),
+    getAccountColumns: vi.fn().mockResolvedValue([...DEFAULT_ACCOUNT_COLUMNS]),
     setAccountColumns: vi.fn((_typeId: number, keys: AccountColumnKey[]) => Promise.resolve(keys)),
     listTrash: vi.fn().mockResolvedValue({ types: [], accounts: [] }),
     restoreAccounts: vi.fn().mockResolvedValue(0),

@@ -148,3 +148,10 @@ export const TableIcon = () => (
     <path d="M2.5 3.5h11v9h-11zM2.5 6.5h11M2.5 9.5h11M6 6.5v6" />
   </Icon>
 )
+
+/** Sao chép: hai tờ giấy chồng lên nhau. */
+export const CopyIcon = () => (
+  <Icon>
+    <path d="M5.5 5.5h7v8h-7zM3.5 10.5v-8h7" />
+  </Icon>
+)

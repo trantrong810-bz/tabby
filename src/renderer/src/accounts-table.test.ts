@@ -115,3 +115,17 @@ describe('toggleRange', () => {
     expect([...toggleRange(new Set(), order, 99, 7, true)]).toEqual([7])
   })
 })
+
+describe('sortAccounts by cookies', () => {
+  it('puts uncounted accounts last', () => {
+    const list = [acc(1), acc(2), acc(3)]
+    const c: RowContext = {
+      statusFor: () => null,
+      memoryFor: () => null,
+      cookiesFor: (id) => ({ 1: 3, 3: 9 })[id] ?? null,
+    }
+    expect(sortAccounts(list, { key: 'cookies', dir: 'asc' }, c).map((a) => a.id)).toEqual([
+      1, 3, 2,
+    ])
+  })
+})

@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountColumnKey } from '../../../shared/types'
+import type { Account, AccountColumnKey, CookieFormat } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import type { RowContext, SortState } from '../accounts-table'
 import { formatMemory } from '../format'
-import { MoreIcon, PinIcon } from './icons'
+import { CopyIcon, MoreIcon, PinIcon } from './icons'
 
 export const TABLE_ROW_HEIGHT = 36
 const OVERSCAN = 8
@@ -26,6 +26,8 @@ export interface AccountsTableProps {
   onCloseTab: (account: Account) => void
   onToggleAlwaysOn: (account: Account) => void
   onDelete: (account: Account) => void
+  /** Chép cookie của tài khoản (cột Cookie). */
+  onCopyCookies?: (account: Account, format: CookieFormat) => void
 }
 
 /** Bảng tài khoản: chỉ vẽ dòng trong khung nhìn, tiêu đề dính trên cùng. */
@@ -43,12 +45,13 @@ export function AccountsTable({
   onCloseTab,
   onToggleAlwaysOn,
   onDelete,
+  onCopyCookies,
 }: AccountsTableProps) {
   const { t, i18n } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
   const allRef = useRef<HTMLInputElement>(null)
   const [range, setRange] = useState<{ start: number; end: number } | null>(null)
-  const [openMenu, setOpenMenu] = useState<number | null>(null)
+  const [openMenu, setOpenMenu] = useState<string | null>(null)
 
   const chosen = accounts.filter((a) => selected.has(a.id)).length
   const allChecked = accounts.length > 0 && chosen === accounts.length
@@ -137,6 +140,56 @@ export function AccountsTable({
         ) : (
           ''
         )
+      case 'cookies': {
+        const n = ctx.cookiesFor?.(account.id) ?? null
+        const key = `cookie:${account.id}`
+        const name = accountDisplayName(account)
+        return (
+          <span className="table-cookies">
+            <span>
+              {n === null
+                ? ''
+                : n > 0
+                  ? t('accounts.cookieCount', { count: n })
+                  : t('accounts.noCookies')}
+            </span>
+            {onCopyCookies && (
+              <span className="row-menu">
+                <button
+                  type="button"
+                  className="btn btn-icon btn-sm"
+                  aria-label={t('accounts.copyCookies', { name })}
+                  title={t('accounts.copyCookies', { name })}
+                  aria-haspopup="menu"
+                  aria-expanded={openMenu === key}
+                  disabled={!n}
+                  onClick={() => setOpenMenu(openMenu === key ? null : key)}
+                >
+                  <CopyIcon />
+                </button>
+                {openMenu === key && (
+                  <span className="menu menu-list" role="menu">
+                    {(['json', 'header'] as const).map((format) => (
+                      <button
+                        key={format}
+                        type="button"
+                        role="menuitem"
+                        className="menu-item"
+                        onClick={() => {
+                          setOpenMenu(null)
+                          onCopyCookies(account, format)
+                        }}
+                      >
+                        {t(format === 'json' ? 'accounts.copyJson' : 'accounts.copyHeader')}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </span>
+            )}
+          </span>
+        )
+      }
       case 'secrets':
         return [
           account.hasPassword ? t('accounts.password') : null,
@@ -220,7 +273,7 @@ export function AccountsTable({
                 {columns.map((key) => (
                   <td
                     key={key}
-                    className={numeric(key) ? 'num' : undefined}
+                    className={numeric(key) ? 'num' : key === 'cookies' ? 'col-cookies' : undefined}
                     title={
                       key === 'notes'
                         ? account.notes
@@ -249,12 +302,14 @@ export function AccountsTable({
                       className="btn btn-icon btn-sm"
                       aria-label={t('sidebar.moreActions')}
                       title={t('sidebar.moreActions')}
-                      aria-expanded={openMenu === account.id}
-                      onClick={() => setOpenMenu(openMenu === account.id ? null : account.id)}
+                      aria-expanded={openMenu === `row:${account.id}`}
+                      onClick={() =>
+                        setOpenMenu(openMenu === `row:${account.id}` ? null : `row:${account.id}`)
+                      }
                     >
                       <MoreIcon />
                     </button>
-                    {openMenu === account.id && (
+                    {openMenu === `row:${account.id}` && (
                       <div className="menu menu-list" role="menu">
                         {isOpen && (
                           <button

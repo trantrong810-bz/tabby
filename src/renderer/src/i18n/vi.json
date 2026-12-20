@@ -423,7 +423,8 @@
       "alwaysOn": "Luôn chạy",
       "secrets": "Mật khẩu/2FA",
       "memory": "RAM",
-      "updatedAt": "Sửa lần cuối"
+      "updatedAt": "Sửa lần cuối",
+      "cookies": "Cookie"
     },
     "status": {
       "active": "Đang xem",
@@ -461,7 +462,17 @@
       "done_other": "Đã sửa {{count}} tài khoản.",
       "failed": "Không lưu được. Thử lại.",
       "close": "Đóng"
-    }
+    },
+    "cookieCount_one": "1 cookie",
+    "cookieCount_other": "{{count}} cookie",
+    "noCookies": "Chưa có",
+    "copyCookies": "Copy cookie của {{name}}",
+    "copyJson": "Copy dạng JSON",
+    "copyHeader": "Copy dạng Cookie:",
+    "copied_one": "Đã chép 1 cookie.",
+    "copied_other": "Đã chép {{count}} cookie.",
+    "copyFailed": "Không chép được cookie. Thử lại.",
+    "refreshCookies": "Đếm lại cookie"
   },
   "activity": {
     "label": "Tính năng",

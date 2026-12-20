@@ -8,6 +8,8 @@ export type SortState = { key: AccountColumnKey; dir: 'asc' | 'desc' } | null
 export interface RowContext {
   statusFor: (id: number) => TabStatus | null
   memoryFor: (id: number) => number | null
+  /** Số cookie của trang chủ loại; null = chưa đếm. */
+  cookiesFor?: (id: number) => number | null
 }
 
 /** Chữ theo accountMatches; chip là AND (open = có tab, sleeping = sleeping/unloaded). */
@@ -52,6 +54,8 @@ function sortValue(
     }
     case 'alwaysOn':
       return account.alwaysOn ? 0 : 1
+    case 'cookies':
+      return ctx.cookiesFor?.(account.id) ?? null
     case 'secrets':
       return (account.hasPassword ? 0 : 2) + (account.hasTotp ? 0 : 1)
     case 'memory':

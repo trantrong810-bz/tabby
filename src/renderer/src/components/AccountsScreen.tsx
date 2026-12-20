@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type {
   Account,
   AccountColumnKey,
   AccountType,
   BulkAccountPatch,
+  CookieFormat,
   TabStatus,
 } from '../../../shared/types'
 import { DEFAULT_ACCOUNT_COLUMNS } from '../../../shared/account-columns'
@@ -22,7 +23,7 @@ import { BulkEditDialog } from './BulkEditDialog'
 import { ColumnPicker } from './ColumnPicker'
 import { ConfirmDialog } from './ConfirmDialog'
 import { TypeIcon } from './TypeIcon'
-import { CloseIcon, FilterIcon } from './icons'
+import { CloseIcon, FilterIcon, ReloadIcon } from './icons'
 
 export interface AccountsScreenProps {
   types: AccountType[]
@@ -72,6 +73,9 @@ export function AccountsScreen({
   const [menu, setMenu] = useState<'filter' | 'columns' | null>(null)
   const [pending, setPending] = useState<Pending>(null)
   const rootRef = useRef<HTMLElement>(null)
+  const [cookieCounts, setCookieCounts] = useState<Record<number, number>>({})
+  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Loại đang xem bị xóa: sang loại đầu tiên còn lại (hoặc trống).
   const current = types.find((type) => type.id === typeId) ?? types[0] ?? null
@@ -82,6 +86,37 @@ export function AccountsScreen({
     setTypeId(id)
     setSelected(new Set())
     setAnchor(null)
+  }
+
+  const loadCookies = useCallback((typeId: number): void => {
+    void window.api
+      .getCookieCounts(typeId)
+      .then(setCookieCounts)
+      .catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
+    if (currentId !== null) loadCookies(currentId)
+  }, [currentId, loadCookies])
+
+  useEffect(
+    () => () => {
+      if (noticeTimer.current) clearTimeout(noticeTimer.current)
+    },
+    [],
+  )
+
+  const showNotice = (kind: 'success' | 'error', text: string): void => {
+    setNotice({ kind, text })
+    if (noticeTimer.current) clearTimeout(noticeTimer.current)
+    noticeTimer.current = setTimeout(() => setNotice(null), 3000)
+  }
+
+  const copyCookies = (account: Account, format: CookieFormat): void => {
+    void window.api
+      .copyCookies(account.id, format)
+      .then((count) => showNotice('success', t('accounts.copied', { count })))
+      .catch(() => showNotice('error', t('accounts.copyFailed')))
   }
 
   useEffect(() => {
@@ -117,7 +152,10 @@ export function AccountsScreen({
     return () => document.removeEventListener('mousedown', close)
   }, [menu])
 
-  const ctx: RowContext = useMemo(() => ({ statusFor, memoryFor }), [statusFor, memoryFor])
+  const ctx: RowContext = useMemo(
+    () => ({ statusFor, memoryFor, cookiesFor: (id: number) => cookieCounts[id] ?? null }),
+    [statusFor, memoryFor, cookieCounts],
+  )
   const counts = useMemo(() => {
     const map = new Map<number, number>()
     for (const a of accounts) map.set(a.typeId, (map.get(a.typeId) ?? 0) + 1)
@@ -265,6 +303,17 @@ export function AccountsScreen({
             ))}
           </ul>
         )}
+        {columns.includes('cookies') && (
+          <button
+            type="button"
+            className="btn btn-icon accounts-columns"
+            aria-label={t('accounts.refreshCookies')}
+            title={t('accounts.refreshCookies')}
+            onClick={() => loadCookies(current.id)}
+          >
+            <ReloadIcon />
+          </button>
+        )}
         <div className="accounts-popover accounts-columns">
           <button
             type="button"
@@ -286,6 +335,15 @@ export function AccountsScreen({
           )}
         </div>
       </div>
+
+      {notice && (
+        <p
+          className={`notice notice-${notice.kind} accounts-notice`}
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+        >
+          {notice.text}
+        </p>
+      )}
 
       {pickedIds.length > 0 && (
         <div
@@ -361,6 +419,7 @@ export function AccountsScreen({
             .catch(() => undefined)
         }}
         onDelete={(a) => setPending({ kind: 'delete', ids: [a.id] })}
+        onCopyCookies={copyCookies}
       />
 
       {pending?.kind === 'delete' && (

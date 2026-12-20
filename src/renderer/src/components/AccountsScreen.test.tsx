@@ -27,7 +27,11 @@ const accounts = [
 ]
 
 async function setup(types = [type(1, 'Facebook'), type(2, 'Muse')]) {
-  window.api = createMockApi({ updateAccounts: vi.fn().mockResolvedValue(2) })
+  window.api = createMockApi({
+    updateAccounts: vi.fn().mockResolvedValue(2),
+    getCookieCounts: vi.fn().mockResolvedValue({ 1: 5, 2: 0 }),
+    copyCookies: vi.fn().mockResolvedValue(5),
+  })
   const i18n = await initI18n()
   const props = {
     onOpenAccount: vi.fn(),
@@ -126,5 +130,26 @@ describe('AccountsScreen', () => {
     await waitFor(() => expect(screen.getByText('Muse 1')).toBeTruthy())
     rerender([])
     expect(screen.getByText('Chưa có loại tài khoản nào.')).toBeTruthy()
+  })
+
+  it('loads cookie counts per type and copies cookies', async () => {
+    const { user } = await setup()
+    expect(await screen.findByText('5 cookie')).toBeTruthy()
+    expect(window.api.getCookieCounts).toHaveBeenCalledWith(1)
+    await user.click(screen.getByRole('button', { name: 'Copy cookie của #1 (Lan) - user1' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Copy dạng JSON' }))
+    expect(window.api.copyCookies).toHaveBeenCalledWith(1, 'json')
+    expect((await screen.findByRole('status', { name: '' })).textContent).toBe('Đã chép 5 cookie.')
+    await user.click(screen.getByRole('tab', { name: /Muse/ }))
+    expect(window.api.getCookieCounts).toHaveBeenCalledWith(2)
+  })
+
+  it('tells when copying cookies fails', async () => {
+    const { user } = await setup()
+    vi.mocked(window.api.copyCookies).mockRejectedValueOnce(new Error('x'))
+    await screen.findByText('5 cookie')
+    await user.click(screen.getByRole('button', { name: 'Copy cookie của #1 (Lan) - user1' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Copy dạng JSON' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Không chép được cookie. Thử lại.')
   })
 })
