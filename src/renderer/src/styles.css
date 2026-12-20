@@ -2711,3 +2711,20 @@ h3 {
 .accounts-columns + .accounts-columns {
   margin-left: 0;
 }
+
+/* ===== Lớp khóa tạm (2026-12-20) =====
+   Trang `#lock` nằm trên cùng cửa sổ, nền trong suốt; phía sau hộp PIN là app đang chạy với một lớp
+   tối nhẹ (chủ dự án chọn N2). */
+html.lock-overlay,
+html.lock-overlay body,
+html.lock-overlay #root {
+  background: transparent;
+}
+
+.lock-dim {
+  position: fixed;
+  inset: 0;
+  background: var(--color-overlay);
+  opacity: 0.55;
+  pointer-events: none;
+}

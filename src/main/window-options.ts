@@ -21,6 +21,14 @@ export function createMainWindowOptions(preloadPath: string): BrowserWindowConst
 }
 
 /**
+ * Lớp khóa tạm (trang giao diện của app ở chế độ `#lock`, đặt trên cùng cửa sổ): cùng preload và
+ * cùng các khóa an toàn như cửa sổ chính.
+ */
+export function createLockOverlayWebPreferences(preloadPath: string): WebPreferences {
+  return { ...createMainWindowOptions(preloadPath).webPreferences, spellcheck: false }
+}
+
+/**
  * Trang web của tài khoản: partition riêng, không preload, không Node, sandbox.
  * Dùng cho cả tab lẫn popup (popup phải cùng partition với tab mở nó).
  */

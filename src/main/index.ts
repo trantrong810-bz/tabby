@@ -50,19 +50,24 @@ import { startMcpHttp } from './mcp/server'
 import { registerTools, type ToolDeps } from './mcp/tools'
 import { isStdioBridge } from './mcp/stdio-bridge'
 import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
-import { createMainWindowOptions, createTabWebPreferences } from './window-options'
+import {
+  createLockOverlayWebPreferences,
+  createMainWindowOptions,
+  createTabWebPreferences,
+} from './window-options'
+import { LockOverlay } from './lock-overlay'
+import { BLUR_BEHIND_LOCK } from '../shared/lock-options'
 import { accountDisplayName } from '../shared/account-name'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
 const rendererFile = join(import.meta.dirname, '../renderer/index.html')
+const preloadFile = join(import.meta.dirname, '../preload/index.cjs')
 /** Kiểm tra bản mới lúc mở app (sau 10 giây) và mỗi 6 giờ. */
 const UPDATE_FIRST_CHECK_MS = 10_000
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
 
 function createWindow(): BrowserWindow {
-  const win = new BrowserWindow(
-    createMainWindowOptions(join(import.meta.dirname, '../preload/index.cjs')),
-  )
+  const win = new BrowserWindow(createMainWindowOptions(preloadFile))
 
   win.on('ready-to-show', () => {
     win.show()
@@ -139,11 +144,52 @@ void app.whenReady().then(() => {
     log: (message, error) => console.error(`[downloads] ${message}`, error ?? ''),
   })
   const freezer = createFreezer((message, error) => console.error(`[tabs] ${message}`, error))
+  // Lớp khóa tạm: trang giao diện `#lock` trong suốt, đặt trên cùng cửa sổ (trên cả trang web của
+  // tab). Hộp nhập PIN nằm trong lớp này, app phía sau vẫn chạy và hiện nhưng không thao tác được.
+  let overlayView: WebContentsView | null = null
+  const lockOverlay = new LockOverlay({
+    createView: () => {
+      const view = new WebContentsView({
+        webPreferences: createLockOverlayWebPreferences(preloadFile),
+      })
+      view.setBackgroundColor('#00000000')
+      view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+      view.webContents.on('will-navigate', (event, url) => {
+        if (!isAppUrl(url, rendererUrl, rendererFile)) event.preventDefault()
+      })
+      if (rendererUrl) void view.webContents.loadURL(`${rendererUrl}#lock`)
+      else void view.webContents.loadFile(rendererFile, { hash: 'lock' })
+      overlayView = view
+      return {
+        setBounds: (rect) => view.setBounds(rect),
+        focus: () => view.webContents.focus(),
+        // Chờ một nhịp: lúc chuyển sang app khác, cửa sổ chưa kịp mất focus khi trang mất focus.
+        onBlur: (listener) => view.webContents.on('blur', () => setTimeout(listener, 50)),
+      }
+    },
+    addView: () => {
+      if (overlayView) win.contentView.addChildView(overlayView)
+    },
+    removeView: () => {
+      if (overlayView) win.contentView.removeChildView(overlayView)
+    },
+    bounds: () => {
+      const [width = 0, height = 0] = win.getContentSize()
+      return { x: 0, y: 0, width, height }
+    },
+    windowFocused: () => !win.isDestroyed() && win.isFocused(),
+  })
+  win.on('resize', () => lockOverlay.resize())
+  win.on('focus', () => lockOverlay.windowFocused())
   // Icon loại tài khoản (favicon tự động, file tải lên); tạo sau khi có repo và notifyDataChanged.
   let typeIcons: TypeIconsSetup | null = null
   const tabs = new TabManager({
     host: {
-      addView: (view) => win.contentView.addChildView(view as WebContentsView),
+      addView: (view) => {
+        win.contentView.addChildView(view as WebContentsView)
+        // Tab mở trong lúc khóa (luôn chạy, luân phiên) không được nằm trên lớp khóa.
+        lockOverlay.raise()
+      },
       removeView: (view) => win.contentView.removeChildView(view as WebContentsView),
       publish: (snapshot) => {
         if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.tabsChanged, snapshot)
@@ -335,18 +381,25 @@ void app.whenReady().then(() => {
     idleSeconds: () => powerMonitor.getSystemIdleTime(),
     publish: (status) => {
       if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.vaultChanged, status)
+      if (overlayView && !overlayView.webContents.isDestroyed())
+        overlayView.webContents.send(IPC_EVENTS.vaultChanged, status)
     },
     onUnlocked: async () => {
+      lockOverlay.hide()
       lockSnapshot.clear()
       // Tài khoản "luôn chạy" mở sẵn ở nền (đã mở rồi thì thôi).
       lifecycle.openAlwaysOn()
       await mcp.unlocked()
     },
-    // Tab vẫn chạy (nhận tin nhắn), chỉ ẩn trang web; giao diện hiện màn khóa và đặt lại vùng khi mở.
-    // Chụp ảnh nền mờ trước khi ẩn (tối đa 300 ms); mở khóa trong lúc chụp thì không ẩn nữa.
+    // Tab vẫn chạy (nhận tin nhắn) và vẫn hiện; lớp khóa phủ lên trên cùng (chủ dự án, 2026-12-20).
+    // BLUR_BEHIND_LOCK (đang tắt): chụp ảnh app trước (tối đa 300 ms) để lớp khóa vẽ ảnh mờ.
     onLocked: () => {
+      if (!BLUR_BEHIND_LOCK) {
+        lockOverlay.show()
+        return
+      }
       void lockSnapshot.capture().finally(() => {
-        if (!security.isUnlocked()) tabs.setArea(null)
+        if (!security.isUnlocked()) lockOverlay.show()
       })
     },
     lockSnapshot: () => lockSnapshot.get(),

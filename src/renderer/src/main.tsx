@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
 import App from './App'
+import { LockOverlayApp } from './LockOverlayApp'
 import { initI18n } from './i18n'
 import './styles.css'
 
@@ -10,7 +11,7 @@ const i18n = await initI18n()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nextProvider i18n={i18n}>
-      <App />
+      {window.location.hash === '#lock' ? <LockOverlayApp /> : <App />}
     </I18nextProvider>
   </StrictMode>,
 )

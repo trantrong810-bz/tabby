@@ -11,7 +11,15 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { E2E_PIN, electronPath, passVault, typePin } from './helpers.mjs'
+import {
+  E2E_PIN,
+  electronPath,
+  lockOverlayPage,
+  overlayOnTop,
+  passVault,
+  typePin,
+  waitUnlocked,
+} from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
 const dataDir = mkdtempSync(join(tmpdir(), 'accmgr-gd2-2-'))
@@ -102,12 +110,15 @@ await pinForm.getByText('Đã đổi mã PIN.').waitFor()
 check('PIN changed with the current PIN', true)
 await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
 
-const lockForm = page.locator('.lock-form')
+// Khóa tạm: hộp PIN nằm ở trang lớp khóa (`#lock`) phủ trên cùng, app phía sau vẫn hiện.
+let lockPage = page
+let lockForm = page.locator('.lock-form')
 const lock = async () => {
   await page.getByRole('button', { name: 'Khóa app' }).click()
-  await lockForm.waitFor()
+  lockPage = await lockOverlayPage(app)
+  lockForm = lockPage.locator('.lock-form')
 }
-const unlockedNow = () => page.waitForSelector('.sidebar-content')
+const unlockedNow = () => waitUnlocked(page)
 const submit = () => lockForm.getByRole('button', { name: 'Mở ứng dụng' })
 
 // Khóa tạm: hộp thoại PIN, IPC + MCP từ chối, tab vẫn chạy.
@@ -132,20 +143,13 @@ const t1 = await ticks()
 await page.waitForTimeout(1000)
 const t2 = await ticks()
 check('tab keeps running while locked', t2 > t1, `${t1} → ${t2}`)
-check(
-  'tab hidden while locked',
-  await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0].contentView.children.every(
-      (v) => !v.getVisible() || v.getBounds().width === 0,
-    ),
-  ),
-)
+check('lock overlay on top, tab still visible under it', await overlayOnTop(app))
 
 // Sai PIN rồi đúng PIN (PIN cũ không còn dùng được).
-await typePin(page, E2E_PIN)
+await typePin(lockPage, E2E_PIN, lockForm)
 await lockForm.getByText('Mã PIN không đúng.').waitFor()
 check('old PIN no longer works', true)
-await typePin(page, PIN)
+await typePin(lockPage, PIN, lockForm)
 await unlockedNow()
 check('new PIN unlocks', true)
 const back = await client.callTool({ name: 'list_accounts', arguments: {} })
@@ -176,7 +180,7 @@ check(
 
 // Sai 5 lần → phải chờ 1 phút; tab vẫn chạy; hết giờ thì PIN đúng mở được.
 for (let i = 0; i < 5; i++) {
-  await typePin(page, '11111' + i)
+  await typePin(lockPage, '11111' + i, lockForm)
   await lockForm.locator('[role="alert"]').waitFor()
 }
 const waitText = await lockForm.locator('[role="alert"]').innerText()
@@ -188,10 +192,14 @@ check(
 const t3 = await ticks()
 await page.waitForTimeout(1000)
 check('tab still running while waiting', (await ticks()) > t3)
-await page.waitForFunction(() => !document.querySelector('.lock-form .pin-box')?.disabled, null, {
-  timeout: 75000,
-})
-await typePin(page, PIN)
+await lockPage.waitForFunction(
+  () => !document.querySelector('.lock-form .pin-box')?.disabled,
+  null,
+  {
+    timeout: 75000,
+  },
+)
+await typePin(lockPage, PIN, lockForm)
 await unlockedNow()
 check('right PIN unlocks after the wait', true)
 await client.close()

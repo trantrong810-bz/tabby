@@ -12,7 +12,15 @@ import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { E2E_PIN, electronPath, passVault, typePin } from './helpers.mjs'
+import {
+  E2E_PIN,
+  electronPath,
+  lockOverlayPage,
+  overlayOnTop,
+  passVault,
+  typePin,
+  waitUnlocked,
+} from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
 const dataDir = mkdtempSync(join(tmpdir(), 'accmgr-gd2-1-'))
@@ -128,10 +136,12 @@ check('agent works while unlocked', !listed.isError && !listed.content[0].text.i
 
 // Khóa: màn khóa, IPC và MCP từ chối, clipboard bị xóa.
 await page.getByRole('button', { name: 'Khóa app' }).click()
-await lockForm.waitFor()
+// Khóa tạm: hộp PIN ở trang lớp khóa (`#lock`) phủ trên cùng, app phía sau vẫn hiện.
+const lockPage = await lockOverlayPage(app)
+const overlayForm = lockPage.locator('.lock-form')
 check(
   'lock button shows the PIN dialog',
-  (await lockForm.locator('h1').innerText()) === 'Nhập mã PIN',
+  (await overlayForm.locator('h1').innerText()) === 'Nhập mã PIN',
 )
 check(
   'IPC refused while locked',
@@ -149,39 +159,35 @@ check(
   'clipboard cleared on lock',
   (await app.evaluate(({ clipboard }) => clipboard.readText())) === '',
 )
-check(
-  'page hidden while locked',
-  await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0].contentView.children.every(
-      (v) => !v.getVisible() || v.getBounds().width === 0,
-    ),
-  ),
-)
+check('lock overlay on top, page still visible under it', await overlayOnTop(app))
 
 // Sai 5 lần thì phải chờ 1 phút.
 for (let i = 0; i < 5; i++) {
-  await typePin(page, '00000' + i)
-  await page.locator('.lock-form [role="alert"]').waitFor()
-  await page.waitForFunction(() =>
+  await typePin(lockPage, '00000' + i, overlayForm)
+  await lockPage.locator('.lock-form [role="alert"]').waitFor()
+  await lockPage.waitForFunction(() =>
     [...document.querySelectorAll('.lock-form .pin-box')].every((b) => !b.value),
   )
 }
-const waitText = await page.locator('.lock-form [role="alert"]').innerText()
+const waitText = await lockPage.locator('.lock-form [role="alert"]').innerText()
 check('5 wrong PINs → must wait', /Thử lại sau \d+ giây/.test(waitText), waitText)
 check(
   'PIN boxes disabled while waiting',
-  await page.evaluate(() =>
+  await lockPage.evaluate(() =>
     [...document.querySelectorAll('.lock-form .pin-box')].every((b) => b.disabled),
   ),
 )
 check(
   'no "Mở ứng dụng" button when unlocking',
-  (await lockForm.getByRole('button', { name: 'Mở ứng dụng' }).count()) === 0,
+  (await overlayForm.getByRole('button', { name: 'Mở ứng dụng' }).count()) === 0,
 )
-await page.waitForFunction(() => !document.querySelector('.lock-form .pin-box')?.disabled, null, {
-  timeout: 75000,
-})
-await passVault(page)
+await lockPage.waitForFunction(
+  () => !document.querySelector('.lock-form .pin-box')?.disabled,
+  null,
+  { timeout: 75000 },
+)
+await typePin(lockPage, E2E_PIN, overlayForm)
+await waitUnlocked(page)
 check('right PIN unlocks after the wait', true)
 await client.close()
 

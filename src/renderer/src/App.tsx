@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type {
-  Account,
-  AccountType,
-  LockSnapshot,
-  TabStatus,
-  VaultStatus,
-  WhatsNew,
-} from '../../shared/types'
+import type { Account, AccountType, TabStatus, VaultStatus, WhatsNew } from '../../shared/types'
 import { AccountForm } from './components/AccountForm'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { PageStrip } from './components/PageStrip'
@@ -31,7 +24,6 @@ import { UpdateDialog } from './components/UpdateDialog'
 import { UpdateSettings } from './components/UpdateSettings'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
 import { CredentialBar } from './components/CredentialBar'
-import { LockBackdrop } from './components/LockBackdrop'
 import { LockScreen } from './components/LockScreen'
 import { SecurityScreen } from './components/SecurityScreen'
 import { useVault } from './hooks/useVault'
@@ -51,29 +43,10 @@ type Modal =
 /** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
 export default function App() {
   const [vault, setVault] = useVault()
-  const lockedState = vault?.state ?? null
-  const [snapshot, setSnapshot] = useState<LockSnapshot | null>(null)
-  // Khóa tạm: lấy ảnh nền mờ main chụp lúc khóa (chụp mất tối đa 300 ms nên chờ một chút rồi hỏi).
-  useEffect(() => {
-    if (lockedState !== 'pin') return
-    let alive = true
-    const timer = setTimeout(() => {
-      void window.api.getLockSnapshot().then(
-        (s) => {
-          if (alive) setSnapshot(s)
-        },
-        () => undefined,
-      )
-    }, 350)
-    return () => {
-      alive = false
-      clearTimeout(timer)
-      // Rời khóa tạm (mở khóa hoặc khóa hẳn): bỏ ảnh khỏi bộ nhớ giao diện.
-      setSnapshot(null)
-    }
-  }, [lockedState])
   if (vault === null) return null
-  if (vault.state !== 'unlocked') {
+  // Khóa tạm (`pin`): app vẫn hiện và chạy; hộp PIN nằm ở lớp khóa main đặt trên cùng cửa sổ
+  // (LockOverlayApp). Chỉ khi mở app lần đầu (`setup`, `locked`) mới thay cả màn bằng màn khóa.
+  if (vault.state === 'setup' || vault.state === 'locked') {
     const apply = async (next: Promise<VaultStatus>): Promise<VaultStatus> => {
       const status = await next
       setVault(status)
@@ -85,7 +58,6 @@ export default function App() {
         onSetup={(pin) => apply(window.api.setupVault(pin))}
         onUnlock={(pin) => apply(window.api.unlockVault(pin))}
         onUnlockUsernames={(names) => apply(window.api.unlockWithUsernames(names))}
-        backdrop={snapshot ? <LockBackdrop snapshot={snapshot} /> : undefined}
       />
     )
   }

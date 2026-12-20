@@ -259,58 +259,19 @@ describe('App', () => {
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(expect.objectContaining({ x: 0 }))
   })
 
-  it('shows the PIN dialog while temporarily locked and opens with the PIN', async () => {
+  it('keeps the app on screen while temporarily locked (the PIN dialog is in the lock overlay)', async () => {
     window.api = createMockApi({
       getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'pin' })),
-      unlockVault: vi.fn().mockResolvedValue(vaultStatus()),
     })
     const i18n = await initI18n()
-    const user = userEvent.setup()
     render(
       <I18nextProvider i18n={i18n}>
         <App />
       </I18nextProvider>,
     )
-    expect(await screen.findByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
-    expect(screen.getByText(/các tab vẫn chạy/)).toBeTruthy()
-    expect(window.api.listAccounts).not.toHaveBeenCalled()
-    await user.click(screen.getAllByLabelText(/^Mã PIN \d\/6$/)[0]!)
-    await user.keyboard('123456')
-    expect(window.api.unlockVault).toHaveBeenCalledWith('123456')
     expect(await screen.findByRole('button', { name: 'Cài đặt' })).toBeTruthy()
-  })
-
-  it('shows the blurred snapshot behind the temporary lock, but not on a cold start', async () => {
-    window.api = createMockApi({
-      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'pin' })),
-      getLockSnapshot: vi.fn().mockResolvedValue({
-        shell: 'data:image/jpeg;base64,U0hFTEw=',
-        page: null,
-        pageBounds: null,
-      }),
-    })
-    const i18n = await initI18n()
-    const { unmount } = render(
-      <I18nextProvider i18n={i18n}>
-        <App />
-      </I18nextProvider>,
-    )
-    expect(await screen.findByTestId('lock-backdrop')).toBeTruthy()
-    expect(screen.getByRole('main').classList.contains('has-backdrop')).toBe(true)
-    unmount()
-
-    window.api = createMockApi({
-      getVaultStatus: vi.fn().mockResolvedValue(vaultStatus({ state: 'locked' })),
-    })
-    render(
-      <I18nextProvider i18n={i18n}>
-        <App />
-      </I18nextProvider>,
-    )
-    expect(await screen.findByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
-    await new Promise((r) => setTimeout(r, 400))
+    expect(screen.queryByRole('heading', { name: 'Nhập mã PIN' })).toBeNull()
     expect(window.api.getLockSnapshot).not.toHaveBeenCalled()
-    expect(screen.queryByTestId('lock-backdrop')).toBeNull()
   })
 
   it('shows only the lock screen while locked and loads no data', async () => {
@@ -338,9 +299,10 @@ describe('App', () => {
     expect(window.api.unlockVault).toHaveBeenCalledWith('246813')
     expect(await screen.findByRole('button', { name: 'Cài đặt' })).toBeTruthy()
     expect(window.api.listAccounts).toHaveBeenCalled()
-    // Tự khóa (main báo) thì quay lại màn khóa.
+    // Tự khóa (main báo): app vẫn hiện, hộp PIN nằm ở lớp khóa của main.
     act(() => push(vaultStatus({ state: 'pin' })))
-    expect(await screen.findByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Cài đặt' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Nhập mã PIN' })).toBeNull()
   })
 
   it('closes the settings dialog with Esc or a click on the backdrop', async () => {
@@ -382,7 +344,6 @@ describe('App', () => {
     expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Khóa app' }))
     expect(window.api.lockVault).toHaveBeenCalled()
-    expect(await screen.findByRole('heading', { name: 'Nhập mã PIN' })).toBeTruthy()
   })
 
   it('opens quick search with Ctrl+K, the sidebar button, or a shortcut from the page', async () => {
