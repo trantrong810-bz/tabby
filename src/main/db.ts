@@ -138,6 +138,18 @@ CREATE TABLE page_history (
 );
 CREATE INDEX page_history_recent ON page_history (account_id, last_visit);
 `,
+  // 10 (ql-tai-khoan phần 4): tài khoản muse.ai — khóa API tự bắt khi trang đã đăng nhập (mã hóa),
+  // số video/thời lượng đã dùng lần đọc gần nhất, cờ hết credit. Xóa hẳn tài khoản thì xóa theo.
+  `
+CREATE TABLE muse_usage (
+  account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  api_key_enc TEXT,
+  usage_json TEXT,
+  fetched_at TEXT,
+  status TEXT,
+  out_of_credit_at TEXT
+);
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {

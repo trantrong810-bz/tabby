@@ -354,3 +354,17 @@ export interface AddressSuggestions {
   history: HistorySuggestion[]
   search: string[]
 }
+
+/** Trạng thái lần đọc danh sách video muse.ai gần nhất (null = chưa đọc lần nào). */
+export type MuseStatus = 'ok' | 'noKey' | 'badKey' | 'network'
+
+/** Một dòng cột Muse của bảng quản lý tài khoản. Không bao giờ chứa khóa API. */
+export interface MuseRow {
+  usage: import('./muse-usage').MuseUsage | null
+  /** ISO, lần đọc thành công gần nhất. */
+  fetchedAt: string | null
+  status: MuseStatus | null
+  /** ISO, lúc muse.ai báo hết credit; null = Sẵn sàng. */
+  outOfCreditAt: string | null
+  hasKey: boolean
+}
