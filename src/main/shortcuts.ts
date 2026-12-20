@@ -18,3 +18,13 @@ export function isPaletteShortcut(input: ShortcutInput): boolean {
     !input.shift
   )
 }
+
+/** Ctrl+L (Cmd+L), F6 hoặc Alt+D lúc nhấn xuống: nhảy vào ô địa chỉ như Chrome. */
+export function isAddressBarShortcut(input: ShortcutInput): boolean {
+  if (input.type !== 'keyDown') return false
+  const key = input.key.toLowerCase()
+  if (key === 'f6') return !input.control && !input.meta && !input.alt && !input.shift
+  if (key === 'l') return (input.control || input.meta) && !input.alt && !input.shift
+  if (key === 'd') return input.alt && !input.control && !input.meta && !input.shift
+  return false
+}

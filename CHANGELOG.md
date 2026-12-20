@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.27.0 — 2026-12-20
+
+### Developer
+
+- resolveAddressInput turns non-address text into a Google search URL (IPC only; MCP keeps validateNavUrl)
+- Per-account page_history table (migration 9, ON DELETE CASCADE, max 1000 rows per account) fed by did-navigate / title updates
+- Google suggestions fetched through the account session (session.fetch), 2.5 s timeout, max 6
+- New IPC: tabs:suggest, tabs:openPageInput, tabs:pasteAndGo (clipboard read in main); shortcut 'address' (Ctrl+L, F6, Alt+D)
+- The web page is hidden while the suggestion list or the context menu is open, since the page view draws above the app UI
+
+### Commits
+
+#### Features
+
+- fb7df9b feat(ui): search Google when address bar text is not an address
+- 4f2bc98 feat(main): address bar history, Google suggestions, open in new page and paste and go
+- 4cebf2b feat(ui): make the address bar work like Chrome (suggestions, padlock, Alt+Enter, paste and go)
+
 ## 0.26.0 — 2026-12-20
 
 ### Developer

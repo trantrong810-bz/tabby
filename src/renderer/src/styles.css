@@ -952,17 +952,127 @@ select.input {
   white-space: nowrap;
 }
 
-.address-input {
+/* Ô địa chỉ kiểu Chrome: ổ khóa / "Không an toàn", tên miền nổi, gợi ý khi gõ */
+.address-field {
   flex: 1;
   min-width: 120px;
-  height: var(--control-height-sm);
-  border-color: transparent;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-left: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--color-surface-muted);
+}
+
+.address-security {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
   color: var(--color-text-muted);
 }
 
-.address-input:focus {
+.address-insecure {
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.address-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.address-input {
+  height: var(--control-height-sm);
+  padding-left: var(--space-1);
+  border-color: transparent;
+  background: transparent;
   color: var(--color-text);
+}
+
+/* Khi không gõ: chữ thật trong suốt, lớp hiển thị vẽ tên miền đậm, phần còn lại mờ. */
+.address-input.is-display {
+  color: transparent;
+}
+
+.address-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--space-1) + var(--border-width));
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.address-dim {
+  color: var(--color-text-muted);
+}
+
+.address-host {
+  color: var(--color-text);
+}
+
+.address-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 60vh;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  list-style: none;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.address-suggestion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.address-suggestion[aria-selected='true'] {
+  background: var(--color-surface-hover);
+}
+
+.address-suggestion svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.address-suggestion-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.address-suggestion-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+}
+
+.address-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.address-menu {
+  position: fixed;
+  z-index: 31;
 }
 
 .credential-bar {

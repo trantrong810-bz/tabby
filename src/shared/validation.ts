@@ -291,6 +291,47 @@ export function validateNavUrl(v: unknown): string {
   return validateHomeUrl(withScheme, 'url')
 }
 
+/** Chữ đang gõ ở ô địa chỉ (để gợi ý): chuỗi tối đa 2048 ký tự, có thể rỗng. */
+export function validateAddressText(v: unknown): string {
+  if (typeof v !== 'string' || v.length > 2048)
+    throw new ValidationError('text', 'must be a string of at most 2048 characters')
+  return v
+}
+
+const GOOGLE_SEARCH = 'https://www.google.com/search?q='
+const MAX_ADDRESS_INPUT = 2048
+
+/**
+ * Chữ gõ vào ô địa chỉ của trang (chủ dự án 2026-12-20): trông như địa chỉ thì mở địa chỉ
+ * (thiếu scheme thêm https://), còn lại tìm trên Google. Scheme khác http/https vẫn bị từ chối.
+ * "Trông như địa chỉ": không có khoảng trắng và tên máy là localhost, IPv4 hoặc có dấu chấm với
+ * đuôi toàn chữ (vd `google.com`, `m.facebook.com/x`).
+ */
+export function resolveAddressInput(v: unknown): string {
+  if (typeof v !== 'string') throw new ValidationError('url', 'must be a string')
+  const s = v.trim()
+  if (s.length === 0 || s.length > MAX_ADDRESS_INPUT)
+    throw new ValidationError('url', `must be 1–${MAX_ADDRESS_INPUT} characters`)
+  if (
+    /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(s) ||
+    /^(javascript|data|file|about|blob|vbscript):/i.test(s)
+  )
+    return validateNavUrl(s)
+  if (!/\s/.test(s)) {
+    try {
+      const host = new URL(`https://${s}`).hostname
+      const ipv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(host)
+      const named =
+        /^[^.]+(\.[^.]+)*\.[a-z][a-z-]*[a-z]$/i.test(host) ||
+        /^xn--/i.test(host.split('.').pop() ?? '')
+      if (host === 'localhost' || ipv4 || named) return validateNavUrl(`https://${s}`)
+    } catch {
+      // Không phải địa chỉ: tìm kiếm.
+    }
+  }
+  return GOOGLE_SEARCH + encodeURIComponent(s)
+}
+
 export const MAX_TEST_TABS = 60
 
 /** Số tab thử: số nguyên 1..60. */

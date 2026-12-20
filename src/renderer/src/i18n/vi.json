@@ -120,7 +120,12 @@
     "back": "Lùi",
     "forward": "Tiến",
     "reload": "Tải lại",
-    "readOnly": "Trang chủ: không đổi được địa chỉ"
+    "readOnly": "Trang chủ: không đổi được địa chỉ",
+    "secure": "Kết nối an toàn",
+    "insecure": "Không an toàn",
+    "copy": "Chép",
+    "pasteAndGo": "Dán và đi tới",
+    "selectAll": "Chọn tất cả"
   },
   "metrics": {
     "open": "Đo RAM",

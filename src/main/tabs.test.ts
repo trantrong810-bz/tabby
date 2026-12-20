@@ -42,6 +42,8 @@ function fakeView(partition: string) {
 
 function setup() {
   const onFavicon = vi.fn()
+  const onVisit = vi.fn()
+  const onTitle = vi.fn()
   const views: ReturnType<typeof fakeView>[] = []
   const host = { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() }
   const accounts: Record<number, { uid: string; homeUrl: string }> = {
@@ -57,8 +59,10 @@ function setup() {
     },
     resolveAccount: (id) => accounts[id] ?? null,
     onFavicon,
+    onVisit,
+    onTitle,
   })
-  return { tabs, views, host, onFavicon }
+  return { tabs, views, host, onFavicon, onVisit, onTitle }
 }
 
 describe('TabManager', () => {
@@ -107,6 +111,21 @@ describe('TabManager', () => {
     tabs.open(2)
     views[0]!.webContents.emit('page-favicon-updated', {}, ['https://muse.ai/favicon.ico'])
     expect(onFavicon).toHaveBeenCalledWith(2, ['https://muse.ai/favicon.ico'])
+  })
+
+  it('reports main-frame visits and title changes for the address bar history', () => {
+    const { tabs, views, onVisit, onTitle } = setup()
+    tabs.open(2)
+    const wc = views[0]!.webContents
+    wc.emit('did-navigate', {}, 'https://muse.ai/library')
+    expect(onVisit).toHaveBeenCalledWith(2, 'https://muse.ai/library', 'Title')
+    wc.emit('did-navigate-in-page', {}, 'https://muse.ai/library#v1', true)
+    expect(onVisit).toHaveBeenLastCalledWith(2, 'https://muse.ai/library#v1', 'Title')
+    onVisit.mockClear()
+    wc.emit('did-navigate-in-page', {}, 'https://ads.example/frame', false)
+    expect(onVisit).not.toHaveBeenCalled()
+    wc.emit('page-title-updated', {}, 'Thư viện')
+    expect(onTitle).toHaveBeenCalledWith(2, wc.getURL(), 'Thư viện')
   })
 
   it('reports the page on screen (for the lock snapshot), or null when none is showing', () => {

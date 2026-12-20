@@ -1,5 +1,14 @@
 # Ghi chú phát hành
 
+## 0.27.0 — 2026-12-20
+
+- Ô địa chỉ của trang phụ: gõ chữ không phải địa chỉ (ví dụ `giá vàng`) thì tìm trên Google
+- Ô địa chỉ giống Chrome: bấm vào là chọn hết, Esc trả lại địa chỉ cũ, Ctrl+L, F6 hoặc Alt+D để nhảy vào ô
+- Gõ tới đâu gợi ý tới đó: trang đã vào của chính tài khoản đó và gợi ý tìm kiếm của Google; mũi tên lên/xuống để chọn
+- Ổ khóa khi trang dùng https, chữ "Không an toàn" khi không; tên miền in đậm, phần còn lại mờ
+- Alt+Enter mở kết quả thành trang mới của tài khoản; chuột phải có "Dán và đi tới"
+- Trang chủ vẫn khóa ô địa chỉ, chỉ chọn và chép được
+
 ## 0.26.0 — 2026-12-20
 
 - Trang phụ trong tài khoản: gõ địa chỉ không có `https://` (ví dụ `google.com`) rồi Enter giờ đi được, trước đây không làm gì
