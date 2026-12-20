@@ -20,7 +20,8 @@ import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
 import { readAccountColumns, writeAccountColumns } from './account-columns'
-import { IPC_EVENTS } from '../shared/ipc-contract'
+import { createCookieReader } from './cookies'
+import { IPC_EVENTS, NotFoundError } from '../shared/ipc-contract'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import {
   cleanUserAgent,
@@ -286,6 +287,9 @@ void app.whenReady().then(() => {
   })
   const vault = new Vault(settings)
   const clipboardGuard = new ClipboardGuard(clipboard)
+  const cookieReader = createCookieReader({
+    fromPartition: (partition) => session.fromPartition(partition),
+  })
   const mcp = new McpController({
     settings,
     bridge: bridgeCommand(),
@@ -407,6 +411,28 @@ void app.whenReady().then(() => {
     {
       get: (typeId) => readAccountColumns((key) => settings.get(key), typeId),
       set: (typeId, keys) => writeAccountColumns((key, v) => settings.set(key, v), typeId, keys),
+    },
+    {
+      counts: async (typeId) => {
+        const type = repo.listAccountTypes().find((t) => t.id === typeId)
+        if (!type) throw new NotFoundError()
+        const out: Record<number, number> = {}
+        await Promise.all(
+          repo.listAccounts(typeId).map(async (account) => {
+            out[account.id] = await cookieReader.count(account.uid, type.homeUrl).catch(() => 0)
+          }),
+        )
+        return out
+      },
+      copy: async (accountId, format) => {
+        const account = repo.listAccounts().find((a) => a.id === accountId)
+        const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
+        if (!account || !type) throw new NotFoundError()
+        const { text, count } = await cookieReader.read(account.uid, type.homeUrl, format)
+        // Chủ dự án chọn (2026-12-20): không cần PIN, clipboard không tự xóa.
+        await clipboard.writeText(text)
+        return count
+      },
     },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).

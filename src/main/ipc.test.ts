@@ -103,6 +103,10 @@ function setup() {
     get: vi.fn(() => ['id', 'label']),
     set: vi.fn((_typeId: number, keys: string[]) => keys),
   }
+  const cookies = {
+    counts: vi.fn(() => Promise.resolve({ 3: 12 })),
+    copy: vi.fn(() => Promise.resolve(12)),
+  }
   const typeIcons = {
     pickFile: vi.fn(() => Promise.resolve<string | null>('data:image/png;base64,AQID')),
     refresh: vi.fn(),
@@ -131,6 +135,7 @@ function setup() {
     downloads,
     typeIcons,
     columns as never,
+    cookies,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -148,6 +153,7 @@ function setup() {
     downloads,
     typeIcons,
     columns,
+    cookies,
     call,
   }
 }
@@ -444,6 +450,16 @@ describe('update channels', () => {
     expect(lifecycle.accountChanged).toHaveBeenCalledTimes(2)
     expect(() => call(IPC.accountsUpdateMany, 'app://ok', [3], {})).toThrow(/patch/)
     expect(() => call(IPC.accountsUpdateMany, 'app://ok', [], { alwaysOn: true })).toThrow(/ids/)
+  })
+
+  it('counts and copies account cookies, checking the input', async () => {
+    const { call, cookies } = setup()
+    await expect(call(IPC.accountsCookieCounts, 'app://ok', 2)).resolves.toEqual({ 3: 12 })
+    expect(cookies.counts).toHaveBeenCalledWith(2)
+    await expect(call(IPC.accountsCopyCookies, 'app://ok', 3, 'header')).resolves.toBe(12)
+    expect(cookies.copy).toHaveBeenCalledWith(3, 'header')
+    expect(() => call(IPC.accountsCopyCookies, 'app://ok', 3, 'xml')).toThrow(/format/)
+    expect(() => call(IPC.accountsCookieCounts, 'app://ok', -1)).toThrow(/typeId/)
   })
 
   it('reads and saves table columns per type', () => {
