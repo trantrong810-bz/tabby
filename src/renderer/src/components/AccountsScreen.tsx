@@ -6,9 +6,15 @@ import type {
   AccountType,
   BulkAccountPatch,
   CookieFormat,
+  MuseRow,
   TabStatus,
 } from '../../../shared/types'
-import { DEFAULT_ACCOUNT_COLUMNS } from '../../../shared/account-columns'
+import {
+  columnKeysFor,
+  DEFAULT_ACCOUNT_COLUMNS,
+  defaultColumnsFor,
+} from '../../../shared/account-columns'
+import { isMuseHome } from '../../../shared/muse-usage'
 import {
   filterAccounts,
   nextSort,
@@ -46,6 +52,7 @@ const STATUS_LABEL: Record<StatusFilter, string> = {
   open: 'sidebar.filterOpen',
   sleeping: 'sidebar.filterSleeping',
   alwaysOn: 'sidebar.filterAlwaysOn',
+  outOfCredit: 'sidebar.filterOutOfCredit',
 }
 
 type Pending = { kind: 'delete'; ids: number[] } | { kind: 'bulk'; ids: number[] } | null
@@ -74,18 +81,28 @@ export function AccountsScreen({
   const [pending, setPending] = useState<Pending>(null)
   const rootRef = useRef<HTMLElement>(null)
   const [cookieCounts, setCookieCounts] = useState<Record<number, number>>({})
+  const [museRows, setMuseRows] = useState<Record<number, MuseRow>>({})
+  const [museBusy, setMuseBusy] = useState(false)
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Loại đang xem bị xóa: sang loại đầu tiên còn lại (hoặc trống).
   const current = types.find((type) => type.id === typeId) ?? types[0] ?? null
   const currentId = current?.id ?? null
+  const isMuse = current !== null && isMuseHome(current.homeUrl)
+  const statusFilters = isMuse ? [...STATUS_FILTERS, 'outOfCredit' as const] : STATUS_FILTERS
 
   const chooseType = (id: number): void => {
     if (id === currentId) return
     setTypeId(id)
     setSelected(new Set())
     setAnchor(null)
+    setStatuses((prev) => {
+      if (!prev.has('outOfCredit')) return prev
+      const next = new Set(prev)
+      next.delete('outOfCredit')
+      return next
+    })
   }
 
   const loadCookies = useCallback((typeId: number): void => {
@@ -98,6 +115,33 @@ export function AccountsScreen({
   useEffect(() => {
     if (currentId !== null) loadCookies(currentId)
   }, [currentId, loadCookies])
+
+  // Loại muse.ai: hiện số đã lưu ngay, rồi đọc lại từ muse.ai (main đọc tối đa 3 tài khoản cùng lúc).
+  useEffect(() => {
+    if (currentId === null || !isMuse) return
+    let alive = true
+    const apply = (rows: Record<number, MuseRow>): void => {
+      if (alive) setMuseRows((prev) => ({ ...prev, ...rows }))
+    }
+    void window.api
+      .getMuseUsage(currentId)
+      .then(apply)
+      .then(() => window.api.refreshMuseUsage(currentId))
+      .then(apply)
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [currentId, isMuse])
+
+  const refreshMuse = (typeId: number): void => {
+    setMuseBusy(true)
+    void window.api
+      .refreshMuseUsage(typeId)
+      .then((rows) => setMuseRows((prev) => ({ ...prev, ...rows })))
+      .catch(() => undefined)
+      .finally(() => setMuseBusy(false))
+  }
 
   useEffect(
     () => () => {
@@ -153,8 +197,13 @@ export function AccountsScreen({
   }, [menu])
 
   const ctx: RowContext = useMemo(
-    () => ({ statusFor, memoryFor, cookiesFor: (id: number) => cookieCounts[id] ?? null }),
-    [statusFor, memoryFor, cookieCounts],
+    () => ({
+      statusFor,
+      memoryFor,
+      cookiesFor: (id: number) => cookieCounts[id] ?? null,
+      museFor: (id: number) => museRows[id] ?? null,
+    }),
+    [statusFor, memoryFor, cookieCounts, museRows],
   )
   const counts = useMemo(() => {
     const map = new Map<number, number>()
@@ -270,7 +319,7 @@ export function AccountsScreen({
           </button>
           {menu === 'filter' && (
             <div className="menu menu-list" role="menu" aria-label={t('sidebar.filterMenu')}>
-              {STATUS_FILTERS.map((f) => (
+              {statusFilters.map((f) => (
                 <button
                   key={f}
                   type="button"
@@ -314,6 +363,19 @@ export function AccountsScreen({
             <ReloadIcon />
           </button>
         )}
+        {isMuse && (columns.includes('museUsage') || columns.includes('museCredit')) && (
+          <button
+            type="button"
+            className="btn btn-icon accounts-columns"
+            aria-label={t('accounts.refreshMuse')}
+            title={t('accounts.refreshMuse')}
+            aria-busy={museBusy}
+            disabled={museBusy}
+            onClick={() => refreshMuse(current.id)}
+          >
+            <ReloadIcon />
+          </button>
+        )}
         <div className="accounts-popover accounts-columns">
           <button
             type="button"
@@ -329,7 +391,8 @@ export function AccountsScreen({
               <ColumnPicker
                 columns={columns}
                 onChange={saveColumns}
-                onReset={() => saveColumns([...DEFAULT_ACCOUNT_COLUMNS])}
+                available={columnKeysFor(current.homeUrl)}
+                onReset={() => saveColumns(defaultColumnsFor(current.homeUrl))}
               />
             </div>
           )}

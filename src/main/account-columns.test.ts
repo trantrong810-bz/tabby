@@ -34,3 +34,18 @@ describe('account table columns', () => {
     expect(readAccountColumns(s.get, 4)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
   })
 })
+
+describe('cột Muse', () => {
+  it('loại muse.ai mặc định có 2 cột Muse; loại khác bỏ cột Muse đã lưu', () => {
+    const store = new Map<string, string>()
+    const get = (k: string) => store.get(k) ?? null
+    expect(readAccountColumns(get, 1, 'https://muse.ai/')).toEqual([
+      ...DEFAULT_ACCOUNT_COLUMNS,
+      'museUsage',
+      'museCredit',
+    ])
+    store.set('accountColumns.2', JSON.stringify(['id', 'museUsage']))
+    expect(readAccountColumns(get, 2, 'https://www.facebook.com/')).toEqual(['id'])
+    expect(readAccountColumns(get, 2, 'https://muse.ai/')).toEqual(['id', 'museUsage'])
+  })
+})

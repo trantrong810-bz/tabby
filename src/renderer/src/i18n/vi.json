@@ -33,7 +33,8 @@
     "filterAlwaysOn": "Luôn chạy",
     "filterTypes": "Loại tài khoản",
     "closeTab": "Đóng tab",
-    "manageType": "Quản lý tài khoản"
+    "manageType": "Quản lý tài khoản",
+    "filterOutOfCredit": "Hết credit"
   },
   "main": {
     "placeholder": "Chọn một tài khoản ở thanh bên để mở.",
@@ -429,7 +430,9 @@
       "secrets": "Mật khẩu/2FA",
       "memory": "RAM",
       "updatedAt": "Sửa lần cuối",
-      "cookies": "Cookie"
+      "cookies": "Cookie",
+      "museUsage": "Hạn mức",
+      "museCredit": "Credit"
     },
     "status": {
       "active": "Đang xem",
@@ -479,7 +482,16 @@
     "copyFailed": "Không chép được cookie. Thử lại.",
     "refreshCookies": "Đếm lại cookie",
     "turnOn": "Bật",
-    "goTo": "Đi tới"
+    "goTo": "Đi tới",
+    "museUsageHint": "Đã dùng: số video / tổng thời lượng, theo Ngày | Tuần (thứ Hai tới Chủ nhật) | Tất cả",
+    "museReady": "Sẵn sàng",
+    "museOutOfCredit": "Hết credit · {{time}}",
+    "museNoKey": "Chưa có khóa",
+    "museNoKeyHint": "Mở tài khoản và đăng nhập muse.ai, app tự lấy khóa",
+    "museBadKey": "Khóa hết hạn",
+    "museNetworkError": "Không đọc được muse.ai, đang hiện số lần trước",
+    "museUpdated": "Cập nhật lúc {{time}}",
+    "refreshMuse": "Đọc lại hạn mức muse.ai"
   },
   "activity": {
     "label": "Tính năng",

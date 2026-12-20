@@ -1,14 +1,19 @@
 // Cột đang hiện của bảng quản lý tài khoản, lưu theo loại trong bảng settings.
-import { DEFAULT_ACCOUNT_COLUMNS, isAccountColumnKey } from '../shared/account-columns'
+import { columnKeysFor, defaultColumnsFor, isAccountColumnKey } from '../shared/account-columns'
 import type { AccountColumnKey } from '../shared/types'
 
 const key = (typeId: number): string => `accountColumns.${typeId}`
 
-/** Chưa lưu, JSON hỏng hoặc không còn cột nào biết được thì trả cột mặc định. */
+/**
+ * Chưa lưu, JSON hỏng hoặc không còn cột nào biết được thì trả cột mặc định của loại. Bỏ cột không
+ * thuộc loại (cột Muse ở loại không phải muse.ai).
+ */
 export function readAccountColumns(
   get: (key: string) => string | null,
   typeId: number,
+  homeUrl = '',
 ): AccountColumnKey[] {
+  const allowed = columnKeysFor(homeUrl)
   const raw = get(key(typeId))
   if (raw !== null) {
     try {
@@ -16,14 +21,15 @@ export function readAccountColumns(
       if (Array.isArray(value)) {
         const out: AccountColumnKey[] = []
         for (const item of value)
-          if (isAccountColumnKey(item) && !out.includes(item)) out.push(item)
+          if (isAccountColumnKey(item) && allowed.includes(item) && !out.includes(item))
+            out.push(item)
         if (out.length > 0) return out
       }
     } catch {
       // dùng mặc định
     }
   }
-  return [...DEFAULT_ACCOUNT_COLUMNS]
+  return defaultColumnsFor(homeUrl)
 }
 
 /** `keys` đã qua validateAccountColumns. */

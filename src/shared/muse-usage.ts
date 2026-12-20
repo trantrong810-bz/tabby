@@ -17,6 +17,16 @@ export interface MuseVideoLike {
   own?: unknown
 }
 
+/** Trang chủ của loại là muse.ai (hoặc tên miền con): loại có cột Muse. */
+export function isMuseHome(homeUrl: string): boolean {
+  try {
+    const host = new URL(homeUrl).hostname.toLowerCase()
+    return host === 'muse.ai' || host.endsWith('.muse.ai')
+  } catch {
+    return false
+  }
+}
+
 /** 0:00 hôm nay theo giờ máy. */
 export function startOfDay(now: Date): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate())

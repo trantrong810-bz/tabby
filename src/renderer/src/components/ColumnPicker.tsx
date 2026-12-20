@@ -8,15 +8,22 @@ export interface ColumnPickerProps {
   columns: AccountColumnKey[]
   onChange: (next: AccountColumnKey[]) => void
   onReset: () => void
+  /** Cột chọn được của loại (mặc định: mọi cột). */
+  available?: readonly AccountColumnKey[]
 }
 
 /**
  * Chọn cột hiện và thứ tự: cột đang hiện xếp trước theo thứ tự hiện, cột ẩn xếp sau.
  * Không cho ẩn cột cuối cùng còn hiện.
  */
-export function ColumnPicker({ columns, onChange, onReset }: ColumnPickerProps) {
+export function ColumnPicker({
+  columns,
+  onChange,
+  onReset,
+  available = ACCOUNT_COLUMN_KEYS,
+}: ColumnPickerProps) {
   const { t } = useTranslation()
-  const hidden = ACCOUNT_COLUMN_KEYS.filter((key) => !columns.includes(key))
+  const hidden = available.filter((key) => !columns.includes(key))
   const ordered = [...columns, ...hidden]
 
   const toggle = (key: AccountColumnKey): void => {

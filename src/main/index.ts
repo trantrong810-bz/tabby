@@ -503,7 +503,12 @@ void app.whenReady().then(() => {
       refresh: (typeId) => typeIcons?.refresh(typeId),
     },
     {
-      get: (typeId) => readAccountColumns((key) => settings.get(key), typeId),
+      get: (typeId) =>
+        readAccountColumns(
+          (key) => settings.get(key),
+          typeId,
+          repo.listAccountTypes().find((t) => t.id === typeId)?.homeUrl,
+        ),
       set: (typeId, keys) => writeAccountColumns((key, v) => settings.set(key, v), typeId, keys),
     },
     {

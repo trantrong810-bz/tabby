@@ -326,6 +326,9 @@ export type AccountColumnKey =
   | 'secrets'
   | 'memory'
   | 'updatedAt'
+  /** Chỉ loại muse.ai (phần 4): hạn mức đã dùng `Ngày | Tuần | Tất cả`, và Hết credit / Sẵn sàng. */
+  | 'museUsage'
+  | 'museCredit'
 
 /**
  * Sửa nhiều tài khoản một lần (một transaction). Không có khóa = giữ nguyên.

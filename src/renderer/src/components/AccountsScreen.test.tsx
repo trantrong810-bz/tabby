@@ -171,4 +171,71 @@ describe('AccountsScreen', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Copy dạng JSON' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Không chép được cookie. Thử lại.')
   })
+
+  it('loại muse.ai: hiện hạn mức, Hết credit / Sẵn sàng, lọc Hết credit và đọc lại', async () => {
+    const muse = { ...type(2, 'Muse'), homeUrl: 'https://muse.ai/' }
+    const more = [...accounts, makeAccount(4, { typeId: 2, label: 'Muse 2' })]
+    window.api = createMockApi({
+      getAccountColumns: vi.fn().mockResolvedValue(['label', 'museUsage', 'museCredit']),
+      getMuseUsage: vi.fn().mockResolvedValue({}),
+      refreshMuseUsage: vi.fn().mockResolvedValue({
+        3: {
+          usage: {
+            day: { videos: 3, seconds: 210 },
+            week: { videos: 20, seconds: 1510 },
+            all: { videos: 140, seconds: 10935 },
+          },
+          fetchedAt: '2026-12-20T09:00:00.000Z',
+          status: 'ok',
+          outOfCreditAt: null,
+          hasKey: true,
+        },
+        4: {
+          usage: null,
+          fetchedAt: null,
+          status: 'noKey',
+          outOfCreditAt: '2026-12-20T03:42:00.000Z',
+          hasKey: false,
+        },
+      }),
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AccountsScreen
+          types={[muse]}
+          accounts={more}
+          initialTypeId={2}
+          statusFor={() => null}
+          memoryFor={() => null}
+          onOpenAccount={vi.fn()}
+          onEditAccount={vi.fn()}
+          onDataChanged={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </I18nextProvider>,
+    )
+    expect(await screen.findByText('3 / 3:30 | 20 / 25:10 | 140 / 3:02:15')).toBeTruthy()
+    expect(screen.getByText('Sẵn sàng')).toBeTruthy()
+    expect(screen.getByText(/^Hết credit · /)).toBeTruthy()
+    expect(screen.getByText('Chưa có khóa')).toBeTruthy()
+    expect(window.api.getMuseUsage).toHaveBeenCalledWith(2)
+
+    await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Hết credit' }))
+    expect(screen.queryByText('Muse 1')).toBeNull()
+    expect(screen.getByText('Muse 2')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Đọc lại hạn mức muse.ai' }))
+    await waitFor(() => expect(window.api.refreshMuseUsage).toHaveBeenCalledTimes(2))
+  })
+
+  it('loại khác không gọi muse.ai và không có chip Hết credit', async () => {
+    const { user } = await setup()
+    await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Hết credit' })).toBeNull()
+    expect(window.api.getMuseUsage).not.toHaveBeenCalled()
+    expect(window.api.refreshMuseUsage).not.toHaveBeenCalled()
+  })
 })

@@ -33,7 +33,8 @@
     "filterAlwaysOn": "Always on",
     "filterTypes": "Account types",
     "closeTab": "Close tab",
-    "manageType": "Manage accounts"
+    "manageType": "Manage accounts",
+    "filterOutOfCredit": "Out of credit"
   },
   "main": {
     "placeholder": "Pick an account in the sidebar to open it.",
@@ -429,7 +430,9 @@
       "secrets": "Password/2FA",
       "memory": "RAM",
       "updatedAt": "Last edited",
-      "cookies": "Cookies"
+      "cookies": "Cookies",
+      "museUsage": "Usage",
+      "museCredit": "Credit"
     },
     "status": {
       "active": "Viewing",
@@ -479,7 +482,16 @@
     "copyFailed": "Could not copy cookies. Try again.",
     "refreshCookies": "Count cookies again",
     "turnOn": "Turn on",
-    "goTo": "Go to"
+    "goTo": "Go to",
+    "museUsageHint": "Used: videos / total length, for Today | This week (Monday to Sunday) | All time",
+    "museReady": "Available",
+    "museOutOfCredit": "Out of credit · {{time}}",
+    "museNoKey": "No key yet",
+    "museNoKeyHint": "Open the account and sign in to muse.ai; the app picks up the key itself",
+    "museBadKey": "Key expired",
+    "museNetworkError": "Could not reach muse.ai; showing the last numbers",
+    "museUpdated": "Updated at {{time}}",
+    "refreshMuse": "Read muse.ai usage again"
   },
   "activity": {
     "label": "Features",

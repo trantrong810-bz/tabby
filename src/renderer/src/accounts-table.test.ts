@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Account, TabStatus } from '../../shared/types'
+import type { Account, MuseRow, TabStatus } from '../../shared/types'
 import {
   filterAccounts,
   nextSort,
@@ -127,5 +127,40 @@ describe('sortAccounts by cookies', () => {
     expect(sortAccounts(list, { key: 'cookies', dir: 'asc' }, c).map((a) => a.id)).toEqual([
       1, 3, 2,
     ])
+  })
+})
+
+describe('cột Muse', () => {
+  const usage = (videos: number, seconds: number) => ({
+    day: { videos, seconds },
+    week: { videos, seconds },
+    all: { videos, seconds },
+  })
+  const rows: Record<number, MuseRow> = {
+    1: { usage: usage(3, 210), fetchedAt: null, status: 'ok', outOfCreditAt: null, hasKey: true },
+    2: {
+      usage: usage(3, 400),
+      fetchedAt: null,
+      status: 'ok',
+      outOfCreditAt: '2026-12-20T03:42:00.000Z',
+      hasKey: true,
+    },
+    3: { usage: usage(1, 999), fetchedAt: null, status: 'ok', outOfCreditAt: null, hasKey: true },
+  }
+  const c: RowContext = { ...ctx({}), museFor: (id) => rows[id] ?? null }
+  const list = [acc(1), acc(2), acc(3), acc(4)]
+
+  it('chip Hết credit chỉ giữ tài khoản bị muse.ai báo hết credit', () => {
+    expect(filterAccounts(list, '', new Set(['outOfCredit']), c).map((a) => a.id)).toEqual([2])
+  })
+
+  it('sắp theo số video hôm nay rồi thời lượng hôm nay, chưa có số thì cuối', () => {
+    const sorted = sortAccounts(list, { key: 'museUsage', dir: 'desc' }, c)
+    expect(sorted.map((a) => a.id)).toEqual([2, 1, 3, 4])
+  })
+
+  it('sắp cột Credit: Hết credit trước', () => {
+    const sorted = sortAccounts(list, { key: 'museCredit', dir: 'asc' }, c)
+    expect(sorted.map((a) => a.id)).toEqual([2, 1, 3, 4])
   })
 })

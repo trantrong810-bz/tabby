@@ -1,8 +1,9 @@
 // Hàm thuần của bảng quản lý tài khoản: lọc, sắp xếp, chọn theo đoạn.
-import type { Account, AccountColumnKey, TabStatus } from '../../shared/types'
+import type { Account, AccountColumnKey, MuseRow, TabStatus } from '../../shared/types'
 import { accountMatches } from '../../shared/text'
 
-export type StatusFilter = 'open' | 'sleeping' | 'alwaysOn'
+/** `outOfCredit` chỉ có ở loại muse.ai. */
+export type StatusFilter = 'open' | 'sleeping' | 'alwaysOn' | 'outOfCredit'
 export type SortState = { key: AccountColumnKey; dir: 'asc' | 'desc' } | null
 
 export interface RowContext {
@@ -10,6 +11,8 @@ export interface RowContext {
   memoryFor: (id: number) => number | null
   /** Số cookie của trang chủ loại; null = chưa đếm. */
   cookiesFor?: (id: number) => number | null
+  /** Cột Muse; null = chưa có số liệu. */
+  museFor?: (id: number) => MuseRow | null
 }
 
 /** Chữ theo accountMatches; chip là AND (open = có tab, sleeping = sleeping/unloaded). */
@@ -25,6 +28,7 @@ export function filterAccounts(
     if (statuses.has('open') && status === null) return false
     if (statuses.has('sleeping') && status !== 'sleeping' && status !== 'unloaded') return false
     if (statuses.has('alwaysOn') && !account.alwaysOn) return false
+    if (statuses.has('outOfCredit') && !ctx.museFor?.(account.id)?.outOfCreditAt) return false
     return true
   })
 }
@@ -62,6 +66,15 @@ function sortValue(
       return ctx.memoryFor(account.id)
     case 'updatedAt':
       return account.updatedAt
+    case 'museUsage': {
+      // Theo số video hôm nay, rồi tổng thời lượng hôm nay.
+      const day = ctx.museFor?.(account.id)?.usage?.day
+      return day ? day.videos * 1e7 + day.seconds : null
+    }
+    case 'museCredit': {
+      const row = ctx.museFor?.(account.id)
+      return row ? (row.outOfCreditAt ? 0 : 1) : null
+    }
   }
 }
 

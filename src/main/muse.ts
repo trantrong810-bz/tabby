@@ -3,7 +3,12 @@
 // "tự động khi đã đăng nhập được tài khoản thành công"), lưu mã hóa bằng Vault, không bao giờ
 // gửi sang giao diện, log hay MCP. Chỉ dùng để đọc danh sách video và đếm hạn mức đã dùng.
 import type { DatabaseSync } from 'node:sqlite'
-import { summarizeVideos, type MuseUsage, type MuseVideoLike } from '../shared/muse-usage'
+import {
+  isMuseHome,
+  summarizeVideos,
+  type MuseUsage,
+  type MuseVideoLike,
+} from '../shared/muse-usage'
 import type { MuseRow, MuseStatus } from '../shared/types'
 import type { Vault } from './vault'
 
@@ -14,15 +19,7 @@ const KEY_PATTERN = /^[A-Za-z0-9._-]{8,200}$/
 
 const keyAad = (uid: string): string => `account:${uid}:museKey`
 
-/** Trang chủ của loại là muse.ai (hoặc tên miền con). */
-export function isMuseHome(homeUrl: string): boolean {
-  try {
-    const host = new URL(homeUrl).hostname.toLowerCase()
-    return host === 'muse.ai' || host.endsWith('.muse.ai')
-  } catch {
-    return false
-  }
-}
+export { isMuseHome }
 
 /** Gọi trong phiên riêng của tài khoản (uid), để đi cùng đường mạng/proxy với tab của nó. */
 type FetchLike = (

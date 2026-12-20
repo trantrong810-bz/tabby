@@ -2890,6 +2890,26 @@ h3 {
   display: inline-block;
 }
 
+/* Cột Muse (ql-tai-khoan phần 4). */
+.table-muse-usage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.table-warn {
+  color: var(--color-warning);
+}
+
+.table-warn-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-warning);
+  flex: none;
+}
+
 .accounts-notice {
   margin: 0 var(--space-3) var(--space-2);
 }

@@ -4,6 +4,7 @@ import type { Account, AccountColumnKey, CookieFormat } from '../../../shared/ty
 import { accountDisplayName } from '../../../shared/account-name'
 import type { RowContext, SortState } from '../accounts-table'
 import { formatMemory } from '../format'
+import { formatUsage } from '../../../shared/muse-usage'
 import { CopyIcon, MoreIcon, PinIcon } from './icons'
 
 export const TABLE_ROW_HEIGHT = 36
@@ -207,8 +208,51 @@ export function AccountsTable({
       }
       case 'updatedAt':
         return new Date(account.updatedAt).toLocaleString(i18n.language)
+      case 'museUsage': {
+        const row = ctx.museFor?.(account.id) ?? null
+        if (row === null) return ''
+        if (!row.usage) {
+          if (!row.hasKey || row.status === 'noKey')
+            return <span title={t('accounts.museNoKeyHint')}>{t('accounts.museNoKey')}</span>
+          if (row.status === 'badKey')
+            return <span title={t('accounts.museNoKeyHint')}>{t('accounts.museBadKey')}</span>
+          if (row.status === 'network')
+            return <span className="table-warn">{t('accounts.museNetworkError')}</span>
+          return ''
+        }
+        const stale = row.status === 'network' || row.status === 'badKey'
+        const hint = [
+          row.fetchedAt ? t('accounts.museUpdated', { time: clock(row.fetchedAt) }) : null,
+          row.status === 'network' ? t('accounts.museNetworkError') : null,
+          row.status === 'badKey'
+            ? `${t('accounts.museBadKey')}. ${t('accounts.museNoKeyHint')}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join('\n')
+        return (
+          <span className="table-muse-usage" title={hint || undefined}>
+            {stale && <span className="table-warn-dot" aria-hidden="true" />}
+            {formatUsage(row.usage)}
+          </span>
+        )
+      }
+      case 'museCredit': {
+        const row = ctx.museFor?.(account.id) ?? null
+        if (row === null) return ''
+        return row.outOfCreditAt ? (
+          <span className="table-warn">
+            {t('accounts.museOutOfCredit', { time: clock(row.outOfCreditAt) })}
+          </span>
+        ) : (
+          t('accounts.museReady')
+        )
+      }
     }
   }
+
+  const clock = (iso: string): string =>
+    new Date(iso).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' })
 
   const numeric = (key: AccountColumnKey): boolean => key === 'id' || key === 'memory'
 
@@ -239,7 +283,12 @@ export function AccountsTable({
                 aria-sort={ariaSort(key)}
                 className={numeric(key) ? 'num' : undefined}
               >
-                <button type="button" className="table-sort" onClick={() => onSort(key)}>
+                <button
+                  type="button"
+                  className="table-sort"
+                  title={key === 'museUsage' ? t('accounts.museUsageHint') : undefined}
+                  onClick={() => onSort(key)}
+                >
                   {t(`accounts.col.${key}`)}
                   {sort?.key === key && (
                     <span aria-hidden="true">{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>
