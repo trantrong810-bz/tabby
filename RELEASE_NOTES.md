@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.25.0 — 2026-12-20
+
+- Cài đặt › Tab và RAM: nút Lưu nằm ở thanh dưới cố định, luôn hiện, không phải kéo xuống
+
 ## 0.24.0 — 2026-12-20
 
 - Hộp thoại tạo, sửa tài khoản và các hộp thoại khác chia làm 3 phần: tiêu đề và nhóm nút Hủy, Lưu luôn hiện, chỉ phần nội dung ở giữa cuộn khi dài

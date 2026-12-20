@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { CloseIcon } from './icons'
+import { SettingsFooterContext } from './SettingsFooter'
 
 export type SettingsSection = 'general' | 'tabs' | 'security' | 'mcp' | 'metrics' | 'updates'
 
@@ -22,6 +23,7 @@ export interface SettingsScreenProps {
  * Hộp Cài đặt (UI-5, modal `<dialog class="settings-dialog">`): menu mục bên trái, nội dung bên phải.
  * Mục: Chung (ngôn ngữ), Tab và RAM, Bảo mật, MCP cho AI, Đo RAM, Cập nhật. Mục đang xem có `aria-current="page"`.
  * Đóng bằng nút X, Esc hoặc bấm vào nền mờ bên ngoài hộp.
+ * Header cố định, chỉ phần nội dung cuộn; mục có nút lưu đặt nút ở footer cố định (SettingsFooter).
  */
 export function SettingsScreen({
   section,
@@ -35,6 +37,7 @@ export function SettingsScreen({
 }: SettingsScreenProps) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
     const dialog = ref.current
@@ -96,18 +99,24 @@ export function SettingsScreen({
             </button>
           ))}
         </nav>
-        <div className="settings-content">
-          {section === 'general' && (
-            <section className="settings-general" aria-labelledby="settings-general-title">
-              <h2 id="settings-general-title">{t('settings.general')}</h2>
-              <LanguageSwitcher />
-            </section>
-          )}
-          {section === 'tabs' && tabs}
-          {section === 'security' && security}
-          {section === 'mcp' && mcp}
-          {section === 'metrics' && metrics}
-          {section === 'updates' && updates}
+        <div className="settings-main">
+          <div className="settings-content">
+            <SettingsFooterContext.Provider value={footer}>
+              {section === 'general' && (
+                <section className="settings-general" aria-labelledby="settings-general-title">
+                  <h2 id="settings-general-title">{t('settings.general')}</h2>
+                  <LanguageSwitcher />
+                </section>
+              )}
+              {section === 'tabs' && tabs}
+              {section === 'security' && security}
+              {section === 'mcp' && mcp}
+              {section === 'metrics' && metrics}
+              {section === 'updates' && updates}
+            </SettingsFooterContext.Provider>
+          </div>
+          {/* Nút lưu của mục đang xem (SettingsFooter đưa vào), cố định dưới phần nội dung cuộn. */}
+          <div ref={setFooter} className="settings-footer form-actions" />
         </div>
       </div>
     </dialog>

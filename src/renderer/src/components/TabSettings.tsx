@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SettingsFooter } from './SettingsFooter'
 import type { TabLifecycleSettings } from '../../../shared/types'
 import { formatMB } from '../format'
 
@@ -97,7 +98,12 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
     <section className="tab-settings" aria-labelledby={`${baseId}-title`}>
       <h2 id={`${baseId}-title`}>{t('tabSettings.title')}</h2>
       <p className="field-hint">{t('tabSettings.intro')}</p>
-      <form className="tab-settings-form" onSubmit={(e) => void submit(e)} noValidate>
+      <form
+        id={`${baseId}-form`}
+        className="tab-settings-form"
+        onSubmit={(e) => void submit(e)}
+        noValidate
+      >
         {FIELDS.map(({ id, label, hint }) => {
           const inputId = `${baseId}-${id}`
           const invalid = error?.field === id
@@ -135,11 +141,16 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
             {t('tabSettings.errors.generic')}
           </p>
         )}
-        <div>
-          <button type="submit" className="btn btn-primary" aria-busy={saving || undefined}>
+        <SettingsFooter>
+          <button
+            type="submit"
+            form={`${baseId}-form`}
+            className="btn btn-primary"
+            aria-busy={saving || undefined}
+          >
             {t('tabSettings.save')}
           </button>
-        </div>
+        </SettingsFooter>
         {saved && (
           <p className="notice notice-success" role="status">
             {t('tabSettings.saved')}
