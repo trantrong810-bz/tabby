@@ -37,7 +37,7 @@ describe('ActivityBar', () => {
       within(bottom!)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
-    ).toEqual(['Thùng rác', 'Khóa', 'Tải về', 'Cài đặt'])
+    ).toEqual(['Thùng rác', 'Khóa app', 'Tải về', 'Cài đặt'])
   })
 
   it('marks the open feature', async () => {
@@ -60,7 +60,7 @@ describe('ActivityBar', () => {
 
   it('tells which feature was clicked', async () => {
     const { user, onSelect } = await setup()
-    await user.click(screen.getByRole('button', { name: 'Khóa' }))
+    await user.click(screen.getByRole('button', { name: 'Khóa app' }))
     expect(onSelect).toHaveBeenCalledWith('lock')
   })
 

@@ -469,7 +469,7 @@
     "downloads": "Downloads",
     "downloadsCount": "Downloads ({{count}} in progress)",
     "trash": "Trash",
-    "lock": "Lock",
+    "lock": "Lock app",
     "settings": "Settings"
   }
 }

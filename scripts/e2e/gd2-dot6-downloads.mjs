@@ -177,8 +177,8 @@ await check(
   async () => {
     await clickLink(app, '/slow')
     await waitList(page, (l) => byName(l, `${id}_lon.bin`)?.receivedBytes > 0)
-    const button = page.locator('.sidebar-footer').getByRole('button', { name: T.button })
-    assert.equal(await page.locator('.downloads-count').textContent(), '1')
+    const button = page.locator('.activity-bar').getByRole('button', { name: T.button })
+    assert.equal(await page.locator('.activity-badge').textContent(), '1')
     await button.click()
     const row = page.locator('.downloads-row', { hasText: `${id}_lon.bin` })
     await row.getByRole('button', { name: T.pause }).click()
@@ -191,7 +191,7 @@ await check(
     await waitList(page, (l) => byName(l, `${id}_lon.bin`)?.receivedBytes > paused)
     await row.getByRole('button', { name: T.cancel }).click()
     await waitList(page, (l) => byName(l, `${id}_lon.bin`)?.state === 'cancelled')
-    await page.locator('.downloads-count').waitFor({ state: 'detached', timeout: 3000 })
+    await page.locator('.activity-badge').waitFor({ state: 'detached', timeout: 3000 })
     assert.ok(
       !readdirSync(dlDir).some((f) => f.startsWith(`${id}_lon.bin`)),
       'partial file removed',
@@ -233,7 +233,7 @@ await check('closing the app mid-download leaves it as failed after restart', as
   assert.equal(l[0].fileName, `${id}_lon.bin`)
   assert.equal(l[0].state, 'interrupted')
   assert.equal(l.length, 5)
-  await page.locator('.sidebar-footer').getByRole('button', { name: T.button }).click()
+  await page.locator('.activity-bar').getByRole('button', { name: T.button }).click()
   await page.locator('.downloads-row').first().waitFor()
   await shot('03-sau-khi-mo-lai')
 })
