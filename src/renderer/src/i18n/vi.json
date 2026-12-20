@@ -47,7 +47,8 @@
     "edit": "Sửa",
     "delete": "Xóa",
     "cancel": "Hủy",
-    "save": "Lưu"
+    "save": "Lưu",
+    "close": "Đóng"
   },
   "type": {
     "addTitle": "Thêm loại tài khoản",

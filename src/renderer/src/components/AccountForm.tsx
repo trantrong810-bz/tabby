@@ -136,165 +136,171 @@ export function AccountForm({ types, typeId, account, onDone, onCancel }: Accoun
     ) : null
 
   return (
-    <Dialog title={account ? t('account.editTitle') : t('account.addTitle')} onClose={onCancel}>
-      <form className="form" onSubmit={(e) => void submit(e)} noValidate>
-        <label>
-          {t('form.label')}
-          <input
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            maxLength={100}
-            autoComplete="off"
-          />
-        </label>
-        {fieldError('label')}
-        <label>
-          {t('form.username')}
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            maxLength={200}
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </label>
-        {fieldError('username')}
-        <label>
-          {t('form.notes')}
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />
-        </label>
-        {fieldError('notes')}
-        <label>
-          {t('form.tags')}
-          <input
-            value={tagsInput}
-            onChange={(e) => setTagsInput(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </label>
-        {fieldError('tags')}
-        <label>
-          {t('form.password')}
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-            maxLength={1000}
-          />
-        </label>
-        {fieldError('password')}
-        {account?.hasPassword && <p className="hint">{t('form.passwordSaved')}</p>}
-        {account?.hasPassword && (
-          <label className="inline">
-            <input
-              type="checkbox"
-              checked={clearPassword}
-              onChange={(e) => setClearPassword(e.target.checked)}
-            />
-            {t('form.clearPassword')}
-          </label>
-        )}
-        <label>
-          {t('form.totpSecret')}
-          <input
-            value={totpSecret}
-            onChange={(e) => setTotpSecret(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </label>
-        {fieldError('totpSecret')}
-        {account?.hasTotp && <p className="hint">{t('form.totpSaved')}</p>}
-        {account?.hasTotp && (
-          <label className="inline">
-            <input
-              type="checkbox"
-              checked={clearTotp}
-              onChange={(e) => setClearTotp(e.target.checked)}
-            />
-            {t('form.clearTotp')}
-          </label>
-        )}
-        <fieldset className="form-section">
-          <legend>{t('form.tabSection')}</legend>
-          <label className="inline">
-            <input
-              type="checkbox"
-              checked={alwaysOn}
-              onChange={(e) => setAlwaysOn(e.target.checked)}
-            />
-            {t('form.alwaysOn')}
-          </label>
-          <div className="form-row">
-            <label>
-              {t('form.sleepAfter')}
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={129_600}
-                value={sleepAfter}
-                placeholder={defaults ? String(defaults.sleepAfterMinutes) : ''}
-                aria-invalid={error?.field === 'sleepAfterMinutes' || undefined}
-                onChange={(e) => setSleepAfter(e.target.value)}
-              />
-            </label>
-            <label>
-              {t('form.closeAfter')}
-              <input
-                type="number"
-                inputMode="numeric"
-                min={2}
-                max={129_600}
-                value={closeAfter}
-                placeholder={defaults ? String(defaults.closeAfterMinutes) : ''}
-                aria-invalid={error?.field === 'closeAfterMinutes' || undefined}
-                onChange={(e) => setCloseAfter(e.target.value)}
-              />
-            </label>
-          </div>
-          {fieldError('sleepAfterMinutes')}
-          {fieldError('closeAfterMinutes')}
-          {defaults && (
-            <p className="hint">
-              {t('form.idleHint', {
-                sleep: defaults.sleepAfterMinutes,
-                close: defaults.closeAfterMinutes,
-              })}
-            </p>
-          )}
-        </fieldset>
-        {!account && (
-          <label>
-            {t('form.type')}
-            <select
-              value={selectedTypeId}
-              onChange={(e) => setSelectedTypeId(Number(e.target.value))}
-            >
-              {types.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {error && error.field === null && (
-          <p className="field-error" role="alert">
-            {t('form.errorGeneric')}
-          </p>
-        )}
-        <div className="form-actions">
+    <Dialog
+      title={account ? t('account.editTitle') : t('account.addTitle')}
+      onClose={onCancel}
+      onSubmit={(e) => void submit(e)}
+      noValidate
+      bodyClassName="form"
+      footer={
+        <>
           <button type="button" onClick={onCancel}>
             {t('common.cancel')}
           </button>
           <button type="submit" className="primary" disabled={saving}>
             {t('common.save')}
           </button>
+        </>
+      }
+    >
+      <label>
+        {t('form.label')}
+        <input
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          maxLength={100}
+          autoComplete="off"
+        />
+      </label>
+      {fieldError('label')}
+      <label>
+        {t('form.username')}
+        <input
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          maxLength={200}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </label>
+      {fieldError('username')}
+      <label>
+        {t('form.notes')}
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />
+      </label>
+      {fieldError('notes')}
+      <label>
+        {t('form.tags')}
+        <input
+          value={tagsInput}
+          onChange={(e) => setTagsInput(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </label>
+      {fieldError('tags')}
+      <label>
+        {t('form.password')}
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+          maxLength={1000}
+        />
+      </label>
+      {fieldError('password')}
+      {account?.hasPassword && <p className="hint">{t('form.passwordSaved')}</p>}
+      {account?.hasPassword && (
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={clearPassword}
+            onChange={(e) => setClearPassword(e.target.checked)}
+          />
+          {t('form.clearPassword')}
+        </label>
+      )}
+      <label>
+        {t('form.totpSecret')}
+        <input
+          value={totpSecret}
+          onChange={(e) => setTotpSecret(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </label>
+      {fieldError('totpSecret')}
+      {account?.hasTotp && <p className="hint">{t('form.totpSaved')}</p>}
+      {account?.hasTotp && (
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={clearTotp}
+            onChange={(e) => setClearTotp(e.target.checked)}
+          />
+          {t('form.clearTotp')}
+        </label>
+      )}
+      <fieldset className="form-section">
+        <legend>{t('form.tabSection')}</legend>
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={alwaysOn}
+            onChange={(e) => setAlwaysOn(e.target.checked)}
+          />
+          {t('form.alwaysOn')}
+        </label>
+        <div className="form-row">
+          <label>
+            {t('form.sleepAfter')}
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={129_600}
+              value={sleepAfter}
+              placeholder={defaults ? String(defaults.sleepAfterMinutes) : ''}
+              aria-invalid={error?.field === 'sleepAfterMinutes' || undefined}
+              onChange={(e) => setSleepAfter(e.target.value)}
+            />
+          </label>
+          <label>
+            {t('form.closeAfter')}
+            <input
+              type="number"
+              inputMode="numeric"
+              min={2}
+              max={129_600}
+              value={closeAfter}
+              placeholder={defaults ? String(defaults.closeAfterMinutes) : ''}
+              aria-invalid={error?.field === 'closeAfterMinutes' || undefined}
+              onChange={(e) => setCloseAfter(e.target.value)}
+            />
+          </label>
         </div>
-      </form>
+        {fieldError('sleepAfterMinutes')}
+        {fieldError('closeAfterMinutes')}
+        {defaults && (
+          <p className="hint">
+            {t('form.idleHint', {
+              sleep: defaults.sleepAfterMinutes,
+              close: defaults.closeAfterMinutes,
+            })}
+          </p>
+        )}
+      </fieldset>
+      {!account && (
+        <label>
+          {t('form.type')}
+          <select
+            value={selectedTypeId}
+            onChange={(e) => setSelectedTypeId(Number(e.target.value))}
+          >
+            {types.map((type) => (
+              <option key={type.id} value={type.id}>
+                {type.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {error && error.field === null && (
+        <p className="field-error" role="alert">
+          {t('form.errorGeneric')}
+        </p>
+      )}
     </Dialog>
   )
 }

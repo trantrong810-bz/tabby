@@ -103,155 +103,31 @@ export function BulkEditDialog({
 
   if (done !== null)
     return (
-      <Dialog title={t('accounts.bulk.title', { count })} onClose={onClose}>
+      <Dialog
+        title={t('accounts.bulk.title', { count })}
+        onClose={onClose}
+        footer={
+          <>
+            <button type="button" className="btn btn-primary" onClick={onClose}>
+              {t('accounts.bulk.close')}
+            </button>
+          </>
+        }
+      >
         <p className="notice notice-success" role="status">
           {t('accounts.bulk.done', { count: done })}
         </p>
-        <div className="form-actions">
-          <button type="button" className="btn btn-primary" onClick={onClose}>
-            {t('accounts.bulk.close')}
-          </button>
-        </div>
       </Dialog>
     )
 
   return (
-    <Dialog title={t('accounts.bulk.title', { count })} onClose={onClose}>
-      <form className="bulk-form" onSubmit={(e) => void submit(e)}>
-        {section(
-          'tags',
-          t('accounts.bulk.tags'),
-          <>
-            <div className="field">
-              <label className="field-label" htmlFor="bulk-add-tags">
-                {t('accounts.bulk.addTags')}
-              </label>
-              <input
-                id="bulk-add-tags"
-                className="input"
-                value={addTags}
-                spellCheck={false}
-                autoComplete="off"
-                onChange={(e) => setAddTags(e.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label className="field-label" htmlFor="bulk-remove-tags">
-                {t('accounts.bulk.removeTags')}
-              </label>
-              <input
-                id="bulk-remove-tags"
-                className="input"
-                value={removeTags}
-                spellCheck={false}
-                autoComplete="off"
-                onChange={(e) => setRemoveTags(e.target.value)}
-              />
-              <p className="field-hint">{t('accounts.bulk.tagsHint')}</p>
-            </div>
-          </>,
-        )}
-        {section(
-          'notes',
-          t('accounts.bulk.notes'),
-          <textarea
-            className="input"
-            aria-label={t('accounts.bulk.notes')}
-            value={notes}
-            rows={3}
-            onChange={(e) => setNotes(e.target.value)}
-          />,
-        )}
-        {section(
-          'alwaysOn',
-          t('accounts.bulk.alwaysOn'),
-          <div className="radio-row">
-            <label>
-              <input type="radio" checked={alwaysOn} onChange={() => setAlwaysOn(true)} />
-              {t('accounts.bulk.on')}
-            </label>
-            <label>
-              <input type="radio" checked={!alwaysOn} onChange={() => setAlwaysOn(false)} />
-              {t('accounts.bulk.off')}
-            </label>
-          </div>,
-        )}
-        {section(
-          'idle',
-          t('accounts.bulk.idle'),
-          <>
-            <div className="radio-row">
-              <label>
-                <input type="radio" checked={idleDefault} onChange={() => setIdleDefault(true)} />
-                {t('accounts.bulk.idleDefault')}
-              </label>
-              <label>
-                <input type="radio" checked={!idleDefault} onChange={() => setIdleDefault(false)} />
-                {t('accounts.bulk.idleCustom')}
-              </label>
-            </div>
-            {!idleDefault && (
-              <div className="bulk-idle">
-                <div className="field">
-                  <label className="field-label" htmlFor="bulk-sleep">
-                    {t('accounts.bulk.sleepAfter')}
-                  </label>
-                  <input
-                    id="bulk-sleep"
-                    className="input"
-                    inputMode="numeric"
-                    value={sleep}
-                    aria-invalid={idleInvalid}
-                    aria-describedby={idleInvalid ? 'bulk-idle-error' : undefined}
-                    onChange={(e) => setSleep(e.target.value)}
-                  />
-                </div>
-                <div className="field">
-                  <label className="field-label" htmlFor="bulk-close">
-                    {t('accounts.bulk.closeAfter')}
-                  </label>
-                  <input
-                    id="bulk-close"
-                    className="input"
-                    inputMode="numeric"
-                    value={close}
-                    aria-invalid={idleInvalid}
-                    aria-describedby={idleInvalid ? 'bulk-idle-error' : undefined}
-                    onChange={(e) => setClose(e.target.value)}
-                  />
-                </div>
-                {idleInvalid && (
-                  <p id="bulk-idle-error" className="field-error" role="alert">
-                    {t('accounts.bulk.idleError')}
-                  </p>
-                )}
-              </div>
-            )}
-          </>,
-        )}
-        {others.length > 0 &&
-          section(
-            'type',
-            t('accounts.bulk.type'),
-            <select
-              className="input"
-              aria-label={t('accounts.bulk.type')}
-              value={typeId ?? ''}
-              onChange={(e) => setTypeId(Number(e.target.value))}
-            >
-              {others.map((type) => (
-                <option key={type.id} value={type.id}>
-                  {type.name}
-                </option>
-              ))}
-            </select>,
-          )}
-        {error && (
-          <p className="notice notice-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="form-actions">
+    <Dialog
+      title={t('accounts.bulk.title', { count })}
+      onClose={onClose}
+      onSubmit={(e) => void submit(e)}
+      bodyClassName="bulk-form"
+      footer={
+        <>
           <button type="button" className="btn" onClick={onClose}>
             {t('common.cancel')}
           </button>
@@ -263,8 +139,142 @@ export function BulkEditDialog({
           >
             {t('common.save')}
           </button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      {section(
+        'tags',
+        t('accounts.bulk.tags'),
+        <>
+          <div className="field">
+            <label className="field-label" htmlFor="bulk-add-tags">
+              {t('accounts.bulk.addTags')}
+            </label>
+            <input
+              id="bulk-add-tags"
+              className="input"
+              value={addTags}
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => setAddTags(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="bulk-remove-tags">
+              {t('accounts.bulk.removeTags')}
+            </label>
+            <input
+              id="bulk-remove-tags"
+              className="input"
+              value={removeTags}
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(e) => setRemoveTags(e.target.value)}
+            />
+            <p className="field-hint">{t('accounts.bulk.tagsHint')}</p>
+          </div>
+        </>,
+      )}
+      {section(
+        'notes',
+        t('accounts.bulk.notes'),
+        <textarea
+          className="input"
+          aria-label={t('accounts.bulk.notes')}
+          value={notes}
+          rows={3}
+          onChange={(e) => setNotes(e.target.value)}
+        />,
+      )}
+      {section(
+        'alwaysOn',
+        t('accounts.bulk.alwaysOn'),
+        <div className="radio-row">
+          <label>
+            <input type="radio" checked={alwaysOn} onChange={() => setAlwaysOn(true)} />
+            {t('accounts.bulk.on')}
+          </label>
+          <label>
+            <input type="radio" checked={!alwaysOn} onChange={() => setAlwaysOn(false)} />
+            {t('accounts.bulk.off')}
+          </label>
+        </div>,
+      )}
+      {section(
+        'idle',
+        t('accounts.bulk.idle'),
+        <>
+          <div className="radio-row">
+            <label>
+              <input type="radio" checked={idleDefault} onChange={() => setIdleDefault(true)} />
+              {t('accounts.bulk.idleDefault')}
+            </label>
+            <label>
+              <input type="radio" checked={!idleDefault} onChange={() => setIdleDefault(false)} />
+              {t('accounts.bulk.idleCustom')}
+            </label>
+          </div>
+          {!idleDefault && (
+            <div className="bulk-idle">
+              <div className="field">
+                <label className="field-label" htmlFor="bulk-sleep">
+                  {t('accounts.bulk.sleepAfter')}
+                </label>
+                <input
+                  id="bulk-sleep"
+                  className="input"
+                  inputMode="numeric"
+                  value={sleep}
+                  aria-invalid={idleInvalid}
+                  aria-describedby={idleInvalid ? 'bulk-idle-error' : undefined}
+                  onChange={(e) => setSleep(e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label className="field-label" htmlFor="bulk-close">
+                  {t('accounts.bulk.closeAfter')}
+                </label>
+                <input
+                  id="bulk-close"
+                  className="input"
+                  inputMode="numeric"
+                  value={close}
+                  aria-invalid={idleInvalid}
+                  aria-describedby={idleInvalid ? 'bulk-idle-error' : undefined}
+                  onChange={(e) => setClose(e.target.value)}
+                />
+              </div>
+              {idleInvalid && (
+                <p id="bulk-idle-error" className="field-error" role="alert">
+                  {t('accounts.bulk.idleError')}
+                </p>
+              )}
+            </div>
+          )}
+        </>,
+      )}
+      {others.length > 0 &&
+        section(
+          'type',
+          t('accounts.bulk.type'),
+          <select
+            className="input"
+            aria-label={t('accounts.bulk.type')}
+            value={typeId ?? ''}
+            onChange={(e) => setTypeId(Number(e.target.value))}
+          >
+            {others.map((type) => (
+              <option key={type.id} value={type.id}>
+                {type.name}
+              </option>
+            ))}
+          </select>,
+        )}
+      {error && (
+        <p className="notice notice-error" role="alert">
+          {error}
+        </p>
+      )}
     </Dialog>
   )
 }
