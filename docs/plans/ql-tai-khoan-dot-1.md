@@ -21,7 +21,8 @@ Phần 1 chừa chỗ: danh sách khóa cột là kiểu union, phần 2–4 ch�
 
 ## Thiết kế phần 1
 
-- **Mở màn hình:** nút "Quản lý tài khoản" ở chân thanh bên (icon bảng, cạnh nút Tải về), và mục "Quản lý tài khoản" trong menu ⋯ của dòng loại ở thanh bên (mở thẳng loại đó). Nút X ở góc màn hoặc Esc thì đóng, quay lại trang web.
+- **Cột tính năng (activity bar, chủ dự án 2026-12-20, ảnh kiểu VS Code):** cột icon hẹp (48 px) sát mép trái, bên trái thanh bên; sau này thêm tính năng thì thêm icon vào cột. Icon xếp từ trên xuống: Quản lý tài khoản, Tải về (giữ số đang tải), Thùng rác, Khóa, Cài đặt. Các nút này bỏ khỏi chân thanh bên; chân thanh bên chỉ còn dòng RAM. Icon của màn đang mở có vạch sáng bên trái (`aria-current="page"`); mỗi nút có `title` + `aria-label`.
+- **Mở màn hình:** icon "Quản lý tài khoản" (icon bảng) trên cột tính năng, và mục "Quản lý tài khoản" trong menu ⋯ của dòng loại ở thanh bên (mở thẳng loại đó). Bấm lại icon khi màn đang mở thì đóng. Nút X ở góc màn hoặc Esc thì đóng, quay lại trang web.
 - **Đầu màn:** hàng chọn loại (mỗi loại một nút có icon + số tài khoản, `role="tablist"`), ô "Lọc theo tên…" và nút lọc + chip y như thanh bên (Đang mở, Đang ngủ, Luôn chạy), nút "Cột" (mở chọn cột).
 - **Cột chung (phần 1):** chọn (ô tích), ID (`#12`), Tên, Tên đăng nhập, Nhãn, Ghi chú (một dòng, cắt bớt), Trạng thái tab, Luôn chạy, Mật khẩu/2FA, RAM, Sửa lần cuối, Thao tác. Cột chọn và Thao tác luôn hiện, không ẩn được.
 - **Mặc định cột hiện:** ID, Tên, Tên đăng nhập, Nhãn, Trạng thái, Luôn chạy, RAM. Lưu theo loại trong bảng `settings`, khóa `accountColumns.<typeId>`; chưa lưu thì dùng mặc định.
@@ -236,6 +237,33 @@ node scripts/ds-task.mjs --plan docs/plans/ql-tai-khoan-dot-1.md --task 6 --writ
 
 - [ ] **Bước 3:** Test xanh. Commit `feat(ui): add the accounts management screen`.
 
+### Task 6b: Cột tính năng (DeepSeek)
+
+**Files:**
+- Create: `src/renderer/src/components/ActivityBar.tsx` (Claude tạo sẵn props)
+- Test (sẵn): `src/renderer/src/components/ActivityBar.test.tsx`
+- Read: `src/renderer/src/components/icons.tsx`, `.claude/skills/tabby-ui/SKILL.md`
+
+**Interfaces:**
+
+```ts
+export type Feature = 'accounts' | 'downloads' | 'trash' | 'lock' | 'settings'
+export interface ActivityBarProps {
+  active: Feature | null          // màn/hộp đang mở
+  activeDownloads: number         // > 0 thì hiện số trên icon Tải về
+  onSelect: (feature: Feature) => void
+}
+```
+
+- [ ] **Bước 1:** Claude commit props + test đỏ: `<nav aria-label>` có 5 nút theo đúng thứ tự trên; nút `active` có `aria-current="page"`, nút khác không có; `activeDownloads=3` hiện "3" trong nút Tải về, `0` thì không; bấm nút gọi `onSelect` đúng tên.
+- [ ] **Bước 2:** DeepSeek:
+
+```
+node scripts/ds-task.mjs --plan docs/plans/ql-tai-khoan-dot-1.md --task 6b --write src/renderer/src/components/ActivityBar.tsx --read src/renderer/src/components/icons.tsx,.claude/skills/tabby-ui/SKILL.md --test src/renderer/src/components/ActivityBar.test.tsx
+```
+
+- [ ] **Bước 3:** Test xanh. Commit `feat(ui): add the feature column on the left`.
+
 ### Task 7: Nối dây, giao diện, phát hành (Claude)
 
 **Files:**
@@ -244,7 +272,7 @@ node scripts/ds-task.mjs --plan docs/plans/ql-tai-khoan-dot-1.md --task 6 --writ
 - Test: `src/renderer/src/App.test.tsx` (nếu có) hoặc thêm vào `Sidebar.test.tsx`: mục "Quản lý tài khoản" trong menu loại gọi `onManageType(type)`.
 
 - [ ] **Bước 1:** Test đỏ cho mục menu loại → xanh sau khi thêm prop `onManageType?: (type: AccountType) => void` vào `SidebarProps`.
-- [ ] **Bước 2:** App: state `accountsScreen: { typeId: number | null } | null`; khi mở thì trang web ẩn (gộp vào `pageHidden`), `<main>` vẽ `AccountsScreen` thay `PageStrip`/`toolbar`/`TabArea`; nút chân thanh bên; `onOpenAccount` = `openTab` rồi đóng màn.
+- [ ] **Bước 2:** App: state `accountsScreen: { typeId: number | null } | null`; khi mở thì trang web ẩn (gộp vào `pageHidden`), `<main>` vẽ `AccountsScreen` thay `PageStrip`/`toolbar`/`TabArea`; `onOpenAccount` = `openTab` rồi đóng màn. Đặt `ActivityBar` trước `<aside>`, chuyển 4 nút ở chân thanh bên (Tải về, Thùng rác, Khóa, Cài đặt) sang `onSelect`; lưới `.app` thêm cột 48 px; vùng trang web (`setTabArea`) dời theo. Sửa e2e có bấm các nút chân thanh bên.
 - [ ] **Bước 3:** CSS theo `DESIGN.md` (bảng, tiêu đề dính, dòng chọn, thanh hàng loạt), khóa i18n `accounts.*` vi + en.
 - [ ] **Bước 4:** `npm run lint && npm run typecheck && npm test && npm run build` xanh.
 - [ ] **Bước 5:** Ghi quyết định vào `docs/quyet-dinh.md`, fragment (bump minor), `npm run release`, commit, đẩy, mở PR (không gộp).
