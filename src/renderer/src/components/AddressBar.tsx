@@ -53,8 +53,9 @@ export function AddressBar({
     if (next.length > 0) onNavigate(next)
   }
 
+  // noValidate: ô kiểu url; không có thì trình duyệt chặn "google.com" (thiếu https://), Enter không làm gì.
   return (
-    <form onSubmit={handleSubmit} className="address-bar">
+    <form onSubmit={handleSubmit} className="address-bar" noValidate>
       <button
         type="button"
         className="btn btn-icon btn-sm"

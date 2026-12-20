@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.26.0 — 2026-12-20
+
+- Trang phụ trong tài khoản: gõ địa chỉ không có `https://` (ví dụ `google.com`) rồi Enter giờ đi được, trước đây không làm gì
+- Màn Quản lý tài khoản: nút "Bật" chạy tài khoản ở nền mà vẫn ở lại màn quản lý; nút "Đi tới" (hoặc nhấp đúp) bật và chuyển sang tài khoản đó. Nút "Bật" khi chọn nhiều cũng chạy ở nền
+
 ## 0.25.0 — 2026-12-20
 
 - Cài đặt › Tab và RAM: nút Lưu nằm ở thanh dưới cố định, luôn hiện, không phải kéo xuống

@@ -51,6 +51,7 @@ const api: AppApi = {
   },
   listTabs: () => ipcRenderer.invoke(IPC.tabsList),
   openTab: (id) => ipcRenderer.invoke(IPC.tabsOpen, id),
+  openTabInBackground: (id) => ipcRenderer.invoke(IPC.tabsOpenBackground, id),
   closeTab: (id) => ipcRenderer.invoke(IPC.tabsClose, id),
   activateTab: (id) => ipcRenderer.invoke(IPC.tabsActivate, id),
   navigateTab: (id, url) => ipcRenderer.invoke(IPC.tabsNavigate, id, url),

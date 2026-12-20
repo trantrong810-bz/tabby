@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.26.0 — 2026-12-20
+
+### Developer
+
+- AddressBar form is noValidate so the browser no longer blocks scheme-less input in the type=url field
+- Add tabs:openBackground IPC (TabManager.ensureRunning) and api.openTabInBackground; account manager rows get onTurnOn
+
+### Commits
+
+#### Fixes
+
+- 7e8703f fix(ui): let page address bar accept scheme-less URLs; add turn on and go to in account manager
+
 ## 0.25.0 — 2026-12-20
 
 ### Developer

@@ -57,6 +57,7 @@ export const IPC = {
   accountTypesReorder: 'accountTypes:reorder',
   tabsList: 'tabs:list',
   tabsOpen: 'tabs:open',
+  tabsOpenBackground: 'tabs:openBackground',
   tabsClose: 'tabs:close',
   tabsActivate: 'tabs:activate',
   tabsNavigate: 'tabs:navigate',
@@ -237,6 +238,8 @@ export interface TabsApi {
   listTabs: () => Promise<TabsSnapshot>
   /** Mở tab cho tài khoản (đã mở thì chỉ chuyển sang) và đưa lên trước. */
   openTab: (accountId: number) => Promise<void>
+  /** Mở tab ở nền (đã mở thì đánh thức / tải lại), không chuyển sang. Màn Quản lý tài khoản. */
+  openTabInBackground: (accountId: number) => Promise<void>
   closeTab: (accountId: number) => Promise<void>
   activateTab: (accountId: number) => Promise<void>
   /** url không có http(s):// thì main thêm https://. Chỉ nhận http và https. */

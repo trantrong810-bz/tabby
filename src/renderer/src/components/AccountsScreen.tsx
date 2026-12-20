@@ -358,7 +358,7 @@ export function AccountsScreen({
             type="button"
             className="btn btn-sm"
             onClick={() => {
-              for (const a of pickedAccounts()) void window.api.openTab(a.id)
+              for (const a of pickedAccounts()) void window.api.openTabInBackground(a.id)
             }}
           >
             {t('accounts.openTabs')}
@@ -410,6 +410,7 @@ export function AccountsScreen({
         onToggleAll={toggleAll}
         ctx={ctx}
         onOpen={onOpenAccount}
+        onTurnOn={(a) => void window.api.openTabInBackground(a.id)}
         onEdit={onEditAccount}
         onCloseTab={(a) => void window.api.closeTab(a.id)}
         onToggleAlwaysOn={(a) => {

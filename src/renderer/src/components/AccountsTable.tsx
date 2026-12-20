@@ -21,7 +21,10 @@ export interface AccountsTableProps {
   /** Chọn/bỏ mọi dòng đang hiện. */
   onToggleAll: () => void
   ctx: RowContext
+  /** "Đi tới" (và nhấp đúp): bật tài khoản và chuyển sang. */
   onOpen: (account: Account) => void
+  /** "Bật": chạy tài khoản ở nền, vẫn ở lại màn này. */
+  onTurnOn: (account: Account) => void
   onEdit: (account: Account) => void
   onCloseTab: (account: Account) => void
   onToggleAlwaysOn: (account: Account) => void
@@ -41,6 +44,7 @@ export function AccountsTable({
   onToggleAll,
   ctx,
   onOpen,
+  onTurnOn,
   onEdit,
   onCloseTab,
   onToggleAlwaysOn,
@@ -286,8 +290,11 @@ export function AccountsTable({
                   </td>
                 ))}
                 <td className="col-actions">
+                  <button type="button" className="btn btn-sm" onClick={() => onTurnOn(account)}>
+                    {t('accounts.turnOn')}
+                  </button>
                   <button type="button" className="btn btn-sm" onClick={() => onOpen(account)}>
-                    {t('accounts.open')}
+                    {t('accounts.goTo')}
                   </button>
                   <button
                     type="button"

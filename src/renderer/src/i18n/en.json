@@ -409,8 +409,7 @@
     "selectRow": "Select {{name}}",
     "selectAll": "Select all visible rows",
     "actions": "Actions",
-    "open": "Open",
-    "openTabs": "Open tabs",
+    "openTabs": "Turn on",
     "closeTabs": "Close tabs",
     "alwaysOnOn": "Turn on always running",
     "alwaysOnOff": "Turn off always running",
@@ -473,7 +472,9 @@
     "copied_one": "Copied 1 cookie.",
     "copied_other": "Copied {{count}} cookies.",
     "copyFailed": "Could not copy cookies. Try again.",
-    "refreshCookies": "Count cookies again"
+    "refreshCookies": "Count cookies again",
+    "turnOn": "Turn on",
+    "goTo": "Go to"
   },
   "activity": {
     "label": "Features",
