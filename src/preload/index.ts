@@ -52,6 +52,9 @@ const api: AppApi = {
   listTabs: () => ipcRenderer.invoke(IPC.tabsList),
   openTab: (id) => ipcRenderer.invoke(IPC.tabsOpen, id),
   openTabInBackground: (id) => ipcRenderer.invoke(IPC.tabsOpenBackground, id),
+  suggestAddress: (id, text) => ipcRenderer.invoke(IPC.tabsSuggest, id, text),
+  openPageFromInput: (id, text) => ipcRenderer.invoke(IPC.tabsOpenPageInput, id, text),
+  pasteAndGo: (id) => ipcRenderer.invoke(IPC.tabsPasteAndGo, id),
   closeTab: (id) => ipcRenderer.invoke(IPC.tabsClose, id),
   activateTab: (id) => ipcRenderer.invoke(IPC.tabsActivate, id),
   navigateTab: (id, url) => ipcRenderer.invoke(IPC.tabsNavigate, id, url),
@@ -74,7 +77,7 @@ const api: AppApi = {
   },
   onShortcut: (listener) => {
     const wrapped = (_event: unknown, name: AppShortcut): void => {
-      if (name === 'palette') listener(name)
+      if (name === 'palette' || name === 'address') listener(name)
     }
     ipcRenderer.on(IPC_EVENTS.shortcut, wrapped)
     return () => {

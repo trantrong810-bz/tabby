@@ -28,6 +28,9 @@ export interface TabManagerDeps {
   resolveAccount(accountId: number): { uid: string; homeUrl: string } | null
   /** Trang của tài khoản báo favicon mới (page-favicon-updated): URL theo thứ tự trang khai báo. */
   onFavicon?(accountId: number, urls: string[]): void
+  /** Trang chính điều hướng xong (lịch sử gợi ý ô địa chỉ). */
+  onVisit?(accountId: number, url: string, title: string): void
+  onTitle?(accountId: number, url: string, title: string): void
   /** Đóng băng (ngủ) hoặc chạy lại trang. Không có thì tab "ngủ" chỉ là ẩn (Chromium tự giảm tốc). */
   setFrozen?(wc: WebContents, frozen: boolean): void
   /** Đồng hồ (ms), để test. Mặc định Date.now. */
@@ -489,6 +492,15 @@ export class TabManager {
     }
     view.webContents.on('page-favicon-updated', (_event, favicons: string[]) => {
       this.deps.onFavicon?.(accountId, favicons)
+    })
+    view.webContents.on('did-navigate', (_event, url: string) => {
+      this.deps.onVisit?.(accountId, url, view.webContents.getTitle())
+    })
+    view.webContents.on('did-navigate-in-page', (_event, url: string, isMainFrame: boolean) => {
+      if (isMainFrame) this.deps.onVisit?.(accountId, url, view.webContents.getTitle())
+    })
+    view.webContents.on('page-title-updated', (_event, title: string) => {
+      this.deps.onTitle?.(accountId, view.webContents.getURL(), title)
     })
     view.setBounds(this.lastArea)
     view.setVisible(false)

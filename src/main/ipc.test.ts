@@ -48,6 +48,7 @@ function setup() {
     closeMany: vi.fn(),
     activate: vi.fn(),
     navigate: vi.fn(),
+    openPage: vi.fn(() => 9),
     goBack: vi.fn(),
     goForward: vi.fn(),
     reload: vi.fn(),
@@ -108,6 +109,10 @@ function setup() {
     counts: vi.fn(() => Promise.resolve({ 3: 12 })),
     copy: vi.fn(() => Promise.resolve(12)),
   }
+  const address = {
+    suggest: vi.fn(() => Promise.resolve({ history: [], search: ['giá vàng'] })),
+    clipboardText: vi.fn(() => Promise.resolve('giá vàng hôm nay')),
+  }
   const typeIcons = {
     pickFile: vi.fn(() => Promise.resolve<string | null>('data:image/png;base64,AQID')),
     refresh: vi.fn(),
@@ -137,6 +142,7 @@ function setup() {
     typeIcons,
     columns as never,
     cookies,
+    address,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -155,6 +161,7 @@ function setup() {
     typeIcons,
     columns,
     cookies,
+    address,
     call,
   }
 }
@@ -267,6 +274,38 @@ describe('tab channels', () => {
     )
     call(IPC.tabsNavigate, 'app://ok', 1, 'google.com')
     expect(tabs.navigate).toHaveBeenLastCalledWith(1, 'https://google.com/')
+  })
+
+  it('suggest address bar entries for an account with validated text', async () => {
+    const { call, address } = setup()
+    expect(await call(IPC.tabsSuggest, 'app://ok', 1, 'giá')).toEqual({
+      history: [],
+      search: ['giá vàng'],
+    })
+    expect(address.suggest).toHaveBeenCalledWith(1, 'giá')
+    expect(() => call(IPC.tabsSuggest, 'app://ok', 1, 'x'.repeat(3000))).toThrow(/text/)
+    expect(() => call(IPC.tabsSuggest, 'app://ok', 'a', 'x')).toThrow(/id/)
+  })
+
+  it('open address bar text in a new page (Alt+Enter), searching when it is not an address', () => {
+    const { call, tabs } = setup()
+    call(IPC.tabsOpenPageInput, 'app://ok', 1, 'google.com')
+    expect(tabs.openPage).toHaveBeenCalledWith(1, 'https://google.com/')
+    call(IPC.tabsOpenPageInput, 'app://ok', 1, 'giá vàng')
+    expect(tabs.openPage).toHaveBeenLastCalledWith(
+      1,
+      `https://www.google.com/search?q=${encodeURIComponent('giá vàng')}`,
+    )
+    expect(() => call(IPC.tabsOpenPageInput, 'app://ok', 1, 'javascript:alert(1)')).toThrow(/url/)
+  })
+
+  it('paste and go reads the clipboard in main and navigates (the UI never sees it)', async () => {
+    const { call, tabs } = setup()
+    await call(IPC.tabsPasteAndGo, 'app://ok', 1)
+    expect(tabs.navigate).toHaveBeenCalledWith(
+      1,
+      `https://www.google.com/search?q=${encodeURIComponent('giá vàng hôm nay')}`,
+    )
   })
 
   it('open an account in the background without switching to it', () => {

@@ -39,7 +39,9 @@ import { TabManager } from './tabs'
 import { createFreezer } from './freeze'
 import { DownloadManager } from './downloads'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
-import { isPaletteShortcut } from './shortcuts'
+import { isAddressBarShortcut, isPaletteShortcut } from './shortcuts'
+import { createPageHistory } from './page-history'
+import { fetchSearchSuggestions } from './search-suggest'
 import { LockSnapshotStore } from './lock-snapshot'
 import { setupTypeIcons, type TypeIconsSetup } from './type-icons-setup'
 import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
@@ -105,6 +107,7 @@ void app.whenReady().then(() => {
   const freshInstall = !existsSync(dbPath)
   const db = openDatabase(dbPath)
   const repo = createRepository(db)
+  const pageHistory = createPageHistory(db)
   sweepOrphanPartitions(
     db
       .prepare('SELECT uid FROM accounts')
@@ -207,6 +210,12 @@ void app.whenReady().then(() => {
           win.webContents.focus()
           win.webContents.send(IPC_EVENTS.shortcut, 'palette')
         }
+        // Ctrl+L / F6 / Alt+D: nhảy vào ô địa chỉ như Chrome.
+        if (isAddressBarShortcut(input) && !win.isDestroyed()) {
+          event.preventDefault()
+          win.webContents.focus()
+          win.webContents.send(IPC_EVENTS.shortcut, 'address')
+        }
       })
       return view
     },
@@ -218,6 +227,8 @@ void app.whenReady().then(() => {
       return type ? { uid: account.uid, homeUrl: type.homeUrl } : null
     },
     onFavicon: (accountId, urls) => typeIcons?.fromPage(accountId, urls),
+    onVisit: (accountId, url, title) => pageHistory.record(accountId, url, title),
+    onTitle: (accountId, url, title) => pageHistory.setTitle(accountId, url, title),
   })
   const recorder = new MetricsRecorder({
     collect: () => {
@@ -486,6 +497,16 @@ void app.whenReady().then(() => {
         await clipboard.writeText(text)
         return count
       },
+    },
+    {
+      suggest: async (accountId, text) => {
+        const account = repo.listAccounts().find((a) => a.id === accountId)
+        if (!account) throw new NotFoundError()
+        const ses = session.fromPartition(partitionFor(account.uid))
+        const search = await fetchSearchSuggestions((url, init) => ses.fetch(url, init), text)
+        return { history: pageHistory.suggest(accountId, text), search }
+      },
+      clipboardText: async () => (await clipboard.readText()).slice(0, 2048),
     },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).

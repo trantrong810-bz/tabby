@@ -291,6 +291,13 @@ export function validateNavUrl(v: unknown): string {
   return validateHomeUrl(withScheme, 'url')
 }
 
+/** Chữ đang gõ ở ô địa chỉ (để gợi ý): chuỗi tối đa 2048 ký tự, có thể rỗng. */
+export function validateAddressText(v: unknown): string {
+  if (typeof v !== 'string' || v.length > 2048)
+    throw new ValidationError('text', 'must be a string of at most 2048 characters')
+  return v
+}
+
 const GOOGLE_SEARCH = 'https://www.google.com/search?q='
 const MAX_ADDRESS_INPUT = 2048
 

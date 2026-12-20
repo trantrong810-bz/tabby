@@ -342,3 +342,15 @@ export interface BulkAccountPatch {
 
 /** Dạng copy cookie: JSON (tiện ích Cookie-Editor) hoặc một dòng `Cookie: a=1; b=2`. */
 export type CookieFormat = 'json' | 'header'
+
+/** Một trang trong lịch sử của tài khoản, gợi ý ở ô địa chỉ. */
+export interface HistorySuggestion {
+  url: string
+  title: string
+}
+
+/** Gợi ý ô địa chỉ: trang đã vào của tài khoản và gợi ý tìm kiếm của Google. */
+export interface AddressSuggestions {
+  history: HistorySuggestion[]
+  search: string[]
+}

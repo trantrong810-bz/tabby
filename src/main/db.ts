@@ -125,6 +125,19 @@ CREATE TABLE downloads (
 ALTER TABLE account_types ADD COLUMN icon TEXT;
 ALTER TABLE account_types ADD COLUMN auto_icon TEXT;
 `,
+  // 9 (thanh địa chỉ như Chrome): lịch sử trang riêng từng tài khoản để gợi ý khi gõ.
+  // Xóa hẳn tài khoản thì lịch sử đi theo (ON DELETE CASCADE).
+  `
+CREATE TABLE page_history (
+  account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  url TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  visits INTEGER NOT NULL DEFAULT 1,
+  last_visit TEXT NOT NULL,
+  PRIMARY KEY (account_id, url)
+);
+CREATE INDEX page_history_recent ON page_history (account_id, last_visit);
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {

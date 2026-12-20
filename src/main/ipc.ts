@@ -10,6 +10,7 @@ import {
   validateTypeIcon,
   validateOptionalTypeId,
   resolveAddressInput,
+  validateAddressText,
   validateQuery,
   validateRect,
   validateAuditLimit,
@@ -29,7 +30,13 @@ import {
   validateAccountColumns,
   validateCookieFormat,
 } from '../shared/validation'
-import type { Account, AccountColumnKey, CookieFormat, TabLifecycleSettings } from '../shared/types'
+import type {
+  Account,
+  AccountColumnKey,
+  AddressSuggestions,
+  CookieFormat,
+  TabLifecycleSettings,
+} from '../shared/types'
 import type { Security } from './security'
 import type { TabManager } from './tabs'
 import type { DownloadManager } from './downloads'
@@ -40,6 +47,7 @@ export type TabController = Pick<
   | 'snapshot'
   | 'open'
   | 'ensureRunning'
+  | 'openPage'
   | 'close'
   | 'closeMany'
   | 'activate'
@@ -116,6 +124,13 @@ export interface AccountColumnsController {
 }
 
 /** Cookie của tài khoản cho màn Quản lý tài khoản (main/cookies.ts). */
+/** Ô địa chỉ kiểu Chrome (gợi ý, dán và đi tới). */
+export interface AddressController {
+  suggest(accountId: number, text: string): Promise<AddressSuggestions>
+  /** Chữ trong clipboard (main đọc; giao diện không nhận về). */
+  clipboardText(): Promise<string>
+}
+
 export interface CookiesController {
   counts(typeId: number): Promise<Record<number, number>>
   /** Ném NotFoundError nếu tài khoản không có hoặc đã xóa. Trả số cookie đã chép. */
@@ -163,6 +178,7 @@ export function registerIpc(
   typeIcons: TypeIconsController,
   columns: AccountColumnsController,
   cookies: CookiesController,
+  address: AddressController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -252,6 +268,14 @@ export function registerIpc(
   handle(IPC.tabsList, () => tabs.snapshot())
   handle(IPC.tabsOpen, (id) => tabs.open(validateId(id)))
   handle(IPC.tabsOpenBackground, (id) => tabs.ensureRunning(validateId(id)))
+  handle(IPC.tabsSuggest, (id, text) => address.suggest(validateId(id), validateAddressText(text)))
+  handle(IPC.tabsOpenPageInput, (id, text) => {
+    tabs.openPage(validateId(id), resolveAddressInput(text))
+  })
+  handle(IPC.tabsPasteAndGo, async (id) => {
+    const accountId = validateId(id)
+    tabs.navigate(accountId, resolveAddressInput(await address.clipboardText()))
+  })
   handle(IPC.tabsClose, (id) => tabs.close(validateId(id)))
   handle(IPC.tabsActivate, (id) => tabs.activate(validateId(id)))
   // Ô địa chỉ: không phải địa chỉ thì tìm trên Google (MCP vẫn chỉ nhận địa chỉ, xem mcp/tools.ts).

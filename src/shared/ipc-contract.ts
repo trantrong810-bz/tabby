@@ -3,6 +3,7 @@ import type {
   Account,
   AccountLifecyclePatch,
   AccountPatch,
+  AddressSuggestions,
   AccountType,
   AccountTypePatch,
   AccountSecretsPatch,
@@ -58,6 +59,9 @@ export const IPC = {
   tabsList: 'tabs:list',
   tabsOpen: 'tabs:open',
   tabsOpenBackground: 'tabs:openBackground',
+  tabsSuggest: 'tabs:suggest',
+  tabsOpenPageInput: 'tabs:openPageInput',
+  tabsPasteAndGo: 'tabs:pasteAndGo',
   tabsClose: 'tabs:close',
   tabsActivate: 'tabs:activate',
   tabsNavigate: 'tabs:navigate',
@@ -240,6 +244,12 @@ export interface TabsApi {
   openTab: (accountId: number) => Promise<void>
   /** Mở tab ở nền (đã mở thì đánh thức / tải lại), không chuyển sang. Màn Quản lý tài khoản. */
   openTabInBackground: (accountId: number) => Promise<void>
+  /** Gợi ý khi gõ ở ô địa chỉ: trang đã vào của tài khoản + gợi ý tìm kiếm Google. */
+  suggestAddress: (accountId: number, text: string) => Promise<AddressSuggestions>
+  /** Alt+Enter: mở chữ ô địa chỉ thành trang mới của tài khoản (không phải địa chỉ thì tìm Google). */
+  openPageFromInput: (accountId: number, text: string) => Promise<void>
+  /** "Dán và đi tới": main đọc clipboard rồi điều hướng trang đang xem. */
+  pasteAndGo: (accountId: number) => Promise<void>
   closeTab: (accountId: number) => Promise<void>
   activateTab: (accountId: number) => Promise<void>
   /** Chữ ô địa chỉ: trông như địa chỉ thì mở (thiếu http(s):// thì thêm https://), còn lại tìm trên Google. Chỉ http/https. */
@@ -266,7 +276,7 @@ export interface TabsApi {
 }
 
 /** Phím tắt main chuyển cho giao diện. */
-export type AppShortcut = 'palette'
+export type AppShortcut = 'palette' | 'address'
 
 /** Đo RAM. */
 export interface MetricsApi {
