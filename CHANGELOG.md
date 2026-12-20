@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.24.0 — 2026-12-20
+
+### Developer
+
+- Dialog renders a fixed header (title + close button), a scrollable body and a fixed footer; new props footer, onSubmit, noValidate, bodyClassName
+- Move AccountForm, AccountTypeForm, BulkEditDialog, ConfirmDialog, UpdateDialog, WhatsNewDialog buttons into the Dialog footer
+- Header/footer borders appear only while body content is hidden on that side
+
+### Commits
+
+#### Features
+
+- 4219c85 feat(ui): split dialogs into fixed header, scrollable body and fixed footer
+
 ## 0.23.0 — 2026-12-20
 
 ### Developer

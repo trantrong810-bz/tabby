@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.24.0 — 2026-12-20
+
+- Hộp thoại tạo, sửa tài khoản và các hộp thoại khác chia làm 3 phần: tiêu đề và nhóm nút Hủy, Lưu luôn hiện, chỉ phần nội dung ở giữa cuộn khi dài
+- Thêm nút X ở góc phải tiêu đề để đóng hộp thoại
+
 ## 0.23.0 — 2026-12-20
 
 - Khi khóa app tạm thời, app vẫn hiện và vẫn chạy phía sau hộp nhập mã PIN, chỉ phủ một lớp tối nhẹ, không làm mờ nữa

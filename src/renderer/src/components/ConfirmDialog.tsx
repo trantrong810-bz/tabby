@@ -34,27 +34,32 @@ export function ConfirmDialog({
   }
 
   return (
-    <Dialog title={title} onClose={onCancel}>
+    <Dialog
+      title={title}
+      onClose={onCancel}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onCancel}>
+            {t('common.cancel')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger"
+            disabled={busy}
+            aria-busy={busy || undefined}
+            onClick={() => void confirm()}
+          >
+            {confirmLabel ?? t('common.delete')}
+          </button>
+        </>
+      }
+    >
       <p>{message}</p>
       {failed && (
         <p className="field-error" role="alert">
           {t('form.errorGeneric')}
         </p>
       )}
-      <div className="form-actions">
-        <button type="button" className="btn" onClick={onCancel}>
-          {t('common.cancel')}
-        </button>
-        <button
-          type="button"
-          className="btn btn-danger"
-          disabled={busy}
-          aria-busy={busy || undefined}
-          onClick={() => void confirm()}
-        >
-          {confirmLabel ?? t('common.delete')}
-        </button>
-      </div>
     </Dialog>
   )
 }

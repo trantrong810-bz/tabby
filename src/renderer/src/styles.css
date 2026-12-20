@@ -1120,8 +1120,8 @@ select.input {
 .dialog {
   width: min(480px, 90vw);
   max-height: 90vh;
-  padding: var(--space-5);
-  overflow: auto;
+  padding: 0;
+  overflow: hidden;
   border: var(--border-width) solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -1145,15 +1145,72 @@ h3 {
   background: var(--color-overlay);
 }
 
+/* 3 phần: header và footer cố định, chỉ body cuộn */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.dialog-header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-bottom: var(--border-width) solid transparent;
+}
+
+.dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 3px trên/dưới để viền focus của ô đầu/cuối không bị cắt */
+  padding: 3px var(--space-5);
+}
+
+.dialog-body:last-child {
+  padding-bottom: var(--space-5);
+}
+
+.dialog-footer {
+  flex: none;
+  margin-top: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-top: var(--border-width) solid transparent;
+}
+
+.dialog-header[data-shadow],
+.dialog-footer[data-shadow] {
+  border-color: var(--color-border-subtle);
+}
+
+.dialog-close {
+  flex: none;
+  margin: -4px -8px 0 0;
+}
+
 .dialog-title {
-  margin: 0 0 var(--space-4);
+  margin: 0;
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
 }
 
-.dialog > p {
+.dialog-body > p {
   margin: 0 0 var(--space-3);
+}
+
+.dialog-body > p:last-child {
+  margin-bottom: 0;
 }
 
 .form {
@@ -2638,7 +2695,6 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  width: min(480px, 90vw);
 }
 
 .bulk-section {

@@ -28,23 +28,47 @@ export function UpdateDialog({ state, onDownload, onInstall, onDismiss }: Update
 
   if (state.status === 'downloaded') {
     return (
-      <Dialog title={t('update.downloadedTitle', { version: state.version })} onClose={onDismiss}>
+      <Dialog
+        title={t('update.downloadedTitle', { version: state.version })}
+        onClose={onDismiss}
+        footer={
+          <>
+            <button type="button" onClick={onDismiss}>
+              {t('update.later')}
+            </button>
+            <button type="button" className="primary" onClick={onInstall}>
+              {t('update.restart')}
+            </button>
+          </>
+        }
+      >
         <p>{t('update.downloaded')}</p>
-        <div className="form-actions">
-          <button type="button" onClick={onDismiss}>
-            {t('update.later')}
-          </button>
-          <button type="button" className="primary" onClick={onInstall}>
-            {t('update.restart')}
-          </button>
-        </div>
       </Dialog>
     )
   }
 
   const downloading = state.status === 'downloading'
   return (
-    <Dialog title={t('update.title', { version: state.version })} onClose={onDismiss}>
+    <Dialog
+      title={t('update.title', { version: state.version })}
+      onClose={onDismiss}
+      footer={
+        <>
+          <button type="button" onClick={onDismiss}>
+            {downloading ? t('update.hide') : t('update.later')}
+          </button>
+          {!downloading && (
+            <button type="button" className="primary" onClick={onDownload}>
+              {state.status === 'error'
+                ? t('update.retry')
+                : state.status === 'available' && state.manual === true
+                  ? t('update.downloadMsi')
+                  : t('update.now')}
+            </button>
+          )}
+        </>
+      }
+    >
       <p>{t('update.intro', { version: state.version })}</p>
       {state.status === 'available' && state.manual === true && <p>{t('update.manualHint')}</p>}
       <Notes notes={state.notes} />
@@ -59,20 +83,6 @@ export function UpdateDialog({ state, onDownload, onInstall, onDismiss }: Update
           {t('update.error', { message: state.message })}
         </p>
       )}
-      <div className="form-actions">
-        <button type="button" onClick={onDismiss}>
-          {downloading ? t('update.hide') : t('update.later')}
-        </button>
-        {!downloading && (
-          <button type="button" className="primary" onClick={onDownload}>
-            {state.status === 'error'
-              ? t('update.retry')
-              : state.status === 'available' && state.manual === true
-                ? t('update.downloadMsi')
-                : t('update.now')}
-          </button>
-        )}
-      </div>
     </Dialog>
   )
 }

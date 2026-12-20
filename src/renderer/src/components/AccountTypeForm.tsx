@@ -91,63 +91,69 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
     ) : null
 
   return (
-    <Dialog title={type ? t('type.editTitle') : t('type.addTitle')} onClose={onCancel}>
-      <form className="form" onSubmit={(e) => void submit(e)} noValidate>
-        <label>
-          {t('form.typeName')}
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            maxLength={100}
-            autoComplete="off"
-          />
-        </label>
-        {fieldError('name')}
-        <label>
-          {t('form.homeUrl')}
-          <input
-            type="url"
-            value={homeUrl}
-            onChange={(e) => setHomeUrl(e.target.value)}
-            required
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </label>
-        {fieldError('homeUrl')}
-        {type ? (
-          <IconPicker
-            name={name}
-            value={icon}
-            autoIcon={autoIcon}
-            busy={iconBusy}
-            onPickLucide={(next) => void changeIcon(next)}
-            onUpload={() => void uploadIcon()}
-            onReset={() => void changeIcon(null)}
-          />
-        ) : (
-          <p className="field-hint">{t('typeIcon.afterCreate')}</p>
-        )}
-        {iconError && (
-          <p className="field-error" role="alert">
-            {t(`typeIcon.${iconError}`)}
-          </p>
-        )}
-        {error && error.field === null && (
-          <p className="field-error" role="alert">
-            {t('form.errorGeneric')}
-          </p>
-        )}
-        <div className="form-actions">
+    <Dialog
+      title={type ? t('type.editTitle') : t('type.addTitle')}
+      onClose={onCancel}
+      onSubmit={(e) => void submit(e)}
+      noValidate
+      bodyClassName="form"
+      footer={
+        <>
           <button type="button" onClick={onCancel}>
             {t('common.cancel')}
           </button>
           <button type="submit" className="primary" disabled={saving}>
             {t('common.save')}
           </button>
-        </div>
-      </form>
+        </>
+      }
+    >
+      <label>
+        {t('form.typeName')}
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          maxLength={100}
+          autoComplete="off"
+        />
+      </label>
+      {fieldError('name')}
+      <label>
+        {t('form.homeUrl')}
+        <input
+          type="url"
+          value={homeUrl}
+          onChange={(e) => setHomeUrl(e.target.value)}
+          required
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </label>
+      {fieldError('homeUrl')}
+      {type ? (
+        <IconPicker
+          name={name}
+          value={icon}
+          autoIcon={autoIcon}
+          busy={iconBusy}
+          onPickLucide={(next) => void changeIcon(next)}
+          onUpload={() => void uploadIcon()}
+          onReset={() => void changeIcon(null)}
+        />
+      ) : (
+        <p className="field-hint">{t('typeIcon.afterCreate')}</p>
+      )}
+      {iconError && (
+        <p className="field-error" role="alert">
+          {t(`typeIcon.${iconError}`)}
+        </p>
+      )}
+      {error && error.field === null && (
+        <p className="field-error" role="alert">
+          {t('form.errorGeneric')}
+        </p>
+      )}
     </Dialog>
   )
 }

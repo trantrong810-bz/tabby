@@ -11,17 +11,22 @@ interface WhatsNewDialogProps {
 export function WhatsNewDialog({ whatsNew, onClose }: WhatsNewDialogProps) {
   const { t } = useTranslation()
   return (
-    <Dialog title={t('whatsNew.title', { version: whatsNew.version })} onClose={onClose}>
+    <Dialog
+      title={t('whatsNew.title', { version: whatsNew.version })}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="primary" onClick={onClose}>
+            {t('whatsNew.close')}
+          </button>
+        </>
+      }
+    >
       <ul className="release-notes">
         {whatsNew.notes.map((note, i) => (
           <li key={i}>{note}</li>
         ))}
       </ul>
-      <div className="form-actions">
-        <button type="button" className="primary" onClick={onClose}>
-          {t('whatsNew.close')}
-        </button>
-      </div>
     </Dialog>
   )
 }
