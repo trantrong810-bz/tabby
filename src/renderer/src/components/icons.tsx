@@ -141,3 +141,10 @@ export const FolderIcon = () => (
     <path d="M2 4.5V12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H8L6.5 3.5H3a1 1 0 0 0-1 1z" />
   </Icon>
 )
+
+/** Bảng (quản lý tài khoản). */
+export const TableIcon = () => (
+  <Icon>
+    <path d="M2.5 3.5h11v9h-11zM2.5 6.5h11M2.5 9.5h11M6 6.5v6" />
+  </Icon>
+)
