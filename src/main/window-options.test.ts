@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createLockOverlayWebPreferences,
   createMainWindowOptions,
   createPopupWindowOptions,
   createTabWebPreferences,
@@ -48,5 +49,16 @@ describe('tab and popup web preferences', () => {
     expect(o.webPreferences?.partition).toBe('persist:acc-u2')
     expect(o.webPreferences?.preload).toBeUndefined()
     expect(o.webPreferences?.sandbox).toBe(true)
+  })
+
+  it('gives the lock overlay the same safe settings as the main window', () => {
+    const prefs = createLockOverlayWebPreferences('/p/preload.cjs')
+    expect(prefs).toMatchObject({
+      preload: '/p/preload.cjs',
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      webviewTag: false,
+    })
   })
 })

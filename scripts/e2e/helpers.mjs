@@ -39,3 +39,40 @@ export async function passVault(page, pin = E2E_PIN) {
 /** Chromium trên Linux chạy bằng root (máy chủ thử) cần --no-sandbox; Windows không cần gì thêm. */
 export const SANDBOX_ARGS =
   process.platform === 'linux' && process.getuid?.() === 0 ? ['--no-sandbox'] : []
+
+/** Trang lớp khóa tạm (`#lock`, main đặt trên cùng cửa sổ khi khóa tạm). */
+export async function lockOverlayPage(app) {
+  for (let i = 0; i < 100; i++) {
+    const found = app
+      .context()
+      .pages()
+      .find((p) => p.url().endsWith('#lock'))
+    if (found) {
+      await found.locator('.lock-form').waitFor()
+      return found
+    }
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  throw new Error('lock overlay not found')
+}
+
+/** Chờ tới khi app mở khóa (hỏi trạng thái qua trang chính). */
+export async function waitUnlocked(page) {
+  await page.waitForFunction(
+    // eslint-disable-next-line no-undef
+    async () => (await window.api.getVaultStatus()).state === 'unlocked',
+  )
+}
+
+/** Lớp khóa nằm trên cùng cửa sổ, trang web của tab vẫn hiện bên dưới. */
+export function overlayOnTop(app) {
+  return app.evaluate(({ BrowserWindow }) => {
+    const views = BrowserWindow.getAllWindows()[0].contentView.children
+    const top = views[views.length - 1]
+    const tabs = views.slice(0, -1)
+    return (
+      top?.webContents?.getURL().endsWith('#lock') === true &&
+      tabs.some((v) => v.getVisible() && v.getBounds().width > 0)
+    )
+  })
+}

@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.23.0 — 2026-12-20
+
+- Khi khóa app tạm thời, app vẫn hiện và vẫn chạy phía sau hộp nhập mã PIN, chỉ phủ một lớp tối nhẹ, không làm mờ nữa
+- Trong lúc khóa không bấm, cuộn hay gõ được vào app cho tới khi nhập đúng mã PIN; vẫn kéo, đổi cỡ, thu nhỏ cửa sổ được
+
 ## 0.22.0 — 2026-12-20
 
 - Màn Quản lý tài khoản có thêm cột Cookie: cho biết mỗi tài khoản có bao nhiêu cookie của trang chính (ví dụ facebook.com)
