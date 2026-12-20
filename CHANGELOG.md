@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.25.0 — 2026-12-20
+
+### Developer
+
+- Add settings footer slot below the scrollable settings content; sections portal their save button into it with SettingsFooter (button uses the form attribute)
+- TabSettings save button moved to the footer; footer is hidden when the section puts nothing in it
+
+### Commits
+
+#### Features
+
+- 7434314 feat(ui): pin the settings save button in a fixed footer
+
 ## 0.24.0 — 2026-12-20
 
 ### Developer
