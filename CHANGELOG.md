@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.21.0 — 2026-12-20
+
+### Developer
+
+- `Repository.updateAccounts(ids, BulkAccountPatch)` in one transaction (skips deleted ids, `NotFoundError` with no change for an unknown `typeId`, moved accounts go to the end of the new type); IPC `accounts:updateMany` returns a count and calls `lifecycle.accountChanged` per account
+- Table columns per type in `settings` key `accountColumns.<typeId>` (`src/main/account-columns.ts`, IPC `accountColumns:get/set`); unknown keys dropped, defaults in `src/shared/account-columns.ts`
+- New renderer pieces: `accounts-table.ts` (filter, sort, range select), `AccountsTable` (virtualized, 36 px rows), `ColumnPicker`, `BulkEditDialog`, `AccountsScreen`, `ActivityBar` (`MAX_ICONS_PER_GROUP = 5`); sidebar footer keeps only the RAM line
+- e2e `gd2-dot3-trash` and `gd2-dot6-downloads` click the feature column instead of the sidebar footer (not run on Windows yet)
+- Written entirely by Claude at the owner's request (no DeepSeek); the `## User` section was written by Claude, not ChatGPT
+
+### Commits
+
+#### Features
+
+- 524d94e feat(main): edit many accounts at once and remember table columns per type
+- 3fcec9e feat(ui): add filtering, sorting and range selection for the accounts table
+- d10371c feat(ui): add the virtualized accounts table
+- 1c7f717 feat(ui): add the column picker and bulk edit dialog
+- 5d02259 feat(ui): add the accounts management screen
+- 191576b feat(ui): add the feature column on the left
+- fa6d3d3 feat(ui): wire the account manager and feature column into the app
+
 ## 0.20.0 — 2026-12-19
 
 ### Developer
