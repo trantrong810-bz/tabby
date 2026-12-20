@@ -16,11 +16,13 @@ import { ConfirmDialog } from './components/ConfirmDialog'
 import { SettingsScreen, type SettingsSection } from './components/SettingsScreen'
 import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
+import { AccountsScreen } from './components/AccountsScreen'
+import { ActivityBar, type Feature } from './components/ActivityBar'
 import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
 import { TabSettings } from './components/TabSettings'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
-import { DownloadIcon, LockIcon, SearchIcon, SettingsIcon, TrashIcon } from './components/icons'
+import { SearchIcon, TrashIcon } from './components/icons'
 import { DownloadsDialog } from './components/DownloadsDialog'
 import { useDownloads } from './hooks/useDownloads'
 import { TrashDialog } from './components/TrashDialog'
@@ -130,6 +132,8 @@ function UnlockedApp({
   // Lọc thanh bên và chọn nhiều (Ctrl/Shift + bấm, Ctrl+A, "Chọn tất cả kết quả").
   const [filter, setFilter] = useState('')
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
+  // Màn Quản lý tài khoản (thay vùng trang web); typeId null = loại đầu tiên.
+  const [accountsScreen, setAccountsScreen] = useState<{ typeId: number | null } | null>(null)
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
@@ -209,6 +213,31 @@ function UnlockedApp({
     (accountId: number): TabStatus | null => statusById.get(accountId) ?? null,
     [statusById],
   )
+  const memoryById = useMemo(
+    () => new Map((metricsSample?.tabs ?? []).map((tab) => [tab.accountId, tab.memoryKB] as const)),
+    [metricsSample],
+  )
+  const memoryFor = useCallback(
+    (accountId: number): number | null => memoryById.get(accountId) ?? null,
+    [memoryById],
+  )
+  const closeAccountsScreen = useCallback(() => setAccountsScreen(null), [])
+  const activeFeature: Feature | null = settingsOpen
+    ? 'settings'
+    : downloadsOpen
+      ? 'downloads'
+      : trashOpen
+        ? 'trash'
+        : accountsScreen
+          ? 'accounts'
+          : null
+  const selectFeature = (feature: Feature): void => {
+    if (feature === 'accounts') setAccountsScreen((prev) => (prev ? null : { typeId: null }))
+    else if (feature === 'downloads') setDownloadsOpen(true)
+    else if (feature === 'trash') setTrashOpen(true)
+    else if (feature === 'lock') lock()
+    else openSettings(section)
+  }
   const typeFor = (accountId: number): AccountType | null => {
     const account = accounts.find((a) => a.id === accountId)
     return types.find((type) => type.id === account?.typeId) ?? null
@@ -247,6 +276,11 @@ function UnlockedApp({
 
   return (
     <div className="app">
+      <ActivityBar
+        active={activeFeature}
+        activeDownloads={activeDownloads}
+        onSelect={selectFeature}
+      />
       <aside className="sidebar theme-sidebar">
         <Sidebar
           types={types}
@@ -263,6 +297,7 @@ function UnlockedApp({
           onAddAccount={(type) => setModal({ kind: 'account', typeId: type.id })}
           onEditType={(type) => setModal({ kind: 'type', type })}
           onDeleteType={(type) => setModal({ kind: 'deleteType', type })}
+          onManageType={(type) => setAccountsScreen({ typeId: type.id })}
           onEditAccount={(account) => setModal({ kind: 'account', account })}
           onDeleteAccount={(account) => setModal({ kind: 'deleteAccount', account })}
           filter={filter}
@@ -307,54 +342,28 @@ function UnlockedApp({
               ? t('sidebar.ram', { value: formatMemory(metricsSample.appMemoryKB, i18n.language) })
               : ''}
           </span>
-          <button
-            type="button"
-            className="btn btn-icon downloads-button"
-            aria-label={t('downloads.button', { count: activeDownloads })}
-            title={t('downloads.button', { count: activeDownloads })}
-            aria-haspopup="dialog"
-            onClick={() => setDownloadsOpen(true)}
-          >
-            <DownloadIcon />
-            {activeDownloads > 0 && (
-              <span className="downloads-count" aria-hidden="true">
-                {activeDownloads}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            className="btn btn-icon"
-            aria-label={t('trash.title')}
-            title={t('trash.title')}
-            aria-haspopup="dialog"
-            onClick={() => setTrashOpen(true)}
-          >
-            <TrashIcon />
-          </button>
-          <button
-            type="button"
-            className="btn btn-icon"
-            aria-label={t('lock.lockNow')}
-            title={t('lock.lockNow')}
-            onClick={lock}
-          >
-            <LockIcon />
-          </button>
-          <button
-            type="button"
-            className="btn btn-icon"
-            aria-label={t('settings.title')}
-            title={t('settings.title')}
-            aria-haspopup="dialog"
-            onClick={() => openSettings(section)}
-          >
-            <SettingsIcon />
-          </button>
         </div>
       </aside>
       <main className="main">
-        {snapshot.tabs.length === 0 ? (
+        {accountsScreen ? (
+          <AccountsScreen
+            key={accountsScreen.typeId ?? 'first'}
+            types={types}
+            accounts={accounts}
+            initialTypeId={accountsScreen.typeId}
+            statusFor={tabStatusFor}
+            memoryFor={memoryFor}
+            onOpenAccount={(account) => {
+              setAccountsScreen(null)
+              void window.api.openTab(account.id)
+            }}
+            onEditAccount={(account) => setModal({ kind: 'account', account })}
+            onDataChanged={() => {
+              void reload()
+            }}
+            onClose={closeAccountsScreen}
+          />
+        ) : snapshot.tabs.length === 0 ? (
           <div className="empty-state main-empty">
             <p className="empty-state-title">{t('main.emptyTitle')}</p>
             <p>{t('main.placeholder')}</p>

@@ -1,5 +1,5 @@
 import { createMockApi } from '../test-api'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -54,6 +54,7 @@ interface RenderOptions {
   onDeleteType?: (type: AccountType) => void
   onEditAccount?: (account: Account) => void
   onDeleteAccount?: (account: Account) => void
+  onManageType?: (type: AccountType) => void
 }
 
 async function renderSidebar(options: RenderOptions = {}) {
@@ -69,6 +70,7 @@ async function renderSidebar(options: RenderOptions = {}) {
     onDeleteType: options.onDeleteType ?? vi.fn(),
     onEditAccount: options.onEditAccount ?? vi.fn(),
     onDeleteAccount: options.onDeleteAccount ?? vi.fn(),
+    onManageType: options.onManageType,
   }
   const utils = render(
     <I18nextProvider i18n={i18n}>
@@ -176,5 +178,16 @@ describe('Sidebar', () => {
     await user.click(screen.getAllByRole('button', { name: 'Thao tác khác' })[0]!)
     await user.click(screen.getByRole('button', { name: 'Xóa' }))
     expect(onDeleteType).toHaveBeenCalledWith(type)
+  })
+
+  it('opens account management for a type from its menu', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const onManageType = vi.fn()
+    const user = userEvent.setup()
+    await renderSidebar({ types: [type], onManageType })
+    const row = screen.getByText('Facebook').closest('li')!
+    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
+    await user.click(screen.getByRole('button', { name: 'Quản lý tài khoản' }))
+    expect(onManageType).toHaveBeenCalledWith(type)
   })
 })

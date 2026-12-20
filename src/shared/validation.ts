@@ -4,12 +4,15 @@ import type {
   AccountPatch,
   AccountSecretsPatch,
   AccountTypePatch,
+  AccountColumnKey,
+  BulkAccountPatch,
   CopyField,
   NewAccount,
   NewAccountType,
   Rect,
   TabLifecycleSettings,
 } from './types'
+import { isAccountColumnKey } from './account-columns'
 
 export class ValidationError extends Error {
   override name = 'ValidationError'
@@ -439,4 +442,49 @@ export function validateTypeIcon(v: unknown, field = 'icon'): string | null {
     throw new ValidationError(field, 'must be a PNG data URL')
   }
   return v
+}
+
+/** Sửa hàng loạt: ít nhất một khóa; nhãn, ghi chú, phút ngủ/đóng như sửa một tài khoản. */
+export function validateBulkAccountPatch(v: unknown): BulkAccountPatch {
+  if (!isRecord(v)) throw new ValidationError('patch', 'must be an object')
+  onlyKeys(v, ['addTags', 'removeTags', 'notes', 'alwaysOn', 'idle', 'typeId'], 'patch')
+  const out: BulkAccountPatch = {}
+  if (v.addTags !== undefined) out.addTags = validateTags(v.addTags)
+  if (v.removeTags !== undefined) out.removeTags = validateTags(v.removeTags)
+  if (v.notes !== undefined) out.notes = validateNotes(v.notes)
+  if (v.alwaysOn !== undefined) out.alwaysOn = validateBoolean(v.alwaysOn, 'alwaysOn')
+  if (v.idle !== undefined) {
+    if (v.idle === null) out.idle = null
+    else {
+      if (!isRecord(v.idle)) throw new ValidationError('idle', 'must be an object or null')
+      onlyKeys(v.idle, ['sleepAfterMinutes', 'closeAfterMinutes'], 'idle')
+      const sleepAfterMinutes = intInRange(
+        v.idle.sleepAfterMinutes,
+        'sleepAfterMinutes',
+        1,
+        MAX_IDLE_MINUTES,
+      )
+      const closeAfterMinutes = intInRange(
+        v.idle.closeAfterMinutes,
+        'closeAfterMinutes',
+        2,
+        MAX_IDLE_MINUTES,
+      )
+      if (closeAfterMinutes <= sleepAfterMinutes)
+        throw new ValidationError('closeAfterMinutes', 'must be greater than sleepAfterMinutes')
+      out.idle = { sleepAfterMinutes, closeAfterMinutes }
+    }
+  }
+  if (v.typeId !== undefined) out.typeId = validateId(v.typeId, 'typeId')
+  if (Object.keys(out).length === 0) throw new ValidationError('patch', 'must change something')
+  return out
+}
+
+/** Cột của bảng: bỏ khóa lạ và trùng, giữ thứ tự; không còn cột nào thì lỗi. */
+export function validateAccountColumns(v: unknown): AccountColumnKey[] {
+  if (!Array.isArray(v)) throw new ValidationError('columns', 'must be an array')
+  const out: AccountColumnKey[] = []
+  for (const item of v) if (isAccountColumnKey(item) && !out.includes(item)) out.push(item)
+  if (out.length === 0) throw new ValidationError('columns', 'must contain a known column')
+  return out
 }

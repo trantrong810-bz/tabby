@@ -7,6 +7,7 @@ import type {
   AccountPatch,
   AccountType,
   AccountTypePatch,
+  BulkAccountPatch,
   NewAccount,
   NewAccountType,
   Trash,
@@ -304,6 +305,82 @@ export function createRepository(db: DatabaseSync): Repository {
         .run(enabled ? 1 : 0, new Date().toISOString(), id)
       if (result.changes === 0) throw new NotFoundError()
       return getAccountById(id)!
+    },
+
+    updateAccounts(ids: number[], patch: BulkAccountPatch): Account[] {
+      const live = db.prepare(
+        `SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE id = ? AND deleted_at IS NULL`,
+      )
+      const targets = ids.flatMap((id) => {
+        const row = live.get(id)
+        return row ? [mapAccount(row)] : []
+      })
+      if (targets.length === 0) {
+        if (patch.typeId !== undefined && !getAccountTypeById(patch.typeId))
+          throw new NotFoundError()
+        return []
+      }
+      const now = new Date().toISOString()
+      db.exec('BEGIN')
+      try {
+        let nextOrder = 0
+        if (patch.typeId !== undefined) {
+          const type = db
+            .prepare('SELECT id FROM account_types WHERE id = ? AND deleted_at IS NULL')
+            .get(patch.typeId)
+          if (!type) throw new NotFoundError()
+          const row = db
+            .prepare(
+              'SELECT COALESCE(MAX(sort_order), 0) AS m FROM accounts WHERE type_id = ? AND deleted_at IS NULL',
+            )
+            .get(patch.typeId)
+          nextOrder = Number(row?.m ?? 0)
+        }
+        for (const account of targets) {
+          const sets: string[] = []
+          const params: Array<number | string | null> = []
+          if (patch.addTags !== undefined || patch.removeTags !== undefined) {
+            const remove = new Set((patch.removeTags ?? []).map((t) => t.toLowerCase()))
+            const tags = account.tags.filter((t) => !remove.has(t.toLowerCase()))
+            for (const tag of patch.addTags ?? []) {
+              if (!tags.some((t) => t.toLowerCase() === tag.toLowerCase())) tags.push(tag)
+            }
+            sets.push('tags = ?')
+            params.push(JSON.stringify(tags))
+          }
+          if (patch.notes !== undefined) {
+            sets.push('notes = ?')
+            params.push(patch.notes)
+          }
+          if (patch.alwaysOn !== undefined) {
+            sets.push('always_on = ?')
+            params.push(patch.alwaysOn ? 1 : 0)
+          }
+          if (patch.idle !== undefined) {
+            sets.push('sleep_after = ?', 'close_after = ?')
+            params.push(
+              patch.idle?.sleepAfterMinutes ?? null,
+              patch.idle?.closeAfterMinutes ?? null,
+            )
+          }
+          if (patch.typeId !== undefined && patch.typeId !== account.typeId) {
+            nextOrder += 1
+            sets.push('type_id = ?', 'sort_order = ?')
+            params.push(patch.typeId, nextOrder)
+          }
+          sets.push('updated_at = ?')
+          params.push(now)
+          db.prepare(`UPDATE accounts SET ${sets.join(', ')} WHERE id = ?`).run(
+            ...params,
+            account.id,
+          )
+        }
+        db.exec('COMMIT')
+      } catch (err) {
+        db.exec('ROLLBACK')
+        throw err
+      }
+      return targets.map((a) => getAccountById(a.id)!)
     },
 
     setAccountLifecycle(id: number, patch: AccountLifecyclePatch): Account {

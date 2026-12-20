@@ -32,7 +32,8 @@
     "filterSleeping": "Sleeping",
     "filterAlwaysOn": "Always on",
     "filterTypes": "Account types",
-    "closeTab": "Close tab"
+    "closeTab": "Close tab",
+    "manageType": "Manage accounts"
   },
   "main": {
     "placeholder": "Pick an account in the sidebar to open it.",
@@ -392,5 +393,83 @@
     "untitled": "New page",
     "close": "Close page {{title}}",
     "new": "Open the home page in a new tab"
+  },
+  "accounts": {
+    "title": "Manage accounts",
+    "close": "Close account manager",
+    "types": "Account types",
+    "empty": "No account types yet.",
+    "noRows": "No accounts match the filters.",
+    "columnsButton": "Columns",
+    "columnsTitle": "Visible columns",
+    "columnsReset": "Default",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "selectRow": "Select {{name}}",
+    "selectAll": "Select all visible rows",
+    "actions": "Actions",
+    "open": "Open",
+    "openTabs": "Open tabs",
+    "closeTabs": "Close tabs",
+    "alwaysOnOn": "Turn on always running",
+    "alwaysOnOff": "Turn off always running",
+    "col": {
+      "id": "ID",
+      "label": "Name",
+      "username": "Username",
+      "tags": "Tags",
+      "notes": "Notes",
+      "status": "Status",
+      "alwaysOn": "Always running",
+      "secrets": "Password/2FA",
+      "memory": "RAM",
+      "updatedAt": "Last edited"
+    },
+    "status": {
+      "active": "Viewing",
+      "running": "Running",
+      "sleeping": "Sleeping",
+      "unloaded": "Closed",
+      "closed": "Not open"
+    },
+    "yes": "Yes",
+    "password": "Password",
+    "totp": "2FA",
+    "deleteTitle": "Delete selected accounts",
+    "deleteMessage_one": "Move 1 account to the Trash?",
+    "deleteMessage_other": "Move {{count}} accounts to the Trash?",
+    "bulk": {
+      "title_one": "Edit 1 account",
+      "title_other": "Edit {{count}} accounts",
+      "change": "Change this",
+      "tags": "Tags",
+      "addTags": "Add tags",
+      "removeTags": "Remove tags",
+      "tagsHint": "Separate with commas.",
+      "notes": "Notes (replace old notes)",
+      "alwaysOn": "Always running",
+      "on": "On",
+      "off": "Off",
+      "idle": "Sleep and close tabs",
+      "idleDefault": "Use general settings",
+      "idleCustom": "Custom",
+      "sleepAfter": "Sleep after (minutes)",
+      "closeAfter": "Close after (minutes)",
+      "idleError": "Close minutes must be greater than sleep minutes.",
+      "type": "Move to type",
+      "done_one": "Edited 1 account.",
+      "done_other": "Edited {{count}} accounts.",
+      "failed": "Could not save. Try again.",
+      "close": "Close"
+    }
+  },
+  "activity": {
+    "label": "Features",
+    "accounts": "Manage accounts",
+    "downloads": "Downloads",
+    "downloadsCount": "Downloads ({{count}} in progress)",
+    "trash": "Trash",
+    "lock": "Lock app",
+    "settings": "Settings"
   }
 }

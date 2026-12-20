@@ -102,7 +102,10 @@ assert.equal(left, 980)
 await page.locator('.tree-filter-input').fill('')
 
 // Thùng rác.
-await page.locator('.sidebar-footer .btn-icon').first().click()
+await page
+  .locator('.activity-bar')
+  .getByRole('button', { name: /Thùng rác|Trash/ })
+  .click()
 await page.waitForSelector('.trash-dialog[open] tbody tr')
 await page.locator('.trash-dialog tbody tr').nth(0).click()
 await page

@@ -15,6 +15,8 @@ import {
   validateRect,
   validateTestTabCount,
   validateTags,
+  validateBulkAccountPatch,
+  validateAccountColumns,
   validateNotes,
   isPin,
   validatePinAttempt,
@@ -350,5 +352,47 @@ describe('validateTypeIcon', () => {
     ]) {
       expect(() => validateTypeIcon(bad), String(bad).slice(0, 40)).toThrow(ValidationError)
     }
+  })
+})
+
+describe('validateBulkAccountPatch', () => {
+  it('rejects an empty patch', () => {
+    expect(() => validateBulkAccountPatch({})).toThrow(ValidationError)
+  })
+  it('cleans tags', () => {
+    expect(validateBulkAccountPatch({ addTags: [' a ', 'a'] })).toEqual({ addTags: ['a'] })
+    expect(validateBulkAccountPatch({ removeTags: ['b'] })).toEqual({ removeTags: ['b'] })
+  })
+  it('requires close after > sleep after', () => {
+    expect(() =>
+      validateBulkAccountPatch({ idle: { sleepAfterMinutes: 30, closeAfterMinutes: 30 } }),
+    ).toThrow(ValidationError)
+    expect(
+      validateBulkAccountPatch({ idle: { sleepAfterMinutes: 30, closeAfterMinutes: 90 } }),
+    ).toEqual({ idle: { sleepAfterMinutes: 30, closeAfterMinutes: 90 } })
+  })
+  it('accepts idle null, notes, alwaysOn, typeId', () => {
+    expect(validateBulkAccountPatch({ idle: null })).toEqual({ idle: null })
+    expect(validateBulkAccountPatch({ notes: ' x ', alwaysOn: true, typeId: 2 })).toEqual({
+      notes: 'x',
+      alwaysOn: true,
+      typeId: 2,
+    })
+  })
+  it('rejects bad values and unknown keys', () => {
+    expect(() => validateBulkAccountPatch({ typeId: 0 })).toThrow(ValidationError)
+    expect(() => validateBulkAccountPatch({ alwaysOn: 'yes' })).toThrow(ValidationError)
+    expect(() => validateBulkAccountPatch({ label: 'x' })).toThrow(ValidationError)
+    expect(() => validateBulkAccountPatch(null)).toThrow(ValidationError)
+  })
+})
+
+describe('validateAccountColumns', () => {
+  it('drops unknown and repeated keys, keeps order', () => {
+    expect(validateAccountColumns(['id', 'bogus', 'id', 'label'])).toEqual(['id', 'label'])
+  })
+  it('rejects empty results and non-arrays', () => {
+    expect(() => validateAccountColumns(['bogus'])).toThrow(ValidationError)
+    expect(() => validateAccountColumns('id')).toThrow(ValidationError)
   })
 })

@@ -51,6 +51,8 @@ interface SidebarProps {
   onAddAccount: (type: AccountType) => void
   onEditType: (type: AccountType) => void
   onDeleteType: (type: AccountType) => void
+  /** Mở màn Quản lý tài khoản ở loại này (menu ⋯ của loại). */
+  onManageType?: (type: AccountType) => void
   onEditAccount: (account: Account) => void
   onDeleteAccount: (account: Account) => void
   /** Thứ tự mới của mọi tài khoản trong một loại (kéo thả, Alt+↑/↓). */
@@ -113,6 +115,7 @@ export function Sidebar(props: SidebarProps) {
     onAddAccount,
     onEditType,
     onDeleteType,
+    onManageType,
     onEditAccount,
     onDeleteAccount,
     onReorderAccounts,
@@ -405,6 +408,7 @@ export function Sidebar(props: SidebarProps) {
     onEdit: () => void,
     onDelete: () => void,
     onCloseTabItem?: () => void,
+    onManage?: () => void,
   ) => (
     <div className="row-menu" data-open-menu={openMenu === key ? '' : undefined}>
       <button
@@ -419,6 +423,18 @@ export function Sidebar(props: SidebarProps) {
       </button>
       {openMenu === key && (
         <div className="menu menu-list">
+          {onManage && (
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => {
+                onManage()
+                setOpenMenu(null)
+              }}
+            >
+              {t('sidebar.manageType')}
+            </button>
+          )}
           {onCloseTabItem && (
             <button
               type="button"
@@ -495,6 +511,8 @@ export function Sidebar(props: SidebarProps) {
             `type:${type.id}`,
             () => onEditType(type),
             () => onDeleteType(type),
+            undefined,
+            onManageType ? () => onManageType(type) : undefined,
           )}
         </li>
       )

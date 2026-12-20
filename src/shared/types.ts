@@ -309,3 +309,32 @@ export interface DownloadEntry {
   /** File đã xong nhưng không còn trên đĩa (bị xóa/di chuyển). */
   missing: boolean
 }
+
+/**
+ * Cột của bảng quản lý tài khoản (ql-tai-khoan phần 1). Cột chọn và cột Thao tác luôn hiện, không
+ * nằm trong danh sách này. Phần sau thêm khóa mới (cookie, proxy, muse.*).
+ */
+export type AccountColumnKey =
+  | 'id'
+  | 'label'
+  | 'username'
+  | 'tags'
+  | 'notes'
+  | 'status'
+  | 'alwaysOn'
+  | 'secrets'
+  | 'memory'
+  | 'updatedAt'
+
+/**
+ * Sửa nhiều tài khoản một lần (một transaction). Không có khóa = giữ nguyên.
+ * `idle: null` = ngủ/đóng theo Cài đặt chung; `typeId` = chuyển sang loại khác (thêm vào cuối loại).
+ */
+export interface BulkAccountPatch {
+  addTags?: string[]
+  removeTags?: string[]
+  notes?: string
+  alwaysOn?: boolean
+  idle?: { sleepAfterMinutes: number; closeAfterMinutes: number } | null
+  typeId?: number
+}

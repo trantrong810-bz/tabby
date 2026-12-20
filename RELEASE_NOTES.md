@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.21.0 — 2026-12-20
+
+- Thêm cột icon bên trái: trên cùng là nút Quản lý tài khoản; dưới cùng là Thùng rác, Khóa app, Tải về, Cài đặt (chuyển từ chân thanh bên lên)
+- Màn Quản lý tài khoản: bảng tài khoản theo từng loại, lọc theo tên và trạng thái, bấm tiêu đề cột để sắp xếp
+- Chọn cột muốn xem và thứ tự cột, app nhớ riêng cho từng loại
+- Chọn nhiều tài khoản để mở tab, đóng tab, xóa, hoặc sửa một lần: thêm/bớt nhãn, thay ghi chú, bật/tắt luôn chạy, thời gian ngủ/đóng tab, chuyển sang loại khác
+- Menu ⋯ của loại tài khoản ở thanh bên có "Quản lý tài khoản" để mở thẳng loại đó
+
 ## 0.20.0 — 2026-12-19
 
 - Thanh bên gọn hơn: bỏ mục "Đang mở", thay bằng nút lọc cạnh ô "Lọc theo tên…"

@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
+import { readAccountColumns, writeAccountColumns } from './account-columns'
 import { IPC_EVENTS } from '../shared/ipc-contract'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import {
@@ -402,6 +403,10 @@ void app.whenReady().then(() => {
     {
       pickFile: () => (typeIcons ? typeIcons.pickFile() : Promise.resolve(null)),
       refresh: (typeId) => typeIcons?.refresh(typeId),
+    },
+    {
+      get: (typeId) => readAccountColumns((key) => settings.get(key), typeId),
+      set: (typeId, keys) => writeAccountColumns((key, v) => settings.set(key, v), typeId, keys),
     },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
