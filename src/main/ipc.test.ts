@@ -23,6 +23,13 @@ function setup() {
     setAccountMcp: vi.fn(),
     setAccountLifecycle: vi.fn((id: number) => ({ id, alwaysOn: true }) as never),
     removeAccounts: vi.fn(() => 2),
+    updateAccounts: vi.fn(
+      () =>
+        [
+          { id: 3, alwaysOn: true },
+          { id: 4, alwaysOn: false },
+        ] as never[],
+    ),
     listTrash: vi.fn(() => ({ types: [], accounts: [] })),
     restoreAccounts: vi.fn(() => 1),
     restoreAccountType: vi.fn(),
@@ -92,6 +99,10 @@ function setup() {
     set: vi.fn((s: unknown) => s as never),
     accountChanged: vi.fn(),
   }
+  const columns = {
+    get: vi.fn(() => ['id', 'label']),
+    set: vi.fn((_typeId: number, keys: string[]) => keys),
+  }
   const typeIcons = {
     pickFile: vi.fn(() => Promise.resolve<string | null>('data:image/png;base64,AQID')),
     refresh: vi.fn(),
@@ -119,6 +130,7 @@ function setup() {
     lifecycle,
     downloads,
     typeIcons,
+    columns as never,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -135,6 +147,7 @@ function setup() {
     lifecycle,
     downloads,
     typeIcons,
+    columns,
     call,
   }
 }
@@ -422,6 +435,25 @@ describe('update channels', () => {
     expect(() => call(IPC.accountsRemoveMany, 'app://ok', [])).toThrow(/ids/)
     expect(() => call(IPC.accountsRemoveMany, 'app://ok', [3, 3])).toThrow(/ids/)
     expect(() => call(IPC.accountsRemoveMany, 'app://ok', 'x')).toThrow(/ids/)
+  })
+
+  it('edits many accounts, tells lifecycle about each one and returns a count', () => {
+    const { call, repo, lifecycle } = setup()
+    expect(call(IPC.accountsUpdateMany, 'app://ok', [3, 4], { alwaysOn: true })).toBe(2)
+    expect(repo.updateAccounts).toHaveBeenCalledWith([3, 4], { alwaysOn: true })
+    expect(lifecycle.accountChanged).toHaveBeenCalledTimes(2)
+    expect(() => call(IPC.accountsUpdateMany, 'app://ok', [3], {})).toThrow(/patch/)
+    expect(() => call(IPC.accountsUpdateMany, 'app://ok', [], { alwaysOn: true })).toThrow(/ids/)
+  })
+
+  it('reads and saves table columns per type', () => {
+    const { call, columns } = setup()
+    expect(call(IPC.accountColumnsGet, 'app://ok', 2)).toEqual(['id', 'label'])
+    expect(columns.get).toHaveBeenCalledWith(2)
+    expect(call(IPC.accountColumnsSet, 'app://ok', 2, ['memory', 'bogus'])).toEqual(['memory'])
+    expect(columns.set).toHaveBeenCalledWith(2, ['memory'])
+    expect(() => call(IPC.accountColumnsSet, 'app://ok', 2, ['bogus'])).toThrow(/columns/)
+    expect(() => call(IPC.accountColumnsGet, 'app://ok', 0)).toThrow(/typeId/)
   })
 
   it('purges accounts, wipes their site data and returns only a count', async () => {

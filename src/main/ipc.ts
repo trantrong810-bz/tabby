@@ -25,8 +25,10 @@ import {
   validateUsernameAttempt,
   validateAccountLifecyclePatch,
   validateTabLifecycleSettings,
+  validateBulkAccountPatch,
+  validateAccountColumns,
 } from '../shared/validation'
-import type { Account, TabLifecycleSettings } from '../shared/types'
+import type { Account, AccountColumnKey, TabLifecycleSettings } from '../shared/types'
 import type { Security } from './security'
 import type { TabManager } from './tabs'
 import type { DownloadManager } from './downloads'
@@ -105,6 +107,12 @@ export interface TypeIconsController {
   refresh(typeId: number): void
 }
 
+/** Cột của bảng quản lý tài khoản, lưu theo loại (main/account-columns.ts). */
+export interface AccountColumnsController {
+  get(typeId: number): AccountColumnKey[]
+  set(typeId: number, keys: AccountColumnKey[]): AccountColumnKey[]
+}
+
 /** Phần Security (main/security.ts) mà IPC dùng. */
 export type SecurityController = Pick<
   Security,
@@ -144,6 +152,7 @@ export function registerIpc(
   lifecycle: LifecycleController,
   downloads: DownloadsController,
   typeIcons: TypeIconsController,
+  columns: AccountColumnsController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -200,6 +209,16 @@ export function registerIpc(
     tabs.closeMany(list)
     return count
   })
+  handle(IPC.accountsUpdateMany, (ids, patch) => {
+    const list = validateIdList(ids)
+    const changed = repo.updateAccounts(list, validateBulkAccountPatch(patch))
+    for (const account of changed) lifecycle.accountChanged(account)
+    return changed.length
+  })
+  handle(IPC.accountColumnsGet, (typeId) => columns.get(validateId(typeId, 'typeId')))
+  handle(IPC.accountColumnsSet, (typeId, keys) =>
+    columns.set(validateId(typeId, 'typeId'), validateAccountColumns(keys)),
+  )
   handle(IPC.trashList, () => repo.listTrash())
   handle(IPC.accountsRestore, (ids) => repo.restoreAccounts(validateIdList(ids)))
   handle(IPC.accountTypesRestore, (id) => repo.restoreAccountType(validateId(id)))

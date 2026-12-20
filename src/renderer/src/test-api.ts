@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import type { AppApi } from '../../shared/ipc-contract'
-import type { TabLifecycleSettings, VaultStatus } from '../../shared/types'
+import type { AccountColumnKey, TabLifecycleSettings, VaultStatus } from '../../shared/types'
 
 /** VaultStatus mẫu cho test (mặc định: đã mở khóa). */
 export function vaultStatus(patch: Partial<VaultStatus> = {}): VaultStatus {
@@ -27,6 +27,11 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     updateAccount: vi.fn(),
     removeAccount: vi.fn().mockResolvedValue(undefined),
     removeAccounts: vi.fn().mockResolvedValue(0),
+    updateAccounts: vi.fn().mockResolvedValue(0),
+    getAccountColumns: vi
+      .fn()
+      .mockResolvedValue(['id', 'label', 'username', 'tags', 'status', 'alwaysOn', 'memory']),
+    setAccountColumns: vi.fn((_typeId: number, keys: AccountColumnKey[]) => Promise.resolve(keys)),
     listTrash: vi.fn().mockResolvedValue({ types: [], accounts: [] }),
     restoreAccounts: vi.fn().mockResolvedValue(0),
     restoreAccountType: vi.fn().mockResolvedValue(undefined),

@@ -442,3 +442,84 @@ describe('account tab lifecycle (GĐ 2 đợt 4)', () => {
     expect(repo.listTrash().accounts[0]).toMatchObject({ alwaysOn: true })
   })
 })
+
+describe('updateAccounts (ql-tai-khoan phần 1)', () => {
+  let db: DatabaseSync
+  let repo: Repository
+  beforeEach(() => {
+    db = openDatabase(':memory:')
+    repo = createRepository(db)
+  })
+  afterEach(() => db.close())
+
+  const setup = () => {
+    const [fb, muse] = repo.listAccountTypes()
+    const a = repo.createAccount({ typeId: fb!.id, label: 'a', tags: ['vip'] })
+    const b = repo.createAccount({ typeId: fb!.id, label: 'b', tags: ['x'] })
+    const c = repo.createAccount({ typeId: fb!.id, label: 'c' })
+    const m = repo.createAccount({ typeId: muse!.id, label: 'm' })
+    return { fb: fb!, muse: muse!, a, b, c, m }
+  }
+
+  it('adds tags without duplicates and removes only the named tag', () => {
+    const { a, b } = setup()
+    expect(repo.updateAccounts([a.id, b.id], { addTags: ['VIP', 'new'] }).length).toBe(2)
+    const byId = new Map(repo.listAccounts().map((x) => [x.id, x]))
+    expect(byId.get(a.id)!.tags).toEqual(['vip', 'new'])
+    expect(byId.get(b.id)!.tags).toEqual(['x', 'VIP', 'new'])
+    repo.updateAccounts([a.id, b.id], { removeTags: ['vip'] })
+    const after = new Map(repo.listAccounts().map((x) => [x.id, x]))
+    expect(after.get(a.id)!.tags).toEqual(['new'])
+    expect(after.get(b.id)!.tags).toEqual(['x', 'new'])
+  })
+
+  it('replaces notes only on chosen accounts and bumps updatedAt', () => {
+    const { a, c } = setup()
+    const before = repo.listAccounts().find((x) => x.id === a.id)!.updatedAt
+    repo.updateAccounts([a.id], { notes: 'hello' })
+    const list = repo.listAccounts()
+    const na = list.find((x) => x.id === a.id)!
+    expect(na.notes).toBe('hello')
+    expect(na.updatedAt >= before).toBe(true)
+    expect(list.find((x) => x.id === c.id)!.notes).toBe('')
+  })
+
+  it('sets alwaysOn and idle minutes, idle null clears both', () => {
+    const { a } = setup()
+    repo.updateAccounts([a.id], {
+      alwaysOn: true,
+      idle: { sleepAfterMinutes: 30, closeAfterMinutes: 90 },
+    })
+    expect(repo.listAccounts().find((x) => x.id === a.id)).toMatchObject({
+      alwaysOn: true,
+      sleepAfterMinutes: 30,
+      closeAfterMinutes: 90,
+    })
+    repo.updateAccounts([a.id], { idle: null })
+    expect(repo.listAccounts().find((x) => x.id === a.id)).toMatchObject({
+      sleepAfterMinutes: null,
+      closeAfterMinutes: null,
+    })
+  })
+
+  it('moves accounts to the end of another type in the given order', () => {
+    const { muse, a, b, m } = setup()
+    repo.updateAccounts([b.id, a.id], { typeId: muse.id })
+    expect(repo.listAccounts(muse.id).map((x) => x.id)).toEqual([m.id, b.id, a.id])
+  })
+
+  it('changes nothing when the target type does not exist', () => {
+    const { a, b } = setup()
+    expect(() => repo.updateAccounts([a.id, b.id], { notes: 'z', typeId: 999 })).toThrow(
+      NotFoundError,
+    )
+    expect(repo.listAccounts().every((x) => x.notes === '')).toBe(true)
+  })
+
+  it('skips deleted accounts and returns the accounts it changed', () => {
+    const { a, b } = setup()
+    repo.removeAccount(b.id)
+    const changed = repo.updateAccounts([a.id, b.id, 9999], { notes: 'n' })
+    expect(changed.map((x) => x.id)).toEqual([a.id])
+  })
+})

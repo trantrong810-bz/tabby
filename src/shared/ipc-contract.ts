@@ -6,6 +6,8 @@ import type {
   AccountType,
   AccountTypePatch,
   AccountSecretsPatch,
+  AccountColumnKey,
+  BulkAccountPatch,
   CopyField,
   DownloadEntry,
   LockSnapshot,
@@ -35,6 +37,11 @@ export const IPC = {
   accountsUpdate: 'accounts:update',
   accountsRemove: 'accounts:remove',
   accountsRemoveMany: 'accounts:removeMany',
+  /** Sửa nhiều tài khoản một lần (bảng quản lý tài khoản). */
+  accountsUpdateMany: 'accounts:updateMany',
+  /** Cột đang hiện của bảng quản lý tài khoản, theo loại. */
+  accountColumnsGet: 'accountColumns:get',
+  accountColumnsSet: 'accountColumns:set',
   trashList: 'trash:list',
   accountsRestore: 'accounts:restore',
   accountTypesRestore: 'accountTypes:restore',
@@ -156,6 +163,11 @@ export interface Repository {
   createAccount(input: NewAccount): Account
   updateAccount(id: number, patch: AccountPatch): Account
   removeAccount(id: number): void
+  /**
+   * Sửa nhiều tài khoản trong một transaction; bỏ qua id không có hoặc đã xóa. Ném NotFoundError
+   * (không đổi gì) nếu `typeId` không có. Trả các tài khoản đã sửa.
+   */
+  updateAccounts(ids: number[], patch: BulkAccountPatch): Account[]
   /** Chuyển nhiều tài khoản vào Thùng rác; bỏ qua id không có hoặc đã xóa. Trả số đã chuyển. */
   removeAccounts(ids: number[]): number
   /** Loại và tài khoản đã xóa, mới xóa trước. */
@@ -191,7 +203,7 @@ type PurgeKeys = 'purgeAccounts' | 'purgeAccountType' | 'emptyTrash'
 
 /** API renderer gọi qua `window.api` (preload). Giống Repository nhưng bất đồng bộ. */
 /** Chỉ main gọi (favicon tự động), giao diện không có. */
-type MainOnlyKeys = 'setAccountTypeAutoIcon'
+type MainOnlyKeys = 'setAccountTypeAutoIcon' | 'updateAccounts'
 
 export type AccApi = {
   [K in Exclude<keyof Repository, PurgeKeys | MainOnlyKeys>]: (
@@ -203,6 +215,12 @@ export type AccApi = {
 } & {
   /** Mở hộp chọn file ảnh (PNG, JPG, ICO, WEBP ≤ 512 KB) làm icon riêng; null nếu hủy. */
   pickAccountTypeIcon: (id: number) => Promise<AccountType | null>
+  /** Sửa nhiều tài khoản một lần; trả số tài khoản đã sửa. */
+  updateAccounts: (ids: number[], patch: BulkAccountPatch) => Promise<number>
+  /** Cột đang hiện của bảng quản lý tài khoản cho loại (chưa lưu thì cột mặc định). */
+  getAccountColumns: (typeId: number) => Promise<AccountColumnKey[]>
+  /** Lưu cột (bỏ khóa lạ); trả danh sách đã lưu. */
+  setAccountColumns: (typeId: number, keys: AccountColumnKey[]) => Promise<AccountColumnKey[]>
 }
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */
