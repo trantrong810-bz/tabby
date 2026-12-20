@@ -10,6 +10,7 @@ import {
   validateNewAccount,
   validateNewAccountType,
   validateNavUrl,
+  resolveAddressInput,
   validateQuery,
   validateTypeIcon,
   validateRect,
@@ -138,6 +139,29 @@ describe('validateNavUrl', () => {
     expect(() => validateNavUrl('javascript:alert(1)')).toThrow(/url/)
     expect(() => validateNavUrl('file:///C:/x')).toThrow(/url/)
     expect(() => validateNavUrl(1)).toThrow(/url/)
+  })
+})
+
+describe('resolveAddressInput (ô địa chỉ của trang)', () => {
+  const g = (q: string) => `https://www.google.com/search?q=${encodeURIComponent(q)}`
+  it('opens what looks like an address', () => {
+    expect(resolveAddressInput(' google.com ')).toBe('https://google.com/')
+    expect(resolveAddressInput('https://muse.ai/x')).toBe('https://muse.ai/x')
+    expect(resolveAddressInput('m.facebook.com/abc?x=1')).toBe('https://m.facebook.com/abc?x=1')
+    expect(resolveAddressInput('localhost:3000')).toBe('https://localhost:3000/')
+    expect(resolveAddressInput('192.168.1.1')).toBe('https://192.168.1.1/')
+  })
+  it('searches Google for anything else', () => {
+    expect(resolveAddressInput('giá iphone 16')).toBe(g('giá iphone 16'))
+    expect(resolveAddressInput('google')).toBe(g('google'))
+    expect(resolveAddressInput('what is 1.5')).toBe(g('what is 1.5'))
+    expect(resolveAddressInput('a & b?')).toBe(g('a & b?'))
+  })
+  it('still refuses non-web schemes and empty input', () => {
+    expect(() => resolveAddressInput('javascript:alert(1)')).toThrow(/url/)
+    expect(() => resolveAddressInput('file:///C:/x')).toThrow(/url/)
+    expect(() => resolveAddressInput('   ')).toThrow(/url/)
+    expect(() => resolveAddressInput(1)).toThrow(/url/)
   })
 })
 

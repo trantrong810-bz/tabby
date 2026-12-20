@@ -242,7 +242,7 @@ export interface TabsApi {
   openTabInBackground: (accountId: number) => Promise<void>
   closeTab: (accountId: number) => Promise<void>
   activateTab: (accountId: number) => Promise<void>
-  /** url không có http(s):// thì main thêm https://. Chỉ nhận http và https. */
+  /** Chữ ô địa chỉ: trông như địa chỉ thì mở (thiếu http(s):// thì thêm https://), còn lại tìm trên Google. Chỉ http/https. */
   navigateTab: (accountId: number, url: string) => Promise<void>
   goBack: (accountId: number) => Promise<void>
   goForward: (accountId: number) => Promise<void>

@@ -258,6 +258,17 @@ describe('tab channels', () => {
     expect(() => call(IPC.tabsActivatePage, 'app://ok', -1, 7)).toThrow(/id/)
   })
 
+  it('turn address bar text that is not an address into a Google search', () => {
+    const { call, tabs } = setup()
+    call(IPC.tabsNavigate, 'app://ok', 1, 'giá iphone')
+    expect(tabs.navigate).toHaveBeenCalledWith(
+      1,
+      `https://www.google.com/search?q=${encodeURIComponent('giá iphone')}`,
+    )
+    call(IPC.tabsNavigate, 'app://ok', 1, 'google.com')
+    expect(tabs.navigate).toHaveBeenLastCalledWith(1, 'https://google.com/')
+  })
+
   it('open an account in the background without switching to it', () => {
     const { call, tabs } = setup()
     call(IPC.tabsOpenBackground, 'app://ok', 3)

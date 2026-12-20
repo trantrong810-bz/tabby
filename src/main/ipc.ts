@@ -9,7 +9,7 @@ import {
   validateNewAccountType,
   validateTypeIcon,
   validateOptionalTypeId,
-  validateNavUrl,
+  resolveAddressInput,
   validateQuery,
   validateRect,
   validateAuditLimit,
@@ -254,7 +254,8 @@ export function registerIpc(
   handle(IPC.tabsOpenBackground, (id) => tabs.ensureRunning(validateId(id)))
   handle(IPC.tabsClose, (id) => tabs.close(validateId(id)))
   handle(IPC.tabsActivate, (id) => tabs.activate(validateId(id)))
-  handle(IPC.tabsNavigate, (id, url) => tabs.navigate(validateId(id), validateNavUrl(url)))
+  // Ô địa chỉ: không phải địa chỉ thì tìm trên Google (MCP vẫn chỉ nhận địa chỉ, xem mcp/tools.ts).
+  handle(IPC.tabsNavigate, (id, url) => tabs.navigate(validateId(id), resolveAddressInput(url)))
   handle(IPC.tabsBack, (id) => tabs.goBack(validateId(id)))
   handle(IPC.tabsForward, (id) => tabs.goForward(validateId(id)))
   handle(IPC.tabsReload, (id) => tabs.reload(validateId(id)))
