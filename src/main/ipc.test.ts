@@ -43,6 +43,7 @@ function setup() {
   const tabs = {
     snapshot: vi.fn(() => ({ tabs: [], activeId: null })),
     open: vi.fn(),
+    ensureRunning: vi.fn(),
     close: vi.fn(),
     closeMany: vi.fn(),
     activate: vi.fn(),
@@ -232,6 +233,7 @@ describe('tab channels', () => {
   it('validate ids, URLs and rects before reaching the tab manager', () => {
     const { call, tabs } = setup()
     expect(() => call(IPC.tabsOpen, 'app://ok', 'x')).toThrow(/id/)
+    expect(() => call(IPC.tabsOpenBackground, 'app://ok', 'x')).toThrow(/id/)
     expect(() => call(IPC.tabsNavigate, 'app://ok', 1, 'javascript:alert(1)')).toThrow(/url/)
     expect(() => call(IPC.tabsSetArea, 'app://ok', { x: -5, y: 0, width: 1, height: 1 })).toThrow(
       /rect/,
@@ -256,9 +258,18 @@ describe('tab channels', () => {
     expect(() => call(IPC.tabsActivatePage, 'app://ok', -1, 7)).toThrow(/id/)
   })
 
+  it('open an account in the background without switching to it', () => {
+    const { call, tabs } = setup()
+    call(IPC.tabsOpenBackground, 'app://ok', 3)
+    expect(tabs.ensureRunning).toHaveBeenCalledWith(3)
+    expect(tabs.open).not.toHaveBeenCalled()
+    expect(tabs.activate).not.toHaveBeenCalled()
+  })
+
   it('reject untrusted senders', () => {
     const { call, tabs } = setup()
     expect(() => call(IPC.tabsOpen, 'https://www.facebook.com/', 1)).toThrow(/untrusted/)
+    expect(() => call(IPC.tabsOpenBackground, 'https://www.facebook.com/', 1)).toThrow(/untrusted/)
     expect(tabs.open).not.toHaveBeenCalled()
   })
 

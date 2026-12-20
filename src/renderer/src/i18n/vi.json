@@ -409,8 +409,7 @@
     "selectRow": "Chọn {{name}}",
     "selectAll": "Chọn mọi dòng đang hiện",
     "actions": "Thao tác",
-    "open": "Mở",
-    "openTabs": "Mở tab",
+    "openTabs": "Bật",
     "closeTabs": "Đóng tab",
     "alwaysOnOn": "Bật luôn chạy",
     "alwaysOnOff": "Tắt luôn chạy",
@@ -473,7 +472,9 @@
     "copied_one": "Đã chép 1 cookie.",
     "copied_other": "Đã chép {{count}} cookie.",
     "copyFailed": "Không chép được cookie. Thử lại.",
-    "refreshCookies": "Đếm lại cookie"
+    "refreshCookies": "Đếm lại cookie",
+    "turnOn": "Bật",
+    "goTo": "Đi tới"
   },
   "activity": {
     "label": "Tính năng",

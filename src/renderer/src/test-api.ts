@@ -43,6 +43,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     reorderAccountTypes: vi.fn().mockResolvedValue(undefined),
     listTabs: vi.fn().mockResolvedValue({ tabs: [], activeId: null }),
     openTab: vi.fn().mockResolvedValue(undefined),
+    openTabInBackground: vi.fn().mockResolvedValue(undefined),
     closeTab: vi.fn().mockResolvedValue(undefined),
     activateTab: vi.fn().mockResolvedValue(undefined),
     navigateTab: vi.fn().mockResolvedValue(undefined),

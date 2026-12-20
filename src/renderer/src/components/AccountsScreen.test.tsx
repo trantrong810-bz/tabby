@@ -118,6 +118,25 @@ describe('AccountsScreen', () => {
     expect(window.api.setAccountColumns).toHaveBeenCalledWith(1, expect.arrayContaining(['notes']))
   })
 
+  it('"Bật" runs the selected accounts in the background and stays on the screen', async () => {
+    const { user, onOpenAccount, onClose } = await setup()
+    await user.click(screen.getByRole('checkbox', { name: 'Chọn mọi dòng đang hiện' }))
+    const bar = screen.getByRole('region', { name: 'Tài khoản đang chọn' })
+    await user.click(within(bar).getByRole('button', { name: 'Bật' }))
+    expect(window.api.openTabInBackground).toHaveBeenCalledWith(1)
+    expect(window.api.openTabInBackground).toHaveBeenCalledWith(2)
+    expect(window.api.openTab).not.toHaveBeenCalled()
+    expect(onOpenAccount).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('"Bật" on a row runs that account in the background', async () => {
+    const { user, onOpenAccount } = await setup()
+    await user.click(screen.getAllByRole('button', { name: 'Bật' })[0]!)
+    expect(window.api.openTabInBackground).toHaveBeenCalledWith(1)
+    expect(onOpenAccount).not.toHaveBeenCalled()
+  })
+
   it('closes with Escape', async () => {
     const { user, onClose } = await setup()
     await user.keyboard('{Escape}')

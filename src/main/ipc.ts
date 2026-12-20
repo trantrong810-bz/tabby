@@ -39,6 +39,7 @@ export type TabController = Pick<
   TabManager,
   | 'snapshot'
   | 'open'
+  | 'ensureRunning'
   | 'close'
   | 'closeMany'
   | 'activate'
@@ -250,6 +251,7 @@ export function registerIpc(
 
   handle(IPC.tabsList, () => tabs.snapshot())
   handle(IPC.tabsOpen, (id) => tabs.open(validateId(id)))
+  handle(IPC.tabsOpenBackground, (id) => tabs.ensureRunning(validateId(id)))
   handle(IPC.tabsClose, (id) => tabs.close(validateId(id)))
   handle(IPC.tabsActivate, (id) => tabs.activate(validateId(id)))
   handle(IPC.tabsNavigate, (id, url) => tabs.navigate(validateId(id), validateNavUrl(url)))

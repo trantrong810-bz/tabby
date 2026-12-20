@@ -24,6 +24,7 @@ async function setup(
     onToggle: vi.fn(),
     onToggleAll: vi.fn(),
     onOpen: vi.fn(),
+    onTurnOn: vi.fn(),
     onEdit: vi.fn(),
     onCloseTab: vi.fn(),
     onToggleAlwaysOn: vi.fn(),
@@ -104,7 +105,16 @@ describe('AccountsTable', () => {
     expect(screen.getByText('Không có tài khoản nào khớp bộ lọc.')).toBeTruthy()
   })
 
-  it('opens an account on double click', async () => {
+  it('each row has "Bật" (run in the background) and "Đi tới" (open and switch)', async () => {
+    const { user, onOpen, onTurnOn } = await setup()
+    await user.click(screen.getAllByRole('button', { name: 'Bật' })[0]!)
+    expect(onTurnOn).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
+    expect(onOpen).not.toHaveBeenCalled()
+    await user.click(screen.getAllByRole('button', { name: 'Đi tới' })[0]!)
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
+  })
+
+  it('goes to an account on double click', async () => {
     const { user, onOpen } = await setup()
     await user.dblClick(screen.getByText('#12'))
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))

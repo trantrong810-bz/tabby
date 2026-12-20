@@ -61,6 +61,15 @@ describe('AddressBar', () => {
     expect(onNavigate).toHaveBeenCalledWith('muse.ai')
   })
 
+  it('navigates to an address typed without https:// (the browser must not block it)', async () => {
+    const { onNavigate, user } = await setup()
+    const input = screen.getByLabelText<HTMLInputElement>('Địa chỉ trang')
+    expect(input.form?.noValidate).toBe(true)
+    await user.clear(input)
+    await user.type(input, 'google.com{Enter}')
+    expect(onNavigate).toHaveBeenCalledWith('google.com')
+  })
+
   it('does not navigate to an empty address', async () => {
     const { onNavigate, user } = await setup()
     const input = screen.getByLabelText('Địa chỉ trang')
