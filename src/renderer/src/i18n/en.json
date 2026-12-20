@@ -423,7 +423,8 @@
       "alwaysOn": "Always running",
       "secrets": "Password/2FA",
       "memory": "RAM",
-      "updatedAt": "Last edited"
+      "updatedAt": "Last edited",
+      "cookies": "Cookies"
     },
     "status": {
       "active": "Viewing",
@@ -461,7 +462,17 @@
       "done_other": "Edited {{count}} accounts.",
       "failed": "Could not save. Try again.",
       "close": "Close"
-    }
+    },
+    "cookieCount_one": "1 cookie",
+    "cookieCount_other": "{{count}} cookies",
+    "noCookies": "None",
+    "copyCookies": "Copy cookies of {{name}}",
+    "copyJson": "Copy as JSON",
+    "copyHeader": "Copy as Cookie:",
+    "copied_one": "Copied 1 cookie.",
+    "copied_other": "Copied {{count}} cookies.",
+    "copyFailed": "Could not copy cookies. Try again.",
+    "refreshCookies": "Count cookies again"
   },
   "activity": {
     "label": "Features",

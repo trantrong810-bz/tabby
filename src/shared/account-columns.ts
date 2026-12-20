@@ -10,6 +10,7 @@ export const ACCOUNT_COLUMN_KEYS: readonly AccountColumnKey[] = [
   'notes',
   'status',
   'alwaysOn',
+  'cookies',
   'secrets',
   'memory',
   'updatedAt',
@@ -23,6 +24,7 @@ export const DEFAULT_ACCOUNT_COLUMNS: readonly AccountColumnKey[] = [
   'tags',
   'status',
   'alwaysOn',
+  'cookies',
   'memory',
 ]
 

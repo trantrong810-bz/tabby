@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.22.0 — 2026-12-20
+
+### Developer
+
+- `src/main/cookies.ts`: `cookieSiteOf`, `belongsToSite`, `toCookieJson` (Cookie-Editor format), `toCookieHeader`, `createCookieReader` over the account partition; cookie values never reach the renderer
+- IPC `accounts:cookieCounts` (typeId → `Record<accountId, count>`) and `accounts:copyCookies` (main writes the clipboard, no PIN and no auto-clear per the owner); new column key `cookies` (shown by default), `RowContext.cookiesFor`
+- Written entirely by Claude at the owner's request (no DeepSeek); the `## User` section was written by Claude, not ChatGPT
+
+### Commits
+
+#### Features
+
+- e603e51 feat(main): count and copy account cookies from the account manager
+- 980e72d feat(ui): show cookie counts and copy cookies in the account manager
+
 ## 0.21.0 — 2026-12-20
 
 ### Developer

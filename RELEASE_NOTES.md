@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.22.0 — 2026-12-20
+
+- Màn Quản lý tài khoản có thêm cột Cookie: cho biết mỗi tài khoản có bao nhiêu cookie của trang chính (ví dụ facebook.com)
+- Nút copy cạnh số cookie cho chọn 2 dạng: JSON (dán vào tiện ích Cookie-Editor, EditThisCookie) hoặc một dòng "Cookie: …"
+- Nút "Đếm lại cookie" để cập nhật số cookie
+
 ## 0.21.0 — 2026-12-20
 
 - Thêm cột icon bên trái: trên cùng là nút Quản lý tài khoản; dưới cùng là Thùng rác, Khóa app, Tải về, Cài đặt (chuyển từ chân thanh bên lên)

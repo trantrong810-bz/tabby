@@ -27,8 +27,9 @@ import {
   validateTabLifecycleSettings,
   validateBulkAccountPatch,
   validateAccountColumns,
+  validateCookieFormat,
 } from '../shared/validation'
-import type { Account, AccountColumnKey, TabLifecycleSettings } from '../shared/types'
+import type { Account, AccountColumnKey, CookieFormat, TabLifecycleSettings } from '../shared/types'
 import type { Security } from './security'
 import type { TabManager } from './tabs'
 import type { DownloadManager } from './downloads'
@@ -113,6 +114,13 @@ export interface AccountColumnsController {
   set(typeId: number, keys: AccountColumnKey[]): AccountColumnKey[]
 }
 
+/** Cookie của tài khoản cho màn Quản lý tài khoản (main/cookies.ts). */
+export interface CookiesController {
+  counts(typeId: number): Promise<Record<number, number>>
+  /** Ném NotFoundError nếu tài khoản không có hoặc đã xóa. Trả số cookie đã chép. */
+  copy(accountId: number, format: CookieFormat): Promise<number>
+}
+
 /** Phần Security (main/security.ts) mà IPC dùng. */
 export type SecurityController = Pick<
   Security,
@@ -153,6 +161,7 @@ export function registerIpc(
   downloads: DownloadsController,
   typeIcons: TypeIconsController,
   columns: AccountColumnsController,
+  cookies: CookiesController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -218,6 +227,10 @@ export function registerIpc(
   handle(IPC.accountColumnsGet, (typeId) => columns.get(validateId(typeId, 'typeId')))
   handle(IPC.accountColumnsSet, (typeId, keys) =>
     columns.set(validateId(typeId, 'typeId'), validateAccountColumns(keys)),
+  )
+  handle(IPC.accountsCookieCounts, (typeId) => cookies.counts(validateId(typeId, 'typeId')))
+  handle(IPC.accountsCopyCookies, (id, format) =>
+    cookies.copy(validateId(id), validateCookieFormat(format)),
   )
   handle(IPC.trashList, () => repo.listTrash())
   handle(IPC.accountsRestore, (ids) => repo.restoreAccounts(validateIdList(ids)))

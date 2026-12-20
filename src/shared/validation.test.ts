@@ -17,6 +17,7 @@ import {
   validateTags,
   validateBulkAccountPatch,
   validateAccountColumns,
+  validateCookieFormat,
   validateNotes,
   isPin,
   validatePinAttempt,
@@ -394,5 +395,13 @@ describe('validateAccountColumns', () => {
   it('rejects empty results and non-arrays', () => {
     expect(() => validateAccountColumns(['bogus'])).toThrow(ValidationError)
     expect(() => validateAccountColumns('id')).toThrow(ValidationError)
+  })
+})
+
+describe('validateCookieFormat', () => {
+  it('accepts json and header only', () => {
+    expect(validateCookieFormat('json')).toBe('json')
+    expect(validateCookieFormat('header')).toBe('header')
+    expect(() => validateCookieFormat('xml')).toThrow(ValidationError)
   })
 })

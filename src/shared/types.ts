@@ -322,6 +322,7 @@ export type AccountColumnKey =
   | 'notes'
   | 'status'
   | 'alwaysOn'
+  | 'cookies'
   | 'secrets'
   | 'memory'
   | 'updatedAt'
@@ -338,3 +339,6 @@ export interface BulkAccountPatch {
   idle?: { sleepAfterMinutes: number; closeAfterMinutes: number } | null
   typeId?: number
 }
+
+/** Dạng copy cookie: JSON (tiện ích Cookie-Editor) hoặc một dòng `Cookie: a=1; b=2`. */
+export type CookieFormat = 'json' | 'header'

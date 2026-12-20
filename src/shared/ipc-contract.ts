@@ -9,6 +9,7 @@ import type {
   AccountColumnKey,
   BulkAccountPatch,
   CopyField,
+  CookieFormat,
   DownloadEntry,
   LockSnapshot,
   NewAccount,
@@ -42,6 +43,10 @@ export const IPC = {
   /** Cột đang hiện của bảng quản lý tài khoản, theo loại. */
   accountColumnsGet: 'accountColumns:get',
   accountColumnsSet: 'accountColumns:set',
+  /** Số cookie của trang chủ loại, theo tài khoản (không gửi giá trị cookie). */
+  accountsCookieCounts: 'accounts:cookieCounts',
+  /** Main tự chép cookie vào clipboard (không tự xóa). */
+  accountsCopyCookies: 'accounts:copyCookies',
   trashList: 'trash:list',
   accountsRestore: 'accounts:restore',
   accountTypesRestore: 'accountTypes:restore',
@@ -221,6 +226,10 @@ export type AccApi = {
   getAccountColumns: (typeId: number) => Promise<AccountColumnKey[]>
   /** Lưu cột (bỏ khóa lạ); trả danh sách đã lưu. */
   setAccountColumns: (typeId: number, keys: AccountColumnKey[]) => Promise<AccountColumnKey[]>
+  /** Số cookie (của tên miền trang chủ loại) cho mọi tài khoản của loại: accountId → số. */
+  getCookieCounts: (typeId: number) => Promise<Record<number, number>>
+  /** Chép cookie của tài khoản vào clipboard theo dạng chọn; trả số cookie đã chép. */
+  copyCookies: (accountId: number, format: CookieFormat) => Promise<number>
 }
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */
