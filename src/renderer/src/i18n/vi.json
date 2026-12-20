@@ -32,7 +32,8 @@
     "filterSleeping": "Đang ngủ",
     "filterAlwaysOn": "Luôn chạy",
     "filterTypes": "Loại tài khoản",
-    "closeTab": "Đóng tab"
+    "closeTab": "Đóng tab",
+    "manageType": "Quản lý tài khoản"
   },
   "main": {
     "placeholder": "Chọn một tài khoản ở thanh bên để mở.",
@@ -392,5 +393,83 @@
     "untitled": "Trang mới",
     "close": "Đóng trang {{title}}",
     "new": "Mở trang chủ trong tab mới"
+  },
+  "accounts": {
+    "title": "Quản lý tài khoản",
+    "close": "Đóng quản lý tài khoản",
+    "types": "Loại tài khoản",
+    "empty": "Chưa có loại tài khoản nào.",
+    "noRows": "Không có tài khoản nào khớp bộ lọc.",
+    "columnsButton": "Cột",
+    "columnsTitle": "Cột hiển thị",
+    "columnsReset": "Mặc định",
+    "moveUp": "Đưa {{name}} lên",
+    "moveDown": "Đưa {{name}} xuống",
+    "selectRow": "Chọn {{name}}",
+    "selectAll": "Chọn mọi dòng đang hiện",
+    "actions": "Thao tác",
+    "open": "Mở",
+    "openTabs": "Mở tab",
+    "closeTabs": "Đóng tab",
+    "alwaysOnOn": "Bật luôn chạy",
+    "alwaysOnOff": "Tắt luôn chạy",
+    "col": {
+      "id": "ID",
+      "label": "Tên",
+      "username": "Tên đăng nhập",
+      "tags": "Nhãn",
+      "notes": "Ghi chú",
+      "status": "Trạng thái",
+      "alwaysOn": "Luôn chạy",
+      "secrets": "Mật khẩu/2FA",
+      "memory": "RAM",
+      "updatedAt": "Sửa lần cuối"
+    },
+    "status": {
+      "active": "Đang xem",
+      "running": "Đang chạy",
+      "sleeping": "Đang ngủ",
+      "unloaded": "Đã đóng",
+      "closed": "Chưa mở"
+    },
+    "yes": "Có",
+    "password": "Mật khẩu",
+    "totp": "2FA",
+    "deleteTitle": "Xóa tài khoản đã chọn",
+    "deleteMessage_one": "Chuyển 1 tài khoản vào Thùng rác?",
+    "deleteMessage_other": "Chuyển {{count}} tài khoản vào Thùng rác?",
+    "bulk": {
+      "title_one": "Sửa 1 tài khoản",
+      "title_other": "Sửa {{count}} tài khoản",
+      "change": "Đổi mục này",
+      "tags": "Nhãn",
+      "addTags": "Thêm nhãn",
+      "removeTags": "Bớt nhãn",
+      "tagsHint": "Cách nhau bằng dấu phẩy.",
+      "notes": "Ghi chú (thay ghi chú cũ)",
+      "alwaysOn": "Luôn chạy",
+      "on": "Bật",
+      "off": "Tắt",
+      "idle": "Ngủ và đóng tab",
+      "idleDefault": "Theo Cài đặt chung",
+      "idleCustom": "Riêng",
+      "sleepAfter": "Ngủ sau (phút)",
+      "closeAfter": "Đóng sau (phút)",
+      "idleError": "Số phút đóng phải lớn hơn số phút ngủ.",
+      "type": "Chuyển sang loại",
+      "done_one": "Đã sửa 1 tài khoản.",
+      "done_other": "Đã sửa {{count}} tài khoản.",
+      "failed": "Không lưu được. Thử lại.",
+      "close": "Đóng"
+    }
+  },
+  "activity": {
+    "label": "Tính năng",
+    "accounts": "Quản lý tài khoản",
+    "downloads": "Tải về",
+    "downloadsCount": "Tải về ({{count}} đang tải)",
+    "trash": "Thùng rác",
+    "lock": "Khóa",
+    "settings": "Cài đặt"
   }
 }

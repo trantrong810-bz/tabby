@@ -1,0 +1,148 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { I18nextProvider } from 'react-i18next'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Account, AccountColumnKey, TabStatus } from '../../../shared/types'
+import { initI18n } from '../i18n'
+import type { SortState } from '../accounts-table'
+import { AccountsTable } from './AccountsTable'
+
+export function makeAccount(id: number, patch: Partial<Account> = {}): Account {
+  return {
+    id,
+    typeId: 1,
+    uid: `u${id}`,
+    label: `Acc ${id}`,
+    username: `user${id}`,
+    notes: '',
+    tags: [],
+    hasPassword: false,
+    hasTotp: false,
+    sortOrder: id,
+    mcpEnabled: true,
+    alwaysOn: false,
+    sleepAfterMinutes: null,
+    closeAfterMinutes: null,
+    updatedAt: '2026-12-20T00:00:00.000Z',
+    ...patch,
+  }
+}
+
+async function setup(
+  props: {
+    accounts?: Account[]
+    columns?: AccountColumnKey[]
+    sort?: SortState
+    selected?: Set<number>
+    status?: Record<number, TabStatus>
+  } = {},
+) {
+  const i18n = await initI18n()
+  const handlers = {
+    onSort: vi.fn(),
+    onToggle: vi.fn(),
+    onToggleAll: vi.fn(),
+    onOpen: vi.fn(),
+    onEdit: vi.fn(),
+    onCloseTab: vi.fn(),
+    onToggleAlwaysOn: vi.fn(),
+    onDelete: vi.fn(),
+  }
+  const status = props.status ?? {}
+  render(
+    <I18nextProvider i18n={i18n}>
+      <AccountsTable
+        accounts={props.accounts ?? [makeAccount(12), makeAccount(13)]}
+        columns={props.columns ?? ['id', 'label', 'username']}
+        sort={props.sort ?? null}
+        selected={props.selected ?? new Set()}
+        ctx={{ statusFor: (id) => status[id] ?? null, memoryFor: () => null }}
+        {...handlers}
+      />
+    </I18nextProvider>,
+  )
+  return { ...handlers, user: userEvent.setup() }
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('AccountsTable', () => {
+  it('shows the chosen columns in order, plus select and actions', async () => {
+    await setup({ columns: ['username', 'id'] })
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers).toEqual(['', 'Tên đăng nhập', 'ID', 'Thao tác'])
+    expect(screen.getByText('#12')).toBeTruthy()
+  })
+
+  it('sorts from the header and marks the sorted column', async () => {
+    const { user, onSort } = await setup({ sort: { key: 'label', dir: 'asc' } })
+    const header = screen
+      .getAllByRole('columnheader')
+      .find((h) => h.textContent?.startsWith('Tên ') || h.textContent === 'Tên')!
+    expect(header.getAttribute('aria-sort')).toBe('ascending')
+    await user.click(within(header).getByRole('button'))
+    expect(onSort).toHaveBeenCalledWith('label')
+  })
+
+  it('passes shift when a row box is clicked with shift', async () => {
+    const { user, onToggle } = await setup()
+    await user.keyboard('{Shift>}')
+    await user.click(screen.getByRole('checkbox', { name: 'Chọn #13 (Acc 13) - user13' }))
+    await user.keyboard('{/Shift}')
+    expect(onToggle).toHaveBeenCalledWith(13, true)
+  })
+
+  it('shows the header box as checked, partly checked or disabled', async () => {
+    await setup({ selected: new Set([12, 13]) })
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Chọn mọi dòng đang hiện' }).checked,
+    ).toBe(true)
+  })
+
+  it('marks the header box partly checked', async () => {
+    await setup({ selected: new Set([12]) })
+    const box = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Chọn mọi dòng đang hiện',
+    })
+    expect(box.checked).toBe(false)
+    expect(box.indeterminate).toBe(true)
+  })
+
+  it('disables the header box when no row is shown', async () => {
+    await setup({ accounts: [] })
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Chọn mọi dòng đang hiện' }).disabled,
+    ).toBe(true)
+    expect(screen.getByText('Không có tài khoản nào khớp bộ lọc.')).toBeTruthy()
+  })
+
+  it('opens an account on double click', async () => {
+    const { user, onOpen } = await setup()
+    await user.dblClick(screen.getByText('#12'))
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
+  })
+
+  it('offers "Đóng tab" in the row menu only when the tab is open', async () => {
+    const { user, onCloseTab } = await setup({ status: { 12: 'running' } })
+    const buttons = screen.getAllByRole('button', { name: 'Thao tác khác' })
+    await user.click(buttons[1]!)
+    expect(screen.queryByRole('menuitem', { name: 'Đóng tab' })).toBeNull()
+    await user.click(buttons[1]!)
+    await user.click(buttons[0]!)
+    await user.click(screen.getByRole('menuitem', { name: 'Đóng tab' }))
+    expect(onCloseTab).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
+  })
+
+  it('draws only the rows in view for 1000 accounts', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('accounts-table-scroll') ? 600 : 0
+    })
+    const many = Array.from({ length: 1000 }, (_, i) => makeAccount(i + 1))
+    await setup({ accounts: many })
+    expect(screen.getAllByRole('row').length).toBeLessThan(60)
+  })
+})
