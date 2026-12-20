@@ -4,7 +4,7 @@
 
 **Mục tiêu:** Bảng quản lý tài khoản có cột Cookie (số cookie của trang chủ loại tài khoản) và nút copy cookie ra 2 dạng chọn được: JSON và dòng `Cookie:`.
 
-**Kiến trúc:** Main đọc cookie từ phiên riêng của tài khoản (`session.fromPartition(partitionFor(uid)).cookies`), chỉ lấy cookie thuộc tên miền trang chủ của loại. Cookie không bao giờ gửi sang giao diện: giao diện chỉ nhận số đếm; copy thì main tự ghi clipboard qua `ClipboardGuard` (tự xóa sau 30 giây, như mật khẩu). MCP không có quyền đọc hay copy cookie.
+**Kiến trúc:** Main đọc cookie từ phiên riêng của tài khoản (`session.fromPartition(partitionFor(uid)).cookies`), chỉ lấy cookie thuộc tên miền trang chủ của loại. Cookie không bao giờ gửi sang giao diện: giao diện chỉ nhận số đếm; copy thì main tự ghi clipboard, **không tự xóa** (chủ dự án chọn Q2, 2026-12-20). MCP không có quyền đọc hay copy cookie.
 
 **Công nghệ:** Electron `Session.cookies`, React 19, Vitest.
 
@@ -14,10 +14,10 @@
 
 - **Cookie nào:** cookie mà trình duyệt sẽ gửi khi mở trang chủ của loại (vd `https://www.facebook.com/`), tức `cookies.get({ url: homeUrl })`, cộng cookie của tên miền gốc và tên miền con (vd `.facebook.com`, `m.facebook.com`): lọc `cookies.get({})` theo `domain` khớp tên miền gốc của trang chủ. Không lấy cookie của trang khác trong cùng phiên (vd đăng nhập Google).
 - **Tên miền gốc:** bỏ `www.` và lấy 2 nhãn cuối (`www.facebook.com` → `facebook.com`, `muse.ai` → `muse.ai`); riêng đuôi 2 cấp phổ biến (`com.vn`, `co.uk`, `com.au`…) lấy 3 nhãn cuối. Hàm thuần `cookieSiteOf(homeUrl)`, có test.
-- **Cột Cookie:** `N cookie` (N > 0) hoặc `Chưa có` khi trống; ô có nút copy (icon) mở menu 2 mục: "Copy dạng JSON", "Copy dạng Cookie:". Copy xong hiện "Đã chép, tự xóa sau 30 giây" cạnh nút trong 3 giây. Không có cookie thì nút copy tắt.
+- **Cột Cookie:** `N cookie` (N > 0) hoặc `Chưa có` khi trống; ô có nút copy (icon) mở menu 2 mục: "Copy dạng JSON", "Copy dạng Cookie:". Copy xong hiện "Đã chép N cookie" trong 3 giây. Không có cookie thì nút copy tắt.
 - **Dạng JSON:** mảng đối tượng kiểu tiện ích EditThisCookie / Cookie-Editor: `domain, hostOnly, httpOnly, name, path, sameSite, secure, session, expirationDate (bỏ khi session), value`. `sameSite`: `no_restriction | lax | strict | unspecified`. Có thụt lề 2 dấu cách.
 - **Dạng `Cookie:`:** một dòng `Cookie: a=1; b=2` gồm cookie gửi tới trang chủ (`cookies.get({ url: homeUrl })`), theo thứ tự Electron trả.
-- **Không nhập PIN** (chủ dự án 2026-12-20). Vẫn: app phải đang mở khóa (mọi kênh IPC đã chặn khi khóa), clipboard tự xóa sau 30 giây hoặc khi khóa app.
+- **Không nhập PIN** (chủ dự án 2026-12-20). Vẫn: app phải đang mở khóa (mọi kênh IPC đã chặn khi khóa). Clipboard **không tự xóa** (chủ dự án chọn Q2).
 - **Đếm cookie:** khi màn mở hoặc đổi loại, giao diện gọi `getCookieCounts(typeId)`; main đếm cho mọi tài khoản của loại (tối đa ~100), trả `Record<accountId, number>`. Đếm lại khi bấm nút "Làm mới" trên đầu cột hoặc sau khi copy. Không đếm định kỳ.
 - **Sửa hàng loạt / MCP:** không đổi gì. Cột Cookie thêm vào danh sách cột (khóa `cookies`), mặc định **hiện**.
 
@@ -33,7 +33,7 @@
 2. Cookie phiên (không hạn): JSON có `session: true`, không có `expirationDate`.
 3. Trang chủ là địa chỉ IP hoặc `localhost`: tên miền gốc là chính nó, không lỗi.
 4. Tài khoản bị xóa khi đang mở màn: copy trả lỗi "không tìm thấy", giao diện báo, không ném lỗi trắng.
-5. App khóa trong 30 giây sau khi copy: clipboard bị xóa ngay.
+5. Copy cookie rồi copy mật khẩu: lần tự xóa của mật khẩu không xóa nhầm cookie (ClipboardGuard chỉ xóa khi clipboard còn đúng giá trị nó chép).
 
 ---
 
@@ -56,21 +56,21 @@
 
 **Interfaces:**
 - `createCookieReader(deps: { fromPartition(p: string): { cookies: { get(filter: Electron.CookiesGetFilter): Promise<Electron.Cookie[]> } } }): { count(uid: string, homeUrl: string): Promise<number>; read(uid, homeUrl, format): Promise<{ text: string; count: number }> }` trong `cookies.ts`.
-- `CookiesController` trong `ipc.ts`: `counts(typeId) => Promise<Record<number, number>>`, `copy(accountId, format) => Promise<number>` (dùng `repo`, `ClipboardGuard` đã có ở `security.ts`).
+- `CookiesController` trong `ipc.ts`: `counts(typeId) => Promise<Record<number, number>>`, `copy(accountId, format) => Promise<number>` (dùng `repo` và `clipboard.writeText` của Electron, không qua `ClipboardGuard`).
 
 - [ ] Test đỏ: `count` chỉ đếm cookie thuộc site; `read('json')` và `read('header')` dùng đúng bộ lọc (`{}` rồi lọc site; `{ url: homeUrl }`); IPC `accountsCopyCookies` kiểm tra id và format (`'xml'` → lỗi), gọi `copy`, trả số; `accountsCookieCounts` kiểm tra `typeId`; validation `validateCookieFormat`.
-- [ ] Viết code; `copy` ném `NotFoundError` khi tài khoản đã xóa (điểm soát 4). Clipboard dùng cùng `ClipboardGuard` với copy mật khẩu để khóa app là xóa (điểm soát 5).
+- [ ] Viết code; `copy` ném `NotFoundError` khi tài khoản đã xóa (điểm soát 4). Clipboard ghi thẳng, không hẹn giờ xóa.
 - [ ] Test xanh, typecheck xanh, commit `feat(main): count and copy account cookies from the account manager`.
 
 ### Task 3: Cột Cookie trên bảng (Claude)
 
 **Files:** Modify `src/renderer/src/components/AccountsTable.tsx` (ô `cookies`: số + nút copy + menu 2 mục), `src/renderer/src/accounts-table.ts` (`RowContext.cookiesFor(id): number | null`, sắp xếp theo số cookie, trống ở cuối), `src/renderer/src/components/AccountsScreen.tsx` (tải `getCookieCounts` khi đổi loại, nút Làm mới, gọi `copyCookies`, thông báo), `src/renderer/src/test-api.ts`, i18n vi/en, `styles.css`; Test `AccountsTable.test.tsx`, `AccountsScreen.test.tsx`, `accounts-table.test.ts`.
 
-- [ ] Test đỏ: ô hiện `12 cookie` / `Chưa có`; nút copy tắt khi 0; menu có "Copy dạng JSON" và "Copy dạng Cookie:", bấm gọi `onCopyCookies(account, 'json')`; màn gọi `getCookieCounts(1)` khi mở và `getCookieCounts(2)` khi đổi loại; copy thành công hiện "Đã chép 12 cookie, tự xóa sau 30 giây" (`role="status"`); copy lỗi hiện thông báo lỗi; sắp xếp theo `cookies`.
+- [ ] Test đỏ: ô hiện `12 cookie` / `Chưa có`; nút copy tắt khi 0; menu có "Copy dạng JSON" và "Copy dạng Cookie:", bấm gọi `onCopyCookies(account, 'json')`; màn gọi `getCookieCounts(1)` khi mở và `getCookieCounts(2)` khi đổi loại; copy thành công hiện "Đã chép 12 cookie" (`role="status"`); copy lỗi hiện thông báo lỗi; sắp xếp theo `cookies`.
 - [ ] Viết code, test xanh, commit `feat(ui): show cookie counts and copy cookies in the account manager`.
 
 ### Task 4: Phát hành (Claude)
 
-- [ ] Ghi quyết định vào `docs/quyet-dinh.md` (cookie nào, 2 dạng, không cần PIN), cập nhật dòng màn Quản lý tài khoản trong `docs/ke-hoach.md`.
+- [ ] Ghi quyết định vào `docs/quyet-dinh.md` (cookie nào, 2 dạng, không cần PIN, clipboard không tự xóa), cập nhật dòng màn Quản lý tài khoản trong `docs/ke-hoach.md`.
 - [ ] Fragment `changes/feat-ql-tai-khoan-2.md` (bump minor), `npm run release`, commit, đẩy, mở PR (không gộp).
 - [ ] Chủ dự án thử trên Windows: copy JSON dán vào Cookie-Editor ở Chrome đăng nhập được; dòng `Cookie:` dùng được trong công cụ gọi API.
