@@ -127,6 +127,10 @@ function setup() {
     remove: vi.fn(),
     clearFinished: vi.fn(() => 2),
   }
+  const muse = {
+    usage: vi.fn(() => ({})),
+    refresh: vi.fn(() => Promise.resolve({})),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -143,6 +147,7 @@ function setup() {
     columns as never,
     cookies,
     address,
+    muse,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -162,6 +167,7 @@ function setup() {
     columns,
     cookies,
     address,
+    muse,
     call,
   }
 }
@@ -609,5 +615,16 @@ describe('download channels', () => {
     const { call, unlocked } = setup()
     unlocked.value = false
     expect(() => call(IPC.downloadsList, 'app://ok')).toThrow(LockedError)
+  })
+})
+
+describe('cột Muse', () => {
+  it('kiểm tra typeId rồi chuyển cho muse', async () => {
+    const { call, muse } = setup()
+    await call(IPC.accountsMuseUsage, 'app://ok', 3)
+    expect(muse.usage).toHaveBeenCalledWith(3)
+    await call(IPC.accountsMuseRefresh, 'app://ok', 3)
+    expect(muse.refresh).toHaveBeenCalledWith(3)
+    expect(() => call(IPC.accountsMuseRefresh, 'app://ok', 'x')).toThrow()
   })
 })

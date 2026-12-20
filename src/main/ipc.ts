@@ -36,6 +36,7 @@ import type {
   AddressSuggestions,
   CookieFormat,
   TabLifecycleSettings,
+  MuseRow,
 } from '../shared/types'
 import type { Security } from './security'
 import type { TabManager } from './tabs'
@@ -131,6 +132,12 @@ export interface AddressController {
   clipboardText(): Promise<string>
 }
 
+/** Cột Muse (main/muse.ts). Không bao giờ trả khóa API. */
+export interface MuseController {
+  usage(typeId: number): Record<number, MuseRow>
+  refresh(typeId: number): Promise<Record<number, MuseRow>>
+}
+
 export interface CookiesController {
   counts(typeId: number): Promise<Record<number, number>>
   /** Ném NotFoundError nếu tài khoản không có hoặc đã xóa. Trả số cookie đã chép. */
@@ -179,6 +186,7 @@ export function registerIpc(
   columns: AccountColumnsController,
   cookies: CookiesController,
   address: AddressController,
+  muse: MuseController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -249,6 +257,8 @@ export function registerIpc(
   handle(IPC.accountsCopyCookies, (id, format) =>
     cookies.copy(validateId(id), validateCookieFormat(format)),
   )
+  handle(IPC.accountsMuseUsage, (typeId) => muse.usage(validateId(typeId, 'typeId')))
+  handle(IPC.accountsMuseRefresh, (typeId) => muse.refresh(validateId(typeId, 'typeId')))
   handle(IPC.trashList, () => repo.listTrash())
   handle(IPC.accountsRestore, (ids) => repo.restoreAccounts(validateIdList(ids)))
   handle(IPC.accountTypesRestore, (id) => repo.restoreAccountType(validateId(id)))

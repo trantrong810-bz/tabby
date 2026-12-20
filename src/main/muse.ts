@@ -24,9 +24,11 @@ export function isMuseHome(homeUrl: string): boolean {
   }
 }
 
+/** Gọi trong phiên riêng của tài khoản (uid), để đi cùng đường mạng/proxy với tab của nó. */
 type FetchLike = (
   url: string,
   init: { headers: Record<string, string> },
+  uid: string,
 ) => Promise<{ status: number; ok: boolean; json(): Promise<unknown> }>
 
 export interface MuseServiceDeps {
@@ -107,7 +109,7 @@ export class MuseService {
       return this.row(accountId)
     }
     try {
-      const res = await this.deps.fetch(MUSE_VIDEOS_URL, { headers: { Key: key } })
+      const res = await this.deps.fetch(MUSE_VIDEOS_URL, { headers: { Key: key } }, uid)
       if (res.status === 402) {
         this.markOutOfCredit(accountId)
         this.setStatus(accountId, 'ok')
@@ -130,6 +132,23 @@ export class MuseService {
       this.setStatus(accountId, 'network')
     }
     return this.row(accountId)
+  }
+
+  /** Đọc lại nhiều tài khoản, tối đa `limit` cùng lúc (tránh 429 của muse.ai). */
+  async refreshMany(
+    accounts: { id: number; uid: string }[],
+    limit = 3,
+  ): Promise<Record<number, MuseRow>> {
+    const out: Record<number, MuseRow> = {}
+    let next = 0
+    const worker = async (): Promise<void> => {
+      while (next < accounts.length) {
+        const a = accounts[next++]!
+        out[a.id] = await this.refresh(a.id, a.uid)
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(limit, accounts.length) }, worker))
+    return out
   }
 
   private row(accountId: number): MuseRow {

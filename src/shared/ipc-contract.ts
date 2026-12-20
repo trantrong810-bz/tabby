@@ -17,6 +17,7 @@ import type {
   NewAccountType,
   McpAuditEntry,
   McpStatus,
+  MuseRow,
   MetricsSample,
   Rect,
   TabLifecycleSettings,
@@ -48,6 +49,9 @@ export const IPC = {
   accountsCookieCounts: 'accounts:cookieCounts',
   /** Main tự chép cookie vào clipboard (không tự xóa). */
   accountsCopyCookies: 'accounts:copyCookies',
+  /** Cột Muse (muse.ai): số đã lưu lần trước / đọc lại từ muse.ai. Không gửi khóa API. */
+  accountsMuseUsage: 'accounts:museUsage',
+  accountsMuseRefresh: 'accounts:museRefresh',
   trashList: 'trash:list',
   accountsRestore: 'accounts:restore',
   accountTypesRestore: 'accountTypes:restore',
@@ -235,6 +239,10 @@ export type AccApi = {
   getCookieCounts: (typeId: number) => Promise<Record<number, number>>
   /** Chép cookie của tài khoản vào clipboard theo dạng chọn; trả số cookie đã chép. */
   copyCookies: (accountId: number, format: CookieFormat) => Promise<number>
+  /** Cột Muse đã lưu của mọi tài khoản thuộc loại (loại không phải muse.ai: {}). */
+  getMuseUsage: (typeId: number) => Promise<Record<number, MuseRow>>
+  /** Đọc lại danh sách video muse.ai của mọi tài khoản thuộc loại (tối đa 3 cùng lúc). */
+  refreshMuseUsage: (typeId: number) => Promise<Record<number, MuseRow>>
 }
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */

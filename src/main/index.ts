@@ -41,6 +41,7 @@ import { DownloadManager } from './downloads'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isAddressBarShortcut, isPaletteShortcut } from './shortcuts'
 import { createPageHistory } from './page-history'
+import { isMuseHome, MuseService, watchMuseSession } from './muse'
 import { fetchSearchSuggestions } from './search-suggest'
 import { LockSnapshotStore } from './lock-snapshot'
 import { setupTypeIcons, type TypeIconsSetup } from './type-icons-setup'
@@ -186,6 +187,28 @@ void app.whenReady().then(() => {
   win.on('focus', () => lockOverlay.windowFocused())
   // Icon loại tài khoản (favicon tự động, file tải lên); tạo sau khi có repo và notifyDataChanged.
   let typeIcons: TypeIconsSetup | null = null
+  // Tài khoản muse.ai: bắt khóa API trang gửi đi, 402 = hết credit (main/muse.ts). Gán sau khi có vault.
+  const museRef: { current?: MuseService } = {}
+  const watchedMuse = new WeakSet<Electron.Session>()
+  const watchMuse = (ses: Electron.Session, partition: string): void => {
+    if (watchedMuse.has(ses)) return
+    const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
+    const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
+    if (!account || !type || !isMuseHome(type.homeUrl)) return
+    watchedMuse.add(ses)
+    watchMuseSession(ses, {
+      // Kho đang khóa thì chưa mã hóa được: bỏ qua, lần gọi API sau của trang sẽ bắt lại.
+      onKey: (key) => {
+        try {
+          museRef.current?.captureKey(account.id, account.uid, key)
+        } catch {
+          /* kho khóa */
+        }
+      },
+      onOutOfCredit: () => museRef.current?.markOutOfCredit(account.id),
+      onCredit: () => museRef.current?.clearOutOfCredit(account.id),
+    })
+  }
   const tabs = new TabManager({
     host: {
       addView: (view) => {
@@ -201,6 +224,7 @@ void app.whenReady().then(() => {
     createView: (partition) => {
       const ses = session.fromPartition(partition)
       setupAccountSession(ses, appName)
+      watchMuse(ses, partition)
       downloads.attach(ses, partition)
       const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
       // Ctrl+K khi trang web đang giữ bàn phím: mở bảng tìm nhanh của app thay vì gửi cho trang.
@@ -343,6 +367,12 @@ void app.whenReady().then(() => {
     tickMs: e2e('TABBY_E2E_TICK_MS'),
   })
   const vault = new Vault(settings)
+  const muse = new MuseService({
+    db,
+    vault,
+    fetch: (url, init, uid) => session.fromPartition(partitionFor(uid)).fetch(url, init),
+  })
+  museRef.current = muse
   const clipboardGuard = new ClipboardGuard(clipboard)
   const cookieReader = createCookieReader({
     fromPartition: (partition) => session.fromPartition(partition),
@@ -507,6 +537,20 @@ void app.whenReady().then(() => {
         return { history: pageHistory.suggest(accountId, text), search }
       },
       clipboardText: async () => (await clipboard.readText()).slice(0, 2048),
+    },
+    {
+      usage: (typeId) => {
+        const type = repo.listAccountTypes().find((t) => t.id === typeId)
+        if (!type) throw new NotFoundError()
+        if (!isMuseHome(type.homeUrl)) return {}
+        return muse.get(repo.listAccounts(typeId).map((a) => a.id))
+      },
+      refresh: async (typeId) => {
+        const type = repo.listAccountTypes().find((t) => t.id === typeId)
+        if (!type) throw new NotFoundError()
+        if (!isMuseHome(type.homeUrl)) return {}
+        return muse.refreshMany(repo.listAccounts(typeId))
+      },
     },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).

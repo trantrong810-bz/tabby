@@ -54,7 +54,7 @@ describe('MuseService', () => {
     const { muse, a } = await setup(fetch)
     muse.captureKey(a.id, a.uid, KEY)
     const row = await muse.refresh(a.id, a.uid)
-    expect(fetch).toHaveBeenCalledWith(MUSE_VIDEOS_URL, { headers: { Key: KEY } })
+    expect(fetch).toHaveBeenCalledWith(MUSE_VIDEOS_URL, { headers: { Key: KEY } }, a.uid)
     expect(row.status).toBe('ok')
     expect(row.usage?.day).toEqual({ videos: 1, seconds: 210 })
     expect(muse.get([a.id])[a.id]?.usage?.all.videos).toBe(1)
@@ -97,6 +97,29 @@ describe('MuseService', () => {
     repo.removeAccount(a.id)
     repo.purgeAccounts([a.id])
     expect(db.prepare('SELECT COUNT(*) AS n FROM muse_usage').get()?.n).toBe(0)
+  })
+})
+
+describe('MuseService.refreshMany', () => {
+  it('đọc mọi tài khoản, không quá 3 yêu cầu cùng lúc', async () => {
+    let running = 0
+    let peak = 0
+    const fetch = vi.fn(async () => {
+      running++
+      peak = Math.max(peak, running)
+      await new Promise((r) => setTimeout(r, 5))
+      running--
+      return { status: 200, ok: true, json: () => Promise.resolve([]) }
+    })
+    const { muse, repo, a, b } = await setup(fetch)
+    const more = [2, 3, 4].map((n) => repo.createAccount({ typeId: a.typeId, username: `u${n}` }))
+    const all = [a, b, ...more]
+    for (const x of all) muse.captureKey(x.id, x.uid, KEY)
+    const rows = await muse.refreshMany(all)
+    expect(Object.keys(rows)).toHaveLength(5)
+    expect(rows[a.id]!.status).toBe('ok')
+    expect(peak).toBeLessThanOrEqual(3)
+    expect(fetch).toHaveBeenCalledTimes(5)
   })
 })
 
