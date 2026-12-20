@@ -21,7 +21,7 @@ Phần 1 chừa chỗ: danh sách khóa cột là kiểu union, phần 2–4 ch�
 
 ## Thiết kế phần 1
 
-- **Cột tính năng (activity bar, chủ dự án 2026-12-20, ảnh kiểu VS Code):** cột icon hẹp (48 px) sát mép trái, bên trái thanh bên; sau này thêm tính năng thì thêm icon vào cột. Icon xếp từ trên xuống: Quản lý tài khoản, Tải về (giữ số đang tải), Thùng rác, Khóa, Cài đặt. Các nút này bỏ khỏi chân thanh bên; chân thanh bên chỉ còn dòng RAM. Icon của màn đang mở có vạch sáng bên trái (`aria-current="page"`); mỗi nút có `title` + `aria-label`.
+- **Cột tính năng (activity bar, chủ dự án 2026-12-20, ảnh kiểu VS Code):** cột icon hẹp (48 px) sát mép trái, bên trái thanh bên; sau này thêm tính năng thì thêm icon vào cột. Cột có 2 nhóm: **nhóm trên** xếp từ trên xuống (Quản lý tài khoản; tính năng mới thêm vào đây), **nhóm dưới** dính đáy, xếp từ dưới lên: Cài đặt (sát đáy), Tải về (giữ số đang tải), Khóa, Thùng rác. Nhìn từ trên xuống, nhóm dưới là: Thùng rác, Khóa, Tải về, Cài đặt. Các nút này bỏ khỏi chân thanh bên; chân thanh bên chỉ còn dòng RAM. Icon của màn đang mở có vạch sáng bên trái (`aria-current="page"`); mỗi nút có `title` + `aria-label`.
 - **Mở màn hình:** icon "Quản lý tài khoản" (icon bảng) trên cột tính năng, và mục "Quản lý tài khoản" trong menu ⋯ của dòng loại ở thanh bên (mở thẳng loại đó). Bấm lại icon khi màn đang mở thì đóng. Nút X ở góc màn hoặc Esc thì đóng, quay lại trang web.
 - **Đầu màn:** hàng chọn loại (mỗi loại một nút có icon + số tài khoản, `role="tablist"`), ô "Lọc theo tên…" và nút lọc + chip y như thanh bên (Đang mở, Đang ngủ, Luôn chạy), nút "Cột" (mở chọn cột).
 - **Cột chung (phần 1):** chọn (ô tích), ID (`#12`), Tên, Tên đăng nhập, Nhãn, Ghi chú (một dòng, cắt bớt), Trạng thái tab, Luôn chạy, Mật khẩu/2FA, RAM, Sửa lần cuối, Thao tác. Cột chọn và Thao tác luôn hiện, không ẩn được.
@@ -255,7 +255,7 @@ export interface ActivityBarProps {
 }
 ```
 
-- [ ] **Bước 1:** Claude commit props + test đỏ: `<nav aria-label>` có 5 nút theo đúng thứ tự trên; nút `active` có `aria-current="page"`, nút khác không có; `activeDownloads=3` hiện "3" trong nút Tải về, `0` thì không; bấm nút gọi `onSelect` đúng tên.
+- [ ] **Bước 1:** Claude commit props + test đỏ: `<nav aria-label>` có 2 nhóm (`role="group"`): nhóm trên chỉ có nút Quản lý tài khoản; nhóm dưới, theo thứ tự DOM từ trên xuống, là Thùng rác, Khóa, Tải về, Cài đặt (Cài đặt là nút cuối, sát đáy); nút `active` có `aria-current="page"`, nút khác không có; `activeDownloads=3` hiện "3" trong nút Tải về, `0` thì không; bấm nút gọi `onSelect` đúng tên.
 - [ ] **Bước 2:** DeepSeek:
 
 ```
