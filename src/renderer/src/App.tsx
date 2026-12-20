@@ -145,22 +145,33 @@ function UnlockedApp({
   }
 
   const [paletteOpen, setPaletteOpen] = useState(false)
+  // Ctrl+L / F6 / Alt+D: tăng để AddressBar nhảy vào ô địa chỉ.
+  const [addressFocus, setAddressFocus] = useState(0)
+  // Gợi ý hoặc menu chuột phải của ô địa chỉ đang mở: ẩn trang web để nó không che.
+  const [addressPopup, setAddressPopup] = useState(false)
 
   // Ctrl+K: trong giao diện bắt bằng keydown, trong trang web thì main chuyển qua onShortcut.
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        !event.altKey &&
-        !event.shiftKey &&
-        event.key.toLowerCase() === 'k'
-      ) {
+      const key = event.key.toLowerCase()
+      const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+      if (ctrl && key === 'k') {
         event.preventDefault()
         setPaletteOpen(true)
+      } else if (
+        (ctrl && key === 'l') ||
+        (key === 'f6' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) ||
+        (key === 'd' && event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey)
+      ) {
+        event.preventDefault()
+        setAddressFocus((n) => n + 1)
       }
     }
     window.addEventListener('keydown', onKey)
-    const unsubscribe = window.api.onShortcut(() => setPaletteOpen(true))
+    const unsubscribe = window.api.onShortcut((name) => {
+      if (name === 'address') setAddressFocus((n) => n + 1)
+      else setPaletteOpen(true)
+    })
     return () => {
       window.removeEventListener('keydown', onKey)
       unsubscribe()
@@ -244,7 +255,8 @@ function UnlockedApp({
     paletteOpen ||
     settingsOpen ||
     trashOpen ||
-    downloadsOpen
+    downloadsOpen ||
+    addressPopup
 
   return (
     <div className="app">
@@ -378,6 +390,15 @@ function UnlockedApp({
                   onNavigate={(url) => {
                     void window.api.navigateTab(activeTab.id, url)
                   }}
+                  suggest={(text) => window.api.suggestAddress(activeTab.id, text)}
+                  onOpenInNewPage={(text) => {
+                    void window.api.openPageFromInput(activeTab.id, text)
+                  }}
+                  onPasteAndGo={() => {
+                    void window.api.pasteAndGo(activeTab.id)
+                  }}
+                  focusSignal={addressFocus}
+                  onPopupChange={setAddressPopup}
                 />
                 {activeAccount && <CredentialBar account={activeAccount} />}
               </div>

@@ -120,7 +120,12 @@
     "back": "Back",
     "forward": "Forward",
     "reload": "Reload",
-    "readOnly": "Home page: the address can't be changed"
+    "readOnly": "Home page: the address can't be changed",
+    "secure": "Connection is secure",
+    "insecure": "Not secure",
+    "copy": "Copy",
+    "pasteAndGo": "Paste and go",
+    "selectAll": "Select all"
   },
   "metrics": {
     "open": "RAM usage",
