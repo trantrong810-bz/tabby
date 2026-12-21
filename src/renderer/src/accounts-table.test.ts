@@ -129,3 +129,32 @@ describe('sortAccounts by cookies', () => {
     ])
   })
 })
+
+describe('filterAccounts by account type', () => {
+  const list = [acc(1, { typeId: 1 }), acc(2, { typeId: 2 }), acc(3, { typeId: 3 })]
+  it('keeps every type when no type chip is chosen', () => {
+    const c = ctx({})
+    expect(filterAccounts(list, '', new Set(), c, new Set()).map((a) => a.id)).toEqual([1, 2, 3])
+    expect(filterAccounts(list, '', new Set(), c).map((a) => a.id)).toEqual([1, 2, 3])
+  })
+  it('keeps only the chosen types (any of them)', () => {
+    const c = ctx({})
+    expect(filterAccounts(list, '', new Set(), c, new Set([1, 3])).map((a) => a.id)).toEqual([1, 3])
+  })
+})
+
+describe('sortAccounts by type and by columns a type does not have', () => {
+  it('sorts by type name', () => {
+    const list = [acc(1, { typeId: 2 }), acc(2, { typeId: 1 })]
+    const names: Record<number, string> = { 1: 'Facebook', 2: 'Muse' }
+    const c: RowContext = { ...ctx({}), typeNameFor: (id) => names[id] ?? '' }
+    expect(sortAccounts(list, { key: 'type', dir: 'asc' }, c).map((a) => a.id)).toEqual([2, 1])
+    expect(sortAccounts(list, { key: 'type', dir: 'desc' }, c).map((a) => a.id)).toEqual([1, 2])
+  })
+  it('puts rows whose type lacks the column last in both directions', () => {
+    const list = [acc(1, { typeId: 2, notes: 'a' }), acc(2, { typeId: 1, notes: 'b' })]
+    const c: RowContext = { ...ctx({}), appliesTo: (a) => a.typeId === 1 }
+    expect(sortAccounts(list, { key: 'notes', dir: 'asc' }, c).map((a) => a.id)).toEqual([2, 1])
+    expect(sortAccounts(list, { key: 'notes', dir: 'desc' }, c).map((a) => a.id)).toEqual([2, 1])
+  })
+})

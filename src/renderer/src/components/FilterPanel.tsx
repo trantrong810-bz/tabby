@@ -1,0 +1,62 @@
+import { useId } from 'react'
+
+export interface FilterOption {
+  key: string
+  label: string
+  selected: boolean
+}
+
+export interface FilterGroup {
+  id: string
+  label: string
+  options: FilterOption[]
+  onToggle: (key: string) => void
+}
+
+export interface FilterPanelProps {
+  /** Nhãn của cả bảng (đọc bởi trình đọc màn hình). */
+  label: string
+  groups: FilterGroup[]
+  className?: string
+}
+
+/**
+ * Bảng lọc nhiều nhóm: mỗi nhóm có tiêu đề và một hàng chip. Chip có 2 trạng thái: được chọn /
+ * không được chọn (aria-pressed); bấm để đổi. Nhóm không có lựa chọn nào thì không vẽ.
+ */
+export function FilterPanel({ label, groups, className }: FilterPanelProps) {
+  const base = useId()
+  return (
+    <div
+      className={`menu filter-panel${className ? ` ${className}` : ''}`}
+      role="group"
+      aria-label={label}
+    >
+      {groups
+        .filter((group) => group.options.length > 0)
+        .map((group) => {
+          const titleId = `${base}-${group.id}`
+          return (
+            <div key={group.id} className="filter-group" role="group" aria-labelledby={titleId}>
+              <div className="filter-group-title" id={titleId}>
+                {group.label}
+              </div>
+              <div className="filter-group-chips">
+                {group.options.map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    className={`chip-toggle${option.selected ? ' selected' : ''}`}
+                    aria-pressed={option.selected}
+                    onClick={() => group.onToggle(option.key)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
+        })}
+    </div>
+  )
+}

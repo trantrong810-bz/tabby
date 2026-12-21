@@ -227,7 +227,7 @@ export type AccApi = {
   pickAccountTypeIcon: (id: number) => Promise<AccountType | null>
   /** Sửa nhiều tài khoản một lần; trả số tài khoản đã sửa. */
   updateAccounts: (ids: number[], patch: BulkAccountPatch) => Promise<number>
-  /** Cột đang hiện của bảng quản lý tài khoản cho loại (chưa lưu thì cột mặc định). */
+  /** Cột đang hiện của bảng quản lý tài khoản, một bộ chung (chưa lưu thì cột mặc định). */
   getAccountColumns: () => Promise<AccountColumnKey[]>
   /** Lưu cột (bỏ khóa lạ); trả danh sách đã lưu. */
   setAccountColumns: (keys: AccountColumnKey[]) => Promise<AccountColumnKey[]>
