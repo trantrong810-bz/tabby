@@ -257,7 +257,13 @@
     "pinHintDigits": "Your PIN is exactly 6 digits",
     "next": "Continue",
     "wrongNames": "Wrong usernames.",
-    "namesTitle": "Unlock with 3 usernames"
+    "namesTitle": "Unlock with 3 usernames",
+    "osFailedTitle": "Saved data can’t be opened",
+    "osFailedText": "Saved passwords, 2FA keys and proxy passwords were locked by another Windows account or computer. Starting over deletes them; accounts, cookies and settings are kept.",
+    "osFailedReset": "Start over",
+    "osFailedConfirmTitle": "Delete saved passwords?",
+    "osFailedConfirm": "All saved passwords, 2FA keys and proxy passwords will be deleted for good. Accounts, cookies and settings are kept.",
+    "osFailedFailed": "Couldn’t start over. Try closing and reopening the app."
   },
   "credentials": {
     "label": "Sign-in details",
@@ -284,7 +290,22 @@
     "stepOld": "Enter your current PIN",
     "stepNew": "Enter a new PIN",
     "stepConfirm": "Re-enter the new PIN",
-    "pinChanged": "PIN changed."
+    "pinChanged": "PIN changed.",
+    "usePin": "Use a PIN",
+    "usePinHint": "Opening the app and unlocking need your PIN. Saved passwords, 2FA keys and proxy passwords are encrypted with it.",
+    "disableWarning": "Without a PIN the app opens straight away and never locks. Anyone who can use this Windows account can open Tabby and copy saved passwords and 2FA codes.",
+    "disableStep": "Enter your current PIN to turn it off",
+    "disable": "Turn off PIN",
+    "keep": "Keep PIN",
+    "disabled": "PIN turned off.",
+    "offHint": "No PIN: the app opens straight away. Saved passwords, 2FA keys and proxy passwords are still encrypted; Windows keeps the key for this Windows account.",
+    "offWarning": "Only turn the PIN off if you are the only one using this computer and Windows has a sign-in password. If you copy the data folder to another computer, saved passwords can’t be opened there.",
+    "enable": "Turn on PIN",
+    "enableHint": "Turning it back on: set a new PIN (enter it twice). You don’t need to re-enter account passwords.",
+    "enabled": "PIN turned on.",
+    "noOsKey": "Windows can’t keep the key on this computer, so the PIN can’t be turned off.",
+    "wrongPin": "Wrong PIN.",
+    "wrongPinWait": "Wrong PIN. Try again in {{seconds}} seconds."
   },
   "palette": {
     "open": "Search accounts, commands…",

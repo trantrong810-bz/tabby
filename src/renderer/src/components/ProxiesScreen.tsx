@@ -20,6 +20,8 @@ export interface ProxiesScreenProps {
   /** Đã xóa proxy: tài khoản dùng nó chuyển về không proxy, App tải lại danh sách tài khoản. */
   onAccountsChanged: () => void
   onClose: () => void
+  /** false khi không dùng mã PIN: xuất file chỉ cần xác nhận. Mặc định true. */
+  pinEnabled?: boolean
 }
 
 type SortKey =
@@ -116,6 +118,7 @@ export function ProxiesScreen({
   onShowAccounts,
   onAccountsChanged,
   onClose,
+  pinEnabled = true,
 }: ProxiesScreenProps) {
   const { t, i18n } = useTranslation()
   const [text, setText] = useState('')
@@ -494,6 +497,7 @@ export function ProxiesScreen({
 
       {modal?.kind === 'export' && (
         <ProxyExportDialog
+          pinEnabled={pinEnabled}
           onClose={() => setModal(null)}
           onSaved={(count) => {
             setModal(null)

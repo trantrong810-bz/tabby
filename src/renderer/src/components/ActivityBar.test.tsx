@@ -11,12 +11,17 @@ import {
   type Feature,
 } from './ActivityBar'
 
-async function setup(active: Feature | null = null, activeDownloads = 0) {
+async function setup(active: Feature | null = null, activeDownloads = 0, showLock = true) {
   const i18n = await initI18n()
   const onSelect = vi.fn()
   render(
     <I18nextProvider i18n={i18n}>
-      <ActivityBar active={active} activeDownloads={activeDownloads} onSelect={onSelect} />
+      <ActivityBar
+        active={active}
+        activeDownloads={activeDownloads}
+        showLock={showLock}
+        onSelect={onSelect}
+      />
     </I18nextProvider>,
   )
   return { onSelect, user: userEvent.setup() }
@@ -67,5 +72,11 @@ describe('ActivityBar', () => {
   it('keeps each group at 5 icons or fewer', () => {
     expect(TOP_FEATURES.length).toBeLessThanOrEqual(MAX_ICONS_PER_GROUP)
     expect(BOTTOM_FEATURES.length).toBeLessThanOrEqual(MAX_ICONS_PER_GROUP)
+  })
+
+  it('hides "Khóa app" when the PIN is off', async () => {
+    await setup(null, 0, false)
+    expect(screen.queryByRole('button', { name: 'Khóa app' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cài đặt' })).toBeTruthy()
   })
 })

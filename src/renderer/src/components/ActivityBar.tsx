@@ -19,6 +19,8 @@ export interface ActivityBarProps {
   active: Feature | null
   /** > 0 thì hiện số trên icon Tải về. */
   activeDownloads: number
+  /** false khi không dùng mã PIN: không có khóa app nên ẩn icon Khóa. Mặc định true. */
+  showLock?: boolean
   onSelect: (feature: Feature) => void
 }
 
@@ -32,7 +34,12 @@ const ICON: Record<Feature, () => ReactNode> = {
 }
 
 /** Cột icon hẹp sát mép trái (kiểu VS Code). */
-export function ActivityBar({ active, activeDownloads, onSelect }: ActivityBarProps) {
+export function ActivityBar({
+  active,
+  activeDownloads,
+  showLock = true,
+  onSelect,
+}: ActivityBarProps) {
   const { t } = useTranslation()
 
   const button = (feature: Feature) => {
@@ -71,7 +78,7 @@ export function ActivityBar({ active, activeDownloads, onSelect }: ActivityBarPr
         role="group"
         aria-label={t('activity.label')}
       >
-        {BOTTOM_FEATURES.map(button)}
+        {BOTTOM_FEATURES.filter((f) => showLock || f !== 'lock').map(button)}
       </div>
     </nav>
   )

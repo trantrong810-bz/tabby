@@ -257,7 +257,13 @@
     "pinHintDigits": "Mã PIN gồm đúng 6 chữ số",
     "next": "Tiếp tục",
     "wrongNames": "Tên đăng nhập không đúng.",
-    "namesTitle": "Mở bằng 3 tên đăng nhập"
+    "namesTitle": "Mở bằng 3 tên đăng nhập",
+    "osFailedTitle": "Không mở được dữ liệu đã lưu",
+    "osFailedText": "Mật khẩu, mã 2FA và mật khẩu proxy đã được khóa bằng một tài khoản Windows hoặc máy khác. Bắt đầu lại sẽ xóa các dữ liệu này; tài khoản, cookie và cài đặt vẫn giữ.",
+    "osFailedReset": "Bắt đầu lại",
+    "osFailedConfirmTitle": "Xóa mật khẩu đã lưu?",
+    "osFailedConfirm": "Mọi mật khẩu, mã 2FA và mật khẩu proxy đã lưu sẽ bị xóa và không lấy lại được. Tài khoản, cookie và cài đặt vẫn giữ.",
+    "osFailedFailed": "Không bắt đầu lại được. Thử tắt và mở lại app."
   },
   "credentials": {
     "label": "Thông tin đăng nhập",
@@ -284,7 +290,22 @@
     "stepOld": "Nhập mã PIN hiện tại",
     "stepNew": "Nhập mã PIN mới",
     "stepConfirm": "Nhập lại mã PIN mới",
-    "pinChanged": "Đã đổi mã PIN."
+    "pinChanged": "Đã đổi mã PIN.",
+    "usePin": "Dùng mã PIN",
+    "usePinHint": "Mở app và mở khóa tạm phải nhập mã PIN. Mật khẩu, mã 2FA và mật khẩu proxy được mã hóa bằng mã PIN.",
+    "disableWarning": "Tắt mã PIN thì app mở thẳng, không còn khóa tạm. Ai dùng được tài khoản Windows này là mở được Tabby, chép được mật khẩu và mã 2FA đã lưu.",
+    "disableStep": "Nhập mã PIN hiện tại để tắt",
+    "disable": "Tắt mã PIN",
+    "keep": "Giữ mã PIN",
+    "disabled": "Đã tắt mã PIN.",
+    "offHint": "Đang không dùng mã PIN: app mở thẳng khi bật máy. Mật khẩu, mã 2FA và mật khẩu proxy vẫn được mã hóa, khóa giải mã do Windows giữ theo tài khoản Windows này.",
+    "offWarning": "Chỉ nên tắt khi máy chỉ mình bạn dùng và Windows có mật khẩu đăng nhập. Chép thư mục dữ liệu sang máy khác thì mật khẩu đã lưu không mở được.",
+    "enable": "Bật mã PIN",
+    "enableHint": "Bật lại: đặt mã PIN mới (nhập 2 lần). Không phải nhập lại mật khẩu tài khoản.",
+    "enabled": "Đã bật mã PIN.",
+    "noOsKey": "Máy này không cho Windows giữ khóa nên chưa tắt được mã PIN.",
+    "wrongPin": "Mã PIN không đúng.",
+    "wrongPinWait": "Mã PIN không đúng. Thử lại sau {{seconds}} giây."
   },
   "palette": {
     "open": "Tìm tài khoản, lệnh…",
