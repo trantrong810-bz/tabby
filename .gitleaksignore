@@ -1,3 +1,5 @@
 # Khóa thử công khai của RFC 6238 (base32 của "12345678901234567890") trong test, không phải bí mật.
 c9c9b718b1de776034cea9bf29b74a549792ac5c:src/main/security.test.ts:generic-api-key:87
 08b2203dd5fe25c2633485dc1f842c8849096b48:src/main/security.test.ts:generic-api-key:11
+# Khóa giả muse.ai trong test (chuỗi ví dụ), không phải bí mật.
+785c4a0ca5e6852b2b36879fd6c791a88cb3f567:src/main/muse.test.ts:generic-api-key:8
