@@ -15,7 +15,12 @@ const FAST = { memory: 1024, passes: 1, parallelism: 1 }
 
 function memoryStore(): VaultStore & { data: Map<string, string> } {
   const data = new Map<string, string>()
-  return { data, get: (k) => data.get(k) ?? null, set: (k, v) => void data.set(k, v) }
+  return {
+    data,
+    get: (k) => data.get(k) ?? null,
+    set: (k, v) => void data.set(k, v),
+    delete: (k) => void data.delete(k),
+  }
 }
 
 describe('seal/open', () => {
@@ -154,5 +159,121 @@ describe('Vault', () => {
     const store = memoryStore()
     store.set('vault', '{"alg":"scrypt"}')
     await expect(new Vault(store, { kdf: FAST }).unlock('whatever')).rejects.toThrow(/damaged/)
+  })
+})
+
+/** Giả DPAPI: XOR với một byte; `broken` thì giải mã ném lỗi như khi chép sang máy khác. */
+function fakeOsBox(opts: { broken?: boolean; available?: boolean } = {}) {
+  const xor = (b: Buffer) => Buffer.from(b.map((x) => x ^ 0x5a))
+  return {
+    available: () => opts.available ?? true,
+    encrypt: (plain: Buffer) => xor(plain),
+    decrypt: (blob: Buffer) => {
+      if (opts.broken) throw new Error('DPAPI failed')
+      return xor(blob)
+    },
+  }
+}
+
+describe('Vault without PIN (key held by Windows)', () => {
+  it('sets up without a PIN and reopens with the OS key', () => {
+    const store = memoryStore()
+    const vault = new Vault(store, { kdf: FAST, osBox: fakeOsBox() })
+    expect(vault.usesPin()).toBe(false)
+    expect(vault.osAvailable()).toBe(true)
+    vault.setupWithoutPin()
+    expect(vault.isUnlocked()).toBe(true)
+    expect(vault.usesPin()).toBe(false)
+    expect(JSON.parse(store.data.get('vault')!)).toMatchObject({ mode: 'os' })
+    const blob = vault.encrypt('p@ss', 'aad')
+
+    const again = new Vault(store, { kdf: FAST, osBox: fakeOsBox() })
+    expect(again.isUnlocked()).toBe(false)
+    expect(again.unlockWithOs()).toBe(true)
+    expect(again.decrypt(blob, 'aad')).toBe('p@ss')
+  })
+
+  it('refuses to set up without a PIN when there is no OS key or a vault exists', async () => {
+    expect(() =>
+      new Vault(memoryStore(), { osBox: fakeOsBox({ available: false }) }).setupWithoutPin(),
+    ).toThrow()
+    expect(() => new Vault(memoryStore()).setupWithoutPin()).toThrow()
+    const store = memoryStore()
+    await new Vault(store, { kdf: FAST }).setup('123456')
+    expect(() => new Vault(store, { kdf: FAST, osBox: fakeOsBox() }).setupWithoutPin()).toThrow()
+  })
+
+  it('stays locked when the OS key cannot open the data key (copied to another machine)', () => {
+    const store = memoryStore()
+    new Vault(store, { osBox: fakeOsBox() }).setupWithoutPin()
+    const other = new Vault(store, { osBox: fakeOsBox({ broken: true }) })
+    expect(other.unlockWithOs()).toBe(false)
+    expect(other.isUnlocked()).toBe(false)
+  })
+
+  it('treats an old vault without a mode as a PIN vault', async () => {
+    const store = memoryStore()
+    await new Vault(store, { kdf: FAST }).setup('123456')
+    const raw = JSON.parse(store.data.get('vault')!) as Record<string, unknown>
+    delete raw['mode']
+    store.data.set('vault', JSON.stringify(raw))
+    const vault = new Vault(store, { kdf: FAST, osBox: fakeOsBox() })
+    expect(vault.usesPin()).toBe(true)
+    expect(vault.unlockWithOs()).toBe(false)
+    expect(await vault.unlock('123456')).toBe(true)
+  })
+
+  it('disables the PIN only with the right PIN, keeping the data readable', async () => {
+    const store = memoryStore()
+    const vault = new Vault(store, { kdf: FAST, osBox: fakeOsBox() })
+    await vault.setup('111111')
+    const blob = vault.encrypt('p@ss', 'aad')
+
+    expect(await vault.disablePin('999999')).toBe(false)
+    expect(vault.usesPin()).toBe(true)
+    expect(store.data.get('vault.failures')).toBe('1')
+
+    expect(await vault.disablePin('111111')).toBe(true)
+    expect(vault.usesPin()).toBe(false)
+    expect(vault.isUnlocked()).toBe(true)
+
+    const again = new Vault(store, { kdf: FAST, osBox: fakeOsBox() })
+    expect(again.unlockWithOs()).toBe(true)
+    expect(again.decrypt(blob, 'aad')).toBe('p@ss')
+  })
+
+  it('enables a PIN again, keeping the data readable', async () => {
+    const store = memoryStore()
+    const vault = new Vault(store, { kdf: FAST, osBox: fakeOsBox() })
+    vault.setupWithoutPin()
+    const blob = vault.encrypt('p@ss', 'aad')
+    await vault.enablePin('222222')
+    expect(vault.usesPin()).toBe(true)
+    expect(JSON.parse(store.data.get('vault')!)).toMatchObject({ mode: 'pin', alg: 'argon2id' })
+
+    const again = new Vault(store, { kdf: FAST, osBox: fakeOsBox() })
+    expect(again.unlockWithOs()).toBe(false)
+    expect(await again.unlock('222222')).toBe(true)
+    expect(again.decrypt(blob, 'aad')).toBe('p@ss')
+  })
+
+  it('needs an unlocked vault to enable a PIN', async () => {
+    const store = memoryStore()
+    new Vault(store, { osBox: fakeOsBox() }).setupWithoutPin()
+    await expect(
+      new Vault(store, { kdf: FAST, osBox: fakeOsBox() }).enablePin('222222'),
+    ).rejects.toThrow()
+  })
+
+  it('reset forgets the vault and the failure counter', async () => {
+    const store = memoryStore()
+    const vault = new Vault(store, { kdf: FAST, osBox: fakeOsBox() })
+    await vault.setup('111111')
+    await vault.unlock('000000')
+    vault.reset()
+    expect(vault.isSetUp()).toBe(false)
+    expect(vault.isUnlocked()).toBe(false)
+    expect(vault.retryAfterMs()).toBe(0)
+    expect(store.data.get('vault.failures') ?? '0').toBe('0')
   })
 })

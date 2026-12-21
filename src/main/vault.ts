@@ -6,6 +6,10 @@
 // rõ bí mật thuộc về đâu, nên không chép được bản mã của tài khoản này sang tài khoản khác.
 // Đổi PIN chỉ bọc lại DEK, không phải mã hóa lại dữ liệu.
 // Không lưu PIN hay bản băm của nó: mở được DEK (thẻ GCM khớp) nghĩa là đúng PIN.
+//
+// Không dùng PIN (quyết định 2026-12-21, mặc định khi cài mới): DEK được bọc bằng Windows (Electron
+// safeStorage = DPAPI, gắn với tài khoản Windows) thay cho Argon2id(PIN). Đổi qua lại chỉ bọc lại DEK
+// và ghi một khóa settings duy nhất, nên tắt app giữa chừng vẫn ở trạng thái cũ hoặc mới.
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { argon2id } from 'hash-wasm'
 import { LockedError } from '../shared/ipc-contract'
@@ -14,6 +18,15 @@ import { LockedError } from '../shared/ipc-contract'
 export interface VaultStore {
   get(key: string): string | null
   set(key: string, value: string): void
+  delete(key: string): void
+}
+
+/** Khóa do hệ điều hành giữ (Electron safeStorage). Trên Windows: DPAPI theo tài khoản Windows. */
+export interface OsKeyBox {
+  available(): boolean
+  encrypt(plain: Buffer): Buffer
+  /** Ném lỗi nếu không giải mã được (ví dụ dữ liệu chép từ máy hoặc tài khoản Windows khác). */
+  decrypt(blob: Buffer): Buffer
 }
 
 export interface KdfCost {
@@ -30,7 +43,15 @@ interface KdfParams extends KdfCost {
 
 /** Lưu trong một khóa settings duy nhất để đổi PIN là một lần ghi (không hỏng nửa chừng). */
 interface StoredVault extends KdfParams {
+  /** Kho tạo trước 2026-12-21 không có trường này: là `pin`. */
+  mode?: 'pin'
   /** DEK đã bọc bằng KEK. */
+  dek: string
+}
+
+interface StoredOsVault {
+  mode: 'os'
+  /** base64 của osBox.encrypt(DEK). */
   dek: string
 }
 
@@ -100,6 +121,8 @@ export function open(key: Buffer, blob: string, aad: string): Buffer {
 export interface VaultOptions {
   kdf?: KdfCost
   now?: () => number
+  /** Không có thì chỉ dùng được PIN. */
+  osBox?: OsKeyBox
 }
 
 export class Vault {
@@ -107,6 +130,7 @@ export class Vault {
   private busy = false
   private readonly kdf: KdfCost
   private readonly now: () => number
+  private readonly osBox: OsKeyBox | null
 
   constructor(
     private readonly store: VaultStore,
@@ -114,10 +138,76 @@ export class Vault {
   ) {
     this.kdf = options.kdf ?? DEFAULT_KDF
     this.now = options.now ?? Date.now
+    this.osBox = options.osBox ?? null
   }
 
   isSetUp(): boolean {
     return this.store.get(KEY_VAULT) !== null
+  }
+
+  /** Kho đang khóa bằng PIN. Chưa có kho, hoặc Windows giữ khóa: false. */
+  usesPin(): boolean {
+    return this.isSetUp() && this.rawMode() !== 'os'
+  }
+
+  /** Máy này cho Windows giữ khóa không. */
+  osAvailable(): boolean {
+    try {
+      return this.osBox?.available() ?? false
+    } catch {
+      return false
+    }
+  }
+
+  /** Tạo kho lần đầu không có PIN (Windows giữ khóa), và mở luôn. */
+  setupWithoutPin(): void {
+    if (this.isSetUp()) throw new VaultError('vault already set up')
+    if (!this.osAvailable()) throw new VaultError('OS key storage is not available')
+    const dek = randomBytes(32)
+    this.wrapWithOs(dek)
+    this.dek = dek
+  }
+
+  /** Mở kho không PIN bằng khóa Windows. false nếu kho dùng PIN hoặc Windows không mở được. */
+  unlockWithOs(): boolean {
+    if (!this.isSetUp() || this.usesPin() || !this.osBox) return false
+    let dek: Buffer
+    try {
+      const stored = this.storedOs()
+      dek = this.osBox.decrypt(Buffer.from(stored.dek, 'base64'))
+    } catch {
+      return false
+    }
+    if (dek.length !== 32) return false
+    this.dek?.fill(0)
+    this.dek = dek
+    return true
+  }
+
+  /** Tắt PIN: kiểm tra PIN (sai tính như mở khóa sai), rồi để Windows giữ khóa. App mở luôn. */
+  async disablePin(pin: string): Promise<boolean> {
+    if (!this.usesPin()) throw new VaultError('PIN is not in use')
+    if (!this.osAvailable()) throw new VaultError('OS key storage is not available')
+    const dek = await this.check(pin)
+    if (!dek) return false
+    this.wrapWithOs(dek)
+    this.dek?.fill(0)
+    this.dek = dek
+    return true
+  }
+
+  /** Bật PIN cho kho đang mở và đang không dùng PIN. */
+  async enablePin(newPin: string): Promise<void> {
+    if (this.usesPin()) throw new VaultError('PIN is already in use')
+    const dek = this.key()
+    await this.wrap(newPin, dek)
+  }
+
+  /** Bỏ kho (khi Windows không mở được): mọi bí mật đã mã hóa coi như mất; người gọi xóa chúng. */
+  reset(): void {
+    this.lock()
+    this.store.delete(KEY_VAULT)
+    this.resetFailures()
   }
 
   isUnlocked(): boolean {
@@ -190,6 +280,7 @@ export class Vault {
   /** Mở khóa dữ liệu bằng PIN; tính lần sai, chặn khi đang phải chờ. Trả DEK hoặc null. */
   private async check(password: string): Promise<Buffer | null> {
     if (!this.isSetUp()) throw new VaultError('vault not set up')
+    if (!this.usesPin()) throw new VaultError('PIN is not in use')
     if (this.retryAfterMs() > 0 || this.busy) return null
     this.busy = true
     try {
@@ -248,11 +339,34 @@ export class Vault {
     }
     const kek = await deriveKey(password, params)
     try {
-      const stored: StoredVault = { ...params, dek: seal(kek, dek, AAD_DEK) }
+      const stored: StoredVault = { mode: 'pin', ...params, dek: seal(kek, dek, AAD_DEK) }
       this.store.set(KEY_VAULT, JSON.stringify(stored))
     } finally {
       kek.fill(0)
     }
+  }
+
+  private wrapWithOs(dek: Buffer): void {
+    if (!this.osBox) throw new VaultError('OS key storage is not available')
+    const stored: StoredOsVault = { mode: 'os', dek: this.osBox.encrypt(dek).toString('base64') }
+    this.store.set(KEY_VAULT, JSON.stringify(stored))
+  }
+
+  /** `mode` của kho đã lưu; kho hỏng hoặc cũ (không có mode) coi là `pin`. */
+  private rawMode(): 'pin' | 'os' {
+    try {
+      const p = JSON.parse(this.store.get(KEY_VAULT) ?? '{}') as { mode?: unknown }
+      return p.mode === 'os' ? 'os' : 'pin'
+    } catch {
+      return 'pin'
+    }
+  }
+
+  private storedOs(): StoredOsVault {
+    const p = JSON.parse(this.store.get(KEY_VAULT) ?? '{}') as Partial<StoredOsVault>
+    if (p.mode !== 'os' || typeof p.dek !== 'string')
+      throw new VaultError('vault settings are damaged')
+    return p as StoredOsVault
   }
 
   private async unwrap(password: string): Promise<Buffer | null> {
@@ -276,6 +390,7 @@ export class Vault {
       // rơi xuống lỗi bên dưới
     }
     if (
+      (p.mode !== undefined && p.mode !== 'pin') ||
       p.alg !== 'argon2id' ||
       typeof p.dek !== 'string' ||
       typeof p.salt !== 'string' ||
