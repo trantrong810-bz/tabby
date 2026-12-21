@@ -29,12 +29,12 @@ const fb: AccountType = {
   updatedAt: '',
 }
 
-async function setup() {
+async function setup(types: AccountType[] = [fb]) {
   const i18n = await initI18n()
   const onDataChanged = vi.fn()
   render(
     <I18nextProvider i18n={i18n}>
-      <McpScreen types={[fb]} accounts={[]} onDataChanged={onDataChanged} />
+      <McpScreen types={types} accounts={[]} onDataChanged={onDataChanged} />
     </I18nextProvider>,
   )
   const user = userEvent.setup()
@@ -87,7 +87,7 @@ describe('McpScreen', () => {
   })
 
   it('lets AI act on pages of a type and asks App to reload', async () => {
-    const { user, onDataChanged } = await setup()
+    const { user, onDataChanged } = await setup([{ ...fb, mcpEnabled: true }])
     await screen.findByText('Đang tắt')
     await user.click(screen.getByRole('checkbox', { name: 'Cho AI thao tác trên trang: Facebook' }))
     expect(window.api.setAccountTypePageControl).toHaveBeenCalledWith(1, true)

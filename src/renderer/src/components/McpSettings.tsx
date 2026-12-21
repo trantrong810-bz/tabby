@@ -13,6 +13,7 @@ export interface McpSettingsProps {
   onSetPort: (port: number) => void
   onRegenerateToken: () => void
   onSetTypeMcp: (typeId: number, enabled: boolean) => void
+  onSetTypePageControl: (typeId: number, enabled: boolean) => void
   onSetAccountMcp: (accountId: number, enabled: boolean) => void
   onCopy: (text: string) => void
 }
@@ -34,6 +35,7 @@ export function McpSettings(props: McpSettingsProps) {
     onSetPort,
     onRegenerateToken,
     onSetTypeMcp,
+    onSetTypePageControl,
     onSetAccountMcp,
     onCopy,
   } = props
@@ -147,6 +149,20 @@ export function McpSettings(props: McpSettingsProps) {
                 />
                 <span>{type.name}</span>
               </label>
+              <label className="mcp-page-control">
+                <input
+                  type="checkbox"
+                  aria-label={`${t('mcp.pageControl')}: ${type.name}`}
+                  aria-describedby={`mcp-page-control-hint-${type.id}`}
+                  checked={type.mcpPageControl}
+                  disabled={!type.mcpEnabled}
+                  onChange={(event) => onSetTypePageControl(type.id, event.target.checked)}
+                />
+                <span>{t('mcp.pageControl')}</span>
+              </label>
+              <p id={`mcp-page-control-hint-${type.id}`} className="mcp-page-control-hint">
+                {t('mcp.pageControlHint')}
+              </p>
               <div>
                 {accounts
                   .filter((account) => account.typeId === type.id)
