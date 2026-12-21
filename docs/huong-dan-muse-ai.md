@@ -23,6 +23,23 @@ Loại khác (Facebook…) vẫn tắt thao tác trên trang cho tới khi anh t
 
 Lần đầu trên một trang mới, Claude sẽ đọc danh sách nút/ô của trang (`get_page_elements`) để biết bấm vào đâu; anh không cần chỉ tọa độ.
 
+## Cách làm nhanh trên Muse (cho Claude)
+
+Đã thử thật ngày 2026-12-21 trên bản 0.32.1: video 2 giây xong trong khoảng 77 giây (Muse tạo khoảng 67 giây, tải và chép về khoảng 5 giây). Làm đúng thứ tự này, không thêm bước:
+
+1. **Trước khi gửi prompt**: `switch_tab` tài khoản đó, gọi `get_page_elements` một lần để ghi lại các nút `Open animated video <tên>.mp4` đang có, và `list_downloads` (`limit: 1`) để nhớ `id` lượt tải mới nhất.
+2. **Gửi prompt**: `type_text` vào ô `textbox` tên `Message`, với `clear: true`, `submit: true`. Muse là khung chat: cứ viết yêu cầu bằng lời, ví dụ "Làm video 2 giây về một con chó đang cười".
+3. **Chờ video, không chờ Muse rảnh**: cứ khoảng 3 giây gọi `get_page_elements`, tìm nút `Open animated video ...` **mới** (chưa có ở bước 1). Thấy là làm ngay bước 4.
+   - **Không bao giờ chờ chữ "Assistant is idle"** hay trạng thái nào khác của trợ lý Muse. Muse còn nói tiếp sau khi video đã có, chờ idle làm chậm thêm vài phút.
+   - Không cần chụp ảnh tab. `get_tab_screenshot` chỉ chạy khi tab đang hiện trên màn hình, còn các tool khác vẫn chạy khi tab ẩn.
+4. **Tải về**: bấm nút video mới (mở trình xem), bấm `More options` nằm sau nút `Close` của trình xem, rồi bấm `Save` (`menuitem`). Sau đó gọi `wait_for_download` với `after_id` là id ở bước 1. File về `Downloads\Tabby\<ID tài khoản>_<tên>.mp4`.
+5. **Chép** file tới nơi anh dặn (ví dụ `Downloads\Tabby\videos\`), rồi báo đường dẫn ngay.
+
+Mẹo:
+- Nếu gọi MCP qua script trong Windows PowerShell 5.1, truyền đối số JSON có tiếng Việt bằng file, không đặt thẳng trên dòng lệnh, vì PowerShell làm hỏng dấu ngoặc kép.
+- Ngay sau `open_account_tab`, trang có thể chưa tải xong (danh sách nút gần như trống). Gọi `switch_tab` rồi đọc lại sau vài giây.
+- Tài khoản Muse có giới hạn tạo video AI theo tuần; khi hết, Muse tự dựng video chuyển động thay thế và vẫn trả file `.mp4`.
+
 ## Công cụ MCP (cho người cấu hình agent)
 
 | Tool | Làm gì |
