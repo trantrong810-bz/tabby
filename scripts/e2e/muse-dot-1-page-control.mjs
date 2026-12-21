@@ -100,7 +100,7 @@ const call = async (name, args = {}) => {
 }
 const text = async (id = ids.a) => (await call('get_tab_text', { account_id: id })).json().page_text
 const tools = (await client.listTools()).tools.map((t) => t.name)
-check('25 tools listed', tools.length === 25, String(tools.length))
+check('28 tools listed', tools.length === 28, String(tools.length))
 
 await call('wait_for_text', { account_id: ids.a, text: 'Tạo video', timeout_seconds: 20 })
 let r = await call('get_page_elements', { account_id: ids.a })

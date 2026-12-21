@@ -182,7 +182,12 @@ const call = async (name, args = {}) => {
   }
 }
 const tools = (await client.listTools()).tools.map((t) => t.name)
-check('25 tools listed', tools.length === 25, tools.join(','))
+check('28 tools listed', tools.length === 28, tools.join(','))
+const instructions = client.getInstructions() ?? ''
+check(
+  'server sends usage instructions',
+  /ai_notes/.test(instructions) && /run_actions/.test(instructions),
+)
 check('no type enabled → agent sees nothing', (await call('list_accounts')).json().length === 0)
 
 // Bật loại "Hộp thư", tắt riêng "Thư 3". "Riêng tư" vẫn tắt.
@@ -201,18 +206,69 @@ const id = (label) => all.find((a) => a.label === label).id
 const hidden = await call('open_account_tab', { account_id: id('Bí mật 1') })
 check('hidden account cannot be opened', hidden.error && /not found/.test(hidden.text))
 
-await call('open_account_tab', { account_id: id('Thư 1') })
-await page.waitForTimeout(1500)
+const opened = (
+  await call('open_account_tab', { account_id: id('Thư 1'), background: true })
+).json()
+check(
+  'open_account_tab in the background waits for the page to load',
+  opened.loaded === true && opened.title === 'Hộp thư thử',
+  JSON.stringify(opened),
+)
 const text = (await call('get_tab_text', { account_id: id('Thư 1') })).json()
 check(
   'read page text with untrusted note',
   text.page_text.includes('hẹn 9 giờ sáng mai') && /Untrusted/.test(text.note),
   `${text.page_text.length} chars from ${text.source_url}`,
 )
+const visibility = () =>
+  app.evaluate(({ webContents }) =>
+    Promise.all(
+      webContents
+        .getAllWebContents()
+        .filter((w) => w.getURL().startsWith('http://127.0.0.1'))
+        .map((w) => w.executeJavaScript('document.visibilityState')),
+    ),
+  )
+const before = (await visibility()).join(',')
 const hiddenShot = await call('get_tab_screenshot', { account_id: id('Thư 1') })
 check(
-  'screenshot of a hidden tab is refused clearly',
-  hiddenShot.error && /not on screen/.test(hiddenShot.text),
+  'screenshot of a hidden tab is a JPEG image',
+  hiddenShot.c.type === 'image' && hiddenShot.c.data.startsWith('/9j/'),
+  hiddenShot.c.type === 'image' ? `${hiddenShot.c.data.length} b64 chars` : hiddenShot.text,
+)
+const after = (await visibility()).join(',')
+check('capturing a hidden tab does not change what the page sees', before === after, after)
+// Thao tác trên trang (bật cho loại "Hộp thư"): tìm và chờ phần tử, ảnh nhỏ sau thao tác.
+await page.getByRole('checkbox', { name: 'Cho AI thao tác trên trang: Hộp thư' }).click()
+await page.waitForTimeout(300)
+const found = (
+  await call('find_element', { account_id: id('Thư 1'), text: 'HEN 9 GIO', selector: 'p' })
+).json()
+check(
+  'find_element matches text without accents',
+  found.total === 1,
+  JSON.stringify(found.elements),
+)
+const waitedEl = (
+  await call('wait_for_element', { account_id: id('Thư 1'), selector: 'h1', timeout_seconds: 5 })
+).json()
+check('wait_for_element finds what is there at once', waitedEl.found && waitedEl.waited_ms < 1000)
+const batch = await client.callTool({
+  name: 'run_actions',
+  arguments: {
+    account_id: id('Thư 1'),
+    actions: [
+      { action: 'scroll', direction: 'down' },
+      { action: 'press', key: 'Tab' },
+    ],
+  },
+})
+check(
+  'run_actions returns results and a small screenshot of the hidden tab',
+  !batch.isError &&
+    JSON.parse(batch.content[0].text).done === 2 &&
+    batch.content[1]?.type === 'image',
+  batch.content[0].text.slice(0, 120),
 )
 await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
 await page.getByTestId('tab-area').waitFor()
@@ -220,8 +276,8 @@ await call('switch_tab', { account_id: id('Thư 1') })
 await page.waitForTimeout(800)
 const shotRes = await call('get_tab_screenshot', { account_id: id('Thư 1') })
 check(
-  'screenshot of the shown tab is a PNG image',
-  shotRes.c.type === 'image' && shotRes.c.data.startsWith('iVBOR'),
+  'screenshot of the shown tab is a JPEG image',
+  shotRes.c.type === 'image' && shotRes.c.data.startsWith('/9j/'),
   shotRes.c.type === 'image' ? `${shotRes.c.data.length} b64 chars` : shotRes.text,
 )
 await page.getByRole('button', { name: 'Cài đặt' }).click()
