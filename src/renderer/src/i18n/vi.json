@@ -441,8 +441,8 @@
     "auto": "Đang dùng icon tự động (favicon của trang chủ).",
     "afterCreate": "Icon được lấy tự động từ trang chủ. Bạn có thể chọn icon riêng sau khi tạo.",
     "saveFailed": "Không lưu được icon. Thử lại.",
-    "color": "Màu nền icon",
-    "colorHint": "Nét icon luôn màu trắng ngà; màu sáng quá được tự làm đậm cho nét rõ. Ảnh tải lên và favicon giữ màu gốc.",
+    "color": "Màu icon",
+    "colorHint": "Giống avatar chữ của Teams: nền sắc nhạt, nét sắc đậm cùng màu (thanh bên tối thì ngược lại). Ảnh tải lên và favicon giữ màu gốc.",
     "colorNotApplied": "Loại này đang dùng ảnh hoặc favicon nên không có nền màu. Chọn icon trong thư viện để thấy màu.",
     "colors": {
       "none": "Mặc định (không nền)",

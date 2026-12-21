@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LucideSvg, searchLucide, useLucide } from '../lucide'
 import { TypeIcon } from './TypeIcon'
-import { ICON_BG_COLORS, darkenForInk } from '../icon-colors'
+import { ICON_BG_COLORS } from '../icon-colors'
 
 export interface IconPickerProps {
   /** Tên loại (cho xem trước bằng chữ cái đầu). */
@@ -130,20 +130,28 @@ export function IconPicker({
                 key={c.key}
                 type="button"
                 className="icon-color"
-                style={{ backgroundColor: c.value }}
                 aria-label={t(`typeIcon.colors.${c.key}`)}
                 title={t(`typeIcon.colors.${c.key}`)}
                 aria-pressed={iconBg === c.value}
                 disabled={busy}
                 onClick={() => onPickColor(c.value, false)}
-              />
+              >
+                <TypeIcon
+                  type={{
+                    name,
+                    icon: value?.startsWith('lucide:') ? value : null,
+                    autoIcon: null,
+                    iconBg: c.value,
+                  }}
+                />
+              </button>
             ))}
             <label
               className={`btn btn-sm icon-color-custom${!isPreset ? ' selected' : ''}`}
               htmlFor={customId}
             >
               {!isPreset && iconBg && (
-                <span className="icon-color-swatch" style={{ backgroundColor: iconBg }} />
+                <TypeIcon type={{ name, icon: null, autoIcon: null, iconBg }} />
               )}
               {t('typeIcon.colors.custom')}
             </label>
@@ -153,7 +161,7 @@ export function IconPicker({
               type="color"
               defaultValue={iconBg ?? '#2f6f69'}
               disabled={busy}
-              onChange={(event) => onPickColor(darkenForInk(event.target.value), true)}
+              onChange={(event) => onPickColor(event.target.value, true)}
             />
           </div>
           <p className="field-hint">

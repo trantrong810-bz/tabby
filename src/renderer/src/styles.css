@@ -24,8 +24,11 @@
   --color-accent-hover: #285f5a;
   --color-accent-pressed: #22524e;
   --color-accent-text: #fff;
-  /* Nét icon trên ô nền màu của loại tài khoản (cố định, mọi màu nền có sẵn ≥ 4.5:1). */
-  --color-icon-ink: #f6f8fa;
+  /* Ô màu của loại tài khoản: TypeIcon ghi đè 4 biến này từ màu người dùng chọn. */
+  --tile-light-bg: var(--color-surface-muted);
+  --tile-light-fg: var(--color-text-muted);
+  --tile-dark-bg: var(--color-surface-muted);
+  --tile-dark-fg: var(--color-text-muted);
   --color-accent-soft: #e3efed;
   --color-accent-disabled: #a9c7c3;
 
@@ -2548,13 +2551,19 @@ h3 {
   border-radius: var(--radius-xs);
 }
 
-.type-icon-tile {
+/* Ô màu của loại (kiểu avatar chữ của Teams): sắc nhạt + nét đậm; vùng tối thì đảo lại.
+   Bốn biến --tile-* do TypeIcon đặt từ màu người dùng chọn. */
+.type-icon-tile,
+.type-icon-letter.type-icon-tile {
   border-radius: var(--radius-sm);
-  color: var(--color-icon-ink);
+  background: var(--tile-light-bg);
+  color: var(--tile-light-fg);
 }
 
-.type-icon-letter.type-icon-tile {
-  color: var(--color-icon-ink);
+.theme-sidebar .type-icon-tile,
+.theme-sidebar .type-icon-letter.type-icon-tile {
+  background: var(--tile-dark-bg);
+  color: var(--tile-dark-fg);
 }
 
 .type-icon-img {
@@ -3677,9 +3686,13 @@ html.lock-overlay #root {
 }
 
 .icon-color {
-  width: 24px;
-  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   padding: 0;
+  background: var(--color-surface);
   border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -3711,10 +3724,4 @@ html.lock-overlay #root {
 
 .icon-color-custom.selected {
   border-color: var(--color-text);
-}
-
-.icon-color-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radius-sm);
 }

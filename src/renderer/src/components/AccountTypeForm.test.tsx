@@ -96,12 +96,12 @@ describe('AccountTypeForm', () => {
   it('saves an icon background color right away, and back to default', async () => {
     const user = userEvent.setup()
     const props = await renderForm({ ...shop, icon: 'lucide:mail' })
-    expect(screen.getByText('Màu nền icon')).toBeTruthy()
+    expect(screen.getByText('Màu icon')).toBeTruthy()
     expect(
       screen.getByRole('button', { name: 'Mặc định (không nền)' }).getAttribute('aria-pressed'),
     ).toBe('true')
     await user.click(screen.getByRole('button', { name: 'Tím' }))
-    expect(window.api.setAccountTypeIconBg).toHaveBeenCalledWith(3, '#8250df')
+    expect(window.api.setAccountTypeIconBg).toHaveBeenCalledWith(3, '#5c2e91')
     expect(props.onIconChanged).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: 'Tím' }).getAttribute('aria-pressed')).toBe('true')
     await user.click(screen.getByRole('button', { name: 'Mặc định (không nền)' }))

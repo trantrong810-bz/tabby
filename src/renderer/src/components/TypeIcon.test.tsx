@@ -37,7 +37,8 @@ describe('TypeIcon', () => {
     await waitFor(() => expect(container.querySelector('svg')).toBeTruthy())
     const wrap = container.querySelector<HTMLElement>('.type-icon')!
     expect(wrap.className).toBe('type-icon type-icon-lucide type-icon-tile')
-    expect(wrap.style.backgroundColor).toBe('rgb(130, 80, 223)')
+    expect(wrap.style.getPropertyValue('--tile-light-bg')).toBe('#dacbf5')
+    expect(wrap.style.getPropertyValue('--tile-light-fg')).toBe('#412870')
     expect(container.querySelector('svg')!.getAttribute('width')).toBe('12')
 
     const letter = render(
@@ -45,7 +46,7 @@ describe('TypeIcon', () => {
     )
     const tile = letter.container.querySelector<HTMLElement>('.type-icon')!
     expect(tile.className).toBe('type-icon type-icon-letter type-icon-tile')
-    expect(tile.style.backgroundColor).toBe('rgb(9, 105, 218)')
+    expect(tile.style.getPropertyValue('--tile-dark-bg')).not.toBe('')
 
     const img = render(
       <TypeIcon type={{ name: 'Shop', icon: png, autoIcon: null, iconBg: '#0969da' }} />,

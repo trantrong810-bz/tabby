@@ -441,8 +441,8 @@
     "auto": "Using the automatic icon (the home page's favicon).",
     "afterCreate": "The icon is taken from the home page automatically. You can pick your own after creating the type.",
     "saveFailed": "Couldn't save the icon. Try again.",
-    "color": "Icon background",
-    "colorHint": "The icon stroke is always off-white; colors that are too light are darkened so it stays clear. Uploaded images and favicons keep their colors.",
+    "color": "Icon color",
+    "colorHint": "Like Teams text avatars: a light tint with a dark stroke of the same color (reversed in the dark sidebar). Uploaded images and favicons keep their colors.",
     "colorNotApplied": "This type uses an image or favicon, so it has no background color. Pick a library icon to see the color.",
     "colors": {
       "none": "Default (no background)",

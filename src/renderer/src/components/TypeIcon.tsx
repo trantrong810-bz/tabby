@@ -1,6 +1,7 @@
 import type { AccountType } from '../../../shared/types'
 import { LucideSvg, useLucide } from '../lucide'
-import { darkenForInk } from '../icon-colors'
+import type { CSSProperties } from 'react'
+import { tileTones } from '../icon-colors'
 
 export interface TypeIconProps {
   type: Pick<AccountType, 'name' | 'icon' | 'autoIcon'> & { iconBg?: string | null }
@@ -16,10 +17,20 @@ export interface TypeIconProps {
 export function TypeIcon({ type, size = 16 }: TypeIconProps) {
   const lucide = useLucide()
   const { icon, autoIcon, name } = type
-  // Nền màu (chủ dự án, 2026-12-21): chỉ cho icon Lucide và chữ cái, nét trắng ngà, icon nhỏ lại.
-  const bg = type.iconBg ? darkenForInk(type.iconBg) : null
+  // Ô màu kiểu avatar chữ của Teams (chủ dự án, 2026-12-21): chỉ cho icon Lucide và chữ cái.
+  // CSS chọn cặp sáng hay tối theo vùng (`.theme-sidebar` là vùng tối).
+  const bg = type.iconBg ?? null
   const tile = bg ? ' type-icon-tile' : ''
-  const tileStyle = bg ? { backgroundColor: bg } : undefined
+  let tileStyle: CSSProperties | undefined
+  if (bg) {
+    const tones = tileTones(bg)
+    tileStyle = {
+      '--tile-light-bg': tones.lightBg,
+      '--tile-light-fg': tones.lightFg,
+      '--tile-dark-bg': tones.darkBg,
+      '--tile-dark-fg': tones.darkFg,
+    } as CSSProperties
+  }
   const glyph = bg ? Math.round(size * 0.75) : size
 
   const trimmed = name.trim()
