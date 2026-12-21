@@ -1,7 +1,7 @@
 {
   "name": "tabby",
   "productName": "Tabby",
-  "version": "0.31.1",
+  "version": "0.32.0",
   "description": "Tabby: use many web accounts side by side on Windows, each in its own session",
   "author": "Trong Tran",
   "private": true,
