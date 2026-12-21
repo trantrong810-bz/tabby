@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.36.0 — 2026-12-21
+
+- Có sẵn 5 loại tài khoản mới: Gmail, ChatGPT, Claude, Gemini và YouTube, mở đúng trang chính của từng dịch vụ.
+- Mỗi loại mới đã có sẵn ghi chú mẫu để AI biết cách làm việc với trang đó; bạn có thể sửa trong Cài đặt › MCP cho AI.
+- Nếu bạn đã tự tạo loại cùng tên thì app giữ nguyên loại của bạn, không tạo trùng.
+
 ## 0.35.0 — 2026-12-21
 
 - Có thể chọn dùng hay không dùng mã PIN: vào Cài đặt › Bảo mật, ô "Dùng mã PIN"

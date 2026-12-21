@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.36.0 — 2026-12-21
+
+### Developer
+
+- Migration 13 seeds Gmail, ChatGPT, Claude, Gemini and YouTube account types with home_url, color and sample ai_notes; skips a name already in use (case-insensitive), like migration 5.
+- Tests: db migration 13 test; repository tests updated for 7 built-in types.
+- Docs: decision row in docs/quyet-dinh.md, note in docs/huong-dan-ghi-chu-ai.md.
+
+### Commits
+
+#### Features
+
+- f98cbbf feat(main): built-in Gmail, ChatGPT, Claude, Gemini and YouTube types
+
 ## 0.35.0 — 2026-12-21
 
 ### Developer
