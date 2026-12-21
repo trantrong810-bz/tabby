@@ -80,7 +80,13 @@ proxy.on('connection', (s) => {
 await new Promise((r) => proxy.listen(0, '127.0.0.1', r))
 const proxyPort = proxy.address().port
 
-const env = { ...process.env, APPDATA: appData, TABBY_E2E_PROXY_ECHO_URL: `${base}ip` }
+// Xuất file cần PIN: buộc đặt PIN (cài mới mặc định không dùng PIN từ 2026-12-21).
+const env = {
+  ...process.env,
+  APPDATA: appData,
+  TABBY_E2E_PROXY_ECHO_URL: `${base}ip`,
+  TABBY_E2E_FORCE_PIN: '1',
+}
 delete env.ELECTRON_RENDERER_URL
 delete env.ELECTRON_RUN_AS_NODE
 const app = await electron.launch({

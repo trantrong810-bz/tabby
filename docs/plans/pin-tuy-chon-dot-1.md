@@ -121,3 +121,9 @@ Chữ (vi, khớp mẫu đã duyệt):
 - [ ] **Step 2:** Chạy e2e cũ bị ảnh hưởng (`gd2-dot1-vault`, `gd2-dot2-pin`, `proxy-dot-1`) với `TABBY_E2E_FORCE_PIN=1` → PASS.
 - [ ] **Step 3:** `npm run lint && npm run typecheck && npm test && npm run build` xanh.
 - [ ] **Step 4:** Fragment + `npm run release` (minor, 0.35.0 hoặc số kế tiếp nếu main đã lên), commit `chore(release): <version>`, mở PR merge commit.
+
+## Kết quả (2026-12-21)
+
+Đã làm đủ 4 task. Thêm so với kế hoạch: `VaultStatus.canDisablePin` (máy không có `safeStorage` thì không cho bỏ chọn ô PIN); `TABBY_E2E_PLAIN_OS_KEY=1` (chỉ bản chưa đóng gói) để e2e trên Linux có khóa hệ thống. Bật PIN không có nút Hủy (bỏ chọn ô "Dùng mã PIN" để thôi), theo quy tắc hộp PIN không có nút Hủy.
+
+Kiểm tra: test đơn vị (`vault`, `security`, `secrets`, `ipc`, `proxy-service`, `SecurityScreen`, `ActivityBar`, `ProxiesScreen`, `VaultErrorScreen`); e2e `scripts/e2e/pin-tuy-chon.mjs` 12/12, `gd2-dot1-vault` 26/26, `gd2-dot2-pin` 21/21, `proxy-dot-1` 14/14. Ảnh: `docs/screenshots/pin-tuy-chon/`.

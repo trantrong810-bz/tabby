@@ -20,10 +20,14 @@ export async function typePin(page, pin, scope = page.locator('.lock-form')) {
   await page.keyboard.type(pin)
 }
 
-/** Lần đầu thì đặt mã PIN (nhập 2 lần), sau đó nhập PIN để mở khóa; chờ tới khi thấy thanh bên. */
+/**
+ * Lần đầu thì đặt mã PIN (nhập 2 lần), sau đó nhập PIN để mở khóa; chờ tới khi thấy thanh bên.
+ * Không dùng mã PIN (mặc định khi cài mới từ 2026-12-21): app mở thẳng, không có gì để nhập.
+ */
 export async function passVault(page, pin = E2E_PIN) {
   const form = page.locator('.lock-form')
-  await form.waitFor()
+  await Promise.race([form.waitFor(), page.waitForSelector('.sidebar-content')])
+  if (!(await form.isVisible())) return
   const title = await form.locator('h1').innerText()
   const setup = /Đặt mã PIN|Set a PIN/.test(title)
   await typePin(page, pin)

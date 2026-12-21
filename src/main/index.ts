@@ -437,6 +437,9 @@ void app.whenReady().then(() => {
   // Không dùng mã PIN: Windows giữ khóa dữ liệu (safeStorage = DPAPI theo tài khoản Windows).
   // TABBY_E2E_FORCE_PIN=1 (chỉ khi chưa đóng gói): cài mới vẫn đặt PIN như trước 2026-12-21.
   const forcePin = !app.isPackaged && process.env['TABBY_E2E_FORCE_PIN'] === '1'
+  // E2e trên Linux không có kho khóa của hệ thống (basic_text): cho phép để thử luồng không PIN.
+  if (!app.isPackaged && process.env['TABBY_E2E_PLAIN_OS_KEY'] === '1')
+    safeStorage.setUsePlainTextEncryption(true)
   const vault = new Vault(settings, {
     osBox: {
       available: () => !forcePin && safeStorage.isEncryptionAvailable(),
