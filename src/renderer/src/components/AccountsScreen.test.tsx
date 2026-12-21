@@ -54,6 +54,7 @@ async function setup(
     onOpenAccount: vi.fn(),
     onEditAccount: vi.fn(),
     onDataChanged: vi.fn(),
+    onTrashAccounts: vi.fn().mockResolvedValue(undefined),
     onClose: vi.fn(),
     onOpenProxy: vi.fn(),
   }
@@ -159,16 +160,18 @@ describe('AccountsScreen', () => {
     expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
   })
 
-  it('deletes the selected rows after confirming', async () => {
-    const { user, onDataChanged } = await setup()
+  it('moves the selected rows to the Trash at once, without asking', async () => {
+    const { user, onTrashAccounts } = await setup()
     await user.click(rowBox('#1 (Lan) - user1'))
     await user.click(rowBox('#2 (Minh) - user2'))
     const bar = screen.getByRole('region', { name: 'Tài khoản đang chọn' })
     expect(within(bar).getByRole('status').textContent).toBe('Đã chọn 2')
     await user.click(within(bar).getByRole('button', { name: 'Xóa' }))
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Xóa' }))
-    await waitFor(() => expect(window.api.removeAccounts).toHaveBeenCalledWith([1, 2]))
-    expect(onDataChanged).toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onTrashAccounts).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 1 }),
+      expect.objectContaining({ id: 2 }),
+    ])
   })
 
   it('edits the selected rows in bulk', async () => {

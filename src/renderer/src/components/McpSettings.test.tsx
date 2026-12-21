@@ -33,13 +33,16 @@ async function setup(s: Partial<McpStatus> = {}) {
 }
 
 describe('McpSettings', () => {
-  it('shows the switch and the running state', async () => {
-    const { user, onSetEnabled } = await setup()
+  it('shows the switch and the running state, and saves the switch only on "Lưu"', async () => {
+    const { user, onSetEnabled, onSetPort } = await setup()
     expect(screen.getByText('Đang chạy ở http://127.0.0.1:47821/mcp')).toBeTruthy()
     const toggle = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Bật MCP server' })
     expect(toggle.checked).toBe(true)
     await user.click(toggle)
+    expect(onSetEnabled).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(onSetEnabled).toHaveBeenCalledWith(false)
+    expect(onSetPort).not.toHaveBeenCalled()
   })
 
   it('shows off and error states', async () => {
@@ -52,14 +55,16 @@ describe('McpSettings', () => {
     expect(screen.getByText('Không chạy được: port 47821 is in use')).toBeTruthy()
   })
 
-  it('changes the port only to a valid new port', async () => {
+  it('changes the port only to a valid new port, with the one "Lưu" button', async () => {
     const { user, onSetPort } = await setup()
+    expect(screen.queryByRole('button', { name: 'Đổi cổng' })).toBeNull()
     const input = screen.getByLabelText('Cổng')
-    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Đổi cổng' })
-    expect(save.disabled).toBe(true)
+    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Lưu' })
     await user.clear(input)
     await user.type(input, '80')
-    expect(save.disabled).toBe(true)
+    await user.click(save)
+    expect(screen.getByRole('alert').textContent).toBe('Cổng là số từ 1024 đến 65535.')
+    expect(onSetPort).not.toHaveBeenCalled()
     await user.clear(input)
     await user.type(input, '50000')
     await user.click(save)

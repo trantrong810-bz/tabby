@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { McpStatus } from '../../../shared/types'
 import { MASKED_TOKEN, MCP_AGENTS, mcpSnippets, type McpAgent } from '../mcp-snippets'
 import { CodeBlock } from './CodeBlock'
+import { SettingsFooter } from './SettingsFooter'
 import { Tabs } from './Tabs'
 
 export interface McpSettingsProps {
@@ -22,7 +23,11 @@ function parsePort(value: string): number | null {
   return port
 }
 
-/** Tab "Cài đặt MCP cho Claude và AI agent": bật server, cổng, lệnh kết nối; mã truy cập gập trong mục "Nâng cao". */
+/**
+ * Tab "Cài đặt MCP cho Claude và AI agent": bật server, cổng, lệnh kết nối; mã truy cập gập trong mục
+ * "Nâng cao". Ô "Bật MCP server" và ô Cổng lưu cùng lúc bằng một nút Lưu ở chân hộp Cài đặt (rà soát
+ * UI 2026-12-21, mục 11B); các nút khác (chép, hiện mã, tạo mã mới) làm ngay.
+ */
 export function McpSettings({
   status,
   onSetEnabled,
@@ -32,11 +37,22 @@ export function McpSettings({
 }: McpSettingsProps) {
   const { t } = useTranslation()
   const [portText, setPortText] = useState(String(status.port))
+  const [enabled, setEnabled] = useState(status.enabled)
+  const [portError, setPortError] = useState(false)
   const [showToken, setShowToken] = useState(false)
   const [agent, setAgent] = useState<McpAgent>('claudeCode')
 
-  const parsedPort = parsePort(portText)
-  const portIsValid = parsedPort !== null && parsedPort !== status.port
+  const save = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    const port = parsePort(portText)
+    if (port === null) {
+      setPortError(true)
+      return
+    }
+    setPortError(false)
+    if (enabled !== status.enabled) onSetEnabled(enabled)
+    if (port !== status.port) onSetPort(port)
+  }
   const snippets = mcpSnippets(status.bridge)
   const agentLabel = (a: McpAgent): string => t(`mcp.agents.${a}`)
 
@@ -48,38 +64,42 @@ export function McpSettings({
 
   return (
     <section className="mcp-settings">
-      <label>
-        <input
-          type="checkbox"
-          checked={status.enabled}
-          onChange={(event) => onSetEnabled(event.target.checked)}
-        />
-        <span>{t('mcp.enable')}</span>
-      </label>
-      <p className="mcp-state">{stateText}</p>
-
-      <div>
+      <form id="mcp-settings-form" className="mcp-settings-form" noValidate onSubmit={save}>
         <label>
-          <span>{t('mcp.port')}</span>
           <input
-            type="number"
-            min={1024}
-            max={65535}
-            value={portText}
-            onChange={(event) => setPortText(event.target.value)}
+            type="checkbox"
+            checked={enabled}
+            onChange={(event) => setEnabled(event.target.checked)}
           />
+          <span>{t('mcp.enable')}</span>
         </label>
-        <button
-          type="button"
-          className="btn"
-          disabled={!portIsValid}
-          onClick={() => {
-            if (parsedPort !== null) onSetPort(parsedPort)
-          }}
-        >
-          {t('mcp.savePort')}
+        <p className="mcp-state">{stateText}</p>
+
+        <div>
+          <label>
+            <span>{t('mcp.port')}</span>
+            <input
+              type="number"
+              min={1024}
+              max={65535}
+              value={portText}
+              aria-invalid={portError || undefined}
+              aria-describedby={portError ? 'mcp-port-error' : undefined}
+              onChange={(event) => setPortText(event.target.value)}
+            />
+          </label>
+        </div>
+        {portError && (
+          <p id="mcp-port-error" className="field-error" role="alert">
+            {t('mcp.portInvalid')}
+          </p>
+        )}
+      </form>
+      <SettingsFooter>
+        <button type="submit" form="mcp-settings-form" className="btn btn-primary">
+          {t('common.save')}
         </button>
-      </div>
+      </SettingsFooter>
 
       <h3>{t('mcp.connect')}</h3>
       <Tabs

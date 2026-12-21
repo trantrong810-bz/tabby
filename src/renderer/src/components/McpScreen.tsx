@@ -30,6 +30,15 @@ export function McpScreen({ types, accounts, onDataChanged }: McpScreenProps) {
         if (!cancelled) setStatus(s)
       })
       .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Mở tab Nhật ký thì tải một lần; sau đó chỉ tải khi bấm "Làm mới" (không tự cập nhật).
+  useEffect(() => {
+    if (tab !== 'audit') return
+    let cancelled = false
     void window.api
       .listMcpAudit()
       .then((list) => {
@@ -39,7 +48,7 @@ export function McpScreen({ types, accounts, onDataChanged }: McpScreenProps) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [tab])
 
   if (!status) {
     return (

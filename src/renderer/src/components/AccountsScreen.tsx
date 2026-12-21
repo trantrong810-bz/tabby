@@ -32,7 +32,6 @@ import {
 import { AccountsTable } from './AccountsTable'
 import { BulkEditDialog } from './BulkEditDialog'
 import { ColumnPicker } from './ColumnPicker'
-import { ConfirmDialog } from './ConfirmDialog'
 import { FilterPanel } from './FilterPanel'
 import { TypeIcon } from './TypeIcon'
 import { ProxyFilterSearch } from './ProxyFilterSearch'
@@ -58,6 +57,8 @@ export interface AccountsScreenProps {
   onOpenAccount: (account: Account) => void
   /** App mở hộp sửa một tài khoản. */
   onEditAccount: (account: Account) => void
+  /** Xóa (chuyển vào Thùng rác, không hỏi lại); App hiện thanh "Hoàn tác". */
+  onTrashAccounts: (accounts: Account[]) => Promise<void>
   /** Dữ liệu đã đổi (sửa/xóa hàng loạt): App tải lại danh sách. */
   onDataChanged: () => void
   onClose: () => void
@@ -76,7 +77,7 @@ const PROXY_FLAG_LABEL: Record<ProxyFlag, string> = {
   bad: 'proxies.flagBad',
 }
 
-type Pending = { kind: 'delete'; ids: number[] } | { kind: 'bulk'; ids: number[] } | null
+type Pending = { kind: 'bulk'; ids: number[] } | null
 
 const SCROLL_SAVE_MS = 300
 
@@ -96,6 +97,7 @@ export function AccountsScreen({
   memoryFor,
   onOpenAccount,
   onEditAccount,
+  onTrashAccounts,
   onDataChanged,
   onClose,
 }: AccountsScreenProps) {
@@ -250,6 +252,7 @@ export function AccountsScreen({
       cookiesFor: (id: number) => cookieCounts[id] ?? null,
       typeNameFor: (typeId: number) => typeNames.get(typeId) ?? '',
       typeFor: (typeId: number) => typeById.get(typeId),
+      typeOrderFor: (typeId: number) => typeById.get(typeId)?.sortOrder ?? 0,
       proxyFor: (proxyId: number) => proxyById.get(proxyId),
       appliesTo: (account: Account, key: AccountColumnKey) => columnAppliesTo(key, account.typeId),
     }),
@@ -262,6 +265,12 @@ export function AccountsScreen({
   }, [accounts, typeNames, text, statuses, ctx, activeTypeIds, proxyFlags, activeProxyIds, sort])
   const rowIds = useMemo(() => rows.map((a) => a.id), [rows])
   const pickedIds = rowIds.filter((id) => selected.has(id))
+  const trash = (ids: number[]): void => {
+    const byId = new Map(accounts.map((a) => [a.id, a]))
+    const list = ids.map((id) => byId.get(id)).filter((a): a is Account => a !== undefined)
+    setSelected((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
+    void onTrashAccounts(list)
+  }
 
   const saveColumns = (keys: AccountColumnKey[]): void => {
     setColumns(keys)
@@ -563,11 +572,7 @@ export function AccountsScreen({
           >
             {t('common.edit')}
           </button>
-          <button
-            type="button"
-            className="btn btn-sm btn-danger"
-            onClick={() => setPending({ kind: 'delete', ids: pickedIds })}
-          >
+          <button type="button" className="btn btn-sm btn-danger" onClick={() => trash(pickedIds)}>
             {t('common.delete')}
           </button>
           <button
@@ -614,24 +619,11 @@ export function AccountsScreen({
             .then(onDataChanged)
             .catch(() => undefined)
         }}
-        onDelete={(a) => setPending({ kind: 'delete', ids: [a.id] })}
+        onDelete={(a) => trash([a.id])}
         onCopyCookies={copyCookies}
         onOpenProxy={onOpenProxy}
       />
 
-      {pending?.kind === 'delete' && (
-        <ConfirmDialog
-          title={t('accounts.deleteTitle')}
-          message={t('accounts.deleteMessage', { count: pending.ids.length })}
-          onConfirm={async () => {
-            await window.api.removeAccounts(pending.ids)
-            setSelected((prev) => new Set([...prev].filter((id) => !pending.ids.includes(id))))
-            setPending(null)
-            onDataChanged()
-          }}
-          onCancel={() => setPending(null)}
-        />
-      )}
       {pending?.kind === 'bulk' && (
         <BulkEditDialog
           count={pending.ids.length}

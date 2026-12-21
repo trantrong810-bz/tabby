@@ -115,10 +115,11 @@ describe('App', () => {
     )
     await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
     await user.selectOptions(screen.getByLabelText('Ngôn ngữ'), 'en')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByRole('heading', { name: 'All accounts' })).toBeTruthy()
   })
 
-  it('opens a tab when an account is clicked', async () => {
+  it('only selects an account on click, and opens it on double click', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
@@ -130,11 +131,14 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    await user.click(await screen.findByText('#10 (acc1) - u1'))
+    const row = await screen.findByText('#10 (acc1) - u1')
+    await user.click(row)
+    expect(window.api.openTab).not.toHaveBeenCalled()
+    await user.dblClick(row)
     expect(window.api.openTab).toHaveBeenCalledWith(10)
   })
 
-  it('clicking an account in the sidebar while the account manager is open goes to it', async () => {
+  it('opening an account from the sidebar while the account manager is open goes to it', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
@@ -149,7 +153,7 @@ describe('App', () => {
     const row = await screen.findByText('#10 (acc1) - u1')
     await user.click(screen.getByRole('button', { name: 'Quản lý tài khoản' }))
     expect(screen.getByRole('region', { name: 'Quản lý tài khoản' })).toBeTruthy()
-    await user.click(row)
+    await user.dblClick(row)
     expect(window.api.openTab).toHaveBeenCalledWith(10)
     expect(screen.queryByRole('region', { name: 'Quản lý tài khoản' })).toBeNull()
   })

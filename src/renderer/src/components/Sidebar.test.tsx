@@ -128,16 +128,36 @@ describe('Sidebar', () => {
     expect(screen.getByText('#10 (acc1) - user1')).toBeTruthy()
   })
 
-  it('calls onSelectAccount when an account is clicked', async () => {
+  it('a click only selects an account; double click, Enter, the Open button or right-click › Mở opens it', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
     const onSelectAccount = vi.fn()
     const user = userEvent.setup()
 
     await renderSidebar({ types: [type], accounts: [account], onSelectAccount })
-    await user.click(screen.getByText('#10 (acc1) - user1'))
+    const label = screen.getByText('#10 (acc1) - user1')
+    const rowButton = label.closest('button')!
+    await user.click(label)
+    expect(onSelectAccount).not.toHaveBeenCalled()
+    expect(rowButton.getAttribute('aria-pressed')).toBe('true')
+    expect(label.closest('li')!.className).toContain('focused')
 
-    expect(onSelectAccount).toHaveBeenCalledWith(account)
+    await user.dblClick(label)
+    expect(onSelectAccount).toHaveBeenCalledTimes(1)
+
+    rowButton.focus()
+    await user.keyboard('{Enter}')
+    expect(onSelectAccount).toHaveBeenCalledTimes(2)
+
+    await user.click(screen.getByRole('button', { name: 'Mở' }))
+    expect(onSelectAccount).toHaveBeenCalledTimes(3)
+
+    await user.pointer({ keys: '[MouseRight]', target: label })
+    const menuOpen = document.querySelector<HTMLElement>('.menu .menu-item')!
+    expect(menuOpen.textContent).toBe('Mở')
+    await user.click(menuOpen)
+    expect(onSelectAccount).toHaveBeenCalledTimes(4)
+    expect(onSelectAccount).toHaveBeenLastCalledWith(account)
   })
 
   it('shows the empty state and an add-type button when there are no types', async () => {

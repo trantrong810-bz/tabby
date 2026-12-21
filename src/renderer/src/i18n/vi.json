@@ -33,7 +33,8 @@
     "filterAlwaysOn": "Luôn chạy",
     "filterTypes": "Loại tài khoản",
     "closeTab": "Đóng tab",
-    "manageType": "Quản lý tài khoản"
+    "manageType": "Quản lý tài khoản",
+    "open": "Mở"
   },
   "main": {
     "placeholder": "Chọn một tài khoản ở thanh bên để mở.",
@@ -101,7 +102,8 @@
     "closeAfter": "Đóng sau (phút không dùng)",
     "idleHint": "Để trống để theo Cài đặt chung: ngủ sau {{sleep}} phút, đóng sau {{close}} phút.",
     "proxy": "Proxy",
-    "proxyHint": "Chọn proxy ở danh sách dùng chung (màn Quản lý proxy). Proxy không kết nối được thì tab không tải, không bao giờ dùng IP thật."
+    "proxyHint": "Chọn proxy ở danh sách dùng chung (màn Quản lý proxy). Proxy không kết nối được thì tab không tải, không bao giờ dùng IP thật.",
+    "advanced": "Nâng cao: ghi chú, nhãn, proxy, tab"
   },
   "confirm": {
     "deleteTypeTitle": "Xóa loại tài khoản",
@@ -190,7 +192,7 @@
     "aiNotesPlaceholder": "Ví dụ: Bấm “Tạo video”, chờ thẻ video hiện ra rồi tải về.",
     "aiNotesHint": "AI đọc ghi chú này khi mở tab: cách làm việc với trang, dấu hiệu đã xong.",
     "audit": "Nhật ký",
-    "refresh": "Tải lại",
+    "refresh": "Làm mới",
     "auditEmpty": "Chưa có lệnh nào.",
     "auditRetention": "Chỉ giữ {{days}} ngày gần nhất, cũ hơn tự xóa.",
     "time": "Thời điểm",
@@ -213,7 +215,8 @@
       "codex": "Chạy một lần trong PowerShell. Codex CLI, app desktop và tiện ích IDE của OpenAI dùng chung cấu hình này.",
       "grok": "Chạy một lần trong PowerShell (Grok Build của xAI)."
     },
-    "webNote": "ChatGPT và Grok bản web không nối được: chúng chỉ nhận MCP có địa chỉ công khai trên Internet, còn Tabby chỉ mở trên máy này."
+    "webNote": "ChatGPT và Grok bản web không nối được: chúng chỉ nhận MCP có địa chỉ công khai trên Internet, còn Tabby chỉ mở trên máy này.",
+    "portInvalid": "Cổng là số từ 1024 đến 65535."
   },
   "update": {
     "title": "Có bản cập nhật {{version}}",
@@ -314,7 +317,10 @@
     "enabled": "Đã bật mã PIN.",
     "noOsKey": "Máy này không cho Windows giữ khóa nên chưa tắt được mã PIN.",
     "wrongPin": "Mã PIN không đúng.",
-    "wrongPinWait": "Mã PIN không đúng. Thử lại sau {{seconds}} giây."
+    "wrongPinWait": "Mã PIN không đúng. Thử lại sau {{seconds}} giây.",
+    "pinSection": "Mã PIN",
+    "pinOn": "Đang dùng mã PIN.",
+    "pinOff": "Đang không dùng mã PIN."
   },
   "palette": {
     "open": "Tìm tài khoản, lệnh…",
@@ -615,7 +621,6 @@
     "httpOnly": "HttpOnly (trang web không đọc được bằng script)",
     "saved": "Đã lưu cookie.",
     "saveFailed": "Không lưu được cookie. Kiểm tra tên, giá trị, tên miền và hạn.",
-    "confirmRemove": "Xóa thật",
     "removeFailed": "Không xóa được cookie. Thử lại.",
     "importTitle": "Nhập cookie",
     "paste": "Dán cookie (JSON hoặc cookies.txt)",
@@ -765,5 +770,14 @@
       "saved_one": "Đã xuất 1 proxy.",
       "saved_other": "Đã xuất {{count}} proxy."
     }
+  },
+  "undo": {
+    "action": "Hoàn tác",
+    "dismiss": "Ẩn",
+    "failed": "Không hoàn tác được. Mở Thùng rác để khôi phục.",
+    "account": "Đã chuyển “{{name}}” vào Thùng rác.",
+    "type": "Đã chuyển loại “{{name}}” vào Thùng rác.",
+    "many_one": "Đã chuyển 1 tài khoản vào Thùng rác.",
+    "many_other": "Đã chuyển {{count}} tài khoản vào Thùng rác."
   }
 }

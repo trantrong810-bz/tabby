@@ -147,11 +147,9 @@ describe('CookieDialog', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Không lưu được cookie')
   })
 
-  it('asks a second time before deleting a cookie', async () => {
+  it('deletes a cookie at once, without a second click', async () => {
     const { user } = await setup()
     await user.click(within(rowOf('xs')).getByRole('button', { name: 'Xóa' }))
-    expect(window.api.removeCookie).not.toHaveBeenCalled()
-    await user.click(within(rowOf('xs')).getByRole('button', { name: 'Xóa thật' }))
     await waitFor(() =>
       expect(window.api.removeCookie).toHaveBeenCalledWith(7, {
         name: 'xs',

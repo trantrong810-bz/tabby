@@ -186,17 +186,20 @@ export function DownloadsDialog({ downloads, onClose }: DownloadsDialogProps) {
             </ul>
           </>
         )}
-        <div className="trash-footer">
-          <span className="trash-footer-count">{t('downloads.folderNote')}</span>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled={finished.length === 0}
-            onClick={() => act(() => window.api.clearDownloads())}
-          >
-            {t('downloads.clear')}
-          </button>
-        </div>
+        {downloads.length > 0 && (
+          <div className="trash-footer">
+            <span className="trash-footer-count">{t('downloads.folderNote')}</span>
+            {finished.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => act(() => window.api.clearDownloads())}
+              >
+                {t('downloads.clear')}
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {confirm && (
         <ConfirmDialog

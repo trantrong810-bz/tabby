@@ -60,7 +60,27 @@ describe('McpAuditLog', () => {
 
   it('refreshes on request', async () => {
     const { user, onRefresh } = await setup()
-    await user.click(screen.getByRole('button', { name: 'Tải lại' }))
+    await user.click(screen.getByRole('button', { name: 'Làm mới' }))
     expect(onRefresh).toHaveBeenCalled()
+  })
+
+  it('sorts by a column when its header is clicked, then reverses, then resets', async () => {
+    const { user } = await setup()
+    const tools = (): string[] =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => r.querySelectorAll('td')[2]!.textContent ?? '')
+    const header = (): HTMLElement => screen.getByRole('columnheader', { name: /Lệnh/ })
+    await user.click(within(header()).getByRole('button'))
+    expect(tools()).toEqual(['delete_account', 'list_accounts'])
+    expect(header().getAttribute('aria-sort')).toBe('ascending')
+    await user.click(within(header()).getByRole('button'))
+    expect(tools()).toEqual(['list_accounts', 'delete_account'])
+    expect(header().getAttribute('aria-sort')).toBe('descending')
+    await user.click(screen.getByRole('button', { name: /Thời điểm|Thời gian/ }))
+    await user.click(screen.getByRole('button', { name: /Thời điểm|Thời gian/ }))
+    await user.click(screen.getByRole('button', { name: /Thời điểm|Thời gian/ }))
+    expect(tools()).toEqual(['delete_account', 'list_accounts'])
   })
 })

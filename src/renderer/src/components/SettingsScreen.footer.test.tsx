@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -42,10 +42,10 @@ describe('Cài đặt: footer cố định dưới phần nội dung', () => {
     expect(window.api.setTabLifecycle).toHaveBeenCalledOnce()
   })
 
-  it('mục không có nút lưu thì footer trống (CSS ẩn đi)', async () => {
+  it('mục Chung cũng lưu bằng một nút Lưu ở footer', async () => {
     await renderSettings('general')
-    const footer = document.querySelector('.settings-footer')
-    expect(footer?.childElementCount).toBe(0)
+    const footer = document.querySelector<HTMLElement>('.settings-footer')!
+    expect(within(footer).getByRole('button', { name: 'Lưu' })).toBeTruthy()
   })
 
   it('mục Đo RAM (không có nút lưu) thì footer trống', async () => {

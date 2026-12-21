@@ -126,6 +126,8 @@ export function Sidebar(props: SidebarProps) {
   const { t } = useTranslation()
   const [collapsedTypes, setCollapsedTypes] = useState<Set<number>>(() => new Set())
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  // Tài khoản đang được chọn bằng một cú bấm (chỉ tô sáng, chưa mở): rà soát UI 2026-12-21, mục 6.
+  const [focusedId, setFocusedId] = useState<number | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const anchorRef = useRef<number | null>(null)
@@ -297,7 +299,15 @@ export function Sidebar(props: SidebarProps) {
       select(next)
       return
     }
+    // Bấm một lần chỉ chọn tài khoản; mở bằng bấm đúp, Enter, nút Mở hoặc chuột phải › Mở.
     if (selectedIds.size > 0) select([])
+    setFocusedId(account.id)
+  }
+
+  const openAccount = (account: Account): void => {
+    if (selectedIds.size > 0) select([])
+    setFocusedId(account.id)
+    setOpenMenu(null)
     onSelectAccount(account)
   }
 
@@ -410,8 +420,14 @@ export function Sidebar(props: SidebarProps) {
     onDelete: () => void,
     onCloseTabItem?: () => void,
     onManage?: () => void,
+    onOpen?: () => void,
   ) => (
     <div className="row-menu" data-open-menu={openMenu === key ? '' : undefined}>
+      {onOpen && (
+        <button type="button" className="btn btn-sm open-account" onClick={onOpen}>
+          {t('sidebar.open')}
+        </button>
+      )}
       <button
         type="button"
         className="btn btn-icon btn-sm more-actions"
@@ -424,6 +440,18 @@ export function Sidebar(props: SidebarProps) {
       </button>
       {openMenu === key && (
         <div className="menu menu-list">
+          {onOpen && (
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => {
+                onOpen()
+                setOpenMenu(null)
+              }}
+            >
+              {t('sidebar.open')}
+            </button>
+          )}
           {onManage && (
             <button
               type="button"
@@ -524,22 +552,45 @@ export function Sidebar(props: SidebarProps) {
     const status = tabStatusFor?.(account.id) ?? null
     const running = status === 'active' || status === 'running'
     const resting = status === 'sleeping' || status === 'unloaded'
+    const focused = focusedId === account.id && !picked
     let className = 'account-item'
     if (current) className += ' selected'
     if (picked) className += ' picked'
+    if (focused) className += ' focused'
+    const menuKey = `account:${account.id}`
     return (
       <li
         key={row.key}
         data-row-key={row.key}
         className={className + dropClass(row)}
         {...dragProps(row)}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          if (!selectedIds.has(account.id)) {
+            if (selectedIds.size > 0) select([])
+            setFocusedId(account.id)
+          }
+          setOpenMenu(menuKey)
+        }}
       >
         <button
           type="button"
           className="nav-row account-row"
           aria-current={current ? 'true' : undefined}
+          aria-pressed={focused || undefined}
           onClick={(event) => onAccountClick(event, account)}
-          onKeyDown={(event) => onRowKeyDown(event, row)}
+          onDoubleClick={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return
+            openAccount(account)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.altKey) {
+              event.preventDefault()
+              openAccount(account)
+              return
+            }
+            onRowKeyDown(event, row)
+          }}
         >
           {picked && <CheckIcon />}
           <span className="nav-row-label account-label">
@@ -567,10 +618,12 @@ export function Sidebar(props: SidebarProps) {
           )}
         </button>
         {renderMenu(
-          `account:${account.id}`,
+          menuKey,
           () => onEditAccount(account),
           () => onDeleteAccount(account),
           status !== null && onCloseTab ? () => onCloseTab(account) : undefined,
+          undefined,
+          () => openAccount(account),
         )}
       </li>
     )

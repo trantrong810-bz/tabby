@@ -33,7 +33,8 @@
     "filterAlwaysOn": "Always on",
     "filterTypes": "Account types",
     "closeTab": "Close tab",
-    "manageType": "Manage accounts"
+    "manageType": "Manage accounts",
+    "open": "Open"
   },
   "main": {
     "placeholder": "Pick an account in the sidebar to open it.",
@@ -101,7 +102,8 @@
     "closeAfter": "Close after (idle minutes)",
     "idleHint": "Leave empty to use the general settings: sleep after {{sleep}} minutes, close after {{close}} minutes.",
     "proxy": "Proxy",
-    "proxyHint": "Pick a proxy from the shared list (Proxy manager). If the proxy is down the tab does not load; your real IP is never used."
+    "proxyHint": "Pick a proxy from the shared list (Proxy manager). If the proxy is down the tab does not load; your real IP is never used.",
+    "advanced": "Advanced: notes, tags, proxy, tab"
   },
   "confirm": {
     "deleteTypeTitle": "Delete account type",
@@ -213,7 +215,8 @@
       "codex": "Run once in PowerShell. OpenAI's Codex CLI, desktop app and IDE extension share this setting.",
       "grok": "Run once in PowerShell (xAI's Grok Build)."
     },
-    "webNote": "ChatGPT and Grok on the web can't connect: they only accept MCP servers with a public Internet address, and Tabby only listens on this computer."
+    "webNote": "ChatGPT and Grok on the web can't connect: they only accept MCP servers with a public Internet address, and Tabby only listens on this computer.",
+    "portInvalid": "The port must be a number from 1024 to 65535."
   },
   "update": {
     "title": "Update {{version}} available",
@@ -314,7 +317,10 @@
     "enabled": "PIN turned on.",
     "noOsKey": "Windows can’t keep the key on this computer, so the PIN can’t be turned off.",
     "wrongPin": "Wrong PIN.",
-    "wrongPinWait": "Wrong PIN. Try again in {{seconds}} seconds."
+    "wrongPinWait": "Wrong PIN. Try again in {{seconds}} seconds.",
+    "pinSection": "PIN",
+    "pinOn": "A PIN is in use.",
+    "pinOff": "No PIN is in use."
   },
   "palette": {
     "open": "Search accounts, commands…",
@@ -615,7 +621,6 @@
     "httpOnly": "HttpOnly (hidden from page scripts)",
     "saved": "Cookie saved.",
     "saveFailed": "Couldn't save the cookie. Check the name, value, domain and expiry.",
-    "confirmRemove": "Really delete",
     "removeFailed": "Couldn't delete the cookie. Try again.",
     "importTitle": "Import cookies",
     "paste": "Paste cookies (JSON or cookies.txt)",
@@ -765,5 +770,14 @@
       "saved_one": "Exported 1 proxy.",
       "saved_other": "Exported {{count}} proxies."
     }
+  },
+  "undo": {
+    "action": "Undo",
+    "dismiss": "Dismiss",
+    "failed": "Could not undo. Open the Trash to restore.",
+    "account": "Moved “{{name}}” to the Trash.",
+    "type": "Moved the “{{name}}” type to the Trash.",
+    "many_one": "Moved 1 account to the Trash.",
+    "many_other": "Moved {{count}} accounts to the Trash."
   }
 }

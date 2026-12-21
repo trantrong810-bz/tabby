@@ -9,6 +9,7 @@ import type {
 import { filterCookiesBySites, siteOfPageUrl } from '../../../shared/cookies'
 import { Dialog } from './Dialog'
 import { ChevronDownIcon } from './icons'
+import { SortableTh, useTableSort } from './SortableTh'
 
 export interface CookieDialogProps {
   accountId: number
@@ -102,6 +103,13 @@ const keyOf = (c: CookieRecord): CookieKey => ({
 })
 const rowKey = (c: CookieRecord): string => `${c.domain}\u0000${c.path}\u0000${c.name}`
 
+type CookieSortKey = 'name' | 'value' | 'domain' | 'path' | 'expires'
+const cookieSortValue = (c: CookieRecord, key: CookieSortKey): string | number | null => {
+  if (key === 'expires')
+    return c.session || c.expirationDate === undefined ? null : c.expirationDate
+  return c[key]
+}
+
 /**
  * Hộp Cookie của tài khoản đang mở (chủ dự án duyệt 2026-12-21, K1 N1): xem mọi cookie, lọc theo
  * tên miền (mặc định trang đang xem), thêm/sửa/xóa, nhập JSON hoặc cookies.txt (dán hoặc file),
@@ -131,7 +139,6 @@ export function CookieDialog({
   const sites = allCookies ? null : [...new Set(pickedPages.map((p) => p.site))]
   const [view, setView] = useState<View>({ kind: 'list' })
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
-  const [confirmKey, setConfirmKey] = useState<string | null>(null)
   const [exportOpen, setExportOpen] = useState(false)
   const [pasted, setPasted] = useState('')
   const [busy, setBusy] = useState(false)
@@ -149,6 +156,7 @@ export function CookieDialog({
   useEffect(reload, [reload])
 
   const shown = filterCookiesBySites(cookies ?? [], sites)
+  const { sort, toggle: toggleSort, sorted } = useTableSort(shown, cookieSortValue, i18n.language)
   const countFor = (list: string[] | null): number =>
     filterCookiesBySites(cookies ?? [], list).length
 
@@ -214,7 +222,6 @@ export function CookieDialog({
     void run(async () => {
       try {
         await window.api.removeCookie(accountId, keyOf(c))
-        setConfirmKey(null)
         reload()
       } catch {
         setNotice({ kind: 'error', text: t('cookies.removeFailed') })
@@ -609,11 +616,21 @@ export function CookieDialog({
           <table className="table cookie-table">
             <thead>
               <tr>
-                <th scope="col">{t('cookies.name')}</th>
-                <th scope="col">{t('cookies.value')}</th>
-                <th scope="col">{t('cookies.domain')}</th>
-                <th scope="col">{t('cookies.path')}</th>
-                <th scope="col">{t('cookies.expires')}</th>
+                <SortableTh sortKey="name" sort={sort} onSort={toggleSort}>
+                  {t('cookies.name')}
+                </SortableTh>
+                <SortableTh sortKey="value" sort={sort} onSort={toggleSort}>
+                  {t('cookies.value')}
+                </SortableTh>
+                <SortableTh sortKey="domain" sort={sort} onSort={toggleSort}>
+                  {t('cookies.domain')}
+                </SortableTh>
+                <SortableTh sortKey="path" sort={sort} onSort={toggleSort}>
+                  {t('cookies.path')}
+                </SortableTh>
+                <SortableTh sortKey="expires" sort={sort} onSort={toggleSort}>
+                  {t('cookies.expires')}
+                </SortableTh>
                 <th scope="col">{t('cookies.flags')}</th>
                 <th scope="col" className="col-actions">
                   <span className="sr-only">{t('accounts.actions')}</span>
@@ -621,7 +638,7 @@ export function CookieDialog({
               </tr>
             </thead>
             <tbody>
-              {shown.map((c) => {
+              {sorted.map((c) => {
                 const key = rowKey(c)
                 const flags = [
                   c.secure ? 'Secure' : null,
@@ -654,24 +671,14 @@ export function CookieDialog({
                       >
                         {t('common.edit')}
                       </button>
-                      {confirmKey === key ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger"
-                          disabled={busy}
-                          onClick={() => remove(c)}
-                        >
-                          {t('cookies.confirmRemove')}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-ghost"
-                          onClick={() => setConfirmKey(key)}
-                        >
-                          {t('common.delete')}
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-ghost"
+                        disabled={busy}
+                        onClick={() => remove(c)}
+                      >
+                        {t('common.delete')}
+                      </button>
                     </td>
                   </tr>
                 )
