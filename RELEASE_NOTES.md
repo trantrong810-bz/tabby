@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.32.1 — 2026-12-21
+
+- Thử cách mới để Google cho đăng nhập trong tab: ở trang đăng nhập Google, Tabby xưng là trình duyệt Firefox
+
 ## 0.32.0 — 2026-12-21
 
 - Claude và AI agent giờ làm được ngay trên trang của tài khoản: gõ chữ, bấm nút, nhấn phím, cuộn, tải file lên, chờ trang xong và chờ file tải về
