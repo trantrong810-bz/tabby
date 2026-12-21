@@ -47,6 +47,14 @@ export async function iconToPng(bytes: Uint8Array): Promise<string | null> {
 
 /** Tải tối đa `maxBytes`, tự đi theo chuyển hướng (kiểm tra từng địa chỉ là công khai), có giới hạn giờ. */
 async function limitedFetch(url: string, maxBytes: number): Promise<Uint8Array | null> {
+  return (await limitedFetchPage(url, maxBytes))?.bytes ?? null
+}
+
+/** Như limitedFetch, kèm địa chỉ cuối cùng sau chuyển hướng. */
+async function limitedFetchPage(
+  url: string,
+  maxBytes: number,
+): Promise<{ bytes: Uint8Array; url: string } | null> {
   // Phiên riêng trong bộ nhớ: không có cookie hay đăng nhập của tài khoản nào.
   const ses = session.fromPartition('tabby-favicons')
   const controller = new AbortController()
@@ -88,7 +96,7 @@ async function limitedFetch(url: string, maxBytes: number): Promise<Uint8Array |
         out.set(c, offset)
         offset += c.byteLength
       }
-      return out
+      return { bytes: out, url: current }
     }
     return null
   } catch {
@@ -100,8 +108,8 @@ async function limitedFetch(url: string, maxBytes: number): Promise<Uint8Array |
 
 const fetchDeps: IconFetchDeps = {
   fetchText: async (url) => {
-    const bytes = await limitedFetch(url, MAX_HTML_BYTES)
-    return bytes ? new TextDecoder().decode(bytes) : null
+    const page = await limitedFetchPage(url, MAX_HTML_BYTES)
+    return page ? { text: new TextDecoder().decode(page.bytes), url: page.url } : null
   },
   fetchBytes: (url) => limitedFetch(url, MAX_ICON_BYTES),
   toPngDataUrl: iconToPng,

@@ -225,6 +225,11 @@ UPDATE account_types SET mcp_enabled = 1, mcp_page_control = 1,
   `
 ALTER TABLE account_types ADD COLUMN icon_bg TEXT;
 `,
+  // 16 (2026-12-21): lấy lại favicon tự động một lần theo cách mới (trang chủ chuyển sang máy khác
+  // thì dùng /favicon.ico của máy trang chủ; Gmail từng ra chữ G của Google Workspace).
+  `
+UPDATE account_types SET auto_icon = NULL;
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */

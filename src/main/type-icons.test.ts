@@ -106,6 +106,39 @@ describe('faviconFor', () => {
     expect(await faviconFor('https://site.example/', d)).toBe('data:image/png;base64,ICO')
   })
 
+  it('prefers the home host /favicon.ico when the home page redirects to another site', async () => {
+    // mail.google.com chưa đăng nhập chuyển sang trang Google Workspace (icon chữ G).
+    const fetchBytes = vi.fn((url: string) =>
+      Promise.resolve(url === 'https://mail.google.com/favicon.ico' ? new Uint8Array([7]) : null),
+    )
+    const d = deps({
+      fetchText: () =>
+        Promise.resolve({
+          text: '<link rel="shortcut icon" href="/g.png">',
+          url: 'https://workspace.google.com/gmail/',
+        }),
+      fetchBytes,
+    })
+    expect(await faviconFor('https://mail.google.com/', d)).toBe('data:image/png;base64,AQID')
+    expect(fetchBytes.mock.calls[0]![0]).toBe('https://mail.google.com/favicon.ico')
+  })
+
+  it('resolves icons against the final page address after a same-site redirect', async () => {
+    const fetchBytes = vi.fn((url: string) =>
+      Promise.resolve(new Uint8Array([url.length > 0 ? 1 : 0])),
+    )
+    const d = deps({
+      fetchText: () =>
+        Promise.resolve({
+          text: '<link rel="icon" href="i.png">',
+          url: 'https://site.example/app/',
+        }),
+      fetchBytes,
+    })
+    await faviconFor('https://site.example/', d)
+    expect(fetchBytes.mock.calls[0]![0]).toBe('https://site.example/app/i.png')
+  })
+
   it('still tries /favicon.ico when the page cannot be read', async () => {
     const fetchBytes = vi.fn(() => Promise.resolve(new Uint8Array([1])))
     const d = deps({ fetchText: () => Promise.reject(new Error('offline')), fetchBytes })

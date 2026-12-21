@@ -4,9 +4,18 @@
 // - Chỉ tải http(s) tới địa chỉ công khai (không localhost, mạng nội bộ), giới hạn cỡ ở phía tải.
 // - Ảnh luôn được giải mã lại thành PNG 64×64 (không bao giờ giữ SVG hay file gốc).
 
+export interface FetchedPage {
+  text: string
+  /** Địa chỉ cuối cùng sau chuyển hướng. */
+  url: string
+}
+
 export interface IconFetchDeps {
-  /** HTML trang (đã giới hạn cỡ và thời gian); null nếu không đọc được. */
-  fetchText(url: string): Promise<string | null>
+  /**
+   * HTML trang (đã giới hạn cỡ và thời gian); null nếu không đọc được. Trả kèm `url` cuối cùng
+   * (sau chuyển hướng) để tìm icon đúng chỗ; chuỗi trơn = không bị chuyển hướng.
+   */
+  fetchText(url: string): Promise<string | FetchedPage | null>
   /** Nội dung file ảnh (đã giới hạn cỡ và thời gian); null nếu không tải được. */
   fetchBytes(url: string): Promise<Uint8Array | null>
   /** Giải mã ảnh và thu về PNG 64×64 data URL; null nếu không phải ảnh dùng được. */
@@ -81,6 +90,14 @@ export function iconCandidates(html: string, pageUrl: string): string[] {
   return out
 }
 
+function hostOf(raw: string): string {
+  try {
+    return new URL(raw).hostname.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
 async function firstImage(urls: string[], deps: IconFetchDeps): Promise<string | null> {
   for (const url of urls) {
     try {
@@ -98,13 +115,31 @@ async function firstImage(urls: string[], deps: IconFetchDeps): Promise<string |
 /** Favicon của trang chủ một loại tài khoản; null nếu không lấy được. Không bao giờ ném lỗi. */
 export async function faviconFor(homeUrl: string, deps: IconFetchDeps): Promise<string | null> {
   if (!isPublicWebUrl(homeUrl)) return null
-  let html: string
+  let html = ''
+  let finalUrl = homeUrl
   try {
-    html = (await deps.fetchText(homeUrl)) ?? ''
+    const page = await deps.fetchText(homeUrl)
+    if (typeof page === 'string') html = page
+    else if (page) {
+      html = page.text
+      finalUrl = page.url
+    }
   } catch {
     html = ''
   }
-  return firstImage(iconCandidates(html, homeUrl), deps)
+  const candidates = iconCandidates(html, finalUrl)
+  // Trang chủ chuyển sang máy khác (vd mail.google.com khi chưa đăng nhập sang trang giới thiệu
+  // của Google Workspace, icon chữ G): icon của trang đó không phải của trang anh muốn, nên thử
+  // /favicon.ico của chính máy trang chủ trước (Gmail có favicon Gmail ở đó).
+  if (hostOf(finalUrl) !== hostOf(homeUrl)) {
+    try {
+      const own = new URL('/favicon.ico', homeUrl).toString()
+      return firstImage([own, ...candidates.filter((u) => u !== own)], deps)
+    } catch {
+      // homeUrl hỏng: đã kiểm ở trên
+    }
+  }
+  return firstImage(candidates, deps)
 }
 
 /** Favicon từ URL mà trang trong tab báo (page-favicon-updated); null nếu không dùng được. */

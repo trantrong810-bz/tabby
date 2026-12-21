@@ -322,6 +322,25 @@ describe('migration 14 (Muse ready for AI)', () => {
   })
 })
 
+describe('migration 16 (refetch favicons)', () => {
+  it('clears automatic favicons so they are fetched again, keeping custom icons', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      db.exec('PRAGMA foreign_keys = ON')
+      for (const m of MIGRATIONS.slice(0, 15)) db.exec(m)
+      db.exec('PRAGMA user_version = 15')
+      db.exec(
+        "UPDATE account_types SET auto_icon = 'data:image/png;base64,AA==', icon = 'lucide:mail'",
+      )
+      migrate(db)
+      const rows = db.prepare('SELECT auto_icon, icon FROM account_types').all()
+      for (const r of rows) expect(r).toEqual({ auto_icon: null, icon: 'lucide:mail' })
+    } finally {
+      db.close()
+    }
+  })
+})
+
 describe('ensureColumns (0.32.0 fix)', () => {
   it('adds mcp_page_control when user_version is already 10 from another branch', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tabby-db-'))
