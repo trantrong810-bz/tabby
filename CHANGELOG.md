@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.31.0 — 2026-12-21
+
+### Developer
+
+- PageStrip: auxclick (button 1) closes non-home pages, mousedown button 1 prevented (no autoscroll); non-passive wheel listener maps vertical delta to scrollLeft unless Ctrl/Meta; active tab scrollIntoView
+- Zoom: src/main/zoom.ts (Chrome steps, host key, ZoomStore in settings key `pageZoom`); TabManager handles `zoom-changed` (Ctrl+wheel) and applies the stored level on did-navigate and to open pages of the same host; Ctrl+=/−/0 caught in before-input-event of page views and the app window (stops Electron's default menu from zooming the app UI); IPC `tabs:zoom`; TabState.zoom; AddressBar zoom button
+
+### Commits
+
+#### Features
+
+- cbd518e feat(ui): middle-click closes a page, mouse wheel scrolls the page strip sideways
+- 6209bd9 feat(tabs): zoom pages with Ctrl + wheel and Ctrl + =/−/0, remembered per site
+
 ## 0.30.0 — 2026-12-21
 
 ### Developer
