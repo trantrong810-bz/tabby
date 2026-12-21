@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.28.0 — 2026-12-21
+
+### Developer
+
+- New FilterPanel component: groups with a title and aria-pressed chips; used by Sidebar and AccountsScreen
+- accountColumns:get/set no longer take a typeId; one settings key `accountColumns` (old `accountColumns.<id>` keys ignored)
+- New column key `type`; columnAppliesTo(key, typeId) decides the "Không có" cell (all columns apply to all types for now)
+- filterAccounts takes a set of type ids; RowContext gains typeNameFor and appliesTo
+- accounts-view-state: work state in localStorage key `tabby.accountsView.v1`, selection in memory only
+
+### Commits
+
+#### Features
+
+- 3cc1362 feat(accounts): add a type column and keep one shared column set for the table
+- e2ea704 feat(accounts): filter by account type, remember the screen's work state, add a grouped chip filter panel
+- 201291d feat(ui): grouped chip filters, one-table account manager that remembers its state, sidebar click leaves the manager
+
 ## 0.27.0 — 2026-12-20
 
 ### Developer
