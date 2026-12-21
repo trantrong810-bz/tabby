@@ -2811,6 +2811,45 @@ h3 {
   outline: var(--focus-ring);
 }
 
+/* Cả ô tiêu đề bấm được để sắp xếp; mép phải kéo để đổi độ rộng. */
+.accounts-table th.col-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  user-select: none;
+}
+
+.accounts-table th.col-head:hover {
+  background: var(--color-surface-hover);
+}
+
+.col-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.col-resize:hover,
+.col-resize:active {
+  background: var(--color-accent);
+}
+
+.table-type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.table-type > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .table-status {
   display: inline-flex;
   align-items: center;

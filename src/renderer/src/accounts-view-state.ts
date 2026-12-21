@@ -1,6 +1,7 @@
 // Trạng thái làm việc của màn Quản lý tài khoản. Chữ tìm, chip lọc, sắp xếp, vị trí cuộn lưu vào
 // localStorage (còn sau khi tắt app). Dòng đang chọn chỉ giữ trong bộ nhớ khi app đang chạy.
 import { isAccountColumnKey } from '../../shared/account-columns'
+import type { AccountColumnKey } from '../../shared/types'
 import type { SortState, StatusFilter } from './accounts-table'
 
 export const ACCOUNTS_VIEW_KEY = 'tabby.accountsView.v1'
@@ -93,4 +94,39 @@ export function writeSessionSelection(next: SessionSelection): void {
 /** Cho test. */
 export function resetSessionSelection(): void {
   selection = { ids: [], anchor: null }
+}
+
+export const COLUMN_WIDTHS_KEY = 'tabby.accountsColumnWidths.v1'
+export const MIN_COLUMN_WIDTH = 48
+export const MAX_COLUMN_WIDTH = 800
+export type ColumnWidths = Partial<Record<AccountColumnKey, number>>
+
+export function clampColumnWidth(px: number): number {
+  return Math.min(MAX_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, Math.round(px)))
+}
+
+/** Độ rộng cột đã kéo (px); cột không có = độ rộng tự động. */
+export function loadColumnWidths(storage: ReadStorage): ColumnWidths {
+  let value: unknown
+  try {
+    const raw = storage.getItem(COLUMN_WIDTHS_KEY)
+    if (raw === null) return {}
+    value = JSON.parse(raw)
+  } catch {
+    return {}
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
+  const out: ColumnWidths = {}
+  for (const [key, px] of Object.entries(value as Record<string, unknown>))
+    if (isAccountColumnKey(key) && typeof px === 'number' && Number.isFinite(px))
+      out[key] = clampColumnWidth(px)
+  return out
+}
+
+export function saveColumnWidths(storage: WriteStorage, widths: ColumnWidths): void {
+  try {
+    storage.setItem(COLUMN_WIDTHS_KEY, JSON.stringify(widths))
+  } catch {
+    // bỏ qua
+  }
 }

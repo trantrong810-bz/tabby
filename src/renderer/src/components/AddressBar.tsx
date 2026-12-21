@@ -18,8 +18,10 @@ export interface AddressBarProps {
   onReload: () => void
   /** Chuỗi người dùng gõ (đã trim, không rỗng); main mở địa chỉ hoặc tìm trên Google. */
   onNavigate: (url: string) => void
-  /** Tên tài khoản của tab, hiện trước ô địa chỉ để không nhầm tài khoản. */
+  /** Tên đầy đủ của tài khoản của tab (hiện khi rê chuột vào ô tài khoản). */
   accountLabel?: string
+  /** Mã tài khoản: ô tài khoản chỉ hiện `#id` cho gọn. */
+  accountId?: number
   /** Loại của tài khoản đang xem (để vẽ icon loại). */
   accountType?: Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | null
   /**
@@ -67,6 +69,7 @@ export function AddressBar({
   onReload,
   onNavigate,
   accountLabel,
+  accountId,
   accountType,
   readOnly,
   suggest,
@@ -247,7 +250,9 @@ export function AddressBar({
       {accountLabel && (
         <span className="address-account" title={accountLabel}>
           {accountType && <TypeIcon type={accountType} />}
-          <span className="address-account-label">{accountLabel}</span>
+          <span className="address-account-label">
+            {accountId !== undefined ? `#${accountId}` : accountLabel}
+          </span>
         </span>
       )}
       <div className="address-field">

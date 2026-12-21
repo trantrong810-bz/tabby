@@ -480,7 +480,9 @@
     "refreshCookies": "Đếm lại cookie",
     "turnOn": "Bật",
     "goTo": "Đi tới",
-    "notApplicable": "Không có"
+    "notApplicable": "Không có",
+    "resizeColumn": "Đổi độ rộng cột {{name}}",
+    "resizeHint": "Kéo để đổi độ rộng, nhấp đúp để về mặc định"
   },
   "activity": {
     "label": "Tính năng",

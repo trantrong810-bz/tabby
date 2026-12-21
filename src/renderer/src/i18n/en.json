@@ -480,7 +480,9 @@
     "refreshCookies": "Count cookies again",
     "turnOn": "Turn on",
     "goTo": "Go to",
-    "notApplicable": "None"
+    "notApplicable": "None",
+    "resizeColumn": "Resize column {{name}}",
+    "resizeHint": "Drag to resize, double-click to reset"
   },
   "activity": {
     "label": "Features",

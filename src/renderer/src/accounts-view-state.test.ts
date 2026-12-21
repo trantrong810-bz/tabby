@@ -5,6 +5,9 @@ import {
   loadAccountsView,
   saveAccountsView,
   readSessionSelection,
+  COLUMN_WIDTHS_KEY,
+  loadColumnWidths,
+  saveColumnWidths,
   writeSessionSelection,
   resetSessionSelection,
 } from './accounts-view-state'
@@ -86,5 +89,21 @@ describe('selected rows while the app runs', () => {
     expect(readSessionSelection()).toEqual({ ids: [3, 4], anchor: 4 })
     resetSessionSelection()
     expect(readSessionSelection()).toEqual({ ids: [], anchor: null })
+  })
+})
+
+describe('column widths', () => {
+  it('saves and reads back widths, dropping unknown columns and bad or extreme values', () => {
+    const s = storage()
+    expect(loadColumnWidths(s)).toEqual({})
+    saveColumnWidths(s, { id: 90, label: 240 })
+    expect(loadColumnWidths(s)).toEqual({ id: 90, label: 240 })
+    s.map.set(
+      COLUMN_WIDTHS_KEY,
+      JSON.stringify({ id: 10, label: 5000, notes: 'x', bogus: 100, tags: 120.6 }),
+    )
+    expect(loadColumnWidths(s)).toEqual({ id: 48, label: 800, tags: 121 })
+    s.map.set(COLUMN_WIDTHS_KEY, '[1]')
+    expect(loadColumnWidths(s)).toEqual({})
   })
 })

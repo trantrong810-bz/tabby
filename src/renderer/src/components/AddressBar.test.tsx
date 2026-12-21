@@ -122,4 +122,23 @@ describe('AddressBar on the home page', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Lùi' }).disabled).toBe(false)
     expect(screen.getByRole('button', { name: 'Tải lại' })).toBeTruthy()
   })
+
+  it('shows only the account id, with the full name on hover', async () => {
+    const i18n = await initI18n()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AddressBar
+          tab={base}
+          accountId={2}
+          accountLabel="#2 (Shop A) - shopa"
+          onBack={vi.fn()}
+          onForward={vi.fn()}
+          onReload={vi.fn()}
+          onNavigate={vi.fn()}
+        />
+      </I18nextProvider>,
+    )
+    const chip = screen.getByTitle('#2 (Shop A) - shopa')
+    expect(chip.textContent).toBe('#2')
+  })
 })

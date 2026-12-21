@@ -379,6 +379,7 @@ function UnlockedApp({
                     activeTab.pages.find((p) => p.id === activeTab.activePageId)?.home ?? false
                   }
                   accountLabel={labelFor(activeTab.id)}
+                  accountId={activeTab.id}
                   accountType={typeFor(activeTab.id)}
                   onBack={() => {
                     void window.api.goBack(activeTab.id)
