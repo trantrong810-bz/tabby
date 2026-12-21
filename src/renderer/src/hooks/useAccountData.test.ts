@@ -15,6 +15,7 @@ function makeType(overrides: Partial<AccountType> = {}): AccountType {
     sortOrder: 0,
     mcpEnabled: false,
     mcpPageControl: false,
+    aiNotes: '',
     updatedAt: '2026-12-18T00:00:00.000Z',
     ...overrides,
   }

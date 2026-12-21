@@ -11,6 +11,7 @@ Extension chạy bên trong Chrome và dùng API `chrome.debugger` của Chrome.
 1. Cài đặt › **MCP cho AI**: bật **MCP server**, chép đoạn cấu hình vào Claude Code hoặc Claude Desktop (như trước).
 2. Ở mục **Tài khoản agent được thấy**: tích loại **Muse**, rồi tích **Cho AI thao tác trên trang** ngay dưới nó.
 3. Muốn chặn riêng tài khoản nào thì bỏ tích tài khoản đó.
+4. (Từ 0.33.0) Viết **Ghi chú cho AI** cho loại Muse: mẫu và cách viết ở `docs/huong-dan-ghi-chu-ai.md`.
 
 Loại khác (Facebook…) vẫn tắt thao tác trên trang cho tới khi anh tích.
 
@@ -21,7 +22,7 @@ Loại khác (Facebook…) vẫn tắt thao tác trên trang cho tới khi anh t
 - "Lấy ảnh vừa tải về của tài khoản 12, tải lên tài khoản Muse 15 làm ảnh đầu vào, tạo video từ ảnh đó."
 - "Xem tài khoản Muse 12 còn bao nhiêu credit."
 
-Lần đầu trên một trang mới, Claude sẽ đọc danh sách nút/ô của trang (`get_page_elements`) để biết bấm vào đâu; anh không cần chỉ tọa độ.
+Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng `get_page_elements` khi chưa biết trang) để biết bấm vào đâu; anh không cần chỉ tọa độ. Chờ video thì chờ thẳng thẻ video (`wait_for_element` selector `video`), không chờ chữ trạng thái.
 
 ## Công cụ MCP (cho người cấu hình agent)
 
@@ -33,6 +34,9 @@ Lần đầu trên một trang mới, Claude sẽ đọc danh sách nút/ô củ
 | `press_key` | Nhấn một phím (Enter, Tab, Esc, mũi tên…) |
 | `scroll_page` | Cuộn trang hoặc một vùng |
 | `wait_for_text` | Chờ một chữ hiện ra/biến mất (tối đa 5 phút mỗi lần, gọi lại nếu cần) |
+| `find_element` | Tìm phần tử theo chữ, vai trò hoặc bộ chọn CSS (từ 0.33.0) |
+| `wait_for_element` | Chờ phần tử hiện ra/biến mất, hỏi mỗi 0,5 giây (từ 0.33.0) |
+| `run_actions` | Gộp tối đa 20 bước trong một lần gọi (từ 0.33.0) |
 | `upload_file` | Chọn file cho ô tải lên (chỉ file trong `Downloads\Tabby\`) |
 | `list_downloads` | Xem các file đã tải về (đường dẫn, trạng thái) |
 | `wait_for_download` | Chờ lượt tải mới của tài khoản xong (tối đa 10 phút mỗi lần) |
@@ -43,5 +47,5 @@ Lần đầu trên một trang mới, Claude sẽ đọc danh sách nút/ô củ
 - Ô mật khẩu trên trang không bao giờ trả giá trị cho AI. Không có tool đọc cookie hay mật khẩu đã lưu.
 - Chữ đọc từ trang là nội dung không tin cậy (trang có thể chứa câu lừa AI); tool đánh dấu rõ điều này.
 - Chưa làm: thao tác trong khung nhúng (iframe), kéo thả, dấu hiệu "AI đang thao tác" trên tab.
-- Tab đang ẩn sau tab khác hay đang phóng to vẫn thao tác được. Tab đã bị đóng để trả RAM thì Claude mở lại bằng `switch_tab`.
+- Tab đang ẩn sau tab khác vẫn thao tác và chụp ảnh được (từ 0.33.0). Tab đã bị đóng để trả RAM thì Claude mở lại bằng `open_account_tab` với `background: true`.
 - Đây vẫn là tự động hóa trên muse.ai; điều khoản sử dụng của muse.ai do anh tự cân nhắc.

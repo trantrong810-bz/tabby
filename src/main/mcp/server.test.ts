@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Server } from 'node:http'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { checkRequest, startMcpHttp, tokenMatches } from './server'
+import { checkRequest, MCP_INSTRUCTIONS, newMcpServer, startMcpHttp, tokenMatches } from './server'
 
 const TOKEN = 'tok-123'
 const ok = (
@@ -62,7 +61,7 @@ describe('startMcpHttp', () => {
     server = await startMcpHttp({
       port,
       getToken: () => TOKEN,
-      buildServer: () => new McpServer({ name: 't', version: '0' }),
+      buildServer: () => newMcpServer('0'),
     })
     expect(server.address()).toMatchObject({ address: '127.0.0.1', port })
     const init = {
@@ -88,8 +87,12 @@ describe('startMcpHttp', () => {
     expect((await post('Bearer wrong')).status).toBe(401)
     const res = await post(`Bearer ${TOKEN}`)
     expect(res.status).toBe(200)
-    expect(
-      ((await res.json()) as { result: { serverInfo: { name: string } } }).result.serverInfo.name,
-    ).toBe('t')
+    const result = (
+      (await res.json()) as { result: { serverInfo: { name: string }; instructions: string } }
+    ).result
+    expect(result.serverInfo.name).toBe('tabby')
+    expect(result.instructions).toBe(MCP_INSTRUCTIONS)
+    expect(MCP_INSTRUCTIONS).toMatch(/ai_notes/)
+    expect(MCP_INSTRUCTIONS).toMatch(/never for status words/)
   })
 })

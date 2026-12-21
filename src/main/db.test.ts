@@ -60,6 +60,7 @@ describe('openDatabase', () => {
     try {
       expect(columnNames(db, 'account_types')).toContain('mcp_enabled')
       expect(columnNames(db, 'account_types')).toContain('mcp_page_control')
+      expect(columnNames(db, 'account_types')).toContain('ai_notes')
       expect(columnNames(db, 'accounts')).toContain('mcp_enabled')
       expect(indexNames(db, 'accounts')).toEqual(
         expect.arrayContaining(['idx_accounts_type_id', 'idx_accounts_deleted_at']),
@@ -250,7 +251,7 @@ describe('migration 10 (page control)', () => {
       db.exec('PRAGMA user_version = 9')
       db.exec('UPDATE account_types SET mcp_enabled = 1')
       migrate(db)
-      expect(MIGRATIONS.length).toBe(10)
+      expect(MIGRATIONS.length).toBeGreaterThanOrEqual(10)
       const rows = db.prepare('SELECT mcp_page_control FROM account_types').all()
       expect(rows.length).toBeGreaterThan(0)
       for (const r of rows) expect(r.mcp_page_control).toBe(0)
@@ -275,7 +276,8 @@ describe('ensureColumns (0.32.0 fix)', () => {
       const db = openDatabase(file)
       try {
         expect(columnNames(db, 'account_types')).toContain('mcp_page_control')
-        expect(userVersion(db)).toBe(10)
+        expect(columnNames(db, 'account_types')).toContain('ai_notes')
+        expect(userVersion(db)).toBe(MIGRATIONS.length)
         const repo = createRepository(db)
         expect(repo.listAccountTypes().every((t) => t.mcpPageControl === false)).toBe(true)
       } finally {

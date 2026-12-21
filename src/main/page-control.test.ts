@@ -10,6 +10,7 @@ import {
   StaleElementError,
   type PageTarget,
   type UploadFs,
+  withTimeout,
 } from './page-control'
 
 function fakeTarget(answer: (code: string) => unknown) {
@@ -36,6 +37,9 @@ function fakeTarget(answer: (code: string) => unknown) {
       return Promise.resolve(answer(scripts[0]!.code))
     }),
     isDestroyed: () => false,
+    isLoading: vi.fn(() => false),
+    getURL: () => 'https://x/',
+    getTitle: () => 'X',
   }
   return { wc: wc as typeof wc & PageTarget, sent }
 }
@@ -202,6 +206,91 @@ describe('PageControl', () => {
   })
 })
 
+describe('PageControl find and wait', () => {
+  const hit = {
+    url: 'https://x/',
+    title: 'X',
+    total: 1,
+    elements: [{ ref: 0, role: 'video', name: '', in_view: true, src: 'https://cdn/v.mp4' }],
+  }
+  const none = { url: 'https://x/', title: 'X', total: 0, elements: [] }
+
+  it('finds elements with a query and caps the count', async () => {
+    const { wc } = fakeTarget(() => hit)
+    const snap = await control(wc).find(1, { selector: 'video' }, 999)
+    expect(snap.elements[0]!.src).toBe('https://cdn/v.mp4')
+    const code = wc.executeJavaScriptInIsolatedWorld.mock.calls[0]![1][0]!.code
+    expect(code).toContain('const max = 50;')
+    expect(code).toContain('"selector":"video"')
+  })
+
+  it('rejects an invalid CSS selector', async () => {
+    const { wc } = fakeTarget(() => ({ error: 'selector' }))
+    await expect(control(wc).find(1, { selector: 'div[' })).rejects.toThrow(/invalid CSS selector/)
+  })
+
+  it('waits for an element every 500 ms and returns it', async () => {
+    let t = 0
+    let calls = 0
+    const { wc } = fakeTarget(() => (++calls >= 3 ? hit : none))
+    const sleep = vi.fn((ms: number) => {
+      t += ms
+      return Promise.resolve()
+    })
+    const r = await control(wc, { sleep, now: () => t }).waitForElement(
+      1,
+      { selector: 'video' },
+      false,
+      10_000,
+    )
+    expect(r).toEqual({ found: true, waitedMs: 1000, elements: hit.elements })
+    expect(sleep).toHaveBeenCalledWith(500)
+  })
+
+  it('gives up waiting for an element at the timeout, and can wait for it to go away', async () => {
+    let t = 0
+    const { wc } = fakeTarget(() => hit)
+    const sleep = (ms: number) => {
+      t += ms
+      return Promise.resolve()
+    }
+    const pc = control(wc, { sleep, now: () => t })
+    expect(await pc.waitForElement(1, { text: 'Stop' }, true, 1200)).toEqual({
+      found: false,
+      waitedMs: 1200,
+      elements: hit.elements,
+    })
+    expect(await pc.waitForElement(1, { text: 'Stop' }, false, 1200)).toMatchObject({ found: true })
+  })
+
+  it('waits for the page to load', async () => {
+    let t = 0
+    const { wc } = fakeTarget((code) => (code === 'document.readyState' ? 'complete' : null))
+    let loading = 3
+    wc.isLoading.mockImplementation(() => loading-- > 0)
+    const sleep = (ms: number) => {
+      t += ms
+      return Promise.resolve()
+    }
+    const r = await control(wc, { sleep, now: () => t }).waitForLoad(1, 30_000)
+    expect(r).toEqual({ loaded: true, waitedMs: 600, url: 'https://x/', title: 'X' })
+  })
+
+  it('stops waiting for a load at the timeout', async () => {
+    let t = 0
+    const { wc } = fakeTarget(() => 'loading')
+    wc.isLoading.mockImplementation(() => true)
+    const sleep = (ms: number) => {
+      t += ms
+      return Promise.resolve()
+    }
+    expect(await control(wc, { sleep, now: () => t }).waitForLoad(1, 1000)).toMatchObject({
+      loaded: false,
+      waitedMs: 1000,
+    })
+  })
+})
+
 describe('checkUploadPath', () => {
   const root = '/home/u/Downloads/Tabby'
   it('accepts files inside the folder, also in subfolders', async () => {
@@ -232,6 +321,13 @@ describe('checkUploadPath', () => {
     await expect(checkUploadPath(`${root}/link.png`, root, linked)).rejects.toThrow(
       /only files inside/,
     )
+  })
+})
+
+describe('withTimeout', () => {
+  it('passes the result through, or fails with the message when too slow', async () => {
+    await expect(withTimeout(Promise.resolve(7), 50, 'slow')).resolves.toBe(7)
+    await expect(withTimeout(new Promise(() => undefined), 10, 'slow')).rejects.toThrow('slow')
   })
 })
 

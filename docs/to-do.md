@@ -15,9 +15,10 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Để xem xét sau
 
-- [ ] **PR #54 (hạn mức muse.ai) phải đổi số migration**: nhánh `feat/ql-tai-khoan-4` dùng migration 10 cho `muse_usage`, trùng số với `mcp_page_control` trên main (0.32.0). Khi làm tiếp: chuyển thành migration 11 với `CREATE TABLE IF NOT EXISTS` (máy chủ dự án đã có bảng này do chạy bản thử).
+- [ ] **PR #54 (hạn mức muse.ai) phải đổi số migration**: nhánh `feat/ql-tai-khoan-4` dùng migration 10 cho `muse_usage`, trùng số với `mcp_page_control` trên main (0.32.0); số 11 đã dùng cho `ai_notes` (0.33.0). Khi làm tiếp: chuyển thành migration 12 với `CREATE TABLE IF NOT EXISTS` (máy chủ dự án đã có bảng này do chạy bản thử).
 
 - [ ] **Thao tác trên trang, phần còn lại** (Muse đợt 1 chưa làm): dấu hiệu "AI đang thao tác" trên tab, thao tác trong iframe, kéo thả.
+- [ ] **AI điều khiển trang, đợt B** (học theo Claude in Chrome, chờ chủ dự án duyệt sau khi thử 0.33.0): đọc lỗi console và yêu cầu mạng của tab (không lộ cookie/header đăng nhập); mỗi loại chọn "hỏi trước mỗi lần" hoặc "tự duyệt", nút có chữ như Xóa/Gửi/Thanh toán/Đăng luôn hỏi; giới hạn trang được vào theo loại; dấu "AI đang thao tác" trên tab.
 
 - [ ] **Thông báo Windows, số tin chưa đọc, hỏi quyền theo tài khoản** (phần còn lại của GĐ 2 đợt 6, chủ dự án hoãn 2026-12-19: đợt 6 chỉ làm tải file). Hiện quyền camera/micro/thông báo/vị trí của trang vẫn bị từ chối hết (`src/main/partitions.ts`), nên Facebook không hiện thông báo Windows.
 - [ ] **Chế độ lưới 4–9 ô** (GĐ 2 đợt 5, chủ dự án hoãn 2026-12-19). Đã có phần main làm dở: `docs/plans/wip/gd2-dot5-grid-wip.patch` (bố cục `src/shared/grid.ts`, `TabManager.setGrid/setCell`, tab trong lưới không ngủ, bấm vào trang chọn ô, cửa sổ nhỏ tự giảm 9 → 6 → 4 ô; 6 test). Còn thiếu: IPC, nút chuyển 1 tab/lưới, khung ô có tên và nút phóng to/bỏ khỏi ô, ô trống chọn tài khoản, e2e, ảnh.

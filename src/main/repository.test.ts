@@ -298,6 +298,15 @@ describe('MCP switches', () => {
     expect(() => repo.setAccountMcp(acc.id, true)).toThrow(NotFoundError)
   })
 
+  it('keeps AI notes per type, empty by default', () => {
+    const repo = createRepository(openDatabase(':memory:'))
+    const type = repo.createAccountType({ name: 'T', homeUrl: 'https://x/', color: null })
+    expect(type.aiNotes).toBe('')
+    expect(repo.setAccountTypeAiNotes(type.id, 'Chờ thẻ video').aiNotes).toBe('Chờ thẻ video')
+    expect(repo.listAccountTypes().find((t) => t.id === type.id)?.aiNotes).toBe('Chờ thẻ video')
+    expect(() => repo.setAccountTypeAiNotes(999, 'x')).toThrow(NotFoundError)
+  })
+
   it('turn page control on and off per type, off by default', () => {
     const repo = createRepository(openDatabase(':memory:'))
     const type = repo.createAccountType({ name: 'T', homeUrl: 'https://x/', color: null })

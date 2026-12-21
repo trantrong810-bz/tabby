@@ -20,8 +20,10 @@ export function McpAuditLog({ entries, onRefresh }: McpAuditLogProps) {
   return (
     <section className="mcp-audit" aria-labelledby="mcp-audit-title">
       <div className="mcp-audit-head">
-        <h3 id="mcp-audit-title">{t('mcp.audit')}</h3>
-        <button type="button" onClick={onRefresh}>
+        <h3 id="mcp-audit-title" className="sr-only">
+          {t('mcp.audit')}
+        </h3>
+        <button type="button" className="btn" onClick={onRefresh}>
           {t('mcp.refresh')}
         </button>
       </div>

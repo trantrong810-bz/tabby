@@ -20,7 +20,15 @@ import {
 import type { ApprovalResult } from './approval'
 import type { AuditRecord } from './audit'
 import { accountDisplayName } from '../../shared/account-name'
-import { MAX_TYPE_CHARS, MAX_UPLOAD_FILES, PAGE_KEYS, type PageControl } from '../page-control'
+import {
+  MAX_FOUND,
+  MAX_TYPE_CHARS,
+  MAX_UPLOAD_FILES,
+  PAGE_KEYS,
+  type ElementQuery,
+  type PageControl,
+  type PageKey,
+} from '../page-control'
 
 export const MAX_PAGE_TEXT = 20_000
 
@@ -34,11 +42,18 @@ export interface ToolDeps {
     closeMany(accountIds: number[]): void
     navigate(accountId: number, url: string): void
     has(accountId: number): boolean
+    /** Mở ở nền (không đổi tab đang xem); tab ngủ/đã đóng để trả RAM thì đánh thức/tải lại. */
+    ensureRunning(accountId: number): void
+    /** Ghi nhận AI vừa dùng tab, để tab không bị cho ngủ/đóng. */
+    touch(accountId: number): void
   }
   /** Chữ trên trang của tab đang mở (đọc trong world riêng, không chạy script của trang). */
   readText(accountId: number): Promise<{ url: string; title: string; text: string }>
-  /** Ảnh PNG base64 của tab đang mở. */
-  screenshot(accountId: number): Promise<string>
+  /**
+   * Ảnh JPEG base64 của tab đang mở, cả khi tab đang ẩn. `full`: rộng tối đa 1280 px; `small`
+   * (sau mỗi thao tác): rộng tối đa 800 px.
+   */
+  screenshot(accountId: number, size: 'full' | 'small'): Promise<string>
   metrics(): MetricsSample | null
   approve(message: string): Promise<ApprovalResult>
   /** App đang khóa (chờ nhập PIN hoặc khóa tạm): mọi tool trả lỗi. */
@@ -46,7 +61,16 @@ export interface ToolDeps {
   /** Thao tác trên trang (bấm, gõ…): chỉ gọi sau khi đã kiểm công tắc của loại. */
   page: Pick<
     PageControl,
-    'snapshot' | 'click' | 'type' | 'press' | 'scroll' | 'waitForText' | 'upload'
+    | 'snapshot'
+    | 'click'
+    | 'type'
+    | 'press'
+    | 'scroll'
+    | 'waitForText'
+    | 'upload'
+    | 'find'
+    | 'waitForElement'
+    | 'waitForLoad'
   >
   /** Danh sách tải chung (mới nhất trước). */
   downloads(): DownloadEntry[]
@@ -54,6 +78,14 @@ export interface ToolDeps {
   sleep?: (ms: number) => Promise<void>
   now?: () => number
 }
+
+/** Chờ trang vẽ lại sau thao tác rồi mới chụp ảnh nhỏ. */
+export const ACTION_SETTLE_MS = 300
+/** Chờ tải trang tối đa khi mở tab hoặc chuyển trang. */
+export const LOAD_TIMEOUT_MS = 30_000
+export const MAX_BATCH_STEPS = 20
+/** Mỗi bước chờ trong run_actions tối đa bấy nhiêu giây. */
+export const MAX_BATCH_WAIT_SECONDS = 60
 
 /** Khoảng giữa hai lần xem danh sách tải khi chờ. */
 export const DOWNLOAD_POLL_MS = 1000
@@ -75,6 +107,7 @@ const publicType = (t: AccountType) => ({
   name: t.name,
   home_url: t.homeUrl,
   color: t.color,
+  ai_notes: t.aiNotes,
 })
 const publicAccount = (a: Account) => ({
   id: a.id,
@@ -100,6 +133,7 @@ function visibleType(repo: Repository, id: number): AccountType {
 function openTab(deps: ToolDeps, id: number): void {
   visibleAccount(deps.repo, id)
   if (!deps.tabs.has(id)) throw new NotFoundError(`tab ${id} is not open`)
+  deps.tabs.touch(id)
 }
 
 /** Tab mở của tài khoản mà loại cho AI thao tác trên trang. */
@@ -112,6 +146,136 @@ function controllableTab(deps: ToolDeps, id: number): void {
     )
   }
   if (!deps.tabs.has(id)) throw new NotFoundError(`tab ${id} is not open`)
+  deps.tabs.touch(id)
+}
+
+const sleepOf = (d: ToolDeps) =>
+  d.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+
+/**
+ * Như Claude in Chrome: sau thao tác trả kèm ảnh nhỏ để AI thấy ngay kết quả mà không phải gọi
+ * thêm. Chụp lỗi thì thao tác vẫn thành công, kèm `screenshot_error`.
+ */
+async function withScreenshot(
+  d: ToolDeps,
+  accountId: number,
+  wanted: unknown,
+  result: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  if (wanted === false) return result
+  await sleepOf(d)(ACTION_SETTLE_MS)
+  try {
+    return { ...result, image: await d.screenshot(accountId, 'small') }
+  } catch (e) {
+    return { ...result, screenshot_error: (e as Error).message }
+  }
+}
+
+const queryInput = {
+  text: z.string().min(1).max(200).optional(),
+  role: z.string().min(1).max(40).optional(),
+  selector: z.string().min(1).max(500).optional(),
+}
+
+/** Điều kiện tìm phần tử từ tham số tool (chỉ các khóa có giá trị); không có gì thì báo lỗi. */
+function elementQuery(a: Record<string, unknown>): ElementQuery {
+  const q: ElementQuery = {}
+  if (typeof a.text === 'string') q.text = a.text
+  if (typeof a.role === 'string') q.role = a.role
+  if (typeof a.selector === 'string') q.selector = a.selector
+  if (!q.text && !q.role && !q.selector) throw new Error('give text, role or selector')
+  return q
+}
+
+const shot = z.boolean().optional()
+
+const batchStep = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('click'), ref: z.number().int().min(0) }),
+  z.object({
+    action: z.literal('type'),
+    ref: z.number().int().min(0).optional(),
+    text: z.string().max(MAX_TYPE_CHARS),
+    clear: z.boolean().optional(),
+    submit: z.boolean().optional(),
+  }),
+  z.object({ action: z.literal('press'), key: z.enum(PAGE_KEYS) }),
+  z.object({
+    action: z.literal('scroll'),
+    direction: z.enum(['up', 'down']),
+    amount: z.number().int().min(100).max(5000).optional(),
+    ref: z.number().int().min(0).optional(),
+  }),
+  z.object({
+    action: z.literal('wait_for_text'),
+    text: z.string().min(1).max(200),
+    gone: z.boolean().optional(),
+    timeout_seconds: z.number().int().min(1).max(MAX_BATCH_WAIT_SECONDS).optional(),
+  }),
+  z.object({
+    action: z.literal('wait_for_element'),
+    ...queryInput,
+    gone: z.boolean().optional(),
+    timeout_seconds: z.number().int().min(1).max(MAX_BATCH_WAIT_SECONDS).optional(),
+  }),
+])
+type BatchStep = z.infer<typeof batchStep>
+
+/** Chạy một bước của run_actions. Trả kết quả; `failed` khi bước chờ hết giờ. */
+async function runStep(
+  d: ToolDeps,
+  id: number,
+  s: BatchStep,
+): Promise<{ result: Record<string, unknown>; failed?: string }> {
+  switch (s.action) {
+    case 'click': {
+      const r = await d.page.click(id, s.ref)
+      return {
+        result:
+          r.coveredBy === null
+            ? { clicked: s.ref }
+            : { clicked: s.ref, warning: `another element was on top: ${r.coveredBy}` },
+      }
+    }
+    case 'type':
+      return {
+        result: {
+          typed: await d.page.type(id, s.ref ?? null, s.text, {
+            clear: s.clear === true,
+            submit: s.submit === true,
+          }),
+        },
+      }
+    case 'press':
+      await d.page.press(id, s.key)
+      return { result: { pressed: s.key } }
+    case 'scroll':
+      await d.page.scroll(id, s.direction, s.amount ?? 600, s.ref ?? null)
+      return { result: { scrolled: s.direction } }
+    case 'wait_for_text': {
+      const r = await d.page.waitForText(
+        id,
+        s.text,
+        s.gone === true,
+        (s.timeout_seconds ?? 30) * 1000,
+      )
+      return {
+        result: { found: r.found, waited_ms: r.waitedMs },
+        failed: r.found ? undefined : 'timed out',
+      }
+    }
+    case 'wait_for_element': {
+      const r = await d.page.waitForElement(
+        id,
+        elementQuery(s),
+        s.gone === true,
+        (s.timeout_seconds ?? 30) * 1000,
+      )
+      return {
+        result: { found: r.found, waited_ms: r.waitedMs, elements: r.elements },
+        failed: r.found ? undefined : 'timed out',
+      }
+    }
+  }
 }
 
 const publicDownload = (d: DownloadEntry) => ({
@@ -265,12 +429,19 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'open_account_tab',
-    description: "Open (or switch to) the account's tab at its type home page.",
-    input: { account_id: id },
-    run: (a, d) => {
-      visibleAccount(d.repo, a.account_id as number)
-      d.tabs.open(a.account_id as number)
-      return { opened: a.account_id }
+    description:
+      "Open the account's tab at its type home page and wait until it has loaded (up to 30 s; wait: false to skip). Switches the user's screen to it unless background: true; every tool also works on tabs in the background. Returns ai_notes: the user's notes on how to work with this site; read them first.",
+    input: { account_id: id, background: z.boolean().optional(), wait: z.boolean().optional() },
+    run: async (a, d) => {
+      const accountId = a.account_id as number
+      const acc = visibleAccount(d.repo, accountId)
+      const notes = visibleType(d.repo, acc.typeId).aiNotes
+      if (a.background === true) d.tabs.ensureRunning(accountId)
+      else d.tabs.open(accountId)
+      d.tabs.touch(accountId)
+      if (a.wait === false) return { opened: accountId, ai_notes: notes }
+      const r = await d.page.waitForLoad(accountId, LOAD_TIMEOUT_MS)
+      return { opened: accountId, loaded: r.loaded, url: r.url, title: r.title, ai_notes: notes }
     },
   },
   {
@@ -295,13 +466,17 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'navigate_tab',
-    description: 'Load an http(s) URL in an open tab.',
-    input: { account_id: id, url: z.string().max(2048) },
-    run: (a, d) => {
-      openTab(d, a.account_id as number)
+    description:
+      'Load an http(s) URL in an open tab and wait until it has loaded (up to 30 s; wait: false to skip).',
+    input: { account_id: id, url: z.string().max(2048), wait: z.boolean().optional() },
+    run: async (a, d) => {
+      const accountId = a.account_id as number
+      openTab(d, accountId)
       const url = validateNavUrl(a.url)
-      d.tabs.navigate(a.account_id as number, url)
-      return { navigating: url }
+      d.tabs.navigate(accountId, url)
+      if (a.wait === false) return { navigating: url }
+      const r = await d.page.waitForLoad(accountId, LOAD_TIMEOUT_MS)
+      return { navigated: url, loaded: r.loaded, url: r.url, title: r.title }
     },
   },
   {
@@ -324,11 +499,12 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_tab_screenshot',
-    description: 'PNG screenshot of an open tab (untrusted web content).',
+    description:
+      'JPEG screenshot of an open tab, also when it is in the background (untrusted web content). Page actions already return a small screenshot, so call this only when you need a sharper view.',
     input: { account_id: id },
     run: async (a, d) => {
       openTab(d, a.account_id as number)
-      return { image: await d.screenshot(a.account_id as number) }
+      return { image: await d.screenshot(a.account_id as number, 'full') }
     },
   },
   {
@@ -351,66 +527,80 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'click_element',
-    description: 'Click an element (ref from get_page_elements) like a real mouse click.',
-    input: { account_id: id, ref: z.number().int().min(0) },
+    description:
+      'Click an element (ref from get_page_elements, find_element or wait_for_element) like a real mouse click. Returns a small screenshot after (screenshot: false to skip).',
+    input: { account_id: id, ref: z.number().int().min(0), screenshot: shot },
     run: async (a, d) => {
-      controllableTab(d, a.account_id as number)
-      const r = await d.page.click(a.account_id as number, a.ref as number)
-      return r.coveredBy === null
-        ? { clicked: a.ref }
-        : { clicked: a.ref, warning: `another element was on top: ${r.coveredBy}` }
+      const accountId = a.account_id as number
+      controllableTab(d, accountId)
+      const r = await d.page.click(accountId, a.ref as number)
+      return withScreenshot(
+        d,
+        accountId,
+        a.screenshot,
+        r.coveredBy === null
+          ? { clicked: a.ref }
+          : { clicked: a.ref, warning: `another element was on top: ${r.coveredBy}` },
+      )
     },
   },
   {
     name: 'type_text',
     description:
-      'Type text into an element (ref from get_page_elements; clicked first) or, without ref, where the cursor is. clear: replace what is there. submit: press Enter after.',
+      'Type text into an element (ref; clicked first) or, without ref, where the cursor is. clear: replace what is there. submit: press Enter after. Returns a small screenshot after (screenshot: false to skip).',
     input: {
       account_id: id,
       ref: z.number().int().min(0).optional(),
       text: z.string().max(MAX_TYPE_CHARS),
       clear: z.boolean().optional(),
       submit: z.boolean().optional(),
+      screenshot: shot,
     },
     run: async (a, d) => {
-      controllableTab(d, a.account_id as number)
+      const accountId = a.account_id as number
+      controllableTab(d, accountId)
       const typed = await d.page.type(
-        a.account_id as number,
+        accountId,
         (a.ref as number | undefined) ?? null,
         a.text as string,
         { clear: a.clear === true, submit: a.submit === true },
       )
-      return { typed }
+      return withScreenshot(d, accountId, a.screenshot, { typed })
     },
   },
   {
     name: 'press_key',
-    description: 'Press one key in an open tab (where the cursor is).',
-    input: { account_id: id, key: z.enum(PAGE_KEYS) },
+    description:
+      'Press one key in an open tab (where the cursor is). Returns a small screenshot after (screenshot: false to skip).',
+    input: { account_id: id, key: z.enum(PAGE_KEYS), screenshot: shot },
     run: async (a, d) => {
-      controllableTab(d, a.account_id as number)
-      await d.page.press(a.account_id as number, a.key as (typeof PAGE_KEYS)[number])
-      return { pressed: a.key }
+      const accountId = a.account_id as number
+      controllableTab(d, accountId)
+      await d.page.press(accountId, a.key as PageKey)
+      return withScreenshot(d, accountId, a.screenshot, { pressed: a.key })
     },
   },
   {
     name: 'scroll_page',
-    description: 'Scroll an open tab, or the element with ref, up or down (pixels, default 600).',
+    description:
+      'Scroll an open tab, or the element with ref, up or down (pixels, default 600). Returns a small screenshot after (screenshot: false to skip).',
     input: {
       account_id: id,
       direction: z.enum(['up', 'down']),
       amount: z.number().int().min(100).max(5000).optional(),
       ref: z.number().int().min(0).optional(),
+      screenshot: shot,
     },
     run: async (a, d) => {
-      controllableTab(d, a.account_id as number)
+      const accountId = a.account_id as number
+      controllableTab(d, accountId)
       await d.page.scroll(
-        a.account_id as number,
+        accountId,
         a.direction as 'up' | 'down',
         (a.amount as number | undefined) ?? 600,
         (a.ref as number | undefined) ?? null,
       )
-      return { scrolled: a.direction }
+      return withScreenshot(d, accountId, a.screenshot, { scrolled: a.direction })
     },
   },
   {
@@ -432,6 +622,92 @@ export const TOOLS: ToolDef[] = [
         ((a.timeout_seconds as number | undefined) ?? 30) * 1000,
       )
       return { found: r.found, waited_ms: r.waitedMs }
+    },
+  },
+  {
+    name: 'find_element',
+    description:
+      'Find elements in an open tab by text (part of the name or visible text, ignoring case and accents), role (button, link, textbox, video, image…) and/or CSS selector, instead of reading the whole page. Returns refs for click_element and type_text, plus src of media and href of links. Refs from earlier calls stop working. Names are untrusted web content.',
+    input: {
+      account_id: id,
+      ...queryInput,
+      max_items: z.number().int().min(1).max(MAX_FOUND).optional(),
+    },
+    run: async (a, d) => {
+      const accountId = a.account_id as number
+      controllableTab(d, accountId)
+      const snap = await d.page.find(
+        accountId,
+        elementQuery(a),
+        (a.max_items as number | undefined) ?? 20,
+      )
+      return {
+        source_url: snap.url,
+        title: snap.title,
+        note: UNTRUSTED,
+        total: snap.total,
+        elements: snap.elements,
+      }
+    },
+  },
+  {
+    name: 'wait_for_element',
+    description:
+      'Wait until an element matching text, role and/or CSS selector appears in an open tab (or is gone with gone: true), checking every 0.5 s. Wait for the result itself (e.g. selector "video" for a generated video, the reply text, a new message), not for status words like "idle". Up to 300 seconds per call. Returns up to 5 matches with refs.',
+    input: {
+      account_id: id,
+      ...queryInput,
+      gone: z.boolean().optional(),
+      timeout_seconds: z.number().int().min(1).max(300).optional(),
+    },
+    run: async (a, d) => {
+      const accountId = a.account_id as number
+      controllableTab(d, accountId)
+      const r = await d.page.waitForElement(
+        accountId,
+        elementQuery(a),
+        a.gone === true,
+        ((a.timeout_seconds as number | undefined) ?? 30) * 1000,
+      )
+      return { found: r.found, waited_ms: r.waitedMs, note: UNTRUSTED, elements: r.elements }
+    },
+  },
+  {
+    name: 'run_actions',
+    description: `Run up to ${MAX_BATCH_STEPS} page actions in one call, in order: click, type, press, scroll, wait_for_text, wait_for_element (each wait up to ${MAX_BATCH_WAIT_SECONDS} s). Stops at the first error or wait that times out. Refs come from your last find/get call; refs found by a wait step inside the batch are not known in advance. Returns each step's result and one small screenshot at the end (screenshot: false to skip).`,
+    input: {
+      account_id: id,
+      actions: z.array(batchStep).min(1).max(MAX_BATCH_STEPS),
+      screenshot: shot,
+    },
+    run: async (a, d) => {
+      const accountId = a.account_id as number
+      controllableTab(d, accountId)
+      const steps = a.actions as BatchStep[]
+      const results: Record<string, unknown>[] = []
+      let stop: { at: number; error: string } | null = null
+      for (const [i, s] of steps.entries()) {
+        try {
+          const r = await runStep(d, accountId, s)
+          results.push(r.result)
+          if (r.failed) {
+            stop = { at: i, error: `step ${i} (${s.action}) ${r.failed}` }
+            break
+          }
+        } catch (e) {
+          stop = { at: i, error: `step ${i} (${s.action}): ${(e as Error).message}` }
+          break
+        }
+      }
+      const out: Record<string, unknown> = {
+        done: stop ? stop.at : steps.length,
+        results,
+      }
+      if (stop) {
+        out.stopped_at = stop.at
+        out.error = stop.error
+      }
+      return withScreenshot(d, accountId, a.screenshot, out)
     },
   },
   {
@@ -559,8 +835,11 @@ export async function callTool(
     const value = await tool.run(args, deps)
     audit({ client, tool: tool.name, args, result: 'ok' })
     if (DATA_TOOLS.has(tool.name)) onDataChanged()
-    if (value && typeof value === 'object' && 'image' in value) {
-      return { content: [{ type: 'image', data: String(value.image), mimeType: 'image/png' }] }
+    if (value && typeof value === 'object' && 'image' in value && typeof value.image === 'string') {
+      const { image, ...rest } = value as Record<string, unknown> & { image: string }
+      const picture = { type: 'image' as const, data: image, mimeType: 'image/jpeg' }
+      if (Object.keys(rest).length === 0) return { content: [picture] }
+      return { content: [{ type: 'text', text: JSON.stringify(rest, null, 2) }, picture] }
     }
     return { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] }
   } catch (e) {

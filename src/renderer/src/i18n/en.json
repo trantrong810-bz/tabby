@@ -167,9 +167,7 @@
     "showToken": "Show token",
     "hideToken": "Hide token",
     "regenerate": "New token",
-    "connect": "Connect from Claude",
-    "claudeCode": "Claude Code (run in a terminal)",
-    "claudeDesktop": "Claude Desktop (add to claude_desktop_config.json)",
+    "connect": "Connect from an AI agent",
     "copy": "Copy",
     "copied": "Copied",
     "scope": "Accounts the agent can see",
@@ -177,6 +175,9 @@
     "noTypes": "No account types yet.",
     "pageControl": "Let AI act on pages",
     "pageControlHint": "AI can click, type, scroll and upload files on the page.",
+    "aiNotes": "Notes for AI",
+    "aiNotesPlaceholder": "Example: Click “Create video”, wait for the video to appear, then download it.",
+    "aiNotesHint": "AI reads these notes when it opens a tab: how to work with the site and what “done” looks like.",
     "audit": "Log",
     "refresh": "Refresh",
     "auditEmpty": "No calls yet.",
@@ -186,7 +187,22 @@
     "tool": "Tool",
     "args": "Arguments",
     "result": "Result",
-    "note": "Agents cannot read cookies or passwords. Deleting needs your approval in the app (denied after 60 seconds). Text read from web pages may contain prompts that try to trick the AI."
+    "note": "Agents cannot read cookies or passwords. Deleting needs your approval in the app (denied after 60 seconds). Text read from web pages may contain prompts that try to trick the AI.",
+    "tabsLabel": "MCP sections",
+    "tabSettings": "MCP settings for Claude and AI agents",
+    "agents": {
+      "claudeCode": "Claude Code",
+      "claudeDesktop": "Claude Desktop",
+      "codex": "GPT (Codex)",
+      "grok": "Grok"
+    },
+    "agentHints": {
+      "claudeCode": "Run once in PowerShell. Every folder, Remote Control sessions included, sees Tabby.",
+      "claudeDesktop": "Add to claude_desktop_config.json (Settings › Developer › Edit Config), then restart Claude Desktop.",
+      "codex": "Run once in PowerShell. OpenAI's Codex CLI, desktop app and IDE extension share this setting.",
+      "grok": "Run once in PowerShell (xAI's Grok Build)."
+    },
+    "webNote": "ChatGPT and Grok on the web can't connect: they only accept MCP servers with a public Internet address, and Tabby only listens on this computer. The commands hold no access token, so changing the token needs no rerun."
   },
   "update": {
     "title": "Update {{version}} available",

@@ -126,7 +126,7 @@ App chỉ tách phiên đăng nhập, giống nhiều profile Chrome; không tha
 
 ## 7b. MCP cho Claude và AI agent khác
 
-App chạy kèm MCP server trên máy (chỉ 127.0.0.1, cần token) để Claude Desktop, Claude Code và agent khác quản lý tài khoản, mở/đóng tab và đọc trang. Tắt mặc định, bật theo loại/tài khoản; không có tool đọc cookie hay mật khẩu; xóa phải được duyệt trên app; mọi lệnh ghi nhật ký (giữ 90 ngày, từ 2026-12-19); khóa theo PIN từ giai đoạn 2. Thao tác trên trang (bấm, gõ, cuộn, chờ, tải file lên, chờ tải về) có từ 0.32.0, bật riêng theo loại ("Cho AI thao tác trên trang", tắt mặc định), dùng trước cho muse.ai (`docs/huong-dan-muse-ai.md`, quyết định 2026-12-21). Chi tiết trong `giai-doan-1.md` mục 7.
+App chạy kèm MCP server trên máy (chỉ 127.0.0.1, cần token) để Claude Desktop, Claude Code và agent khác quản lý tài khoản, mở/đóng tab và đọc trang. Tắt mặc định, bật theo loại/tài khoản; không có tool đọc cookie hay mật khẩu; xóa phải được duyệt trên app; mọi lệnh ghi nhật ký (giữ 90 ngày, từ 2026-12-19); khóa theo PIN từ giai đoạn 2. Thao tác trên trang (bấm, gõ, cuộn, chờ, tải file lên, chờ tải về) có từ 0.32.0, bật riêng theo loại ("Cho AI thao tác trên trang", tắt mặc định), dùng trước cho muse.ai (`docs/huong-dan-muse-ai.md`, quyết định 2026-12-21). Từ 0.33.0 học theo Claude in Chrome, dùng chung cho mọi trang: chụp tab ẩn, ảnh nhỏ sau mỗi thao tác, tìm/chờ phần tử, gộp bước, mở tab ở nền, "Ghi chú cho AI" theo loại (`docs/huong-dan-ghi-chu-ai.md`). Chi tiết trong `giai-doan-1.md` mục 7.
 
 ## 8. Lộ trình
 

@@ -145,17 +145,18 @@ describe('TabManager', () => {
     expect(tabs.visiblePage()).toBeNull()
   })
 
-  it('captures only the tab on screen and refuses hidden ones without touching them', async () => {
+  it('captures hidden tabs too and tells the shooter whether the tab is hidden', async () => {
     const { tabs, views } = setup()
     tabs.open(1)
     tabs.open(2)
-    const shoot = vi.fn(() => Promise.resolve('png'))
-    await expect(tabs.capture(2, shoot)).rejects.toThrow(/not on screen/)
+    const shoot = vi.fn((_wc: unknown, hidden: boolean) => Promise.resolve(hidden))
+    // Chưa có vùng hiện trang: mọi tab đều ẩn.
+    expect(await tabs.capture(2, shoot)).toBe(true)
     tabs.setArea({ x: 0, y: 0, width: 500, height: 400 })
-    await expect(tabs.capture(1, shoot)).rejects.toThrow(/not on screen/)
-    expect(shoot).not.toHaveBeenCalled()
-    expect(await tabs.capture(2, shoot)).toBe('png')
-    expect(shoot).toHaveBeenCalledWith(views[1]!.webContents)
+    expect(await tabs.capture(1, shoot)).toBe(true)
+    expect(shoot).toHaveBeenLastCalledWith(views[0]!.webContents, true)
+    expect(await tabs.capture(2, shoot)).toBe(false)
+    expect(shoot).toHaveBeenLastCalledWith(views[1]!.webContents, false)
   })
 
   it('gives tabs opened while hidden a default size', () => {
@@ -373,6 +374,16 @@ describe('TabManager sleep and unload', () => {
       { accountId: 1, status: 'running', lastUsedAt: 1_000, loadedAt: 1_000, pid: 4242 },
       { accountId: 2, status: 'active', lastUsedAt: 9_000, loadedAt: 5_000, pid: 4242 },
     ])
+  })
+
+  it('touch keeps a background tab fresh for the sleep manager', () => {
+    const { tabs, clock } = setupClock()
+    tabs.open(1)
+    tabs.open(2)
+    clock.now = 7_000
+    tabs.touch(1)
+    tabs.touch(99)
+    expect(tabs.usage().find((u) => u.accountId === 1)?.lastUsedAt).toBe(7_000)
   })
 
   it('wakes a sleeping tab for MCP and refuses to read an unloaded one', () => {

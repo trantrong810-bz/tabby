@@ -160,6 +160,17 @@ export function validateNotes(v: unknown): string {
   return s
 }
 
+export const MAX_AI_NOTES = 4000
+
+/** Ghi chú cho AI của loại tài khoản: cắt khoảng trắng hai đầu, tối đa 4000 ký tự, cho phép rỗng. */
+export function validateAiNotes(v: unknown): string {
+  if (typeof v !== 'string') throw new ValidationError('aiNotes', 'must be a string')
+  const s = v.trim()
+  if (s.length > MAX_AI_NOTES)
+    throw new ValidationError('aiNotes', `must be at most ${MAX_AI_NOTES} characters`)
+  return s
+}
+
 /** Nhãn: mảng chuỗi, cắt khoảng trắng, bỏ rỗng, bỏ trùng (không phân biệt hoa thường), tối đa 20 nhãn × 40 ký tự. */
 export function validateTags(v: unknown): string[] {
   if (!Array.isArray(v)) throw new ValidationError('tags', 'must be an array')

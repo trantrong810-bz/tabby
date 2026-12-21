@@ -10,7 +10,6 @@ import {
   WebContentsView,
   type NativeImage,
 } from 'electron'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import electronUpdater from 'electron-updater'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
@@ -40,7 +39,7 @@ import { Vault } from './vault'
 import { TabManager } from './tabs'
 import { createFreezer } from './freeze'
 import { DownloadManager } from './downloads'
-import { PageControl } from './page-control'
+import { PageControl, withTimeout } from './page-control'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isAddressBarShortcut, isPaletteShortcut } from './shortcuts'
 import { ZoomStore, zoomShortcut } from './zoom'
@@ -53,7 +52,7 @@ import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from '.
 import { ApprovalQueue } from './mcp/approval'
 import { AUDIT_PRUNE_INTERVAL_MS, AuditLog } from './mcp/audit'
 import { McpController, Settings } from './mcp/controller'
-import { startMcpHttp } from './mcp/server'
+import { newMcpServer, startMcpHttp } from './mcp/server'
 import { registerTools, type ToolDeps } from './mcp/tools'
 import { isStdioBridge } from './mcp/stdio-bridge'
 import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
@@ -72,6 +71,9 @@ const preloadFile = join(import.meta.dirname, '../preload/index.cjs')
 /** Kiểm tra bản mới lúc mở app (sau 10 giây) và mỗi 6 giờ. */
 const UPDATE_FIRST_CHECK_MS = 10_000
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
+
+/** Chụp ảnh tab cho MCP tối đa 5 giây. */
+const SCREENSHOT_TIMEOUT_MS = 5_000
 
 /** File cookie nhập vào tối đa 2 MB. */
 const MAX_COOKIE_FILE_BYTES = 2 * 1024 * 1024
@@ -352,11 +354,20 @@ void app.whenReady().then(() => {
       const str = (v: unknown): string => (typeof v === 'string' ? v : '')
       return { url: str(o.url), title: str(o.title), text: str(o.text) }
     },
-    screenshot: async (accountId) => {
-      let img = await tabs.capture(accountId, (wc) => wc.capturePage())
+    screenshot: async (accountId, size) => {
+      // Tab ẩn: chụp mà vẫn giữ trang ở trạng thái ẩn (trang không thấy visibilitychange).
+      // Giới hạn thời gian để một trang treo không giữ lệnh MCP mãi.
+      let img = await tabs.capture(accountId, (wc, hidden) =>
+        withTimeout(
+          wc.capturePage(undefined, hidden ? { stayHidden: true, stayAwake: true } : undefined),
+          SCREENSHOT_TIMEOUT_MS,
+          'could not capture the tab in time',
+        ),
+      )
       if (img.isEmpty()) throw new Error('could not capture the tab')
-      if (img.getSize().width > 1280) img = img.resize({ width: 1280 })
-      return img.toPNG().toString('base64')
+      const maxWidth = size === 'full' ? 1280 : 800
+      if (img.getSize().width > maxWidth) img = img.resize({ width: maxWidth })
+      return img.toJPEG(size === 'full' ? 80 : 60).toString('base64')
     },
     metrics: () => recorder.latest(),
     approve: (message) => approvals.request(message),
@@ -416,7 +427,7 @@ void app.whenReady().then(() => {
         port,
         getToken,
         buildServer: (client) => {
-          const server = new McpServer({ name: 'tabby', version: app.getVersion() })
+          const server = newMcpServer(app.getVersion())
           registerTools(server, toolDeps, (r) => audit.record(r), client, notifyDataChanged)
           return server
         },

@@ -93,6 +93,10 @@ check('MCP running', status.running)
   const { client, transport } = await connectBridge(status.bridge)
   await client.connect(transport)
   check('initialize through the bridge', client.getServerVersion()?.name === 'tabby')
+  check(
+    'usage instructions pass through the bridge',
+    /ai_notes/.test(client.getInstructions() ?? ''),
+  )
   const tools = await client.listTools()
   check(
     'tools listed',

@@ -142,6 +142,10 @@ CREATE INDEX page_history_recent ON page_history (account_id, last_visit);
   `
 ALTER TABLE account_types ADD COLUMN mcp_page_control INTEGER NOT NULL DEFAULT 0;
 `,
+  // 11 (ai-dieu-khien-dot-1): ghi chú cho AI theo loại tài khoản (cách làm việc với trang đó).
+  `
+ALTER TABLE account_types ADD COLUMN ai_notes TEXT NOT NULL DEFAULT '';
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {
@@ -169,6 +173,7 @@ export function migrate(db: DatabaseSync): void {
  */
 export const REQUIRED_COLUMNS: { table: string; column: string; definition: string }[] = [
   { table: 'account_types', column: 'mcp_page_control', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'account_types', column: 'ai_notes', definition: "TEXT NOT NULL DEFAULT ''" },
 ]
 
 export function ensureColumns(db: DatabaseSync): void {

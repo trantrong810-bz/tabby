@@ -167,9 +167,7 @@
     "showToken": "Hiện mã",
     "hideToken": "Ẩn mã",
     "regenerate": "Tạo mã mới",
-    "connect": "Kết nối từ Claude",
-    "claudeCode": "Claude Code (chạy trong terminal)",
-    "claudeDesktop": "Claude Desktop (thêm vào claude_desktop_config.json)",
+    "connect": "Kết nối từ AI agent",
     "copy": "Sao chép",
     "copied": "Đã sao chép",
     "scope": "Tài khoản agent được thấy",
@@ -177,6 +175,9 @@
     "noTypes": "Chưa có loại tài khoản nào.",
     "pageControl": "Cho AI thao tác trên trang",
     "pageControlHint": "AI được bấm, gõ, cuộn và tải file lên trang.",
+    "aiNotes": "Ghi chú cho AI",
+    "aiNotesPlaceholder": "Ví dụ: Bấm “Tạo video”, chờ thẻ video hiện ra rồi tải về.",
+    "aiNotesHint": "AI đọc ghi chú này khi mở tab: cách làm việc với trang, dấu hiệu đã xong.",
     "audit": "Nhật ký",
     "refresh": "Tải lại",
     "auditEmpty": "Chưa có lệnh nào.",
@@ -186,7 +187,22 @@
     "tool": "Lệnh",
     "args": "Tham số",
     "result": "Kết quả",
-    "note": "Agent không đọc được cookie hay mật khẩu. Xóa phải được anh cho phép trên app (hết 60 giây thì từ chối). Chữ đọc từ trang web có thể chứa câu lừa AI."
+    "note": "Agent không đọc được cookie hay mật khẩu. Xóa phải được anh cho phép trên app (hết 60 giây thì từ chối). Chữ đọc từ trang web có thể chứa câu lừa AI.",
+    "tabsLabel": "Các mục MCP",
+    "tabSettings": "Cài đặt MCP cho Claude và AI agent",
+    "agents": {
+      "claudeCode": "Claude Code",
+      "claudeDesktop": "Claude Desktop",
+      "codex": "GPT (Codex)",
+      "grok": "Grok"
+    },
+    "agentHints": {
+      "claudeCode": "Chạy một lần trong PowerShell. Mọi thư mục, kể cả phiên Remote Control, đều thấy Tabby.",
+      "claudeDesktop": "Thêm vào claude_desktop_config.json (Settings › Developer › Edit Config) rồi mở lại Claude Desktop.",
+      "codex": "Chạy một lần trong PowerShell. Codex CLI, app desktop và tiện ích IDE của OpenAI dùng chung cấu hình này.",
+      "grok": "Chạy một lần trong PowerShell (Grok Build của xAI)."
+    },
+    "webNote": "ChatGPT và Grok bản web không nối được: chúng chỉ nhận MCP có địa chỉ công khai trên Internet, còn Tabby chỉ mở trên máy này. Lệnh không chứa mã truy cập nên đổi mã không phải chạy lại."
   },
   "update": {
     "title": "Có bản cập nhật {{version}}",
