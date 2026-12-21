@@ -1,11 +1,5 @@
 # Ghi chú phát hành
 
-## 0.31.0 — 2026-12-21
-
-- Bấm chuột giữa vào một trang phụ trên dải trang để đóng trang đó (trang chủ không đóng)
-- Dải trang cuộn ngang được bằng lăn chuột hoặc Shift + lăn chuột; trang đang xem tự cuộn vào tầm nhìn, nên không còn trang bị che khi mở nhiều trang
-- Shift + lăn chuột cuộn ngang ở mọi vùng cuộn ngang khác (bảng, trang web) như trình duyệt; Ctrl + lăn chuột vẫn phóng to/thu nhỏ trang web
-
 ## 0.30.0 — 2026-12-21
 
 - Hộp Cookie: ô gõ tên miền thay bằng danh sách chọn nổi đè lên bảng; mỗi dòng là một trang đang mở của tài khoản (tên trang, tên miền, số cookie), chọn được nhiều trang

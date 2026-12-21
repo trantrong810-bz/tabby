@@ -1,17 +1,5 @@
 # Changelog
 
-## 0.31.0 — 2026-12-21
-
-### Developer
-
-- PageStrip: auxclick (button 1) closes non-home pages, mousedown button 1 prevented (no autoscroll); non-passive wheel listener maps vertical delta to scrollLeft unless Ctrl/Meta; active tab scrollIntoView
-
-### Commits
-
-#### Features
-
-- cbd518e feat(ui): middle-click closes a page, mouse wheel scrolls the page strip sideways
-
 ## 0.30.0 — 2026-12-21
 
 ### Developer
