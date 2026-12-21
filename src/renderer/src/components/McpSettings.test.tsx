@@ -15,7 +15,12 @@ const status: McpStatus = {
   error: null,
   bridge: { command: 'C:\\Tabby\\Tabby.exe', args: ['--mcp-stdio'] },
 }
-const type = (id: number, name: string, mcpEnabled: boolean): AccountType => ({
+const type = (
+  id: number,
+  name: string,
+  mcpEnabled: boolean,
+  mcpPageControl = false,
+): AccountType => ({
   id,
   name,
   homeUrl: 'https://x/',
@@ -24,6 +29,7 @@ const type = (id: number, name: string, mcpEnabled: boolean): AccountType => ({
   autoIcon: null,
   sortOrder: id,
   mcpEnabled,
+  mcpPageControl,
   updatedAt: '',
 })
 const account = (id: number, typeId: number, label: string, mcpEnabled = true): Account => ({
@@ -54,6 +60,7 @@ async function setup(s: Partial<McpStatus> = {}) {
     onSetPort: vi.fn(),
     onRegenerateToken: vi.fn(),
     onSetTypeMcp: vi.fn(),
+    onSetTypePageControl: vi.fn(),
     onSetAccountMcp: vi.fn(),
     onCopy: vi.fn(),
   }
@@ -140,6 +147,45 @@ describe('McpSettings', () => {
     )
   })
 
+  it('lets AI act on pages per type, off by default and locked while the type is off', async () => {
+    const { user, onSetTypePageControl } = await setup()
+    const fb = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Cho AI thao tác trên trang: Facebook',
+    })
+    const muse = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Cho AI thao tác trên trang: muse',
+    })
+    expect([fb.checked, fb.disabled]).toEqual([false, false])
+    expect(muse.disabled).toBe(true)
+    await user.click(fb)
+    expect(onSetTypePageControl).toHaveBeenCalledWith(1, true)
+    expect(screen.getAllByText('AI được bấm, gõ, cuộn và tải file lên trang.').length).toBe(2)
+  })
+
+  it('shows page control as on when the type allows it', async () => {
+    const i18n = await initI18n()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <McpSettings
+          status={status}
+          types={[type(2, 'muse', true, true)]}
+          accounts={[]}
+          onSetEnabled={vi.fn()}
+          onSetPort={vi.fn()}
+          onRegenerateToken={vi.fn()}
+          onSetTypeMcp={vi.fn()}
+          onSetTypePageControl={vi.fn()}
+          onSetAccountMcp={vi.fn()}
+          onCopy={vi.fn()}
+        />
+      </I18nextProvider>,
+    )
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Cho AI thao tác trên trang: muse' })
+        .checked,
+    ).toBe(true)
+  })
+
   it('says when there are no types and shows the safety note', async () => {
     const i18n = await initI18n()
     render(
@@ -152,6 +198,7 @@ describe('McpSettings', () => {
           onSetPort={vi.fn()}
           onRegenerateToken={vi.fn()}
           onSetTypeMcp={vi.fn()}
+          onSetTypePageControl={vi.fn()}
           onSetAccountMcp={vi.fn()}
           onCopy={vi.fn()}
         />

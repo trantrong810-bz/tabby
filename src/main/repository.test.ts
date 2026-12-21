@@ -297,6 +297,20 @@ describe('MCP switches', () => {
     repo.removeAccount(acc.id)
     expect(() => repo.setAccountMcp(acc.id, true)).toThrow(NotFoundError)
   })
+
+  it('turn page control on and off per type, off by default', () => {
+    const repo = createRepository(openDatabase(':memory:'))
+    const type = repo.createAccountType({ name: 'T', homeUrl: 'https://x/', color: null })
+    expect(type.mcpPageControl).toBe(false)
+    const on = repo.setAccountTypePageControl(type.id, true)
+    expect(on.mcpPageControl).toBe(true)
+    expect(on.mcpEnabled).toBe(false)
+    expect(repo.listAccountTypes().find((t) => t.id === type.id)?.mcpPageControl).toBe(true)
+    expect(repo.setAccountTypePageControl(type.id, false).mcpPageControl).toBe(false)
+    expect(() => repo.setAccountTypePageControl(999, true)).toThrow(NotFoundError)
+    repo.removeAccountType(type.id)
+    expect(() => repo.setAccountTypePageControl(type.id, true)).toThrow(NotFoundError)
+  })
 })
 
 describe('account notes and tags (GĐ 2)', () => {

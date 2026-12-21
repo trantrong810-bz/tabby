@@ -175,6 +175,8 @@
     "scope": "Accounts the agent can see",
     "scopeHint": "Turn on by type; inside an enabled type you can turn off single accounts.",
     "noTypes": "No account types yet.",
+    "pageControl": "Let AI act on pages",
+    "pageControlHint": "AI can click, type, scroll and upload files on the page.",
     "audit": "Log",
     "refresh": "Refresh",
     "auditEmpty": "No calls yet.",

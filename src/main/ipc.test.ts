@@ -20,6 +20,7 @@ function setup() {
     updateAccount: vi.fn(),
     removeAccount: vi.fn(),
     setAccountTypeMcp: vi.fn(),
+    setAccountTypePageControl: vi.fn(),
     setAccountMcp: vi.fn(),
     setAccountLifecycle: vi.fn((id: number) => ({ id, alwaysOn: true }) as never),
     removeAccounts: vi.fn(() => 2),
@@ -380,6 +381,9 @@ describe('MCP channels', () => {
     const { call, repo, mcp } = setup()
     call(IPC.accountTypesSetMcp, 'app://ok', 3, true)
     expect(repo.setAccountTypeMcp).toHaveBeenCalledWith(3, true)
+    call(IPC.accountTypesSetPageControl, 'app://ok', 3, false)
+    expect(repo.setAccountTypePageControl).toHaveBeenCalledWith(3, false)
+    expect(() => call(IPC.accountTypesSetPageControl, 'app://ok', 3, 1)).toThrow(/enabled/)
     expect(() => call(IPC.accountsSetMcp, 'app://ok', 3, 'yes')).toThrow(/enabled/)
     expect(() => call(IPC.mcpSetEnabled, 'app://ok', 1)).toThrow(/enabled/)
     expect(() => call(IPC.mcpSetPort, 'app://ok', 80)).toThrow(/port/)

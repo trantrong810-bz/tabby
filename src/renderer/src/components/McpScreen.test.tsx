@@ -25,6 +25,7 @@ const fb: AccountType = {
   autoIcon: null,
   sortOrder: 0,
   mcpEnabled: false,
+  mcpPageControl: false,
   updatedAt: '',
 }
 
@@ -50,6 +51,7 @@ describe('McpScreen', () => {
     window.api = createMockApi({
       setMcpEnabled: vi.fn().mockResolvedValue(on),
       setAccountTypeMcp: vi.fn().mockResolvedValue({ ...fb, mcpEnabled: true }),
+      setAccountTypePageControl: vi.fn().mockResolvedValue({ ...fb, mcpPageControl: true }),
       listMcpAudit: vi
         .fn()
         .mockResolvedValueOnce([])
@@ -81,6 +83,14 @@ describe('McpScreen', () => {
     await screen.findByText('Đang tắt')
     await user.click(screen.getByRole('checkbox', { name: 'Facebook' }))
     expect(window.api.setAccountTypeMcp).toHaveBeenCalledWith(1, true)
+    await waitFor(() => expect(onDataChanged).toHaveBeenCalled())
+  })
+
+  it('lets AI act on pages of a type and asks App to reload', async () => {
+    const { user, onDataChanged } = await setup()
+    await screen.findByText('Đang tắt')
+    await user.click(screen.getByRole('checkbox', { name: 'Cho AI thao tác trên trang: Facebook' }))
+    expect(window.api.setAccountTypePageControl).toHaveBeenCalledWith(1, true)
     await waitFor(() => expect(onDataChanged).toHaveBeenCalled())
   })
 

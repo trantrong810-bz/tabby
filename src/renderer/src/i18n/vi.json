@@ -175,6 +175,8 @@
     "scope": "Tài khoản agent được thấy",
     "scopeHint": "Bật theo loại; trong loại đã bật có thể tắt riêng từng tài khoản.",
     "noTypes": "Chưa có loại tài khoản nào.",
+    "pageControl": "Cho AI thao tác trên trang",
+    "pageControlHint": "AI được bấm, gõ, cuộn và tải file lên trang.",
     "audit": "Nhật ký",
     "refresh": "Tải lại",
     "auditEmpty": "Chưa có lệnh nào.",

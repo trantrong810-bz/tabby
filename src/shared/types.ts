@@ -15,6 +15,11 @@ export interface AccountType {
   autoIcon: string | null
   sortOrder: number
   mcpEnabled: boolean
+  /**
+   * Cho AI thao tác trên trang (bấm, gõ, cuộn, tải file lên) qua MCP. Tắt mặc định; chỉ có tác
+   * dụng khi `mcpEnabled` cũng bật.
+   */
+  mcpPageControl: boolean
   updatedAt: string
 }
 

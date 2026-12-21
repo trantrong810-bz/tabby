@@ -16,6 +16,7 @@ const fb: AccountType = {
   autoIcon: null,
   sortOrder: 1,
   mcpEnabled: false,
+  mcpPageControl: false,
   updatedAt: '2026-12-18T00:00:00.000Z',
 }
 

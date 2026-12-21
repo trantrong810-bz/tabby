@@ -382,6 +382,9 @@ export function registerIpc(
   handle(IPC.accountTypesSetMcp, (id, enabled) =>
     repo.setAccountTypeMcp(validateId(id), validateBoolean(enabled)),
   )
+  handle(IPC.accountTypesSetPageControl, (id, enabled) =>
+    repo.setAccountTypePageControl(validateId(id), validateBoolean(enabled)),
+  )
   handle(IPC.accountsSetMcp, (id, enabled) =>
     repo.setAccountMcp(validateId(id), validateBoolean(enabled)),
   )
