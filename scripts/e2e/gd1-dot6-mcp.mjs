@@ -191,6 +191,7 @@ check(
 check('no type enabled → agent sees nothing', (await call('list_accounts')).json().length === 0)
 
 // Bật loại "Hộp thư", tắt riêng "Thư 3". "Riêng tư" vẫn tắt.
+await page.getByRole('tab', { name: 'Tài khoản agent được thấy' }).click()
 await page.getByRole('checkbox', { name: 'Hộp thư', exact: true }).click()
 await page.getByRole('checkbox', { name: 'Thư 3' }).click()
 await page.waitForTimeout(300)
@@ -283,6 +284,12 @@ check(
 await page.getByRole('button', { name: 'Cài đặt' }).click()
 await page.getByRole('button', { name: 'MCP cho AI' }).click()
 await page.getByText('Đang chạy ở').waitFor()
+check(
+  'MCP opens on its settings tab',
+  (await page
+    .getByRole('tab', { name: 'Cài đặt MCP cho Claude và AI agent' })
+    .getAttribute('aria-selected')) === 'true',
+)
 const tabsRes = (await call('list_tabs')).json()
 check('list_tabs shows the opened tab', tabsRes.tabs.length === 1)
 await page.waitForTimeout(5500)
@@ -365,11 +372,11 @@ check(
     !blob.includes('sk-0123456789abcdef') &&
     !blob.includes(status.token),
 )
-await page.locator('.settings-dialog').getByRole('button', { name: 'Tải lại' }).click()
-await page.getByRole('checkbox', { name: 'Bật MCP server' }).scrollIntoViewIfNeeded()
 await shot('gd1-dot6-1-man-mcp.png')
-await page.locator('.mcp-audit').scrollIntoViewIfNeeded()
+await page.getByRole('tab', { name: 'Nhật ký' }).click()
+await page.locator('.settings-dialog').getByRole('button', { name: 'Tải lại' }).click()
 await shot('gd1-dot6-3-nhat-ky.png')
+await page.getByRole('tab', { name: 'Cài đặt MCP cho Claude và AI agent' }).click()
 
 // Tắt MCP: cổng đóng.
 await client.close().catch(() => undefined)

@@ -1193,7 +1193,7 @@ select.input {
   accent-color: var(--color-accent);
 }
 
-:is(.dialog, .lock-form, .settings-content) button:not(.btn, .nav-row) {
+:is(.dialog, .lock-form, .settings-content) button:not(.btn, .nav-row, .tabs-item) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1209,11 +1209,12 @@ select.input {
   cursor: pointer;
 }
 
-:is(.dialog, .lock-form, .settings-content) button:not(.btn, .nav-row):hover:not(:disabled) {
+:is(.dialog, .lock-form, .settings-content)
+  button:not(.btn, .nav-row, .tabs-item):hover:not(:disabled) {
   background: var(--color-surface-hover);
 }
 
-:is(.dialog, .lock-form, .settings-content) button:not(.btn, .nav-row):disabled {
+:is(.dialog, .lock-form, .settings-content) button:not(.btn, .nav-row, .tabs-item):disabled {
   color: var(--color-text-disabled);
   cursor: default;
 }
@@ -1648,6 +1649,125 @@ h3 {
   margin-top: var(--space-1);
 }
 
+/* Khối mã chỉ đọc có nút sao chép trong khối (CodeBlock.tsx). */
+.code-block {
+  margin: 0;
+  min-width: 0;
+}
+
+.code-block-label {
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.code-block-body {
+  position: relative;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.code-block-body pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  /* Chừa chỗ cho nút sao chép ở góc phải. */
+  padding-right: calc(var(--control-height-sm) + var(--space-5));
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height);
+  white-space: pre;
+  scrollbar-width: thin;
+}
+
+.code-block-body pre:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-md);
+}
+
+.code-block-copy {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  min-width: var(--control-height-sm);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.code-block-copy:hover {
+  color: var(--color-text);
+}
+
+.code-block-copy.copied {
+  color: var(--color-success);
+}
+
+/* Nhóm tab ngang (Tabs.tsx). underline: tab con của một trang; segmented: chọn một lựa chọn ngắn. */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.tabs .tabs-item {
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tabs .tabs-item:hover {
+  color: var(--color-text);
+}
+
+.tabs .tabs-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+.tabs-underline {
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.tabs-underline .tabs-item {
+  margin-bottom: calc(-1 * var(--border-width));
+  border-bottom: 2px solid transparent;
+}
+
+.tabs-underline .tabs-item[aria-selected='true'] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tabs-segmented {
+  display: inline-flex;
+  margin-bottom: var(--space-2);
+  padding: 2px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.tabs-segmented .tabs-item {
+  height: var(--control-height-sm);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+}
+
+.tabs-segmented .tabs-item[aria-selected='true'] {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-border-strong);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
 /* MCP */
 .mcp-screen {
   display: flex;
@@ -1676,21 +1796,42 @@ h3 {
   color: var(--color-text-muted);
 }
 
-.mcp-token,
-.mcp-snippet,
 .mcp-audit code {
   font-family: var(--font-mono);
 }
 
-.mcp-snippet {
-  margin: var(--space-1) 0 var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  overflow-x: auto;
-  border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
-  font-size: var(--font-size-sm);
-  white-space: pre-wrap;
-  word-break: break-all;
+/* Mã truy cập: khối mã co theo chữ, nút Hiện/Tạo mã mới bên cạnh. */
+.mcp-settings > div.mcp-token-row {
+  align-items: flex-start;
+}
+
+.mcp-token-row .code-block {
+  flex: 0 1 420px;
+  min-width: 0;
+}
+
+.mcp-token-actions {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: calc(var(--font-size-sm) * var(--line-height) + var(--space-1));
+}
+
+.mcp-settings > div.tabs-segmented {
+  display: inline-flex;
+  margin-bottom: var(--space-2);
+}
+
+.mcp-settings > div.mcp-agent-panel {
+  display: block;
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.mcp-agent-panel .field-hint {
+  margin: 0 0 var(--space-2);
+}
+
+.mcp-panel {
+  padding-top: var(--space-4);
 }
 
 .mcp-scope ul {

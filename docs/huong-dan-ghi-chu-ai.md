@@ -57,6 +57,15 @@ Học theo cách extension Claude in Chrome làm:
 
 Hướng dẫn chung cho AI được gửi lúc kết nối (phần `instructions` của MCP server), nên mọi agent nối vào Tabby đều biết các cách trên.
 
-## Đăng ký Tabby cho Claude Code trên máy
+## Nối AI agent vào Tabby
 
-Cài đặt › MCP cho AI › chép lệnh **Claude Code** rồi chạy một lần trong PowerShell. Lệnh có `--scope user` nên mọi thư mục (kể cả phiên Remote Control trong `D:\dev\tabby`) đều có sẵn Tabby, Claude gọi thẳng tool thay vì viết script. Đã chạy lệnh cũ (không có `--scope user`) thì chạy `claude mcp remove tabby` rồi chạy lệnh mới. Đổi token thì chạy lại lệnh.
+Cài đặt › MCP cho AI › tab **Cài đặt MCP cho Claude và AI agent** › **Kết nối từ AI agent**: chọn agent rồi bấm nút chép trong khối lệnh.
+
+| Agent | Cách nối |
+|---|---|
+| Claude Code | `claude mcp add --scope user tabby -- "<Tabby.exe>" --mcp-stdio`, chạy một lần trong PowerShell. `--scope user`: mọi thư mục, kể cả phiên Remote Control trong `D:\dev\tabby`, đều có Tabby. |
+| Claude Desktop | Thêm đoạn JSON vào `claude_desktop_config.json` rồi mở lại Claude Desktop. |
+| GPT (Codex) | `codex mcp add tabby -- "<Tabby.exe>" --mcp-stdio`. Codex CLI, app desktop và tiện ích IDE của OpenAI dùng chung cấu hình. |
+| Grok (Grok Build) | `grok mcp add tabby -- "<Tabby.exe>" --mcp-stdio`. |
+
+Mọi lệnh đi qua cầu nối `--mcp-stdio` có sẵn trong Tabby, cầu nối tự đọc mã truy cập trên máy: lệnh **không chứa mã**, đổi mã không phải chạy lại. Đã chạy lệnh Claude Code cũ (HTTP kèm mã) thì chạy `claude mcp remove tabby` rồi chạy lệnh mới. Chỉ liệt kê agent có hỗ trợ MCP trên máy; ChatGPT và Grok bản web không nối được vì chỉ nhận MCP có địa chỉ công khai.

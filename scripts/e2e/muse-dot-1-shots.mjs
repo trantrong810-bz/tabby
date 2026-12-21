@@ -53,6 +53,7 @@ for (const lang of ['vi', 'en']) {
     await page.waitForTimeout(400)
     await page.getByRole('button', { name: lang === 'vi' ? 'Cài đặt' : 'Settings' }).click()
     await page.getByRole('button', { name: /MCP cho AI|MCP for AI/ }).click()
+    await page.getByRole('tab', { name: /Tài khoản agent|Accounts the agent/ }).click()
     await page.locator('.mcp-scope').scrollIntoViewIfNeeded()
     await page.locator('.mcp-scope').evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await page.waitForTimeout(300)

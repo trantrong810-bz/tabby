@@ -69,11 +69,16 @@ describe('McpScreen', () => {
     })
   })
 
-  it('loads the status and the log, then turns the server on', async () => {
+  it('opens on the settings tab and turns the server on', async () => {
     const { user } = await setup()
     expect(screen.getByText('Đang tải…')).toBeTruthy()
     await screen.findByText('Đang tắt')
-    expect(screen.getByText('Chưa có lệnh nào.')).toBeTruthy()
+    expect(
+      screen
+        .getByRole('tab', { name: 'Cài đặt MCP cho Claude và AI agent' })
+        .getAttribute('aria-selected'),
+    ).toBe('true')
+    expect(screen.queryByText('Chưa có lệnh nào.')).toBeNull()
     await user.click(screen.getByRole('checkbox', { name: 'Bật MCP server' }))
     expect(window.api.setMcpEnabled).toHaveBeenCalledWith(true)
     await screen.findByText('Đang chạy ở http://127.0.0.1:47821/mcp')
@@ -82,6 +87,7 @@ describe('McpScreen', () => {
   it('switches a type and asks App to reload', async () => {
     const { user, onDataChanged } = await setup()
     await screen.findByText('Đang tắt')
+    await user.click(screen.getByRole('tab', { name: 'Tài khoản agent được thấy' }))
     await user.click(screen.getByRole('checkbox', { name: 'Facebook' }))
     expect(window.api.setAccountTypeMcp).toHaveBeenCalledWith(1, true)
     await waitFor(() => expect(onDataChanged).toHaveBeenCalled())
@@ -90,23 +96,28 @@ describe('McpScreen', () => {
   it('lets AI act on pages of a type and asks App to reload', async () => {
     const { user, onDataChanged } = await setup([{ ...fb, mcpEnabled: true }])
     await screen.findByText('Đang tắt')
+    await user.click(screen.getByRole('tab', { name: 'Tài khoản agent được thấy' }))
     await user.click(screen.getByRole('checkbox', { name: 'Cho AI thao tác trên trang: Facebook' }))
     expect(window.api.setAccountTypePageControl).toHaveBeenCalledWith(1, true)
     await waitFor(() => expect(onDataChanged).toHaveBeenCalled())
   })
 
-  it('copies a snippet and confirms', async () => {
+  it('copies the connect command for the chosen agent, inside its block', async () => {
     const { user } = await setup()
     await screen.findByText('Đang tắt')
-    await user.click(
-      screen.getByRole('button', { name: 'Sao chép: Claude Code (chạy trong terminal)' }),
+    await user.click(screen.getByRole('tab', { name: 'GPT (Codex)' }))
+    await user.click(screen.getByRole('button', { name: 'Sao chép: GPT (Codex)' }))
+    expect(writeText).toHaveBeenCalledWith(
+      'codex mcp add tabby -- "C:\\Tabby\\Tabby.exe" --mcp-stdio',
     )
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Bearer test-token'))
-    expect((await screen.findByRole('status')).textContent).toBe('Đã sao chép')
+    expect(await screen.findByRole('button', { name: 'Đã sao chép: GPT (Codex)' })).toBeTruthy()
   })
 
-  it('refreshes the log', async () => {
+  it('shows and refreshes the log on its own tab', async () => {
     const { user } = await setup()
+    await screen.findByText('Đang tắt')
+    await user.click(screen.getByRole('tab', { name: 'Nhật ký' }))
+    expect(screen.getByRole('tabpanel', { name: 'Nhật ký' })).toBeTruthy()
     await screen.findByText('Chưa có lệnh nào.')
     await user.click(screen.getByRole('button', { name: 'Tải lại' }))
     await screen.findByText('list_tabs')
