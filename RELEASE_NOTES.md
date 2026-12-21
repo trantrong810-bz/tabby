@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.37.1 — 2026-12-21
+
+- Màn MCP cho AI gọn hơn: mã truy cập được gập vào mục "Nâng cao" ở cuối, vì lệnh kết nối đã tự lấy mã và bạn không cần chép mã nữa
+
 ## 0.37.0 — 2026-12-21
 
 - Lần đầu mở app có màn chào giới thiệu Tabby và 3 bước bắt đầu.

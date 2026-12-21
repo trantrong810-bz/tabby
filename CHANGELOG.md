@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.37.1 — 2026-12-21
+
+### Developer
+
+- McpSettings: move the token CodeBlock, show/hide and regenerate buttons into a collapsed `<details className="mcp-advanced">` with a hint (`mcp.advanced`, `mcp.tokenHint`); drop the token sentence from `mcp.webNote`
+
+### Commits
+
+#### Features
+
+- 8f3a518 feat(mcp): collapse the access token under an advanced section
+
 ## 0.37.0 — 2026-12-21
 
 ### Developer
