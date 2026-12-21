@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.35.0 — 2026-12-21
+
+### Developer
+
+- Vault: data key wrapped either by Argon2id(PIN) (`mode: 'pin'`, old vaults without mode) or by Electron safeStorage/DPAPI (`mode: 'os'`); switching rewraps the DEK in one settings write, no re-encryption
+- Security: `boot()` (fresh install → no-PIN vault when safeStorage is available; no-PIN vault → unlock with OS key or `osFailed`), `disablePin`, `enablePin`, `resetVault` (`clearAllSecrets`); lock/auto-lock/Windows lock are no-ops without a PIN; `verifyPin(null)` only without a PIN
+- IPC: `vault:disablePin`, `vault:enablePin`, `vault:reset` (allowed while locked); `proxies:exportFile` accepts `null`; `VaultStatus.pinEnabled`, `canDisablePin`, state `osFailed`
+- UI: use-PIN switch in Security settings, lock icon and Ctrl+K "Khóa app" hidden without a PIN, proxy export confirm-only, `VaultErrorScreen`
+- E2e: `scripts/e2e/pin-tuy-chon.mjs`; PIN-based e2e set `TABBY_E2E_FORCE_PIN=1`; Linux e2e uses `TABBY_E2E_PLAIN_OS_KEY=1` + `--password-store=basic` (dev builds only)
+
+### Commits
+
+#### Features
+
+- 7937f44 feat(vault): allow wrapping the data key with Windows instead of the PIN
+- 478ba37 feat(main): optional PIN with the data key held by Windows
+- 99400f3 feat(ui): use-PIN switch in Security settings
+
 ## 0.34.0 — 2026-12-21
 
 ### Developer

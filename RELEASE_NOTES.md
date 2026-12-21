@@ -1,5 +1,14 @@
 # Ghi chú phát hành
 
+## 0.35.0 — 2026-12-21
+
+- Có thể chọn dùng hay không dùng mã PIN: vào Cài đặt › Bảo mật, ô "Dùng mã PIN"
+- Cài mới thì mặc định không dùng mã PIN: app mở thẳng, không cần nhập gì; máy đang dùng mã PIN vẫn giữ nguyên
+- Khi không dùng mã PIN, mật khẩu và mã 2FA đã lưu vẫn được mã hóa, khóa do Windows giữ theo tài khoản Windows của bạn
+- Khi không dùng mã PIN, app không còn khóa (không có nút Khóa app, không tự khóa); xuất danh sách proxy chỉ cần xác nhận
+- Tắt mã PIN phải nhập mã PIN hiện tại; bật lại thì đặt mã PIN mới, không phải nhập lại mật khẩu tài khoản
+- Nếu chép dữ liệu sang máy khác mà không mở được mật khẩu đã lưu, app báo rõ và cho bắt đầu lại (xóa mật khẩu đã lưu, giữ tài khoản và cookie)
+
 ## 0.34.0 — 2026-12-21
 
 - Thêm màn Quản lý proxy (biểu tượng quả địa cầu ở cột bên trái): thêm, sửa, xóa proxy; dán nhiều dòng một lần; nhập và xuất file; kiểm tra proxy để xem IP ra ngoài và độ trễ
