@@ -76,9 +76,7 @@ function toRecord(c: Cookie): CookieRecord {
     path: c.path ?? '/',
     secure: c.secure ?? false,
     httpOnly: c.httpOnly ?? false,
-    sameSite: SAME_SITES.includes(c.sameSite)
-      ? (c.sameSite)
-      : 'unspecified',
+    sameSite: SAME_SITES.includes(c.sameSite) ? c.sameSite : 'unspecified',
     session,
   }
   if (!session && c.expirationDate !== undefined) out.expirationDate = c.expirationDate
