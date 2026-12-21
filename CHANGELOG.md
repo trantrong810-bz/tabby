@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.39.0 — 2026-12-22
+
+### Developer
+
+- AccountsTable: row actions moved into a ⋯ menu, alwaysOn rendered as inline checkbox, sticky .col-select/.col-id (--col-select-width), Thao tác no longer sticky (proxies table keeps it)
+- ColumnPicker: FIXED_COLUMN 'id' + withFixedColumn() keep ID first and visible, also for old saved column sets
+- FilterPanel onClearAll + chips-clear button (Sidebar, AccountsScreen); accounts chips moved to their own row
+- Sidebar: sticky .sidebar-top, hide Open button on the viewed account, Esc on menus stops propagation (also AccountsTable)
+- shared/account-name: accountShortName() for undo messages; App: background-only empty state (main.backgroundTitle)
+- ProxiesScreen: Nhập/Xuất menu; .accounts-filter basis 160px max 280px
+- CSS: body accent-color, summary.disclosure with ChevronRightIcon, empty trash/downloads height fit-content, legacy dialog select uses background-color so select.input arrow shows
+- Docs: docs/ra-soat-ui-dot-2.md, before/after shots in docs/screenshots/ui-dot-2/, decisions in docs/quyet-dinh.md, tabby-ui skill patterns
+
+### Commits
+
+#### Fixes
+
+- 12463c0 fix(ui): ui fixes batch 2 and accounts table changes
+
 ## 0.38.0 — 2026-12-21
 
 ### Developer
