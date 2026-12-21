@@ -30,6 +30,7 @@ const type = (
   sortOrder: id,
   mcpEnabled,
   mcpPageControl,
+  aiNotes: '',
   updatedAt: '',
 })
 const account = (id: number, typeId: number, label: string, mcpEnabled = true): Account => ({

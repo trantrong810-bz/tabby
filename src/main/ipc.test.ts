@@ -21,6 +21,7 @@ function setup() {
     removeAccount: vi.fn(),
     setAccountTypeMcp: vi.fn(),
     setAccountTypePageControl: vi.fn(),
+    setAccountTypeAiNotes: vi.fn(),
     setAccountMcp: vi.fn(),
     setAccountLifecycle: vi.fn((id: number) => ({ id, alwaysOn: true }) as never),
     removeAccounts: vi.fn(() => 2),
@@ -384,6 +385,11 @@ describe('MCP channels', () => {
     call(IPC.accountTypesSetPageControl, 'app://ok', 3, false)
     expect(repo.setAccountTypePageControl).toHaveBeenCalledWith(3, false)
     expect(() => call(IPC.accountTypesSetPageControl, 'app://ok', 3, 1)).toThrow(/enabled/)
+    call(IPC.accountTypesSetAiNotes, 'app://ok', 3, '  chờ video  ')
+    expect(repo.setAccountTypeAiNotes).toHaveBeenCalledWith(3, 'chờ video')
+    expect(() => call(IPC.accountTypesSetAiNotes, 'app://ok', 3, 'x'.repeat(4001))).toThrow(
+      /aiNotes/,
+    )
     expect(() => call(IPC.accountsSetMcp, 'app://ok', 3, 'yes')).toThrow(/enabled/)
     expect(() => call(IPC.mcpSetEnabled, 'app://ok', 1)).toThrow(/enabled/)
     expect(() => call(IPC.mcpSetPort, 'app://ok', 80)).toThrow(/port/)

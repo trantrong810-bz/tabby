@@ -14,6 +14,7 @@ import {
   validateQuery,
   validateRect,
   validateAuditLimit,
+  validateAiNotes,
   validateBoolean,
   validatePort,
   validateTestTabCount,
@@ -384,6 +385,9 @@ export function registerIpc(
   )
   handle(IPC.accountTypesSetPageControl, (id, enabled) =>
     repo.setAccountTypePageControl(validateId(id), validateBoolean(enabled)),
+  )
+  handle(IPC.accountTypesSetAiNotes, (id, notes) =>
+    repo.setAccountTypeAiNotes(validateId(id), validateAiNotes(notes)),
   )
   handle(IPC.accountsSetMcp, (id, enabled) =>
     repo.setAccountMcp(validateId(id), validateBoolean(enabled)),

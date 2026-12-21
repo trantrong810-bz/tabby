@@ -26,6 +26,7 @@ const fb: AccountType = {
   sortOrder: 0,
   mcpEnabled: false,
   mcpPageControl: false,
+  aiNotes: '',
   updatedAt: '',
 }
 

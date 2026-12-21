@@ -17,6 +17,7 @@ const shop: AccountType = {
   sortOrder: 3,
   mcpEnabled: false,
   mcpPageControl: false,
+  aiNotes: '',
   updatedAt: '2026-12-19T00:00:00.000Z',
 }
 

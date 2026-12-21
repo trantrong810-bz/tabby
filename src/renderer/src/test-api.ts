@@ -80,6 +80,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     openTestTabs: vi.fn().mockResolvedValue(0),
     setAccountTypeMcp: vi.fn(),
     setAccountTypePageControl: vi.fn(),
+    setAccountTypeAiNotes: vi.fn(),
     setAccountTypeIcon: vi.fn(),
     pickAccountTypeIcon: vi.fn().mockResolvedValue(null),
     setAccountMcp: vi.fn(),

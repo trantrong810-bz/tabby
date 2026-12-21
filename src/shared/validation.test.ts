@@ -20,6 +20,7 @@ import {
   validateAccountColumns,
   validateCookieFormat,
   validateNotes,
+  validateAiNotes,
   isPin,
   validatePinAttempt,
   validateTotpSecret,
@@ -199,6 +200,9 @@ describe('validateTestTabCount', () => {
 describe('notes and tags', () => {
   it('trim notes and cap their length', () => {
     expect(validateNotes('  ghi chú  ')).toBe('ghi chú')
+    expect(validateAiNotes('  chờ video  ')).toBe('chờ video')
+    expect(() => validateAiNotes('x'.repeat(4001))).toThrow(/aiNotes/)
+    expect(() => validateAiNotes(3)).toThrow(/aiNotes/)
     expect(() => validateNotes('x'.repeat(5001))).toThrow(/notes/)
     expect(() => validateNotes(1)).toThrow(/notes/)
   })

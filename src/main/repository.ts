@@ -15,7 +15,7 @@ import type {
 import { accountMatches } from '../shared/text'
 
 const ACCOUNT_TYPE_COLUMNS =
-  'id, name, home_url, color, icon, auto_icon, sort_order, mcp_enabled, mcp_page_control, updated_at'
+  'id, name, home_url, color, icon, auto_icon, sort_order, mcp_enabled, mcp_page_control, ai_notes, updated_at'
 const ACCOUNT_COLUMNS =
   'id, type_id, uid, label, username, notes, tags, password_enc IS NOT NULL AS has_password, totp_enc IS NOT NULL AS has_totp, sort_order, mcp_enabled, always_on, sleep_after, close_after, updated_at'
 
@@ -39,6 +39,7 @@ function mapAccountType(row: Record<string, unknown>): AccountType {
     sortOrder: Number(row.sort_order),
     mcpEnabled: Number(row.mcp_enabled) === 1,
     mcpPageControl: Number(row.mcp_page_control) === 1,
+    aiNotes: typeof row.ai_notes === 'string' ? row.ai_notes : '',
     updatedAt: row.updated_at as string,
   }
 }
@@ -304,6 +305,16 @@ export function createRepository(db: DatabaseSync): Repository {
           'UPDATE account_types SET mcp_page_control = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
         )
         .run(enabled ? 1 : 0, new Date().toISOString(), id)
+      if (result.changes === 0) throw new NotFoundError()
+      return getAccountTypeById(id)!
+    },
+
+    setAccountTypeAiNotes(id: number, notes: string): AccountType {
+      const result = db
+        .prepare(
+          'UPDATE account_types SET ai_notes = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+        )
+        .run(notes, new Date().toISOString(), id)
       if (result.changes === 0) throw new NotFoundError()
       return getAccountTypeById(id)!
     },

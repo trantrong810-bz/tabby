@@ -20,6 +20,11 @@ export interface AccountType {
    * dụng khi `mcpEnabled` cũng bật.
    */
   mcpPageControl: boolean
+  /**
+   * Ghi chú cho AI: cách làm việc với trang của loại này (bấm vào đâu, dấu hiệu xong là gì). MCP
+   * trả kèm khi mở tab, để thêm trang mới không phải sửa code. '' nếu không có.
+   */
+  aiNotes: string
   updatedAt: string
 }
 

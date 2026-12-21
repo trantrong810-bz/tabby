@@ -46,6 +46,7 @@ const api: AppApi = {
   setAccountTypeMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountTypesSetMcp, id, enabled),
   setAccountTypePageControl: (id, enabled) =>
     ipcRenderer.invoke(IPC.accountTypesSetPageControl, id, enabled),
+  setAccountTypeAiNotes: (id, notes) => ipcRenderer.invoke(IPC.accountTypesSetAiNotes, id, notes),
   setAccountTypeIcon: (id, icon) => ipcRenderer.invoke(IPC.accountTypesSetIcon, id, icon),
   pickAccountTypeIcon: (id) => ipcRenderer.invoke(IPC.accountTypesPickIcon, id),
   setAccountMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountsSetMcp, id, enabled),

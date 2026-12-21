@@ -15,6 +15,7 @@ const base = {
   sortOrder: 1,
   mcpEnabled: false,
   mcpPageControl: false,
+  aiNotes: '',
   updatedAt: '',
 }
 const acc = (id: number, label: string, typeId: number, typeName: string, typeDeleted = false) => ({
