@@ -155,3 +155,11 @@ export const CopyIcon = () => (
     <path d="M5.5 5.5h7v8h-7zM3.5 10.5v-8h7" />
   </Icon>
 )
+
+/** Cookie: bánh quy bị cắn một góc, có vài chấm. */
+export const CookieIcon = () => (
+  <Icon>
+    <path d="M8 1.5a6.5 6.5 0 1 0 6.5 6.5 2.5 2.5 0 0 1-3-3 2.5 2.5 0 0 1-3.5-3.5Z" />
+    <path d="M5.5 6.5h.01M10 10.5h.01M6.5 10.5h.01" />
+  </Icon>
+)

@@ -13,14 +13,16 @@ import {
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import electronUpdater from 'electron-updater'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { rm } from 'node:fs/promises'
+import { readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { freemem, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
 import { readAccountColumns, writeAccountColumns } from './account-columns'
-import { createCookieReader } from './cookies'
+import { createCookieEditor, createCookieReader } from './cookies'
+import { parseCookieImport } from '../shared/cookies'
+import { ValidationError } from '../shared/validation'
 import { IPC_EVENTS, NotFoundError } from '../shared/ipc-contract'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import {
@@ -67,6 +69,9 @@ const preloadFile = join(import.meta.dirname, '../preload/index.cjs')
 /** Kiểm tra bản mới lúc mở app (sau 10 giây) và mỗi 6 giờ. */
 const UPDATE_FIRST_CHECK_MS = 10_000
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
+
+/** File cookie nhập vào tối đa 2 MB. */
+const MAX_COOKIE_FILE_BYTES = 2 * 1024 * 1024
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow(createMainWindowOptions(preloadFile))
@@ -347,6 +352,14 @@ void app.whenReady().then(() => {
   const cookieReader = createCookieReader({
     fromPartition: (partition) => session.fromPartition(partition),
   })
+  const cookieEditor = createCookieEditor({
+    fromPartition: (partition) => session.fromPartition(partition),
+  })
+  const uidOf = (accountId: number): string => {
+    const account = repo.listAccounts().find((a) => a.id === accountId)
+    if (!account) throw new NotFoundError()
+    return account.uid
+  }
   const mcp = new McpController({
     settings,
     bridge: bridgeCommand(),
@@ -495,6 +508,40 @@ void app.whenReady().then(() => {
         const { text, count } = await cookieReader.read(account.uid, type.homeUrl, format)
         // Chủ dự án chọn (2026-12-20): không cần PIN, clipboard không tự xóa.
         await clipboard.writeText(text)
+        return count
+      },
+      list: (accountId) => cookieEditor.list(uidOf(accountId)),
+      save: (accountId, cookie, original) => cookieEditor.save(uidOf(accountId), cookie, original),
+      remove: (accountId, key) => cookieEditor.remove(uidOf(accountId), key),
+      importRecords: (accountId, records) => cookieEditor.importRecords(uidOf(accountId), records),
+      importFile: async (accountId) => {
+        const uid = uidOf(accountId)
+        const result = await dialog.showOpenDialog(win, {
+          properties: ['openFile'],
+          filters: [{ name: 'Cookie (JSON, cookies.txt)', extensions: ['json', 'txt'] }],
+        })
+        const path = result.filePaths[0]
+        if (result.canceled || !path) return null
+        if ((await stat(path)).size > MAX_COOKIE_FILE_BYTES)
+          throw new ValidationError('file', 'must be at most 2 MB')
+        const records = parseCookieImport(await readFile(path, 'utf8'))
+        return cookieEditor.importRecords(uid, records)
+      },
+      exportText: async (accountId, filter, format) => {
+        const { text, count } = await cookieEditor.exportText(uidOf(accountId), filter, format)
+        await clipboard.writeText(text)
+        return count
+      },
+      exportFile: async (accountId, filter, format) => {
+        const uid = uidOf(accountId)
+        const ext = format === 'json' ? 'json' : 'txt'
+        const result = await dialog.showSaveDialog(win, {
+          defaultPath: join(app.getPath('documents'), `tabby-cookies-${accountId}.${ext}`),
+          filters: [{ name: format === 'json' ? 'JSON' : 'Text', extensions: [ext] }],
+        })
+        if (result.canceled || !result.filePath) return null
+        const { text, count } = await cookieEditor.exportText(uid, filter, format)
+        await writeFile(result.filePath, text, 'utf8')
         return count
       },
     },

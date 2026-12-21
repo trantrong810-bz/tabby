@@ -3,6 +3,7 @@ import type { Cookie } from 'electron'
 import {
   belongsToSite,
   cookieSiteOf,
+  createCookieEditor,
   createCookieReader,
   toCookieHeader,
   toCookieJson,
@@ -114,5 +115,158 @@ describe('createCookieReader', () => {
     )
     expect(header).toEqual({ text: 'Cookie: a=1', count: 1 })
     expect(get).toHaveBeenLastCalledWith({ url: 'https://www.facebook.com/' })
+  })
+})
+
+describe('createCookieEditor', () => {
+  const uid = '11111111-2222-3333-4444-555555555555'
+  const setup = (existing: Cookie[] = []) => {
+    const get = vi.fn(() => Promise.resolve(existing))
+    const set = vi.fn(() => Promise.resolve())
+    const remove = vi.fn(() => Promise.resolve())
+    const fromPartition = vi.fn(() => ({ cookies: { get, set, remove } }))
+    return { get, set, remove, fromPartition, editor: createCookieEditor({ fromPartition }) }
+  }
+
+  it('lists every cookie of the account, sorted by domain then name, with defaults filled', async () => {
+    const { editor, fromPartition } = setup([
+      cookie({ name: 'z', domain: '.google.com' }),
+      cookie({ name: 'b', domain: '.facebook.com' }),
+      { name: 'a', value: 'v', domain: 'facebook.com' } as Cookie,
+    ])
+    const list = await editor.list(uid)
+    expect(fromPartition).toHaveBeenCalledWith(`persist:acc-${uid}`)
+    expect(list.map((c) => `${c.domain} ${c.name}`)).toEqual([
+      'facebook.com a',
+      '.facebook.com b',
+      '.google.com z',
+    ])
+    expect(list[0]).toEqual({
+      name: 'a',
+      value: 'v',
+      domain: 'facebook.com',
+      hostOnly: true,
+      path: '/',
+      secure: false,
+      httpOnly: false,
+      sameSite: 'unspecified',
+      session: true,
+    })
+  })
+
+  it('saves a cookie with the right URL, and keeps host-only cookies host-only', async () => {
+    const { editor, set } = setup()
+    await editor.save(
+      uid,
+      {
+        name: 'xs',
+        value: '1',
+        domain: '.facebook.com',
+        hostOnly: false,
+        path: '/a',
+        secure: true,
+        httpOnly: true,
+        sameSite: 'no_restriction',
+        session: false,
+        expirationDate: 1800000000,
+      },
+      null,
+    )
+    expect(set).toHaveBeenLastCalledWith({
+      url: 'https://facebook.com/a',
+      name: 'xs',
+      value: '1',
+      domain: '.facebook.com',
+      path: '/a',
+      secure: true,
+      httpOnly: true,
+      sameSite: 'no_restriction',
+      expirationDate: 1800000000,
+    })
+    await editor.save(
+      uid,
+      {
+        name: 'sid',
+        value: '2',
+        domain: 'muse.ai',
+        hostOnly: true,
+        path: '/',
+        secure: false,
+        httpOnly: false,
+        sameSite: 'lax',
+        session: true,
+      },
+      null,
+    )
+    expect(set).toHaveBeenLastCalledWith({
+      url: 'http://muse.ai/',
+      name: 'sid',
+      value: '2',
+      path: '/',
+      secure: false,
+      httpOnly: false,
+      sameSite: 'lax',
+    })
+  })
+
+  it('removes the old cookie when the name, domain or path was changed', async () => {
+    const { editor, remove, set } = setup()
+    const record = {
+      name: 'new',
+      value: '1',
+      domain: 'x.com',
+      hostOnly: true,
+      path: '/',
+      secure: true,
+      httpOnly: false,
+      sameSite: 'lax' as const,
+      session: true,
+    }
+    await editor.save(uid, record, { name: 'new', domain: 'x.com', path: '/', secure: true })
+    expect(remove).not.toHaveBeenCalled()
+    await editor.save(uid, record, { name: 'old', domain: 'x.com', path: '/', secure: true })
+    expect(remove).toHaveBeenCalledWith('https://x.com/', 'old')
+    expect(set).toHaveBeenCalledTimes(2)
+  })
+
+  it('removes a cookie', async () => {
+    const { editor, remove } = setup()
+    await editor.remove(uid, { name: 'a', domain: '.x.com', path: '/p', secure: false })
+    expect(remove).toHaveBeenCalledWith('http://x.com/p', 'a')
+  })
+
+  it('imports cookies and counts the ones the browser refused', async () => {
+    const { editor, set } = setup()
+    set.mockRejectedValueOnce(new Error('refused'))
+    const base = {
+      value: '1',
+      domain: 'x.com',
+      hostOnly: true,
+      path: '/',
+      secure: false,
+      httpOnly: false,
+      sameSite: 'lax' as const,
+      session: true,
+    }
+    await expect(
+      editor.importRecords(uid, [
+        { ...base, name: 'a' },
+        { ...base, name: 'b' },
+      ]),
+    ).resolves.toEqual({ imported: 1, failed: 1 })
+  })
+
+  it('exports the filtered cookies in each format', async () => {
+    const { editor } = setup([
+      cookie({ name: 'a', value: '1', domain: '.facebook.com' }),
+      cookie({ name: 'g', value: '2', domain: '.google.com' }),
+    ])
+    const header = await editor.exportText(uid, 'facebook.com', 'header')
+    expect(header).toEqual({ text: 'Cookie: a=1', count: 1 })
+    const net = await editor.exportText(uid, '', 'netscape')
+    expect(net.count).toBe(2)
+    expect(net.text).toContain('#HttpOnly_.facebook.com\tTRUE\t/\tTRUE\t1800000000\ta\t1')
+    const json = await editor.exportText(uid, 'google.com', 'json')
+    expect((JSON.parse(json.text) as unknown[]).length).toBe(1)
   })
 })
