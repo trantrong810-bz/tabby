@@ -32,7 +32,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     getCookieCounts: vi.fn().mockResolvedValue({}),
     copyCookies: vi.fn().mockResolvedValue(0),
     getAccountColumns: vi.fn().mockResolvedValue([...DEFAULT_ACCOUNT_COLUMNS]),
-    setAccountColumns: vi.fn((_typeId: number, keys: AccountColumnKey[]) => Promise.resolve(keys)),
+    setAccountColumns: vi.fn((keys: AccountColumnKey[]) => Promise.resolve(keys)),
     listTrash: vi.fn().mockResolvedValue({ types: [], accounts: [] }),
     restoreAccounts: vi.fn().mockResolvedValue(0),
     restoreAccountType: vi.fn().mockResolvedValue(undefined),

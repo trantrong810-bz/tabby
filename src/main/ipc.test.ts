@@ -103,7 +103,7 @@ function setup() {
   }
   const columns = {
     get: vi.fn(() => ['id', 'label']),
-    set: vi.fn((_typeId: number, keys: string[]) => keys),
+    set: vi.fn((keys: string[]) => keys),
   }
   const cookies = {
     counts: vi.fn(() => Promise.resolve({ 3: 12 })),
@@ -523,14 +523,16 @@ describe('update channels', () => {
     expect(() => call(IPC.accountsCookieCounts, 'app://ok', -1)).toThrow(/typeId/)
   })
 
-  it('reads and saves table columns per type', () => {
+  it('reads and saves one shared set of table columns', () => {
     const { call, columns } = setup()
-    expect(call(IPC.accountColumnsGet, 'app://ok', 2)).toEqual(['id', 'label'])
-    expect(columns.get).toHaveBeenCalledWith(2)
-    expect(call(IPC.accountColumnsSet, 'app://ok', 2, ['memory', 'bogus'])).toEqual(['memory'])
-    expect(columns.set).toHaveBeenCalledWith(2, ['memory'])
-    expect(() => call(IPC.accountColumnsSet, 'app://ok', 2, ['bogus'])).toThrow(/columns/)
-    expect(() => call(IPC.accountColumnsGet, 'app://ok', 0)).toThrow(/typeId/)
+    expect(call(IPC.accountColumnsGet, 'app://ok')).toEqual(['id', 'label'])
+    expect(columns.get).toHaveBeenCalledWith()
+    expect(call(IPC.accountColumnsSet, 'app://ok', ['memory', 'bogus', 'type'])).toEqual([
+      'memory',
+      'type',
+    ])
+    expect(columns.set).toHaveBeenCalledWith(['memory', 'type'])
+    expect(() => call(IPC.accountColumnsSet, 'app://ok', ['bogus'])).toThrow(/columns/)
   })
 
   it('purges accounts, wipes their site data and returns only a count', async () => {

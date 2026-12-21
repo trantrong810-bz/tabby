@@ -317,6 +317,7 @@ export interface DownloadEntry {
 export type AccountColumnKey =
   | 'id'
   | 'label'
+  | 'type'
   | 'username'
   | 'tags'
   | 'notes'
