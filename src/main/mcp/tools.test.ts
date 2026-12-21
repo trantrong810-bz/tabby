@@ -9,7 +9,7 @@ import { callTool, DATA_TOOLS, MAX_PAGE_TEXT, TOOLS, type ToolDeps, visibleScope
 
 function setup(answer: ApprovalResult = 'allowed') {
   const repo = createRepository(openDatabase(':memory:'))
-  // Loại có sẵn (Muse bật sẵn cho AI từ migration 13) không tính trong các test này.
+  // Loại có sẵn (Muse bật sẵn cho AI từ migration 14) không tính trong các test này.
   for (const t of repo.listAccountTypes()) repo.setAccountTypeMcp(t.id, false)
   const fb = repo.createAccountType({
     name: 'Facebook',

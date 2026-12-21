@@ -184,7 +184,9 @@ describe('migration 5 (built-in types)', () => {
       )
       migrate(db)
       const rows = db
-        .prepare('SELECT name, sort_order FROM account_types ORDER BY sort_order, id')
+        .prepare(
+          'SELECT name, sort_order FROM account_types WHERE sort_order <= 3 ORDER BY sort_order, id',
+        )
         .all()
         .map((r) => [String(r.name), Number(r.sort_order)])
       expect(rows).toEqual([
@@ -192,6 +194,41 @@ describe('migration 5 (built-in types)', () => {
         ['Zalo', 2],
         ['Muse', 3],
       ])
+    } finally {
+      db.close()
+    }
+  })
+})
+
+describe('migration 13 (more built-in types)', () => {
+  it('adds Gmail, ChatGPT, Claude, Gemini and YouTube with AI notes, skipping a name in use', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      db.exec('PRAGMA foreign_keys = ON')
+      for (const m of MIGRATIONS.slice(0, 12)) db.exec(m)
+      db.exec('PRAGMA user_version = 12')
+      db.exec(
+        "INSERT INTO account_types (name, home_url, sort_order, updated_at, ai_notes) VALUES ('CHATGPT', 'https://c/', 9, 'n', 'mine')",
+      )
+      migrate(db)
+      const rows = db
+        .prepare(
+          "SELECT name, home_url, ai_notes, sort_order FROM account_types WHERE name NOT IN ('Facebook', 'Muse') ORDER BY sort_order, id",
+        )
+        .all()
+      expect(rows.map((r) => [String(r.name), String(r.home_url), Number(r.sort_order)])).toEqual([
+        ['CHATGPT', 'https://c/', 9],
+        ['Gmail', 'https://mail.google.com/', 10],
+        ['Claude', 'https://claude.ai/', 11],
+        ['Gemini', 'https://gemini.google.com/', 12],
+        ['YouTube', 'https://www.youtube.com/', 13],
+      ])
+      expect(rows[0]!.ai_notes).toBe('mine')
+      for (const r of rows.slice(1)) {
+        const notes = String(r.ai_notes)
+        expect(notes.startsWith('- ')).toBe(true)
+        expect(notes.length).toBeLessThanOrEqual(4000)
+      }
     } finally {
       db.close()
     }
@@ -263,7 +300,7 @@ describe('migration 10 (page control)', () => {
   })
 })
 
-describe('migration 13 (Muse ready for AI)', () => {
+describe('migration 14 (Muse ready for AI)', () => {
   it('turns on AI access and page control for Muse only', () => {
     const db = new DatabaseSync(':memory:')
     try {
@@ -274,10 +311,11 @@ describe('migration 13 (Muse ready for AI)', () => {
           'SELECT name, mcp_enabled, mcp_page_control FROM account_types ORDER BY sort_order',
         )
         .all()
-      expect(rows).toEqual([
-        { name: 'Facebook', mcp_enabled: 0, mcp_page_control: 0 },
-        { name: 'Muse', mcp_enabled: 1, mcp_page_control: 1 },
-      ])
+      expect(rows.length).toBe(7)
+      for (const r of rows) {
+        const on = r.name === 'Muse' ? 1 : 0
+        expect(r).toEqual({ name: r.name, mcp_enabled: on, mcp_page_control: on })
+      }
     } finally {
       db.close()
     }

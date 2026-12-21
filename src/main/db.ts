@@ -171,7 +171,51 @@ ALTER TABLE account_types ADD COLUMN ai_notes TEXT NOT NULL DEFAULT '';
   `${PROXIES_TABLE}
 ALTER TABLE accounts ADD COLUMN proxy_id INTEGER REFERENCES proxies(id) ON DELETE SET NULL;
 `,
-  // 13 (2026-12-21): loại Muse bật sẵn cho AI thấy và cho AI thao tác trên trang.
+  // 13 (loai-mac-dinh): có sẵn Gmail, ChatGPT, Claude, Gemini, YouTube kèm ghi chú cho AI mẫu
+  // (chủ dự án, 2026-12-21, "1A 2B 3A"). Như migration 5: bỏ qua loại đã có cùng tên.
+  `
+INSERT INTO account_types (name, home_url, color, ai_notes, sort_order, updated_at)
+  SELECT 'Gmail', 'https://mail.google.com/', '#EA4335', '- Hộp thư: navigate_tab tới https://mail.google.com/mail/u/0/#inbox.
+- Mở thư bằng find_element theo tên người gửi hoặc tiêu đề, đọc bằng get_tab_text (chỉ phần thư đang mở).
+- Soạn thư: nút "Soạn thư" / "Compose". Chỉ bấm Gửi khi anh đã duyệt người nhận và nội dung.
+- Không xóa thư, không đổi cài đặt, không bấm link hay tải tệp đính kèm lạ trong thư.',
+    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM account_types), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'gmail');
+INSERT INTO account_types (name, home_url, color, ai_notes, sort_order, updated_at)
+  SELECT 'ChatGPT', 'https://chatgpt.com/', '#10A37F', '- Gõ câu hỏi vào ô soạn tin (role textbox) rồi Enter (type_text submit: true).
+- Đang trả lời thì có nút "Stop"; xong khi nút đó hết: wait_for_element text "Stop" role button gone: true.
+- Đọc câu trả lời mới nhất bằng get_tab_text (chỉ lấy đoạn cuối).
+- Không mở cài đặt tài khoản, không xóa đoạn chat.',
+    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM account_types), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'chatgpt');
+INSERT INTO account_types (name, home_url, color, ai_notes, sort_order, updated_at)
+  SELECT 'Claude', 'https://claude.ai/', '#D97757', '- Gõ tin vào ô soạn tin (role textbox) rồi Enter (type_text submit: true).
+- Đang trả lời thì có nút "Stop"; xong khi nút đó hết: wait_for_element text "Stop" role button gone: true.
+- Đọc câu trả lời mới nhất bằng get_tab_text (chỉ lấy đoạn cuối).
+- Không mở cài đặt tài khoản, không xóa đoạn chat.',
+    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM account_types), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'claude');
+INSERT INTO account_types (name, home_url, color, ai_notes, sort_order, updated_at)
+  SELECT 'Gemini', 'https://gemini.google.com/', '#4285F4', '- Gõ câu hỏi vào ô soạn tin (role textbox) rồi Enter (type_text submit: true).
+- Đang trả lời thì có nút "Stop"; xong khi nút đó hết: wait_for_element text "Stop" role button gone: true.
+- Đọc câu trả lời mới nhất bằng get_tab_text (chỉ lấy đoạn cuối).
+- Không mở cài đặt tài khoản, không xóa đoạn chat.',
+    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM account_types), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'gemini');
+INSERT INTO account_types (name, home_url, color, ai_notes, sort_order, updated_at)
+  SELECT 'YouTube', 'https://www.youtube.com/', '#FF0000', '- Tìm video: gõ vào ô tìm kiếm (tên "Search" / "Tìm kiếm") rồi Enter (type_text submit: true).
+- Link video lấy bằng find_element role link (href có /watch).
+- Đọc tiêu đề, mô tả bằng get_tab_text.
+- Không đăng video, không bình luận, không đăng ký kênh, không xóa gì khi anh chưa duyệt.',
+    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM account_types), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'youtube');
+`,
+  // 14 (2026-12-21): loại Muse bật sẵn cho AI thấy và cho AI thao tác trên trang.
   `
 UPDATE account_types SET mcp_enabled = 1, mcp_page_control = 1,
   updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')

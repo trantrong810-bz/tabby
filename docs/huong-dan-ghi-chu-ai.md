@@ -14,6 +14,8 @@ Từ 0.33.0, mỗi loại tài khoản có ô **Ghi chú cho AI** (Cài đặt �
 
 Các mẫu dưới đây **chưa thử trên trang thật**; anh dán vào rồi sửa theo trang anh thấy.
 
+Từ 0.36.0, các loại có sẵn Gmail, ChatGPT, Claude, Gemini, YouTube đã điền sẵn ghi chú mẫu (nội dung ở migration 13 trong `src/main/db.ts`); ChatGPT, Claude, Gemini dùng cùng mẫu ChatGPT dưới đây.
+
 ### Muse (muse.ai)
 
 ```
