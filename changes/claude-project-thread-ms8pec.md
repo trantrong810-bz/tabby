@@ -17,4 +17,4 @@ bump: minor
 - Renderer: `IntroScreen` + `src/renderer/src/assets/intro.svg`, shown when no tab is open during the first launch only (`takeFirstLaunch`, localStorage `tabby.introSeen`).
 - FilterPanel: optional `icon` per option; account type filter chips and active type chips (Sidebar, AccountsScreen) show `TypeIcon` before the name.
 - Icon color: `account_types.icon_bg` (migration 15), `setAccountTypeIconBg` IPC (`validateIconBg`, `#rrggbb` lower-cased), Teams/Fluent-style tile in `TypeIcon` (CSS vars `--tile-light-*`/`--tile-dark-*`, `.theme-sidebar` uses the dark pair), tones from `tileTones` in `icon-colors.ts` (contrast ≥ 4.5:1); custom color saves debounced 250 ms.
-- Favicons: `fetchText` returns the final URL; when the home page redirects to another host, try the home host `/favicon.ico` first (Gmail). Migration 16 clears `auto_icon` once to refetch.
+- Favicons: `fetchText` returns the final URL; when the home page redirects to another host, try the home host `/favicon.ico` first (Gmail); `pngFromIco` decodes PNG-in-ICO favicons directly. Migration 16 clears `auto_icon` once to refetch.

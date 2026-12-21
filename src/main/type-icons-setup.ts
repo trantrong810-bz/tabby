@@ -12,6 +12,7 @@ import {
   isPublicWebUrl,
   MAX_HTML_BYTES,
   MAX_ICON_BYTES,
+  pngFromIco,
   type IconFetchDeps,
 } from './type-icons'
 
@@ -30,6 +31,11 @@ function isIco(bytes: Uint8Array): boolean {
  */
 export async function iconToPng(bytes: Uint8Array): Promise<string | null> {
   let image = nativeImage.createFromBuffer(Buffer.from(bytes))
+  if (image.isEmpty() && isIco(bytes)) {
+    // ICO chứa PNG (favicon Gmail…): lấy thẳng bản PNG lớn nhất.
+    const png = pngFromIco(bytes)
+    if (png) image = nativeImage.createFromBuffer(Buffer.from(png))
+  }
   if (image.isEmpty() && isIco(bytes)) {
     const dir = await mkdtemp(join(tmpdir(), 'tabby-icon-'))
     try {

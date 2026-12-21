@@ -112,6 +112,32 @@ async function firstImage(urls: string[], deps: IconFetchDeps): Promise<string |
   return null
 }
 
+/**
+ * ICO chứa sẵn ảnh PNG (favicon hiện đại, vd Gmail 256×256): trả bản PNG lớn nhất trong file để
+ * giải mã như PNG thường, không phụ thuộc bộ đọc ICO của hệ điều hành. null nếu không có.
+ */
+export function pngFromIco(bytes: Uint8Array): Uint8Array | null {
+  if (bytes.length < 6 || bytes[0] !== 0 || bytes[1] !== 0 || bytes[2] !== 1 || bytes[3] !== 0) {
+    return null
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const count = view.getUint16(4, true)
+  let best: { area: number; png: Uint8Array } | null = null
+  for (let i = 0; i < count; i++) {
+    const entry = 6 + i * 16
+    if (entry + 16 > bytes.length) break
+    const width = bytes[entry]! || 256
+    const height = bytes[entry + 1]! || 256
+    const size = view.getUint32(entry + 8, true)
+    const offset = view.getUint32(entry + 12, true)
+    if (offset + size > bytes.length || size < 8) continue
+    const data = bytes.subarray(offset, offset + size)
+    const isPng = data[0] === 0x89 && data[1] === 0x50 && data[2] === 0x4e && data[3] === 0x47
+    if (isPng && (!best || width * height > best.area)) best = { area: width * height, png: data }
+  }
+  return best?.png ?? null
+}
+
 /** Favicon của trang chủ một loại tài khoản; null nếu không lấy được. Không bao giờ ném lỗi. */
 export async function faviconFor(homeUrl: string, deps: IconFetchDeps): Promise<string | null> {
   if (!isPublicWebUrl(homeUrl)) return null

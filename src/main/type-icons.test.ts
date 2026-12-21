@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   faviconFor,
+  pngFromIco,
   faviconFromPage,
   iconCandidates,
   isPublicWebUrl,
@@ -176,5 +177,46 @@ describe('faviconFromPage', () => {
   it('returns null when nothing usable was reported', async () => {
     expect(await faviconFromPage([], deps())).toBeNull()
     expect(await faviconFromPage(['data:image/png;base64,AA=='], deps())).toBeNull()
+  })
+})
+
+describe('pngFromIco', () => {
+  const png = (tag: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, tag])
+  function ico(entries: { w: number; data: Uint8Array }[]): Uint8Array {
+    const head = 6 + 16 * entries.length
+    const total = head + entries.reduce((n, e) => n + e.data.length, 0)
+    const out = new Uint8Array(total)
+    const view = new DataView(out.buffer)
+    view.setUint16(2, 1, true)
+    view.setUint16(4, entries.length, true)
+    let offset = head
+    entries.forEach((e, i) => {
+      const at = 6 + 16 * i
+      out[at] = e.w === 256 ? 0 : e.w
+      out[at + 1] = e.w === 256 ? 0 : e.w
+      view.setUint32(at + 8, e.data.length, true)
+      view.setUint32(at + 12, offset, true)
+      out.set(e.data, offset)
+      offset += e.data.length
+    })
+    return out
+  }
+
+  it('returns the largest embedded PNG, as in the Gmail favicon (one 256×256 PNG)', () => {
+    expect(pngFromIco(ico([{ w: 256, data: png(1) }]))).toEqual(png(1))
+    expect(
+      pngFromIco(
+        ico([
+          { w: 16, data: png(2) },
+          { w: 48, data: png(3) },
+        ]),
+      ),
+    ).toEqual(png(3))
+  })
+
+  it('returns null for bitmap-only ICO files and non-ICO bytes', () => {
+    expect(pngFromIco(ico([{ w: 16, data: new Uint8Array(40) }]))).toBeNull()
+    expect(pngFromIco(png(1))).toBeNull()
+    expect(pngFromIco(new Uint8Array([0, 0, 1, 0, 9, 0]))).toBeNull()
   })
 })
