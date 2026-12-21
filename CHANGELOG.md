@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.34.0 — 2026-12-21
+
+### Developer
+
+- Add migration 12: proxies table (unique protocol+host+port+username) and accounts.proxy_id (ON DELETE SET NULL)
+- Add ProxyStore (vault-encrypted passwords, import preview/commit with 10-minute token), ProxyManager (session.setProxy fixed_servers without direct fallback, scoped proxy login, WebRTC disable_non_proxied_udp), proxy checker via net.request and proxy error data: page
+- Add proxies IPC channels and proxies:changed event; accountsUpdateMany accepts proxyId and re-applies tabs
+- Add ProxiesScreen, ProxyDialog, ProxyImportDialog, ProxyExportDialog, ProxyFilterSearch; Proxy column and filter group in AccountsScreen; proxy field in AccountForm and BulkEditDialog
+- Add e2e scripts/e2e/proxy-dot-1.mjs (fake authenticated HTTP proxy, fail-closed check) and screenshots in docs/screenshots/proxy/
+
+### Commits
+
+#### Features
+
+- 4fa86f9 feat(proxy): per-account proxy store, session rules and checks
+- d18ad62 feat(ui): add proxy manager screen, proxy column and filter
+
 ## 0.33.0 — 2026-12-21
 
 ### Developer
