@@ -23,6 +23,7 @@ const fb: AccountType = {
   color: null,
   icon: null,
   autoIcon: null,
+  iconBg: null,
   sortOrder: 0,
   mcpEnabled: false,
   mcpPageControl: false,

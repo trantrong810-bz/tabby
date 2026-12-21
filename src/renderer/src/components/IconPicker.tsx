@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LucideSvg, searchLucide, useLucide } from '../lucide'
 import { TypeIcon } from './TypeIcon'
+import { ICON_BG_COLORS, isTooLightForInk } from '../icon-colors'
 
 export interface IconPickerProps {
   /** Tên loại (cho xem trước bằng chữ cái đầu). */
@@ -10,6 +11,10 @@ export interface IconPickerProps {
   value: string | null
   /** Favicon tự động (để xem trước). */
   autoIcon: string | null
+  /** Màu nền ô icon (`#rrggbb`), null = không nền. */
+  iconBg?: string | null
+  /** Chọn màu nền (null = Mặc định, không nền). Không có thì không hiện phần màu. */
+  onPickColor?: (color: string | null, debounce: boolean) => void
   /** Chọn một icon Lucide: nhận `lucide:<tên>`. */
   onPickLucide: (icon: string) => void
   /** Bấm "Tải ảnh lên…" (main mở hộp chọn file). */
@@ -30,6 +35,8 @@ export function IconPicker({
   name,
   value,
   autoIcon,
+  iconBg = null,
+  onPickColor,
   onPickLucide,
   onUpload,
   onReset,
@@ -39,6 +46,11 @@ export function IconPicker({
   const [query, setQuery] = useState('')
   const lucide = useLucide()
   const searchId = useId()
+  const colorTitleId = useId()
+  const customId = useId()
+  const isPreset = iconBg === null || ICON_BG_COLORS.some((c) => c.value === iconBg)
+  // Ảnh tải lên và favicon không có nền: chỉ icon Lucide và chữ cái (khi không có favicon).
+  const colorApplies = value?.startsWith('lucide:') === true || (value === null && !autoIcon)
 
   const trimmed = query.trim()
   const hasQuery = trimmed.length > 0
@@ -49,7 +61,7 @@ export function IconPicker({
       <legend>{t('typeIcon.label')}</legend>
 
       <div className="icon-picker-preview">
-        <TypeIcon type={{ name, icon: value, autoIcon }} size={32} />
+        <TypeIcon type={{ name, icon: value, autoIcon, iconBg }} size={32} />
         {value === null ? <span>{t('typeIcon.auto')}</span> : null}
       </div>
 
@@ -95,6 +107,64 @@ export function IconPicker({
           </div>
         )
       ) : null}
+
+      {onPickColor && (
+        <div className="field">
+          <div className="field-label" id={colorTitleId}>
+            {t('typeIcon.color')}
+          </div>
+          <div className="icon-colors" role="group" aria-labelledby={colorTitleId}>
+            <button
+              type="button"
+              className="icon-color icon-color-none"
+              aria-label={t('typeIcon.colors.none')}
+              title={t('typeIcon.colors.none')}
+              aria-pressed={iconBg === null}
+              disabled={busy}
+              onClick={() => onPickColor(null, false)}
+            >
+              A
+            </button>
+            {ICON_BG_COLORS.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                className="icon-color"
+                style={{ backgroundColor: c.value }}
+                aria-label={t(`typeIcon.colors.${c.key}`)}
+                title={t(`typeIcon.colors.${c.key}`)}
+                aria-pressed={iconBg === c.value}
+                disabled={busy}
+                onClick={() => onPickColor(c.value, false)}
+              />
+            ))}
+            <label
+              className={`btn btn-sm icon-color-custom${!isPreset ? ' selected' : ''}`}
+              htmlFor={customId}
+            >
+              {!isPreset && iconBg && (
+                <span className="icon-color-swatch" style={{ backgroundColor: iconBg }} />
+              )}
+              {t('typeIcon.colors.custom')}
+            </label>
+            <input
+              id={customId}
+              className="sr-only"
+              type="color"
+              value={iconBg ?? '#2f6f69'}
+              disabled={busy}
+              onChange={(event) => onPickColor(event.target.value, true)}
+            />
+          </div>
+          {iconBg !== null && isTooLightForInk(iconBg) ? (
+            <p className="field-hint">{t('typeIcon.colorTooLight')}</p>
+          ) : (
+            <p className="field-hint">
+              {colorApplies ? t('typeIcon.colorHint') : t('typeIcon.colorNotApplied')}
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="icon-picker-actions">
         <div>

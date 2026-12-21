@@ -28,6 +28,31 @@ describe('TypeIcon', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
+  it('puts a Lucide icon or the letter on the chosen background, never an image', async () => {
+    const { container } = render(
+      <TypeIcon
+        type={{ name: 'Shop', icon: 'lucide:shopping-cart', autoIcon: null, iconBg: '#8250df' }}
+      />,
+    )
+    await waitFor(() => expect(container.querySelector('svg')).toBeTruthy())
+    const wrap = container.querySelector<HTMLElement>('.type-icon')!
+    expect(wrap.className).toBe('type-icon type-icon-lucide type-icon-tile')
+    expect(wrap.style.backgroundColor).toBe('rgb(130, 80, 223)')
+    expect(container.querySelector('svg')!.getAttribute('width')).toBe('12')
+
+    const letter = render(
+      <TypeIcon type={{ name: 'zalo', icon: null, autoIcon: null, iconBg: '#0969da' }} />,
+    )
+    const tile = letter.container.querySelector<HTMLElement>('.type-icon')!
+    expect(tile.className).toBe('type-icon type-icon-letter type-icon-tile')
+    expect(tile.style.backgroundColor).toBe('rgb(9, 105, 218)')
+
+    const img = render(
+      <TypeIcon type={{ name: 'Shop', icon: png, autoIcon: null, iconBg: '#0969da' }} />,
+    )
+    expect(img.container.querySelector('img')!.getAttribute('style')).toBeNull()
+  })
+
   it('uses the automatic favicon when there is no custom icon', () => {
     const { container } = render(<TypeIcon type={{ name: 'Shop', icon: null, autoIcon: auto }} />)
     expect(container.querySelector('img')!.getAttribute('src')).toBe(auto)

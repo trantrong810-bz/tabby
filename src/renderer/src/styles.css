@@ -24,6 +24,8 @@
   --color-accent-hover: #285f5a;
   --color-accent-pressed: #22524e;
   --color-accent-text: #fff;
+  /* Nét icon trên ô nền màu của loại tài khoản (cố định, mọi màu nền có sẵn ≥ 4.5:1). */
+  --color-icon-ink: #f6f8fa;
   --color-accent-soft: #e3efed;
   --color-accent-disabled: #a9c7c3;
 
@@ -2546,6 +2548,15 @@ h3 {
   border-radius: var(--radius-xs);
 }
 
+.type-icon-tile {
+  border-radius: var(--radius-sm);
+  color: var(--color-icon-ink);
+}
+
+.type-icon-letter.type-icon-tile {
+  color: var(--color-icon-ink);
+}
+
 .type-icon-img {
   object-fit: contain;
 }
@@ -3655,4 +3666,55 @@ html.lock-overlay #root {
   margin: var(--space-5) 0 0;
   border: 0;
   border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+/* Chọn màu nền ô icon của loại tài khoản (hộp Sửa loại). */
+.icon-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.icon-color {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.icon-color-none {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.icon-color[aria-pressed='true'] {
+  border: 2px solid var(--color-text);
+  box-shadow: inset 0 0 0 2px var(--color-surface);
+}
+
+.icon-color:focus-visible,
+.icon-color-custom:focus-within {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.icon-color-custom {
+  margin-left: var(--space-1);
+  gap: var(--space-1);
+}
+
+.icon-color-custom.selected {
+  border-color: var(--color-text);
+}
+
+.icon-color-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-sm);
 }

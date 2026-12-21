@@ -28,6 +28,7 @@ colors:
   sidebar-text-muted: '#9aa0aa'
   sidebar-danger: '#ff8a80'
   sidebar-focus: '#6cc3b9'
+  icon-ink: '#f6f8fa'
 typography:
   title:
     fontFamily: "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"

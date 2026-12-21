@@ -221,6 +221,10 @@ UPDATE account_types SET mcp_enabled = 1, mcp_page_control = 1,
   updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
   WHERE deleted_at IS NULL AND lower(name) = 'muse';
 `,
+  // 15 (2026-12-21): màu nền ô icon của loại (NULL = không nền), nét icon luôn trắng ngà.
+  `
+ALTER TABLE account_types ADD COLUMN icon_bg TEXT;
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */

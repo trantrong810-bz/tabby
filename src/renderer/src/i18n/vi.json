@@ -440,7 +440,24 @@
     "reset": "Dùng icon tự động",
     "auto": "Đang dùng icon tự động (favicon của trang chủ).",
     "afterCreate": "Icon được lấy tự động từ trang chủ. Bạn có thể chọn icon riêng sau khi tạo.",
-    "saveFailed": "Không lưu được icon. Thử lại."
+    "saveFailed": "Không lưu được icon. Thử lại.",
+    "color": "Màu nền icon",
+    "colorHint": "Nét icon luôn màu trắng ngà. Ảnh tải lên và favicon giữ màu gốc.",
+    "colorNotApplied": "Loại này đang dùng ảnh hoặc favicon nên không có nền màu. Chọn icon trong thư viện để thấy màu.",
+    "colorTooLight": "Màu này sáng quá, nét trắng sẽ khó nhìn. Nên chọn màu đậm hơn.",
+    "colors": {
+      "none": "Mặc định (không nền)",
+      "gray": "Xám",
+      "red": "Đỏ",
+      "orange": "Cam",
+      "amber": "Vàng đậm",
+      "green": "Xanh lá",
+      "teal": "Xanh mòng két",
+      "blue": "Xanh dương",
+      "purple": "Tím",
+      "pink": "Hồng",
+      "custom": "Màu khác…"
+    }
   },
   "pages": {
     "label": "Trang trong tài khoản",

@@ -98,6 +98,7 @@ export const IPC = {
   accountTypesSetAiNotes: 'accountTypes:setAiNotes',
   /** Icon riêng: `lucide:<tên>` hoặc null (icon tự động). */
   accountTypesSetIcon: 'accountTypes:setIcon',
+  accountTypesSetIconBg: 'accountTypes:setIconBg',
   /** Chọn file ảnh làm icon riêng (hộp chọn file ở main). */
   accountTypesPickIcon: 'accountTypes:pickIcon',
   accountsSetMcp: 'accounts:setMcp',
@@ -244,6 +245,8 @@ export interface Repository {
   setAccountTypeAiNotes(id: number, notes: string): AccountType
   /** Icon riêng của loại (`lucide:<tên>` hoặc PNG data URL), null = icon tự động. Ném NotFoundError. */
   setAccountTypeIcon(id: number, icon: string | null): AccountType
+  /** Màu nền ô icon (`#rrggbb`) hoặc null = không nền. Ném NotFoundError. */
+  setAccountTypeIconBg(id: number, color: string | null): AccountType
   /** Favicon tự lấy của loại (PNG data URL) hoặc null. */
   setAccountTypeAutoIcon(id: number, icon: string | null): void
   /** Bật/tắt MCP riêng một tài khoản (mặc định bật; chỉ có tác dụng khi loại đã bật). */

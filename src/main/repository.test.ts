@@ -54,6 +54,17 @@ describe('createRepository', () => {
     expect(() => repo.setAccountTypeIcon(9999, null)).toThrow(NotFoundError)
   })
 
+  it('keeps the icon background color apart from the icon', () => {
+    const t = repo.createAccountType({ name: 'Zalo', homeUrl: 'https://chat.zalo.me' })
+    expect(t.iconBg).toBeNull()
+    repo.setAccountTypeIcon(t.id, 'lucide:mail')
+    expect(repo.setAccountTypeIconBg(t.id, '#8250df').iconBg).toBe('#8250df')
+    const listed = repo.listAccountTypes().find((x) => x.id === t.id)!
+    expect(listed).toMatchObject({ icon: 'lucide:mail', iconBg: '#8250df' })
+    expect(repo.setAccountTypeIconBg(t.id, null).iconBg).toBeNull()
+    expect(() => repo.setAccountTypeIconBg(9999, null)).toThrow(NotFoundError)
+  })
+
   it('assigns increasing sort_order and lists only non-deleted rows ordered by sort_order, id', () => {
     repo.createAccountType({ name: 'First', homeUrl: 'https://first.example' })
     repo.createAccountType({ name: 'Second', homeUrl: 'https://second.example', color: '#abcdef' })

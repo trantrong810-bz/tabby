@@ -2,7 +2,7 @@ import type { AccountType } from '../../../shared/types'
 import { LucideSvg, useLucide } from '../lucide'
 
 export interface TypeIconProps {
-  type: Pick<AccountType, 'name' | 'icon' | 'autoIcon'>
+  type: Pick<AccountType, 'name' | 'icon' | 'autoIcon'> & { iconBg?: string | null }
   /** Cỡ px (mặc định 16). */
   size?: number
 }
@@ -15,11 +15,16 @@ export interface TypeIconProps {
 export function TypeIcon({ type, size = 16 }: TypeIconProps) {
   const lucide = useLucide()
   const { icon, autoIcon, name } = type
+  // Nền màu (chủ dự án, 2026-12-21): chỉ cho icon Lucide và chữ cái, nét trắng ngà, icon nhỏ lại.
+  const bg = type.iconBg ?? null
+  const tile = bg ? ' type-icon-tile' : ''
+  const tileStyle = bg ? { backgroundColor: bg } : undefined
+  const glyph = bg ? Math.round(size * 0.75) : size
 
   const trimmed = name.trim()
   const letter = trimmed ? trimmed.charAt(0).toUpperCase() : '?'
   const letterIcon = (
-    <span className="type-icon type-icon-letter" aria-hidden="true">
+    <span className={`type-icon type-icon-letter${tile}`} style={tileStyle} aria-hidden="true">
       {letter}
     </span>
   )
@@ -28,8 +33,8 @@ export function TypeIcon({ type, size = 16 }: TypeIconProps) {
     const node = lucide?.get(icon.slice('lucide:'.length))
     if (!node) return letterIcon
     return (
-      <span className="type-icon type-icon-lucide" aria-hidden="true">
-        <LucideSvg node={node} size={size} />
+      <span className={`type-icon type-icon-lucide${tile}`} style={tileStyle} aria-hidden="true">
+        <LucideSvg node={node} size={glyph} />
       </span>
     )
   }

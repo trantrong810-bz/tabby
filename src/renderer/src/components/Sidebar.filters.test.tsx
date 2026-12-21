@@ -14,6 +14,7 @@ const type = (id: number, name: string): AccountType => ({
   color: '#000000',
   icon: null,
   autoIcon: null,
+  iconBg: null,
   sortOrder: id,
   mcpEnabled: false,
   mcpPageControl: false,

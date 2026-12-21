@@ -14,6 +14,7 @@ const shop: AccountType = {
   color: '#1877f2',
   icon: null,
   autoIcon: null,
+  iconBg: null,
   sortOrder: 3,
   mcpEnabled: false,
   mcpPageControl: false,
@@ -39,6 +40,9 @@ describe('AccountTypeForm', () => {
       updateAccountType: vi.fn().mockResolvedValue(shop),
       setAccountTypeIcon: vi.fn((id: number, icon: string | null) =>
         Promise.resolve({ ...shop, id, icon }),
+      ),
+      setAccountTypeIconBg: vi.fn((id: number, iconBg: string | null) =>
+        Promise.resolve({ ...shop, id, icon: 'lucide:mail', iconBg }),
       ),
       pickAccountTypeIcon: vi
         .fn()
@@ -87,6 +91,21 @@ describe('AccountTypeForm', () => {
     expect((await screen.findByRole('button', { name: 'mail' })).getAttribute('aria-pressed')).toBe(
       'true',
     )
+  })
+
+  it('saves an icon background color right away, and back to default', async () => {
+    const user = userEvent.setup()
+    const props = await renderForm({ ...shop, icon: 'lucide:mail' })
+    expect(screen.getByText('Màu nền icon')).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Mặc định (không nền)' }).getAttribute('aria-pressed'),
+    ).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Tím' }))
+    expect(window.api.setAccountTypeIconBg).toHaveBeenCalledWith(3, '#8250df')
+    expect(props.onIconChanged).toHaveBeenCalledOnce()
+    expect(screen.getByRole('button', { name: 'Tím' }).getAttribute('aria-pressed')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Mặc định (không nền)' }))
+    expect(window.api.setAccountTypeIconBg).toHaveBeenLastCalledWith(3, null)
   })
 
   it('uploads an image, and resets to the automatic icon', async () => {
