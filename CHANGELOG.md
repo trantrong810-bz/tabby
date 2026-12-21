@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.36.0 — 2026-12-21
+
+### Developer
+
+- McpController: `mcp.enabled` defaults to on when unset; an explicit '0' stays off.
+- Migration 13: Muse type gets `mcp_enabled = 1`, `mcp_page_control = 1`; `migrate()` runs `ensureColumns` before migrations from 13 on (user_version drift from other branches).
+- Renderer: `IntroScreen` + `src/renderer/src/assets/intro.svg`, shown when no tab is open during the first launch only (`takeFirstLaunch`, localStorage `tabby.introSeen`).
+
+### Commits
+
+#### Features
+
+- 0322771 feat(main): turn on the MCP server and Muse AI access by default
+- dd770d8 feat(ui): welcome screen on the first launch
+
 ## 0.35.0 — 2026-12-21
 
 ### Developer
