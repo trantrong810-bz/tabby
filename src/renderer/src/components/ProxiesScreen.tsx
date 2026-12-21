@@ -8,7 +8,7 @@ import { Dialog } from './Dialog'
 import { ProxyDialog } from './ProxyDialog'
 import { ProxyExportDialog } from './ProxyExportDialog'
 import { ProxyImportDialog } from './ProxyImportDialog'
-import { CloseIcon } from './icons'
+import { ChevronDownIcon, CloseIcon } from './icons'
 
 export interface ProxiesScreenProps {
   proxies: ProxyServer[]
@@ -139,13 +139,27 @@ export function ProxiesScreen({
     [],
   )
 
+  // Menu "Nhập/Xuất" (gom 3 nút để thanh công cụ không xuống dòng ở cửa sổ 900px).
+  const [ioMenu, setIoMenu] = useState(false)
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && modal === null) onClose()
+      if (event.key !== 'Escape' || modal !== null) return
+      if (ioMenu) setIoMenu(false)
+      else onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [modal, onClose])
+  }, [modal, ioMenu, onClose])
+
+  useEffect(() => {
+    if (!ioMenu) return
+    const close = (event: Event): void => {
+      if (!(event.target as Element | null)?.closest?.('.proxies-io')) setIoMenu(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [ioMenu])
 
   const showNotice = (kind: 'success' | 'error', message: string): void => {
     setNotice({ kind, text: message })
@@ -271,28 +285,56 @@ export function ProxiesScreen({
         >
           {t('proxies.checkAll')}
         </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => setModal({ kind: 'import', mode: 'file' })}
-        >
-          {t('proxies.importFile')}
-        </button>
-        <button
-          type="button"
-          className="btn"
-          disabled={proxies.length === 0}
-          onClick={() => setModal({ kind: 'export' })}
-        >
-          {t('proxies.exportFile')}
-        </button>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => setModal({ kind: 'import', mode: 'paste' })}
-        >
-          {t('proxies.paste')}
-        </button>
+        <div className="accounts-popover proxies-io">
+          <button
+            type="button"
+            className="btn"
+            aria-haspopup="menu"
+            aria-expanded={ioMenu}
+            onClick={() => setIoMenu((open) => !open)}
+          >
+            {t('proxies.importExport')}
+            <ChevronDownIcon />
+          </button>
+          {ioMenu && (
+            <div className="menu menu-list proxies-io-menu" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                className="menu-item"
+                onClick={() => {
+                  setIoMenu(false)
+                  setModal({ kind: 'import', mode: 'paste' })
+                }}
+              >
+                {t('proxies.paste')}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="menu-item"
+                onClick={() => {
+                  setIoMenu(false)
+                  setModal({ kind: 'import', mode: 'file' })
+                }}
+              >
+                {t('proxies.importFile')}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="menu-item"
+                disabled={proxies.length === 0}
+                onClick={() => {
+                  setIoMenu(false)
+                  setModal({ kind: 'export' })
+                }}
+              >
+                {t('proxies.exportFile')}
+              </button>
+            </div>
+          )}
+        </div>
         <button type="button" className="btn btn-primary" onClick={() => setModal({ kind: 'add' })}>
           {t('proxies.add')}
         </button>

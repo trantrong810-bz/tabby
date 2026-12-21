@@ -1,4 +1,4 @@
-// Thanh "Đã chuyển vào Thùng rác · Hoàn tác" ở đáy thanh bên (rà soát UI 2026-12-21, mục 5A):
+// Thanh "Đã xóa … · Hoàn tác" ở đáy thanh bên (rà soát UI 2026-12-21, mục 5A):
 // xóa tài khoản/loại không hỏi lại nữa vì Thùng rác lấy lại được; thanh này cho hoàn tác ngay.
 // Đặt trong thanh bên vì trang web của tab nằm đè lên vùng nội dung.
 import { useEffect, useRef, useState } from 'react'
@@ -32,7 +32,9 @@ export function UndoBar({ message, onUndo, onDismiss }: UndoBarProps) {
 
   return (
     <div className="undo-bar" role="status">
-      <span className="undo-bar-text">{failed ? t('undo.failed') : message}</span>
+      <span className="undo-bar-text" title={failed ? undefined : `${message} ${t('undo.hint')}`}>
+        {failed ? t('undo.failed') : message}
+      </span>
       {!failed && (
         <button
           type="button"

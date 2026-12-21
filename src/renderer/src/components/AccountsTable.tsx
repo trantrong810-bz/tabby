@@ -12,7 +12,7 @@ import { accountDisplayName } from '../../../shared/account-name'
 import type { RowContext, SortState } from '../accounts-table'
 import { formatMemory } from '../format'
 import { clampColumnWidth, type ColumnWidths } from '../accounts-view-state'
-import { CopyIcon, MoreIcon, PinIcon } from './icons'
+import { CopyIcon, MoreIcon } from './icons'
 import { TypeIcon } from './TypeIcon'
 
 export const TABLE_ROW_HEIGHT = 36
@@ -21,7 +21,7 @@ const OVERSCAN = 8
 export interface AccountsTableProps {
   /** Đã lọc và sắp. */
   accounts: Account[]
-  /** Cột đang hiện, đúng thứ tự (cột chọn và Thao tác luôn có). */
+  /** Cột đang hiện, đúng thứ tự; cột ID luôn đứng đầu (cột chọn và Thao tác luôn có). */
   columns: AccountColumnKey[]
   sort: SortState
   onSort: (key: AccountColumnKey) => void
@@ -171,8 +171,11 @@ export function AccountsTable({
     const close = (event: Event): void => {
       if (!(event.target as Element | null)?.closest?.('.row-menu')) setOpenMenu(null)
     }
+    // Esc chỉ đóng menu, không lan lên window để đóng luôn cả màn đang mở (rà soát giao diện đợt 2).
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setOpenMenu(null)
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      setOpenMenu(null)
     }
     document.addEventListener('mousedown', close)
     document.addEventListener('keydown', onKey)
@@ -254,13 +257,17 @@ export function AccountsTable({
         )
       }
       case 'alwaysOn':
-        return account.alwaysOn ? (
-          <span className="table-pin">
-            <PinIcon />
-            {t('accounts.yes')}
-          </span>
-        ) : (
-          ''
+        // Chỉ có bật/tắt nên là ô tick, sửa ngay trong bảng (chủ dự án, rà soát giao diện đợt 2).
+        return (
+          <input
+            type="checkbox"
+            className="table-check"
+            aria-label={t('accounts.alwaysOnToggle', { name: accountDisplayName(account) })}
+            title={t('accounts.col.alwaysOn')}
+            checked={account.alwaysOn}
+            onChange={() => onToggleAlwaysOn(account)}
+            onDoubleClick={(event) => event.stopPropagation()}
+          />
         )
       case 'cookies': {
         const n = ctx.cookiesFor?.(account.id) ?? null
@@ -329,6 +336,27 @@ export function AccountsTable({
   }
 
   const numeric = (key: AccountColumnKey): boolean => key === 'id' || key === 'memory'
+  const cellClass = (key: AccountColumnKey): string | undefined => {
+    if (key === 'id') return 'num col-id'
+    if (key === 'memory') return 'num'
+    if (key === 'cookies') return 'col-cookies'
+    if (key === 'alwaysOn') return 'col-check'
+    return undefined
+  }
+
+  const menuItem = (label: string, run: () => void, danger = false) => (
+    <button
+      type="button"
+      role="menuitem"
+      className={`menu-item${danger ? ' menu-item-danger' : ''}`}
+      onClick={() => {
+        setOpenMenu(null)
+        run()
+      }}
+    >
+      {label}
+    </button>
+  )
 
   const onRowCheck = (id: number) => (event: MouseEvent<HTMLInputElement>) => {
     event.stopPropagation()
@@ -355,7 +383,7 @@ export function AccountsTable({
                 key={key}
                 scope="col"
                 aria-sort={ariaSort(key)}
-                className={`col-head${numeric(key) ? ' num' : ''}`}
+                className={`col-head${numeric(key) ? ' num' : ''}${key === 'id' ? ' col-id' : ''}${key === 'alwaysOn' ? ' col-check' : ''}`}
                 style={sizeStyle(key)}
                 onClick={() => onSort(key)}
               >
@@ -413,7 +441,7 @@ export function AccountsTable({
                 {columns.map((key) => (
                   <td
                     key={key}
-                    className={numeric(key) ? 'num' : key === 'cookies' ? 'col-cookies' : undefined}
+                    className={cellClass(key)}
                     style={sizeStyle(key)}
                     title={
                       key === 'notes'
@@ -427,25 +455,14 @@ export function AccountsTable({
                   </td>
                 ))}
                 <td className="col-actions">
-                  <button type="button" className="btn btn-sm" onClick={() => onTurnOn(account)}>
-                    {t('accounts.turnOn')}
-                  </button>
-                  <button type="button" className="btn btn-sm" onClick={() => onOpen(account)}>
-                    {t('accounts.goTo')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost"
-                    onClick={() => onEdit(account)}
-                  >
-                    {t('common.edit')}
-                  </button>
+                  {/* Chỉ còn nút ⋯; mọi thao tác nằm trong menu (chủ dự án, rà soát giao diện đợt 2). */}
                   <div className="row-menu">
                     <button
                       type="button"
                       className="btn btn-icon btn-sm"
-                      aria-label={t('sidebar.moreActions')}
+                      aria-label={t('accounts.rowActions', { name })}
                       title={t('sidebar.moreActions')}
+                      aria-haspopup="menu"
                       aria-expanded={openMenu === `row:${account.id}`}
                       onClick={() =>
                         setOpenMenu(openMenu === `row:${account.id}` ? null : `row:${account.id}`)
@@ -455,41 +472,15 @@ export function AccountsTable({
                     </button>
                     {openMenu === `row:${account.id}` && (
                       <div className="menu menu-list" role="menu">
-                        {isOpen && (
-                          <button
-                            type="button"
-                            role="menuitem"
-                            className="menu-item"
-                            onClick={() => {
-                              setOpenMenu(null)
-                              onCloseTab(account)
-                            }}
-                          >
-                            {t('sidebar.closeTab')}
-                          </button>
+                        {menuItem(t('accounts.turnOn'), () => onTurnOn(account))}
+                        {menuItem(t('accounts.goTo'), () => onOpen(account))}
+                        {menuItem(t('common.edit'), () => onEdit(account))}
+                        {isOpen && menuItem(t('sidebar.closeTab'), () => onCloseTab(account))}
+                        {menuItem(
+                          account.alwaysOn ? t('accounts.alwaysOnOff') : t('accounts.alwaysOnOn'),
+                          () => onToggleAlwaysOn(account),
                         )}
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="menu-item"
-                          onClick={() => {
-                            setOpenMenu(null)
-                            onToggleAlwaysOn(account)
-                          }}
-                        >
-                          {account.alwaysOn ? t('accounts.alwaysOnOff') : t('accounts.alwaysOnOn')}
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          className="menu-item menu-item-danger"
-                          onClick={() => {
-                            setOpenMenu(null)
-                            onDelete(account)
-                          }}
-                        >
-                          {t('common.delete')}
-                        </button>
+                        {menuItem(t('common.delete'), () => onDelete(account), true)}
                       </div>
                     )}
                   </div>

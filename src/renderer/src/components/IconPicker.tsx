@@ -170,16 +170,16 @@ export function IconPicker({
         </div>
       )}
 
-      <div className="icon-picker-actions">
-        <div>
+      <div className="field">
+        <div className="icon-picker-actions">
           <button type="button" className="btn" onClick={onUpload} disabled={busy}>
             {t('typeIcon.upload')}
           </button>
-          <p className="field-hint">{t('typeIcon.uploadHint')}</p>
+          <button type="button" className="btn" onClick={onReset} disabled={busy || value === null}>
+            {t('typeIcon.reset')}
+          </button>
         </div>
-        <button type="button" className="btn" onClick={onReset} disabled={busy || value === null}>
-          {t('typeIcon.reset')}
-        </button>
+        <p className="field-hint">{t('typeIcon.uploadHint')}</p>
       </div>
     </fieldset>
   )

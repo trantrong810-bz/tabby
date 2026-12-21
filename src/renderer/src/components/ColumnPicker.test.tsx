@@ -29,15 +29,26 @@ describe('ColumnPicker', () => {
     await user.click(screen.getByRole('checkbox', { name: 'RAM' }))
     expect(onChange).toHaveBeenCalledWith(['id', 'memory'])
   })
-  it('keeps the last shown column', async () => {
-    await setup(['id'])
+  it('keeps the ID column shown, first and fixed', async () => {
+    await setup(['id', 'label', 'type'])
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'ID' }).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Đưa ID lên' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Đưa ID xuống' })).toBeNull()
+    // Cột đầu sau ID không lên được nữa: ID luôn đứng đầu.
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Đưa Tên lên' }).disabled).toBe(
+      true,
+    )
   })
-  it('moves a column up and resets', async () => {
-    const { user, onChange, onReset } = await setup(['id', 'label'])
-    await user.click(screen.getByRole('button', { name: 'Đưa Tên lên' }))
-    expect(onChange).toHaveBeenCalledWith(['label', 'id'])
+  it('moves a column up below the ID column and resets', async () => {
+    const { user, onChange, onReset } = await setup(['id', 'label', 'type'])
+    await user.click(screen.getByRole('button', { name: 'Đưa Loại lên' }))
+    expect(onChange).toHaveBeenCalledWith(['id', 'type', 'label'])
     await user.click(screen.getByRole('button', { name: 'Mặc định' }))
     expect(onReset).toHaveBeenCalled()
+  })
+  it('puts the ID column back first when an old saved order lacks it', async () => {
+    const { user, onChange } = await setup(['label', 'type'])
+    await user.click(screen.getByRole('checkbox', { name: 'Nhãn' }))
+    expect(onChange).toHaveBeenCalledWith(['id', 'label', 'type', 'tags'])
   })
 })

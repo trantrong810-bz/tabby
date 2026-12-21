@@ -37,7 +37,7 @@ import { useProxies } from './hooks/useProxies'
 import { useMetrics } from './hooks/useMetrics'
 import { useTabs } from './hooks/useTabs'
 import { useUpdateState } from './hooks/useUpdateState'
-import { accountDisplayName } from '../../shared/account-name'
+import { accountDisplayName, accountShortName } from '../../shared/account-name'
 
 type Modal =
   { kind: 'type'; type?: AccountType } | { kind: 'account'; typeId?: number; account?: Account }
@@ -173,7 +173,7 @@ function UnlockedApp({
     void reload()
     showUndo(
       list.length === 1
-        ? t('undo.account', { name: accountDisplayName(list[0]!) })
+        ? t('undo.account', { name: accountShortName(list[0]!) })
         : t('undo.many', { count: list.length }),
       async () => {
         await window.api.restoreAccounts(ids)
@@ -430,6 +430,7 @@ function UnlockedApp({
             }}
             onEditAccount={(account) => setModal({ kind: 'account', account })}
             onTrashAccounts={trashAccounts}
+            onAddAccount={(typeId) => setModal({ kind: 'account', typeId: typeId ?? undefined })}
             onDataChanged={() => {
               void reload()
             }}
@@ -522,7 +523,19 @@ function UnlockedApp({
                 {activeAccount && <CredentialBar account={activeAccount} />}
               </div>
             )}
-            <TabArea hidden={pageHidden} />
+            {activeTab ? (
+              <TabArea hidden={pageHidden} />
+            ) : (
+              // Chỉ có tab chạy nền (ví dụ tài khoản luôn chạy tự mở), chưa xem tab nào: trước đây vùng
+              // chính trắng trơn (rà soát giao diện đợt 2, mục 17).
+              <div className="empty-state main-empty">
+                <p className="empty-state-title">
+                  {t('main.backgroundTitle', { count: snapshot.tabs.length })}
+                </p>
+                <p>{t('main.placeholder')}</p>
+                <p className="field-hint">{t('main.paletteHint')}</p>
+              </div>
+            )}
           </>
         )}
       </main>

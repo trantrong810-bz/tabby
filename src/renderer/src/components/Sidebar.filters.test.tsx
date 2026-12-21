@@ -129,6 +129,21 @@ describe('Sidebar filters', () => {
     expect(screen.getByRole('status').textContent).toBe('3 tài khoản khớp')
   })
 
+  it('clears every chip at once, from the chip row or the filter panel', async () => {
+    const { user } = await setup()
+    await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    await user.click(chip('Đang mở'))
+    expect(screen.getByRole('list', { name: 'Bộ lọc đang dùng' })).toBeTruthy()
+    const panel = screen.getByRole('group', { name: 'Bộ lọc' })
+    await user.click(within(panel).getByRole('button', { name: 'Bỏ chọn tất cả' }))
+    expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
+    expect(within(panel).queryByRole('button', { name: 'Bỏ chọn tất cả' })).toBeNull()
+    await user.click(chip('Đang mở'))
+    const row = screen.getByRole('list', { name: 'Bộ lọc đang dùng' }).parentElement!
+    await user.click(within(row).getByRole('button', { name: 'Bỏ chọn tất cả' }))
+    expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
+  })
+
   it('combines filters and typed text: all must match', async () => {
     const { user } = await setup()
     await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
