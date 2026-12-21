@@ -55,6 +55,7 @@ function setup() {
     openHomePage: vi.fn(),
     activatePage: vi.fn(),
     closePage: vi.fn(),
+    zoom: vi.fn(),
     setArea: vi.fn(),
     has: vi.fn((id: number) => id === 11),
   }
@@ -270,6 +271,9 @@ describe('tab channels', () => {
     expect(tabs.closePage).toHaveBeenCalledWith(1, 7)
     expect(() => call(IPC.tabsClosePage, 'app://ok', 1, 'x')).toThrow(/id/)
     expect(() => call(IPC.tabsActivatePage, 'app://ok', -1, 7)).toThrow(/id/)
+    call(IPC.tabsZoom, 'app://ok', 1, 'in')
+    expect(tabs.zoom).toHaveBeenCalledWith(1, 'in')
+    expect(() => call(IPC.tabsZoom, 'app://ok', 1, 'big')).toThrow(/action/)
   })
 
   it('turn address bar text that is not an address into a Google search', () => {

@@ -42,6 +42,7 @@ import { createFreezer } from './freeze'
 import { DownloadManager } from './downloads'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isAddressBarShortcut, isPaletteShortcut } from './shortcuts'
+import { ZoomStore, zoomShortcut } from './zoom'
 import { createPageHistory } from './page-history'
 import { fetchSearchSuggestions } from './search-suggest'
 import { LockSnapshotStore } from './lock-snapshot'
@@ -191,7 +192,15 @@ void app.whenReady().then(() => {
   win.on('focus', () => lockOverlay.windowFocused())
   // Icon loại tài khoản (favicon tự động, file tải lên); tạo sau khi có repo và notifyDataChanged.
   let typeIcons: TypeIconsSetup | null = null
+  // Mức zoom trang theo tên miền (Ctrl + lăn chuột, Ctrl + =/−/0), lưu trong bảng settings.
+  const zoomSettings = new Settings(db)
+  const zoomStore = new ZoomStore({
+    read: () => zoomSettings.get('pageZoom'),
+    write: (value) =>
+      value === null ? zoomSettings.delete('pageZoom') : zoomSettings.set('pageZoom', value),
+  })
   const tabs = new TabManager({
+    zoom: zoomStore,
     host: {
       addView: (view) => {
         win.contentView.addChildView(view as WebContentsView)
@@ -221,6 +230,12 @@ void app.whenReady().then(() => {
           win.webContents.focus()
           win.webContents.send(IPC_EVENTS.shortcut, 'address')
         }
+        // Ctrl + =/−/0: zoom trang đang xem (không để menu mặc định zoom giao diện app).
+        const zoomAction = zoomShortcut(input)
+        if (zoomAction) {
+          event.preventDefault()
+          tabs.zoomActive(zoomAction)
+        }
       })
       return view
     },
@@ -234,6 +249,15 @@ void app.whenReady().then(() => {
     onFavicon: (accountId, urls) => typeIcons?.fromPage(accountId, urls),
     onVisit: (accountId, url, title) => pageHistory.record(accountId, url, title),
     onTitle: (accountId, url, title) => pageHistory.setTitle(accountId, url, title),
+  })
+  // Ctrl + =/−/0 khi giao diện app đang giữ bàn phím (ô địa chỉ...): zoom trang đang xem như
+  // Chrome, không để menu mặc định của Electron zoom cả giao diện app.
+  win.webContents.on('before-input-event', (event, input) => {
+    const zoomAction = zoomShortcut(input)
+    if (zoomAction) {
+      event.preventDefault()
+      tabs.zoomActive(zoomAction)
+    }
   })
   const recorder = new MetricsRecorder({
     collect: () => {

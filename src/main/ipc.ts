@@ -29,6 +29,7 @@ import {
   validateBulkAccountPatch,
   validateAccountColumns,
   validateCookieFormat,
+  ValidationError,
 } from '../shared/validation'
 import type {
   Account,
@@ -51,6 +52,7 @@ import {
 } from '../shared/cookies'
 import type { TabManager } from './tabs'
 import type { DownloadManager } from './downloads'
+import { isZoomAction } from './zoom'
 
 /** Phần TabManager mà IPC dùng. */
 export type TabController = Pick<
@@ -69,6 +71,7 @@ export type TabController = Pick<
   | 'openHomePage'
   | 'activatePage'
   | 'closePage'
+  | 'zoom'
   | 'setArea'
   | 'has'
 >
@@ -340,6 +343,10 @@ export function registerIpc(
     tabs.activatePage(validateId(id), validateId(pageId)),
   )
   handle(IPC.tabsClosePage, (id, pageId) => tabs.closePage(validateId(id), validateId(pageId)))
+  handle(IPC.tabsZoom, (id, action) => {
+    if (!isZoomAction(action)) throw new ValidationError('action', 'must be in, out or reset')
+    tabs.zoom(validateId(id), action)
+  })
   handle(IPC.tabsSetArea, (rect) => tabs.setArea(validateRect(rect)))
   handle(IPC.tabsLifecycleGet, () => lifecycle.get())
   handle(IPC.tabsLifecycleSet, (settings) => lifecycle.set(validateTabLifecycleSettings(settings)))

@@ -5,6 +5,7 @@ import { NotFoundError } from '../shared/ipc-contract'
 import type { PageState, Rect, TabState, TabStatus, TabsSnapshot } from '../shared/types'
 import { isWebUrl, partitionFor } from './partitions'
 import { createPopupWindowOptions } from './window-options'
+import { stepZoom, zoomKey, type ZoomAction } from './zoom'
 
 /** Phần của WebContentsView mà TabManager dùng (để test được bằng đối tượng giả). */
 export interface TabView {
@@ -33,6 +34,8 @@ export interface TabManagerDeps {
   onTitle?(accountId: number, url: string, title: string): void
   /** Đóng băng (ngủ) hoặc chạy lại trang. Không có thì tab "ngủ" chỉ là ẩn (Chromium tự giảm tốc). */
   setFrozen?(wc: WebContents, frozen: boolean): void
+  /** Mức zoom nhớ theo trang (src/main/zoom.ts). Không có thì zoom không được nhớ. */
+  zoom?: { get(url: string): number; set(url: string, factor: number): void }
   /** Đồng hồ (ms), để test. Mặc định Date.now. */
   now?(): number
 }
@@ -396,6 +399,20 @@ export class TabManager {
     view.webContents.reload()
   }
 
+  /** Phóng to/thu nhỏ trang đang xem của tài khoản (Ctrl + lăn chuột, Ctrl + =/−/0, nút %). */
+  zoom(accountId: number, action: ZoomAction): void {
+    const view = activeView(this.get(accountId))
+    if (view) this.zoomView(view, action)
+  }
+
+  /** Như zoom() nhưng cho trang đang hiện trên màn hình; không có thì thôi. */
+  zoomActive(action: ZoomAction): void {
+    if (this.activeId === null) return
+    const entry = this.tabs.get(this.activeId)
+    const view = entry ? activeView(entry) : null
+    if (view) this.zoomView(view, action)
+  }
+
   setArea(rect: Rect | null): void {
     this.area = rect
     if (rect && rect.width > 0 && rect.height > 0) this.lastArea = rect
@@ -494,7 +511,13 @@ export class TabManager {
       this.deps.onFavicon?.(accountId, favicons)
     })
     view.webContents.on('did-navigate', (_event, url: string) => {
+      // Trang mới (có thể khác host): áp mức zoom đã nhớ cho host đó.
+      if (this.deps.zoom) view.webContents.setZoomFactor(this.deps.zoom.get(url))
       this.deps.onVisit?.(accountId, url, view.webContents.getTitle())
+    })
+    // Ctrl + lăn chuột: Electron chỉ báo sự kiện, app tự đổi mức zoom.
+    view.webContents.on('zoom-changed', (_event, direction: 'in' | 'out') => {
+      this.zoomView(view, direction === 'in' ? 'in' : 'out')
     })
     view.webContents.on('did-navigate-in-page', (_event, url: string, isMainFrame: boolean) => {
       if (isMainFrame) this.deps.onVisit?.(accountId, url, view.webContents.getTitle())
@@ -509,6 +532,25 @@ export class TabManager {
     entry.sleeping = false
     entry.loadedAt = this.now()
     view.webContents.loadURL(page.url).catch(() => undefined)
+  }
+
+  /** Đổi mức zoom, nhớ theo host và áp cho mọi trang đang mở cùng host (mọi tài khoản). */
+  private zoomView(view: TabView, action: ZoomAction): void {
+    const wc = view.webContents
+    const url = wc.getURL()
+    const next = stepZoom(wc.getZoomFactor(), action)
+    wc.setZoomFactor(next)
+    this.deps.zoom?.set(url, next)
+    const key = zoomKey(url)
+    if (key !== null) {
+      for (const entry of this.tabs.values()) {
+        for (const page of entry.pages) {
+          const other = page.view?.webContents
+          if (other && other !== wc && zoomKey(other.getURL()) === key) other.setZoomFactor(next)
+        }
+      }
+    }
+    this.publish()
   }
 
   private destroyView(view: TabView): void {
@@ -562,6 +604,7 @@ export class TabManager {
       canGoForward: wc ? wc.navigationHistory.canGoForward() : false,
       pages,
       activePageId: entry.activePageId,
+      zoom: wc ? wc.getZoomFactor() : 1,
     }
   }
 }

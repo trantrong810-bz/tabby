@@ -83,6 +83,7 @@ export const IPC = {
   tabsOpenHomePage: 'tabs:openHomePage',
   tabsActivatePage: 'tabs:activatePage',
   tabsClosePage: 'tabs:closePage',
+  tabsZoom: 'tabs:zoom',
   tabsSetArea: 'tabs:setArea',
   tabsOpenTest: 'tabs:openTest',
   metricsLatest: 'metrics:latest',
@@ -296,6 +297,8 @@ export interface TabsApi {
   activatePage: (accountId: number, pageId: number) => Promise<void>
   /** Đóng một trang; trang chủ không đóng được (main ném lỗi). */
   closePage: (accountId: number, pageId: number) => Promise<void>
+  /** Phóng to ('in'), thu nhỏ ('out') hoặc về 100% ('reset') trang đang xem; mức được nhớ theo trang web. */
+  zoomTab: (accountId: number, action: 'in' | 'out' | 'reset') => Promise<void>
   /** Vùng đặt trang web; null = ẩn trang (ví dụ khi đang mở hộp thoại). */
   setTabArea: (rect: Rect | null) => Promise<void>
   /** Trả hàm hủy đăng ký. */

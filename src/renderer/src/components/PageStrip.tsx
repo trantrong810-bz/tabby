@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TabState } from '../../../shared/types'
 import { CloseIcon, PlusIcon } from './icons'
@@ -22,10 +23,33 @@ export interface PageStripProps {
  * Trang không phải trang chủ có nút đóng `btn btn-icon btn-sm page-tab-close` nhãn
  * t('pages.close', { title }) với CloseIcon, bấm → onClose(id). Sau danh sách: nút
  * `btn btn-icon btn-sm page-new` nhãn t('pages.new') với PlusIcon → onNewPage.
+ * Bấm chuột giữa vào trang phụ → onClose(id) (trang chủ không đóng). Lăn chuột (có hoặc không Shift)
+ * trên dải → cuộn ngang; Ctrl + lăn chuột để nguyên. Trang đang xem tự cuộn vào tầm nhìn.
  * Hợp đồng: PageStrip.test.tsx.
  */
 export function PageStrip({ tab, onActivate, onClose, onNewPage }: PageStripProps) {
   const { t } = useTranslation()
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // Lăn chuột dọc thành cuộn ngang dải trang (cần listener không passive để chặn cuộn dọc).
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const onWheel = (event: WheelEvent): void => {
+      if (event.ctrlKey || event.metaKey) return
+      const delta = event.deltaX !== 0 ? event.deltaX : event.deltaY
+      if (delta === 0) return
+      event.preventDefault()
+      list.scrollLeft += delta
+    }
+    list.addEventListener('wheel', onWheel, { passive: false })
+    return () => list.removeEventListener('wheel', onWheel)
+  }, [])
+
+  useEffect(() => {
+    const active = listRef.current?.querySelector<HTMLElement>('.page-tab.active')
+    active?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [tab.activePageId, tab.pages.length])
 
   return (
     <div className="page-strip">
@@ -34,6 +58,7 @@ export function PageStrip({ tab, onActivate, onClose, onNewPage }: PageStripProp
         aria-label={t('pages.label')}
         aria-orientation="horizontal"
         className="page-tabs"
+        ref={listRef}
       >
         {tab.pages.map((page) => {
           const active = page.id === tab.activePageId
@@ -42,7 +67,19 @@ export function PageStrip({ tab, onActivate, onClose, onNewPage }: PageStripProp
             trimmed.length > 0 ? trimmed : page.home ? t('pages.home') : t('pages.untitled')
           const className = `page-tab${active ? ' active' : ''}${page.loading ? ' loading' : ''}`
           return (
-            <div key={page.id} className={className}>
+            <div
+              key={page.id}
+              className={className}
+              onMouseDown={(event) => {
+                // Chuột giữa: không bật chế độ tự cuộn của Chromium.
+                if (event.button === 1) event.preventDefault()
+              }}
+              onAuxClick={(event) => {
+                if (event.button !== 1 || page.home) return
+                event.preventDefault()
+                onClose(page.id)
+              }}
+            >
               <button
                 type="button"
                 role="tab"

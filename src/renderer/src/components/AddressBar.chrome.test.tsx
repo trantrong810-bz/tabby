@@ -16,6 +16,7 @@ const base: TabState = {
   canGoForward: false,
   pages: [],
   activePageId: 0,
+  zoom: 1,
 }
 
 const suggestions: AddressSuggestions = {

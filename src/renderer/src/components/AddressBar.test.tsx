@@ -16,6 +16,7 @@ const base: TabState = {
   canGoForward: false,
   pages: [],
   activePageId: 0,
+  zoom: 1,
 }
 
 async function setup(tab: TabState = base) {
@@ -140,5 +141,33 @@ describe('AddressBar on the home page', () => {
     )
     const chip = screen.getByTitle('#2 (Shop A) - shopa')
     expect(chip.textContent).toBe('#2')
+  })
+})
+
+describe('AddressBar zoom', () => {
+  it('shows no zoom button at 100%', async () => {
+    await setup()
+    expect(screen.queryByRole('button', { name: /100%/ })).toBeNull()
+  })
+
+  it('shows the zoom level and resets it when pressed', async () => {
+    const i18n = await initI18n()
+    const onResetZoom = vi.fn()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AddressBar
+          tab={{ ...base, zoom: 1.1 }}
+          onBack={vi.fn()}
+          onForward={vi.fn()}
+          onReload={vi.fn()}
+          onNavigate={vi.fn()}
+          onResetZoom={onResetZoom}
+        />
+      </I18nextProvider>,
+    )
+    const button = screen.getByRole('button', { name: /110%/ })
+    expect(button.textContent).toBe('110%')
+    await userEvent.setup().click(button)
+    expect(onResetZoom).toHaveBeenCalledTimes(1)
   })
 })

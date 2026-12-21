@@ -125,7 +125,8 @@
     "insecure": "Không an toàn",
     "copy": "Chép",
     "pasteAndGo": "Dán và đi tới",
-    "selectAll": "Chọn tất cả"
+    "selectAll": "Chọn tất cả",
+    "zoomReset": "Thu phóng {{percent}}%. Bấm để về 100%"
   },
   "metrics": {
     "open": "Đo RAM",

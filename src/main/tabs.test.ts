@@ -26,6 +26,11 @@ class FakeWebContents extends EventEmitter {
   getURL = () => this.url
   getTitle = () => 'Title'
   isLoading = () => false
+  zoomFactor = 1
+  getZoomFactor = () => this.zoomFactor
+  setZoomFactor = vi.fn((f: number) => {
+    this.zoomFactor = f
+  })
   setWindowOpenHandler(fn: (d: { url: string; disposition?: string }) => unknown) {
     this.openHandler = fn
   }
@@ -199,6 +204,7 @@ describe('TabManager', () => {
             },
           ],
           activePageId: expect.any(Number) as number,
+          zoom: 1,
         },
       ],
     })
@@ -616,5 +622,75 @@ describe('TabManager pages: sleep and unload', () => {
     const shot = await tabs.capture(1, (wc) => Promise.resolve(wc))
     expect(shot).toBe(views[1]!.webContents)
     expect(tabs.visiblePage()?.webContents).toBe(views[1]!.webContents)
+  })
+})
+
+describe('TabManager zoom', () => {
+  function zoomSetup() {
+    const saved = new Map<string, number>()
+    const zoom = {
+      get: (url: string) => saved.get(new URL(url).hostname) ?? 1,
+      set: vi.fn((url: string, f: number) => {
+        saved.set(new URL(url).hostname, f)
+      }),
+    }
+    const views: ReturnType<typeof fakeView>[] = []
+    const host = { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() }
+    const tabs = new TabManager({
+      host,
+      createView: (partition) => {
+        const v = fakeView(partition)
+        views.push(v)
+        return v as unknown as TabView
+      },
+      resolveAccount: (id) =>
+        ({
+          1: { uid: UID1, homeUrl: 'https://www.facebook.com/' },
+          2: { uid: UID2, homeUrl: 'https://www.facebook.com/' },
+        })[id] ?? null,
+      zoom,
+    })
+    return { tabs, views, host, zoom, saved }
+  }
+
+  it('Ctrl + wheel (zoom-changed) steps the page zoom, remembers it and publishes it', () => {
+    const { tabs, views, zoom } = zoomSetup()
+    tabs.open(1)
+    const wc = views[0]!.webContents
+    wc.emit('zoom-changed', {}, 'in')
+    expect(wc.setZoomFactor).toHaveBeenLastCalledWith(1.1)
+    expect(zoom.set).toHaveBeenLastCalledWith('https://www.facebook.com/', 1.1)
+    expect(tabs.snapshot().tabs[0]!.zoom).toBe(1.1)
+    wc.emit('zoom-changed', {}, 'out')
+    wc.emit('zoom-changed', {}, 'out')
+    expect(tabs.snapshot().tabs[0]!.zoom).toBe(0.9)
+  })
+
+  it('zoom() and zoomActive() act on the page on screen; reset goes back to 100%', () => {
+    const { tabs, views } = zoomSetup()
+    tabs.open(1)
+    tabs.zoom(1, 'in')
+    tabs.zoomActive('in')
+    expect(views[0]!.webContents.zoomFactor).toBe(1.25)
+    tabs.zoomActive('reset')
+    expect(views[0]!.webContents.zoomFactor).toBe(1)
+  })
+
+  it('applies the remembered level when a page navigates, and to other open pages of the same site', () => {
+    const { tabs, views, saved } = zoomSetup()
+    saved.set('muse.ai', 1.5)
+    tabs.open(1)
+    tabs.open(2)
+    const [a, b] = [views[0]!.webContents, views[1]!.webContents]
+    a.url = 'https://muse.ai/x'
+    a.emit('did-navigate', {}, 'https://muse.ai/x')
+    expect(a.setZoomFactor).toHaveBeenLastCalledWith(1.5)
+    tabs.activate(2)
+    tabs.zoomActive('in')
+    expect(b.zoomFactor).toBe(1.1)
+    expect(a.zoomFactor).toBe(1.5)
+    b.url = 'https://muse.ai/'
+    tabs.zoomActive('in')
+    expect(a.zoomFactor).toBe(b.zoomFactor)
   })
 })

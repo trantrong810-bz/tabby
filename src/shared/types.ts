@@ -120,6 +120,8 @@ export interface TabState {
   /** Các trang theo thứ tự mở, trang chủ đầu tiên. */
   pages: PageState[]
   activePageId: number
+  /** Mức zoom của trang đang xem (1 = 100%). */
+  zoom: number
 }
 
 export interface TabsSnapshot {

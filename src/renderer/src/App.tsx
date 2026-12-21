@@ -407,6 +407,9 @@ function UnlockedApp({
                   }}
                   focusSignal={addressFocus}
                   onPopupChange={setAddressPopup}
+                  onResetZoom={() => {
+                    void window.api.zoomTab(activeTab.id, 'reset')
+                  }}
                 />
                 <button
                   type="button"
