@@ -182,7 +182,7 @@ const call = async (name, args = {}) => {
   }
 }
 const tools = (await client.listTools()).tools.map((t) => t.name)
-check('16 tools listed', tools.length === 16, tools.join(','))
+check('25 tools listed', tools.length === 25, tools.join(','))
 check('no type enabled → agent sees nothing', (await call('list_accounts')).json().length === 0)
 
 // Bật loại "Hộp thư", tắt riêng "Thư 3". "Riêng tư" vẫn tắt.

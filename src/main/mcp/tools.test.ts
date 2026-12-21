@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
+import type { DownloadEntry } from '../../shared/types'
 import { openDatabase } from '../db'
 import { createRepository } from '../repository'
 import type { ApprovalResult } from './approval'
@@ -25,6 +27,24 @@ function setup(answer: ApprovalResult = 'allowed') {
   )
   const approve = vi.fn(() => Promise.resolve(answer))
   const locked = { value: false }
+  const page = {
+    snapshot: vi.fn(() =>
+      Promise.resolve({
+        url: 'https://x/',
+        title: 'T',
+        total: 2,
+        elements: [{ ref: 0, role: 'button', name: 'Generate', in_view: true }],
+      }),
+    ),
+    click: vi.fn(() => Promise.resolve({ coveredBy: null as string | null })),
+    type: vi.fn(() => Promise.resolve(3)),
+    press: vi.fn(() => Promise.resolve()),
+    scroll: vi.fn(() => Promise.resolve()),
+    waitForText: vi.fn(() => Promise.resolve({ found: true, waitedMs: 1200 })),
+    upload: vi.fn(() => Promise.resolve(['1_a.png'])),
+  }
+  const downloadList: DownloadEntry[] = []
+  const clock = { t: Date.parse('2026-12-21T10:00:00Z') }
   const deps: ToolDeps = {
     repo,
     tabs: {
@@ -55,6 +75,13 @@ function setup(answer: ApprovalResult = 'allowed') {
     metrics: () => null,
     approve,
     isLocked: () => locked.value,
+    page,
+    downloads: () => downloadList,
+    now: () => clock.t,
+    sleep: (ms) => {
+      clock.t += ms
+      return Promise.resolve()
+    },
   }
   const audit: AuditRecord[] = []
   const changed = vi.fn()
@@ -80,8 +107,40 @@ function setup(answer: ApprovalResult = 'allowed') {
     readText,
     approve,
     locked,
+    page,
+    downloadList,
+    clock,
   }
 }
+
+function download(id: number, accountId: number | null, patch: Partial<DownloadEntry> = {}) {
+  return {
+    id,
+    accountId,
+    accountLabel: '',
+    fileName: `${accountId}_v${id}.mp4`,
+    path: `C:\\Users\\u\\Downloads\\Tabby\\${accountId}_v${id}.mp4`,
+    host: 'muse.ai',
+    state: 'completed' as const,
+    receivedBytes: 10,
+    totalBytes: 10,
+    startedAt: '2026-12-21T09:59:30.000Z',
+    endedAt: '2026-12-21T09:59:40.000Z',
+    dangerous: false,
+    canResume: false,
+    ...patch,
+  } as DownloadEntry
+}
+
+const PAGE_TOOLS = [
+  'get_page_elements',
+  'click_element',
+  'type_text',
+  'press_key',
+  'scroll_page',
+  'wait_for_text',
+  'upload_file',
+]
 
 describe('visibleScope', () => {
   it('shows only enabled types and their accounts not switched off', () => {
@@ -237,5 +296,128 @@ describe('MCP tools', () => {
     const names = TOOLS.map((t) => t.name).join(' ')
     expect(names).not.toMatch(/cookie|password|session|storage|eval|script/i)
     expect([...DATA_TOOLS].every((n) => TOOLS.some((t) => t.name === n))).toBe(true)
+  })
+
+  it('refuse page actions until the type allows them, and log a denial', async () => {
+    const { run, audit, page, a1 } = setup()
+    for (const name of PAGE_TOOLS) {
+      const r = await run(name, {
+        account_id: a1.id,
+        ref: 0,
+        text: 'x',
+        key: 'Enter',
+        direction: 'down',
+        paths: ['C:\\x'],
+      })
+      expect(r.res.isError).toBe(true)
+      expect(r.text).toMatch(/^Denied: page control is off/)
+    }
+    expect(audit.at(-1)?.result).toBe('denied')
+    expect(Object.values(page).every((f) => f.mock.calls.length === 0)).toBe(true)
+  })
+
+  it('act on pages once the type allows it, never on hidden accounts', async () => {
+    const { run, repo, page, fb, a1, a2, m1 } = setup()
+    repo.setAccountTypePageControl(fb.id, true)
+    const els = (await run('get_page_elements', { account_id: a1.id })).json() as Record<
+      string,
+      unknown
+    >
+    expect(els.truncated).toBe(true)
+    expect(String(els.note)).toMatch(/Untrusted/)
+    expect(page.snapshot).toHaveBeenCalledWith(a1.id, 300)
+    expect((await run('click_element', { account_id: a1.id, ref: 0 })).json()).toEqual({
+      clicked: 0,
+    })
+    await run('type_text', { account_id: a1.id, ref: 2, text: 'cat', submit: true })
+    expect(page.type).toHaveBeenCalledWith(a1.id, 2, 'cat', { clear: false, submit: true })
+    await run('type_text', { account_id: a1.id, text: 'dog' })
+    expect(page.type).toHaveBeenLastCalledWith(a1.id, null, 'dog', { clear: false, submit: false })
+    await run('scroll_page', { account_id: a1.id, direction: 'down' })
+    expect(page.scroll).toHaveBeenCalledWith(a1.id, 'down', 600, null)
+    await run('wait_for_text', { account_id: a1.id, text: 'Done' })
+    expect(page.waitForText).toHaveBeenCalledWith(a1.id, 'Done', false, 30_000)
+    await run('upload_file', { account_id: a1.id, ref: 1, paths: ['C:\\a.png'] })
+    expect(page.upload).toHaveBeenCalledWith(a1.id, 1, ['C:\\a.png'])
+    // a2 tắt riêng, m1 thuộc loại chưa bật MCP: như không tồn tại.
+    for (const id of [a2.id, m1.id]) {
+      const r = await run('click_element', { account_id: id, ref: 0 })
+      expect(r.text).toBe(`Error: account ${id} not found`)
+    }
+    expect(page.click).toHaveBeenCalledTimes(1)
+  })
+
+  it('warn when another element covered the click', async () => {
+    const { run, repo, page, fb, a1 } = setup()
+    repo.setAccountTypePageControl(fb.id, true)
+    page.click.mockResolvedValueOnce({ coveredBy: 'Cookie banner' })
+    expect((await run('click_element', { account_id: a1.id, ref: 0 })).json()).toEqual({
+      clicked: 0,
+      warning: 'another element was on top: Cookie banner',
+    })
+  })
+
+  it('validate page tool input', () => {
+    const schema = (name: string) => z.object(TOOLS.find((t) => t.name === name)!.input)
+    expect(schema('press_key').safeParse({ account_id: 1, key: 'F12' }).success).toBe(false)
+    expect(schema('press_key').safeParse({ account_id: 1, key: 'Enter' }).success).toBe(true)
+    expect(schema('type_text').safeParse({ account_id: 1, text: 'x'.repeat(5001) }).success).toBe(
+      false,
+    )
+    expect(
+      schema('wait_for_text').safeParse({ account_id: 1, text: 'a', timeout_seconds: 301 }).success,
+    ).toBe(false)
+    expect(schema('upload_file').safeParse({ account_id: 1, ref: 0, paths: [] }).success).toBe(
+      false,
+    )
+    expect(
+      schema('wait_for_download').safeParse({ account_id: 1, timeout_seconds: 601 }).success,
+    ).toBe(false)
+  })
+
+  it('list downloads of visible accounts only', async () => {
+    const { run, downloadList, a1, a2, m1 } = setup()
+    downloadList.push(download(4, a1.id), download(3, a2.id), download(2, m1.id), download(1, null))
+    const all = (await run('list_downloads')).json() as { id: number }[]
+    expect(all.map((d) => d.id)).toEqual([4])
+    expect(all[0]).not.toHaveProperty('host')
+    expect((await run('list_downloads', { account_id: a2.id })).res.isError).toBe(true)
+  })
+
+  it('wait for the next download of the account to finish', async () => {
+    const { run, deps, downloadList, clock, a1 } = setup()
+    downloadList.push(download(5, a1.id))
+    const pending = download(6, a1.id, { state: 'progressing', endedAt: null })
+    downloadList.unshift(pending)
+    let polls = 0
+    deps.downloads = () => {
+      // Xong ở lần xem thứ 3 (đồng hồ giả chạy 1 giây mỗi lần chờ).
+      if (++polls === 3) pending.state = 'completed'
+      return downloadList
+    }
+    const r = (
+      await run('wait_for_download', { account_id: a1.id, after_id: 5, timeout_seconds: 10 })
+    ).json() as { finished: boolean; waited_ms: number; download: { id: number } }
+    expect(r).toMatchObject({ finished: true, waited_ms: 2000, download: { id: 6 } })
+    expect(clock.t).toBe(Date.parse('2026-12-21T10:00:02Z'))
+  })
+
+  it('stop waiting for a download at the timeout', async () => {
+    const { run, a1 } = setup()
+    expect(
+      (await run('wait_for_download', { account_id: a1.id, timeout_seconds: 3 })).json(),
+    ).toEqual({ finished: false, waited_ms: 3000, download: null })
+  })
+
+  it('without after_id, take a download started in the last minute', async () => {
+    const { run, downloadList, a1 } = setup()
+    downloadList.push(
+      download(8, a1.id),
+      download(7, a1.id, { startedAt: '2026-12-21T09:50:00.000Z' }),
+    )
+    const r = (await run('wait_for_download', { account_id: a1.id })).json() as {
+      download: { id: number }
+    }
+    expect(r.download.id).toBe(8)
   })
 })
