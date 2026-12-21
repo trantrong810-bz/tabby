@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { MIGRATIONS, migrate, openDatabase } from './db'
+import { createRepository } from './repository'
 
 function tableNames(db: DatabaseSync): string[] {
   return db
@@ -252,6 +256,35 @@ describe('migration 10 (page control)', () => {
       for (const r of rows) expect(r.mcp_page_control).toBe(0)
     } finally {
       db.close()
+    }
+  })
+})
+
+describe('ensureColumns (0.32.0 fix)', () => {
+  it('adds mcp_page_control when user_version is already 10 from another branch', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tabby-db-'))
+    const file = join(dir, 'data.db')
+    try {
+      // Giống máy chủ dự án: migration 10 của nhánh khác (bảng muse_usage) đã chạy.
+      const old = new DatabaseSync(file)
+      old.exec('PRAGMA foreign_keys = ON')
+      for (const m of MIGRATIONS.slice(0, 9)) old.exec(m)
+      old.exec('CREATE TABLE muse_usage (account_id INTEGER PRIMARY KEY)')
+      old.exec('PRAGMA user_version = 10')
+      old.close()
+      const db = openDatabase(file)
+      try {
+        expect(columnNames(db, 'account_types')).toContain('mcp_page_control')
+        expect(userVersion(db)).toBe(10)
+        const repo = createRepository(db)
+        expect(repo.listAccountTypes().every((t) => t.mcpPageControl === false)).toBe(true)
+      } finally {
+        db.close()
+      }
+      // Mở lại lần nữa không lỗi.
+      openDatabase(file).close()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 })
