@@ -87,6 +87,7 @@ Giới hạn thật là RAM, không phải xung đột. Máy 8–16 GB chạy đ
 ## 5. Bảo mật dữ liệu
 
 Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa bằng **mã PIN 6 số**. Đây là mật khẩu duy nhất của app (không có "mật khẩu chính").
+- **Có thể không dùng mã PIN** (quyết định 2026-12-21, mặc định khi cài mới): Cài đặt › Bảo mật › "Dùng mã PIN". Không dùng PIN thì khóa dữ liệu do Windows giữ (`safeStorage`), app mở thẳng, không có khóa app; tắt PIN phải nhập PIN hiện tại, bật lại thì đặt PIN mới. Các dòng dưới đây áp dụng khi đang dùng PIN.
 - Mở app phải nhập mã PIN (sai 5 lần chờ 1 phút, thêm 5 lần chờ 5 phút); tự khóa sau 15 phút không dùng (chỉnh được). Khi khóa, các tab vẫn chạy và nhận tin; app và MCP bị chặn.
 - Mật khẩu tài khoản và 2FA mã hóa AES-256-GCM; khóa dữ liệu ngẫu nhiên được bọc bằng khóa sinh từ mã PIN bằng Argon2id (đổi PIN không mã hóa lại dữ liệu).
 - Thư mục profile (cookie) được Chromium bảo vệ bằng Windows DPAPI; nên bật BitLocker.
