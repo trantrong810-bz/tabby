@@ -69,11 +69,25 @@ describe('setupAccountSession', () => {
       setDevicePermissionHandler: vi.fn(),
       setUserAgent: vi.fn(),
       getUserAgent: () => 'Mozilla/5.0 Chrome/142 Electron/45.8.1 Safari/537.36',
+      webRequest: { onBeforeSendHeaders: vi.fn() },
     }
     setupAccountSession(ses as never, 'Tabby')
     setupAccountSession(ses as never, 'Tabby')
     expect(ses.setPermissionRequestHandler).toHaveBeenCalledTimes(1)
     expect(ses.setUserAgent).toHaveBeenCalledWith('Mozilla/5.0 Chrome/142 Safari/537.36')
+    expect(ses.webRequest.onBeforeSendHeaders).toHaveBeenCalledTimes(1)
+    const [filter, onHeaders] = ses.webRequest.onBeforeSendHeaders.mock.calls[0]! as [
+      { urls: string[] },
+      (d: { requestHeaders: Record<string, string> }, cb: (r: unknown) => void) => void,
+    ]
+    expect(filter.urls).toEqual(['https://accounts.google.com/*'])
+    const headersCb = vi.fn()
+    onHeaders({ requestHeaders: { 'sec-ch-ua': '"Chromium";v="142"' } }, headersCb)
+    expect(
+      (headersCb.mock.calls[0]![0] as { requestHeaders: Record<string, string> }).requestHeaders[
+        'sec-ch-ua'
+      ],
+    ).toContain('Google Chrome')
 
     const request = ses.setPermissionRequestHandler.mock.calls[0]![0] as (
       wc: unknown,
