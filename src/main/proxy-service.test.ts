@@ -98,6 +98,14 @@ describe('proxy service', () => {
     expect(writeExportFile.mock.calls[0]![0]).toContain('http://u:p%20w@h.example:1\tP')
   })
 
+  it('passes a missing PIN (no-PIN mode) to the PIN check and refuses when it fails', async () => {
+    const wrong = await setup(false)
+    expect(await wrong.service.exportFile(null)).toMatchObject({ status: 'wrongPin' })
+    const { service } = await setup()
+    service.create({ ...input, password: 'pw' })
+    expect(await service.exportFile(null)).toEqual({ status: 'saved', count: 1 })
+  })
+
   it('imports from a file and re-applies overwritten proxies', async () => {
     const { service, manager } = await setup()
     const p = service.create({ ...input, password: 'old' })

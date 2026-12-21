@@ -259,7 +259,8 @@ export interface LockSnapshot {
 }
 
 export interface VaultStatus {
-  state: 'setup' | 'locked' | 'pin' | 'unlocked'
+  /** `osFailed`: kho không PIN mà Windows không mở được khóa (dữ liệu chép từ máy khác). */
+  state: 'setup' | 'locked' | 'pin' | 'unlocked' | 'osFailed'
   retryAfterMs: number
   /** Tự khóa sau N phút máy không được dùng; 0 = tắt. */
   autoLockMinutes: number
@@ -267,6 +268,10 @@ export interface VaultStatus {
   usernameUnlock: boolean
   /** Khi `pin`: mở bằng 3 tên được không (công tắc bật và có ít nhất 3 tên đăng nhập khác nhau). */
   usernameUnlockAvailable: boolean
+  /** Đang dùng mã PIN (false: Windows giữ khóa, không có khóa app). */
+  pinEnabled: boolean
+  /** Máy này tắt được PIN (Windows giữ được khóa). */
+  canDisablePin: boolean
 }
 
 /** Tài khoản trong Thùng rác. */

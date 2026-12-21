@@ -10,14 +10,30 @@ import { FIRST_RETRY_DELAY_MS, Vault } from './vault'
 /** Khóa thử của RFC 6238 (base32 của "12345678901234567890"), không phải bí mật thật. */
 const RFC_6238_SEED = 'GEZDGNBVGY3TQOJQ'.repeat(2)
 
-function setup() {
-  const db = openDatabase(':memory:')
+/** Giả DPAPI (XOR); `broken` = dữ liệu chép từ máy khác. */
+function fakeOsBox(opts: { broken?: boolean } = {}) {
+  const xor = (b: Buffer) => Buffer.from(b.map((x) => x ^ 0x5a))
+  return {
+    available: () => true,
+    encrypt: xor,
+    decrypt: (b: Buffer) => {
+      if (opts.broken) throw new Error('DPAPI failed')
+      return xor(b)
+    },
+  }
+}
+
+function setup(
+  opts: { osBox?: ReturnType<typeof fakeOsBox>; db?: ReturnType<typeof openDatabase> } = {},
+) {
+  const db = opts.db ?? openDatabase(':memory:')
   const repo = createRepository(db)
   const settings = new Settings(db)
   const clock = { now: 59_000 }
   const vault = new Vault(settings, {
     kdf: { memory: 1024, passes: 1, parallelism: 1 },
     now: () => clock.now,
+    ...(opts.osBox ? { osBox: opts.osBox } : {}),
   })
   let clip = ''
   const clipboard = new ClipboardGuard({
@@ -44,6 +60,7 @@ function setup() {
       pageBounds: null,
     })),
     now: () => 59_000,
+    clearSecrets: vi.fn(),
   }
   const type = repo.createAccountType({ name: 'FB', homeUrl: 'https://facebook.com/', color: null })
   const account = repo.createAccount({ typeId: type.id, label: 'A', username: 'a@x.vn' })
@@ -80,6 +97,8 @@ describe('Security', () => {
       autoLockMinutes: DEFAULT_AUTO_LOCK_MINUTES,
       usernameUnlock: true,
       usernameUnlockAvailable: false,
+      pinEnabled: false,
+      canDisablePin: false,
     })
     expect((await security.setup('123456')).state).toBe('unlocked')
     expect(deps.onUnlocked).toHaveBeenCalledTimes(1)
@@ -225,6 +244,98 @@ describe('Security', () => {
       expect((await security.unlockWithUsernames(['a@x.vn', 'b@x.vn', 'c@x.vn'])).state).toBe(
         'locked',
       )
+    })
+  })
+
+  describe('without a PIN (key held by Windows)', () => {
+    it('boots a fresh install straight into the app, without a PIN', async () => {
+      const { security, deps } = setup({ osBox: fakeOsBox() })
+      const status = await security.boot()
+      expect(status).toMatchObject({ state: 'unlocked', pinEnabled: false })
+      expect(deps.onUnlocked).toHaveBeenCalledTimes(1)
+      expect(security.isUnlocked()).toBe(true)
+    })
+
+    it('boots a fresh install into PIN setup when Windows cannot hold the key', async () => {
+      const { security, deps } = setup()
+      expect((await security.boot()).state).toBe('setup')
+      expect(deps.onUnlocked).not.toHaveBeenCalled()
+    })
+
+    it('reopens a no-PIN vault on the next start', async () => {
+      const db = openDatabase(':memory:')
+      await setup({ osBox: fakeOsBox(), db }).security.boot()
+      const next = setup({ osBox: fakeOsBox(), db })
+      expect((await next.security.boot()).state).toBe('unlocked')
+      expect(next.deps.onUnlocked).toHaveBeenCalledTimes(1)
+    })
+
+    it('reports osFailed when Windows cannot open the key', async () => {
+      const db = openDatabase(':memory:')
+      await setup({ osBox: fakeOsBox(), db }).security.boot()
+      const other = setup({ osBox: fakeOsBox({ broken: true }), db })
+      expect((await other.security.boot()).state).toBe('osFailed')
+      expect(other.security.isUnlocked()).toBe(false)
+      expect(other.security.lock().state).toBe('osFailed')
+    })
+
+    it('resetVault clears saved secrets and opens a fresh no-PIN vault', async () => {
+      const db = openDatabase(':memory:')
+      await setup({ osBox: fakeOsBox(), db }).security.boot()
+      const other = setup({ osBox: fakeOsBox({ broken: true }), db })
+      await other.security.boot()
+      const status = await other.security.resetVault()
+      expect(other.deps.clearSecrets).toHaveBeenCalledTimes(1)
+      expect(status).toMatchObject({ state: 'unlocked', pinEnabled: false })
+    })
+
+    it('resetVault does nothing unless the vault failed to open', async () => {
+      const { security, deps } = setup({ osBox: fakeOsBox() })
+      await security.boot()
+      await security.resetVault()
+      expect(deps.clearSecrets).not.toHaveBeenCalled()
+    })
+
+    it('never locks without a PIN: lock button, idle, Windows lock', async () => {
+      const { security, idle, deps } = setup({ osBox: fakeOsBox() })
+      await security.boot()
+      expect(security.lock().state).toBe('unlocked')
+      idle.seconds = 10 ** 6
+      security.checkIdle()
+      expect(security.isUnlocked()).toBe(true)
+      expect(deps.onLocked).not.toHaveBeenCalled()
+    })
+
+    it('turns the PIN off only with the right PIN', async () => {
+      const { security } = setup({ osBox: fakeOsBox() })
+      await security.setup('123456')
+      expect(security.status().pinEnabled).toBe(true)
+      expect(await security.disablePin('000000')).toMatchObject({
+        ok: false,
+        status: { pinEnabled: true },
+      })
+      expect(await security.disablePin('123456')).toMatchObject({
+        ok: true,
+        status: { state: 'unlocked', pinEnabled: false },
+      })
+    })
+
+    it('turns the PIN back on, after which the app locks again', async () => {
+      const { security } = setup({ osBox: fakeOsBox() })
+      await security.boot()
+      expect((await security.enablePin('654321')).pinEnabled).toBe(true)
+      expect(security.lock().state).toBe('pin')
+      expect((await security.unlock('654321')).state).toBe('unlocked')
+    })
+
+    it('verifyPin(null) is only accepted without a PIN', async () => {
+      const off = setup({ osBox: fakeOsBox() })
+      await off.security.boot()
+      expect(await off.security.verifyPin(null)).toBe(true)
+      const on = setup({ osBox: fakeOsBox() })
+      await on.security.setup('123456')
+      expect(await on.security.verifyPin(null)).toBe(false)
+      expect(await on.security.verifyPin('123456')).toBe(true)
     })
   })
 })

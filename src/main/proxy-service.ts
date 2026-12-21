@@ -25,8 +25,11 @@ export interface ProxyServiceDeps {
   readImportFile(): Promise<string | null>
   /** Hộp lưu file rồi ghi; false nếu hủy. */
   writeExportFile(text: string): Promise<boolean>
-  /** Kiểm tra PIN (sai thì tính như mở khóa sai, có thời gian chờ). */
-  verifyPin(pin: string): Promise<boolean>
+  /**
+   * Kiểm tra PIN (sai thì tính như mở khóa sai, có thời gian chờ). `null`: không dùng mã PIN, chỉ
+   * đúng khi kho đang không dùng PIN (security.verifyPin).
+   */
+  verifyPin(pin: string | null): Promise<boolean>
   retryAfterMs(): number
   /** Báo giao diện tải lại danh sách proxy. */
   publish(): void
@@ -97,7 +100,7 @@ export function createProxyService(deps: ProxyServiceDeps): ProxiesController {
       deps.publish()
       return result
     },
-    async exportFile(pin): Promise<ProxyExportResult> {
+    async exportFile(pin: string | null): Promise<ProxyExportResult> {
       if (!(await deps.verifyPin(pin)))
         return { status: 'wrongPin', retryAfterMs: deps.retryAfterMs() }
       const lines = store.exportAll().map(formatProxyLine)

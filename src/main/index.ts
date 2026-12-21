@@ -5,6 +5,7 @@ import {
   dialog,
   ipcMain,
   powerMonitor,
+  safeStorage,
   session,
   shell,
   WebContentsView,
@@ -33,7 +34,7 @@ import {
 } from './partitions'
 import { createRepository } from './repository'
 import { ClipboardGuard } from './clipboard'
-import { AccountSecrets } from './secrets'
+import { AccountSecrets, clearAllSecrets } from './secrets'
 import { Security } from './security'
 import { Vault } from './vault'
 import { TabManager } from './tabs'
@@ -433,7 +434,16 @@ void app.whenReady().then(() => {
     minuteMs: e2e('TABBY_E2E_MINUTE_MS'),
     tickMs: e2e('TABBY_E2E_TICK_MS'),
   })
-  const vault = new Vault(settings)
+  // Không dùng mã PIN: Windows giữ khóa dữ liệu (safeStorage = DPAPI theo tài khoản Windows).
+  // TABBY_E2E_FORCE_PIN=1 (chỉ khi chưa đóng gói): cài mới vẫn đặt PIN như trước 2026-12-21.
+  const forcePin = !app.isPackaged && process.env['TABBY_E2E_FORCE_PIN'] === '1'
+  const vault = new Vault(settings, {
+    osBox: {
+      available: () => !forcePin && safeStorage.isEncryptionAvailable(),
+      encrypt: (plain) => safeStorage.encryptString(plain.toString('base64')),
+      decrypt: (blob) => Buffer.from(safeStorage.decryptString(blob), 'base64'),
+    },
+  })
   addProxyColumnOnce(
     (key) => settings.get(key),
     (key, value) => settings.set(key, value),
@@ -555,6 +565,7 @@ void app.whenReady().then(() => {
       })
     },
     lockSnapshot: () => lockSnapshot.get(),
+    clearSecrets: () => clearAllSecrets(db, (key) => settings.delete(key)),
   })
   security.start()
   // Khóa Windows (Win+L) hoặc máy ngủ thì khóa app luôn.
@@ -715,6 +726,8 @@ void app.whenReady().then(() => {
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()
+  // Không dùng mã PIN: mở kho bằng Windows ngay (cài mới thì tạo kho không PIN).
+  void security.boot().catch((error: unknown) => console.error('[security] boot failed', error))
   win.webContents.once('did-finish-load', () => recorder.start())
   lifecycle.start()
 

@@ -93,6 +93,9 @@ function setup() {
     setSecrets: vi.fn(() => ({ id: 1 })),
     copy: vi.fn(() => Promise.resolve()),
     totp: vi.fn(() => ({ code: '123456', secondsLeft: 10 })),
+    disablePin: vi.fn(() => Promise.resolve({ ok: true, status: { state: 'unlocked' } })),
+    enablePin: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
+    resetVault: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
   }
   const lifecycle = {
     get: vi.fn(() => ({
@@ -473,6 +476,27 @@ describe('update channels', () => {
     expect(security.unlockWithUsernames).toHaveBeenCalledWith(['a', 'b', 'c'])
     expect(() => call(IPC.vaultSetUsernameUnlock, 'app://ok', false)).toThrow(/locked/)
     expect(security.changePin).not.toHaveBeenCalled()
+    // Tắt/bật PIN chỉ khi đang mở; bắt đầu lại kho (màn lỗi kho) được khi khóa.
+    expect(() => call(IPC.vaultDisablePin, 'app://ok', '123456')).toThrow(/locked/)
+    expect(() => call(IPC.vaultEnablePin, 'app://ok', '123456')).toThrow(/locked/)
+    await call(IPC.vaultReset, 'app://ok')
+    expect(security.resetVault).toHaveBeenCalledOnce()
+  })
+
+  it('validate the PIN for turning the PIN on/off and for proxy export', () => {
+    const { call, security, proxies } = setup()
+    expect(() => call(IPC.vaultEnablePin, 'app://ok', '12345')).toThrow(/6 digits/)
+    expect(() => call(IPC.vaultDisablePin, 'app://ok', 123456)).toThrow()
+    expect(() => call(IPC.vaultDisablePin, 'app://ok', 'x'.repeat(2000))).toThrow(/too long/)
+    expect(security.enablePin).not.toHaveBeenCalled()
+    expect(security.disablePin).not.toHaveBeenCalled()
+    call(IPC.vaultEnablePin, 'app://ok', '000123')
+    expect(security.enablePin).toHaveBeenCalledWith('000123')
+    call(IPC.vaultDisablePin, 'app://ok', '000123')
+    expect(security.disablePin).toHaveBeenCalledWith('000123')
+    call(IPC.proxiesExportFile, 'app://ok', null)
+    expect(proxies.exportFile).toHaveBeenCalledWith(null)
+    expect(() => call(IPC.proxiesExportFile, 'app://ok', 5)).toThrow()
   })
 
   it('validate PIN, names and switches before reaching security', () => {
