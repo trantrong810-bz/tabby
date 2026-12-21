@@ -430,6 +430,8 @@ function UnlockedApp({
           accountId={activeTab.id}
           accountName={labelFor(activeTab.id)}
           pageUrl={activeTab.url}
+          pages={activeTab.pages}
+          activePageId={activeTab.activePageId}
           onClose={() => setCookieFor(null)}
         />
       )}

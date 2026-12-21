@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.30.0 — 2026-12-21
+
+- Hộp Cookie: ô gõ tên miền thay bằng danh sách chọn nổi đè lên bảng; mỗi dòng là một trang đang mở của tài khoản (tên trang, tên miền, số cookie), chọn được nhiều trang
+- Trên cùng danh sách có "Tất cả cookie" và "Tất cả trang đang mở"; mặc định chọn trang đang xem
+- Xuất cookie theo đúng các trang đang chọn
+
 ## 0.29.0 — 2026-12-21
 
 - Nút Cookie trên thanh địa chỉ của tài khoản: xem mọi cookie của tài khoản, lọc theo tên miền (mặc định trang đang xem), thêm, sửa, xóa

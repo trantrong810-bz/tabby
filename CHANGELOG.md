@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.30.0 — 2026-12-21
+
+### Developer
+
+- filterCookiesBySites / siteOfPageUrl / validateCookieSites in shared/cookies.ts; cookies:exportText|exportFile take `sites: string[] | null` (null = all cookies, max 50 domains)
+
+### Commits
+
+#### Features
+
+- 0345534 feat(ui): pick the cookies of one or more open pages from an overlay list
+
 ## 0.29.0 — 2026-12-21
 
 ### Developer

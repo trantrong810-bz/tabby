@@ -261,12 +261,12 @@ describe('createCookieEditor', () => {
       cookie({ name: 'a', value: '1', domain: '.facebook.com' }),
       cookie({ name: 'g', value: '2', domain: '.google.com' }),
     ])
-    const header = await editor.exportText(uid, 'facebook.com', 'header')
+    const header = await editor.exportText(uid, ['facebook.com'], 'header')
     expect(header).toEqual({ text: 'Cookie: a=1', count: 1 })
-    const net = await editor.exportText(uid, '', 'netscape')
+    const net = await editor.exportText(uid, null, 'netscape')
     expect(net.count).toBe(2)
     expect(net.text).toContain('#HttpOnly_.facebook.com\tTRUE\t/\tTRUE\t1800000000\ta\t1')
-    const json = await editor.exportText(uid, 'google.com', 'json')
+    const json = await editor.exportText(uid, ['google.com'], 'json')
     expect((JSON.parse(json.text) as unknown[]).length).toBe(1)
   })
 })

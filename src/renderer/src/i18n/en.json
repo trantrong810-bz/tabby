@@ -500,8 +500,11 @@
   "cookies": {
     "button": "Account cookies",
     "title": "Cookies: {{name}}",
-    "filter": "Filter by domain",
-    "filterPlaceholder": "Domain, empty for all cookies",
+    "filter": "Filter by page",
+    "allCookies": "All cookies",
+    "allPages": "All open pages",
+    "noPage": "No page chosen",
+    "pagesMore": "{{first}}, +{{count}} pages",
     "loading": "Reading cookies…",
     "count": "{{count}} cookies",
     "none": "No cookies match.",

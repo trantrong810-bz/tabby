@@ -54,11 +54,26 @@ export function belongsToSite(cookieDomain: string, site: string): boolean {
   return domain === site || domain.endsWith(`.${site}`)
 }
 
-/** Ô lọc tên miền: rỗng = mọi cookie; có chữ = tên miền đó và tên miền con. */
-export function filterCookies<T extends { domain?: string }>(list: T[], filter: string): T[] {
-  const site = filter.trim().replace(/^\./, '').toLowerCase()
-  if (site === '') return list
-  return list.filter((c) => belongsToSite(c.domain ?? '', site))
+/**
+ * Lọc theo các trang đã chọn ở hộp Cookie: `sites` = tên miền gốc của các trang (null = mọi
+ * cookie). Cookie thuộc một trong các tên miền (kể cả tên miền con), mỗi cookie một lần.
+ */
+export function filterCookiesBySites<T extends { domain?: string }>(
+  list: T[],
+  sites: readonly string[] | null,
+): T[] {
+  if (sites === null) return list
+  return list.filter((c) => sites.some((site) => belongsToSite(c.domain ?? '', site)))
+}
+
+/** Tên miền gốc của một trang web; '' nếu không phải trang http/https. */
+export function siteOfPageUrl(url: string): string {
+  try {
+    const u = new URL(url)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? cookieSiteOf(url) : ''
+  } catch {
+    return ''
+  }
 }
 
 /** Cookie theo kiểu Electron (trường có thể thiếu). */
@@ -307,9 +322,17 @@ export function validateCookieExportFormat(v: unknown): CookieExportFormat {
   return v
 }
 
-/** Ô lọc tên miền: chữ ≤ 253 ký tự (rỗng = mọi cookie). */
-export function validateCookieFilter(v: unknown): string {
-  const filter = str(v ?? '', 'filter').trim()
-  if (filter.length > MAX_DOMAIN) throw new ValidationError('filter', 'is too long')
-  return filter
+const MAX_SITES = 50
+
+/** Tên miền gốc của các trang đã chọn: null = mọi cookie; mảng ≤ 50 tên miền, bỏ trùng. */
+export function validateCookieSites(v: unknown): string[] | null {
+  if (v === null || v === undefined) return null
+  if (!Array.isArray(v)) throw new ValidationError('sites', 'must be a list of domains or null')
+  if (v.length > MAX_SITES) throw new ValidationError('sites', 'has too many domains')
+  const out: string[] = []
+  for (const item of v) {
+    const site = checkDomain(item).replace(/^\./, '')
+    if (!out.includes(site)) out.push(site)
+  }
+  return out
 }

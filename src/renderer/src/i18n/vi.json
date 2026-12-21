@@ -500,8 +500,11 @@
   "cookies": {
     "button": "Cookie của tài khoản",
     "title": "Cookie: {{name}}",
-    "filter": "Lọc theo tên miền",
-    "filterPlaceholder": "Tên miền, để trống là mọi cookie",
+    "filter": "Lọc theo trang",
+    "allCookies": "Tất cả cookie",
+    "allPages": "Tất cả trang đang mở",
+    "noPage": "Chưa chọn trang nào",
+    "pagesMore": "{{first}}, +{{count}} trang",
     "loading": "Đang đọc cookie…",
     "count": "{{count}} cookie",
     "none": "Không có cookie nào khớp.",

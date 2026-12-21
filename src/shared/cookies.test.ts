@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  filterCookies,
+  filterCookiesBySites,
+  siteOfPageUrl,
   parseCookieImport,
   toCookieJson,
   toNetscape,
   validateCookieExportFormat,
-  validateCookieFilter,
+  validateCookieSites,
   validateCookieKey,
   validateCookieRecord,
 } from './cookies'
@@ -175,15 +176,26 @@ describe('export formats', () => {
   })
 })
 
-describe('filterCookies', () => {
-  it('keeps cookies of the typed site and its subdomains; empty filter keeps all', () => {
+describe('filterCookiesBySites', () => {
+  it('keeps cookies of any of the sites and their subdomains, once each; null keeps all', () => {
     const list = [rec(), rec({ domain: 'm.facebook.com' }), rec({ domain: '.google.com' })]
-    expect(filterCookies(list, '')).toHaveLength(3)
-    expect(filterCookies(list, 'facebook.com').map((c) => c.domain)).toEqual([
+    expect(filterCookiesBySites(list, null)).toHaveLength(3)
+    expect(filterCookiesBySites(list, []).length).toBe(0)
+    expect(filterCookiesBySites(list, ['facebook.com']).map((c) => c.domain)).toEqual([
       '.facebook.com',
       'm.facebook.com',
     ])
-    expect(filterCookies(list, ' .Google.COM ')).toHaveLength(1)
+    expect(filterCookiesBySites(list, ['facebook.com', 'google.com', 'facebook.com'])).toHaveLength(
+      3,
+    )
+  })
+})
+
+describe('siteOfPageUrl', () => {
+  it('gives the site of a web page and nothing for other pages', () => {
+    expect(siteOfPageUrl('https://m.facebook.com/home')).toBe('facebook.com')
+    expect(siteOfPageUrl('about:blank')).toBe('')
+    expect(siteOfPageUrl('not a url')).toBe('')
   })
 })
 
@@ -191,9 +203,16 @@ describe('export format and filter checks', () => {
   it('accepts the three formats and a short filter', () => {
     expect(validateCookieExportFormat('netscape')).toBe('netscape')
     expect(() => validateCookieExportFormat('xml')).toThrow(ValidationError)
-    expect(validateCookieFilter(' facebook.com ')).toBe('facebook.com')
-    expect(validateCookieFilter(undefined)).toBe('')
-    expect(() => validateCookieFilter('x'.repeat(300))).toThrow(ValidationError)
-    expect(() => validateCookieFilter(5)).toThrow(ValidationError)
+    expect(validateCookieSites(null)).toBeNull()
+    expect(validateCookieSites([' Facebook.com ', '.google.com', 'facebook.com'])).toEqual([
+      'facebook.com',
+      'google.com',
+    ])
+    expect(validateCookieSites([])).toEqual([])
+    expect(() => validateCookieSites('facebook.com')).toThrow(ValidationError)
+    expect(() => validateCookieSites(['bad domain'])).toThrow(ValidationError)
+    expect(() => validateCookieSites(Array.from({ length: 51 }, (_, i) => `a${i}.com`))).toThrow(
+      ValidationError,
+    )
   })
 })
