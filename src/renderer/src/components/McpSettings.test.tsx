@@ -66,9 +66,19 @@ describe('McpSettings', () => {
     expect(onSetPort).toHaveBeenCalledWith(50000)
   })
 
+  it('keeps the token in a collapsed "Nâng cao" section', async () => {
+    const { user } = await setup()
+    const advanced = screen.getByText('Nâng cao').closest('details')!
+    expect(advanced.open).toBe(false)
+    expect(advanced.contains(screen.getByText('Mã truy cập'))).toBe(true)
+    await user.click(screen.getByText('Nâng cao'))
+    expect(advanced.open).toBe(true)
+  })
+
   it('hides the token until asked but copies the real one from its block', async () => {
     const { user, onCopy, onRegenerateToken } = await setup()
     expect(document.body.textContent).not.toContain('SECRET-TOKEN')
+    await user.click(screen.getByText('Nâng cao'))
     await user.click(screen.getByRole('button', { name: 'Sao chép: Mã truy cập' }))
     expect(onCopy).toHaveBeenCalledWith('SECRET-TOKEN')
     await user.click(screen.getByRole('button', { name: 'Hiện mã' }))

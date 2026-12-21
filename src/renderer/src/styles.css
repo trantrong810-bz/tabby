@@ -1801,8 +1801,32 @@ h3 {
 }
 
 /* Mã truy cập: khối mã co theo chữ, nút Hiện/Tạo mã mới bên cạnh. */
-.mcp-settings > div.mcp-token-row {
+.mcp-advanced {
+  margin-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  padding-top: var(--space-3);
+}
+
+.mcp-advanced > summary {
+  cursor: pointer;
+  width: fit-content;
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-sm);
+}
+
+.mcp-advanced > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.mcp-advanced > .field-hint {
+  margin: var(--space-2) 0;
+}
+
+.mcp-advanced > div.mcp-token-row {
+  display: flex;
   align-items: flex-start;
+  gap: var(--space-2);
 }
 
 .mcp-token-row .code-block {

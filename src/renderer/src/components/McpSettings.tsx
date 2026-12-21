@@ -22,7 +22,7 @@ function parsePort(value: string): number | null {
   return port
 }
 
-/** Tab "Cài đặt MCP cho Claude và AI agent": bật server, cổng, mã truy cập, lệnh kết nối. */
+/** Tab "Cài đặt MCP cho Claude và AI agent": bật server, cổng, lệnh kết nối; mã truy cập gập trong mục "Nâng cao". */
 export function McpSettings({
   status,
   onSetEnabled,
@@ -81,23 +81,6 @@ export function McpSettings({
         </button>
       </div>
 
-      <div className="mcp-token-row">
-        <CodeBlock
-          label={t('mcp.token')}
-          code={showToken ? status.token : MASKED_TOKEN}
-          copyText={status.token}
-          onCopy={onCopy}
-        />
-        <div className="mcp-token-actions">
-          <button type="button" className="btn" onClick={() => setShowToken((value) => !value)}>
-            {showToken ? t('mcp.hideToken') : t('mcp.showToken')}
-          </button>
-          <button type="button" className="btn" onClick={onRegenerateToken}>
-            {t('mcp.regenerate')}
-          </button>
-        </div>
-      </div>
-
       <h3>{t('mcp.connect')}</h3>
       <Tabs
         label={t('mcp.connect')}
@@ -117,6 +100,26 @@ export function McpSettings({
         <CodeBlock key={agent} label={agentLabel(agent)} code={snippets[agent]} onCopy={onCopy} />
       </div>
       <p className="mcp-note">{t('mcp.webNote')}</p>
+      <details className="mcp-advanced">
+        <summary>{t('mcp.advanced')}</summary>
+        <p className="field-hint">{t('mcp.tokenHint')}</p>
+        <div className="mcp-token-row">
+          <CodeBlock
+            label={t('mcp.token')}
+            code={showToken ? status.token : MASKED_TOKEN}
+            copyText={status.token}
+            onCopy={onCopy}
+          />
+          <div className="mcp-token-actions">
+            <button type="button" className="btn" onClick={() => setShowToken((value) => !value)}>
+              {showToken ? t('mcp.hideToken') : t('mcp.showToken')}
+            </button>
+            <button type="button" className="btn" onClick={onRegenerateToken}>
+              {t('mcp.regenerate')}
+            </button>
+          </div>
+        </div>
+      </details>
     </section>
   )
 }
