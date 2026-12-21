@@ -1,5 +1,6 @@
 // Partition, quyền và user agent cho trang web của tài khoản. CHỈ CLAUDE sửa file này.
 import type { Session } from 'electron'
+import { GOOGLE_SIGNIN_HOSTS, rewriteSignInHeaders } from './google-signin'
 
 /** Tên partition cố định theo uid của tài khoản (uid không bao giờ đổi). */
 export function partitionFor(uid: string): string {
@@ -9,7 +10,8 @@ export function partitionFor(uid: string): string {
 
 /**
  * Bỏ "Electron/x" và tên app khỏi user agent để trang thấy như Chrome thường.
- * Không giả mạo gì thêm (ranh giới "ngoài phạm vi" trong CLAUDE.md).
+ * Không giả mạo gì thêm (ranh giới "ngoài phạm vi" trong CLAUDE.md), trừ trang đăng nhập Google
+ * (src/main/google-signin.ts).
  */
 export function cleanUserAgent(ua: string, appName: string): string {
   const escaped = appName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -52,6 +54,14 @@ export function setupAccountSession(ses: Session, appName: string): void {
   ses.setPermissionCheckHandler((_wc, permission) => isPermissionAllowed(permission))
   ses.setDevicePermissionHandler(() => false)
   ses.setUserAgent(cleanUserAgent(ses.getUserAgent(), appName))
+  // Trang đăng nhập Google: nhãn Google Chrome trong Sec-CH-UA (src/main/google-signin.ts).
+  const chromeVersion = process.versions.chrome ?? ''
+  ses.webRequest.onBeforeSendHeaders(
+    { urls: [...GOOGLE_SIGNIN_HOSTS].map((host) => `https://${host}/*`) },
+    (details, callback) => {
+      callback({ requestHeaders: rewriteSignInHeaders(details.requestHeaders, chromeVersion) })
+    },
+  )
 }
 
 /** Phần session của Electron mà việc xóa dữ liệu cần. */

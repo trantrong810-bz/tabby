@@ -43,6 +43,7 @@ import { DownloadManager } from './downloads'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isAddressBarShortcut, isPaletteShortcut } from './shortcuts'
 import { ZoomStore, zoomShortcut } from './zoom'
+import { guardGoogleSignIn, type SignInTarget } from './google-signin'
 import { createPageHistory } from './page-history'
 import { fetchSearchSuggestions } from './search-suggest'
 import { LockSnapshotStore } from './lock-snapshot'
@@ -217,6 +218,19 @@ void app.whenReady().then(() => {
       setupAccountSession(ses, appName)
       downloads.attach(ses, partition)
       const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
+      // Trang đăng nhập Google (kể cả trong popup "Đăng nhập bằng Google"): xưng Google Chrome.
+      const guard = (wc: SignInTarget): void => {
+        guardGoogleSignIn(wc, {
+          chromeVersion: process.versions.chrome ?? '',
+          osPlatform: process.platform,
+          log: (message, error) => console.error(`[tabs] ${message}`, error),
+        })
+      }
+      guard(view.webContents)
+      view.webContents.on('did-create-window', (child) => {
+        guard(child.webContents)
+        child.webContents.on('did-create-window', (grandchild) => guard(grandchild.webContents))
+      })
       // Ctrl+K khi trang web đang giữ bàn phím: mở bảng tìm nhanh của app thay vì gửi cho trang.
       view.webContents.on('before-input-event', (event, input) => {
         if (isPaletteShortcut(input) && !win.isDestroyed()) {
