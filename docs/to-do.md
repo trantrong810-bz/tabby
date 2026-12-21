@@ -11,9 +11,11 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 - [ ] **Làm mới giao diện** (trước đợt 3): UI-2 xong (chọn Than chì + Ctrl+K) → UI-3 Design System xong (`DESIGN.md`) → UI-4 làm lại từng màn → UI-5 review. Xem `docs/plans/ui-ux-ke-hoach.md`, `docs/ra-soat-ui.md`.
 
 - [ ] Chủ dự án gửi số đo RAM thật (10/20/40 tab) để chỉnh mặc định trần RAM và chu kỳ luân phiên (đợt 4 đã làm với giá trị mặc định).
-- [ ] Chốt thời điểm làm thao tác trên trang muse.ai (tạo ảnh/video và tải về).
+- [ ] Chủ dự án thử Claude tạo ảnh/video trên muse.ai thật theo `docs/huong-dan-muse-ai.md` (0.32.0), báo chỗ nào AI bấm sai.
 
 ## Để xem xét sau
+
+- [ ] **Thao tác trên trang, phần còn lại** (Muse đợt 1 chưa làm): dấu hiệu "AI đang thao tác" trên tab, thao tác trong iframe, kéo thả.
 
 - [ ] **Thông báo Windows, số tin chưa đọc, hỏi quyền theo tài khoản** (phần còn lại của GĐ 2 đợt 6, chủ dự án hoãn 2026-12-19: đợt 6 chỉ làm tải file). Hiện quyền camera/micro/thông báo/vị trí của trang vẫn bị từ chối hết (`src/main/partitions.ts`), nên Facebook không hiện thông báo Windows.
 - [ ] **Chế độ lưới 4–9 ô** (GĐ 2 đợt 5, chủ dự án hoãn 2026-12-19). Đã có phần main làm dở: `docs/plans/wip/gd2-dot5-grid-wip.patch` (bố cục `src/shared/grid.ts`, `TabManager.setGrid/setCell`, tab trong lưới không ngủ, bấm vào trang chọn ô, cửa sổ nhỏ tự giảm 9 → 6 → 4 ô; 6 test). Còn thiếu: IPC, nút chuyển 1 tab/lưới, khung ô có tên và nút phóng to/bỏ khỏi ô, ô trống chọn tài khoản, e2e, ảnh.
