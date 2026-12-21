@@ -442,9 +442,8 @@
     "afterCreate": "The icon is taken from the home page automatically. You can pick your own after creating the type.",
     "saveFailed": "Couldn't save the icon. Try again.",
     "color": "Icon background",
-    "colorHint": "The icon stroke is always off-white. Uploaded images and favicons keep their colors.",
+    "colorHint": "The icon stroke is always off-white; colors that are too light are darkened so it stays clear. Uploaded images and favicons keep their colors.",
     "colorNotApplied": "This type uses an image or favicon, so it has no background color. Pick a library icon to see the color.",
-    "colorTooLight": "This color is too light for the white stroke. Pick a darker one.",
     "colors": {
       "none": "Default (no background)",
       "gray": "Gray",

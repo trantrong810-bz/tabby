@@ -34,7 +34,26 @@ export function inkContrast(hex: string): number {
   return (ink + 0.05) / (bg + 0.05)
 }
 
-/** Màu tự chọn quá sáng thì nét trắng khó nhìn (dưới 3:1, mức tối thiểu cho icon). */
-export function isTooLightForInk(hex: string): boolean {
-  return inkContrast(hex) < 3
+/** Tương phản tối thiểu giữa nền và nét, bằng mức của 9 màu có sẵn. */
+export const MIN_INK_CONTRAST = 4.5
+
+function toHex(r: number, g: number, b: number): string {
+  return `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`
+}
+
+/**
+ * Màu tự chọn sáng quá thì làm đậm dần (giữ sắc màu, chỉ giảm độ sáng) tới khi nét trắng ngà
+ * đạt MIN_INK_CONTRAST (chủ dự án chọn A, 2026-12-21). Màu đã đủ đậm thì giữ nguyên.
+ */
+export function darkenForInk(hex: string): string {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return hex
+  const color = hex.toLowerCase()
+  if (inkContrast(color) >= MIN_INK_CONTRAST) return color
+  const n = Number.parseInt(color.slice(1), 16)
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+  for (let k = 0.98; k > 0; k -= 0.02) {
+    const next = toHex(r * k, g * k, b * k)
+    if (inkContrast(next) >= MIN_INK_CONTRAST) return next
+  }
+  return '#000000'
 }

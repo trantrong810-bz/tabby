@@ -1,5 +1,6 @@
 import type { AccountType } from '../../../shared/types'
 import { LucideSvg, useLucide } from '../lucide'
+import { darkenForInk } from '../icon-colors'
 
 export interface TypeIconProps {
   type: Pick<AccountType, 'name' | 'icon' | 'autoIcon'> & { iconBg?: string | null }
@@ -16,7 +17,7 @@ export function TypeIcon({ type, size = 16 }: TypeIconProps) {
   const lucide = useLucide()
   const { icon, autoIcon, name } = type
   // Nền màu (chủ dự án, 2026-12-21): chỉ cho icon Lucide và chữ cái, nét trắng ngà, icon nhỏ lại.
-  const bg = type.iconBg ?? null
+  const bg = type.iconBg ? darkenForInk(type.iconBg) : null
   const tile = bg ? ' type-icon-tile' : ''
   const tileStyle = bg ? { backgroundColor: bg } : undefined
   const glyph = bg ? Math.round(size * 0.75) : size

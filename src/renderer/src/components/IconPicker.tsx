@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LucideSvg, searchLucide, useLucide } from '../lucide'
 import { TypeIcon } from './TypeIcon'
-import { ICON_BG_COLORS, isTooLightForInk } from '../icon-colors'
+import { ICON_BG_COLORS, darkenForInk } from '../icon-colors'
 
 export interface IconPickerProps {
   /** Tên loại (cho xem trước bằng chữ cái đầu). */
@@ -151,18 +151,14 @@ export function IconPicker({
               id={customId}
               className="sr-only"
               type="color"
-              value={iconBg ?? '#2f6f69'}
+              defaultValue={iconBg ?? '#2f6f69'}
               disabled={busy}
-              onChange={(event) => onPickColor(event.target.value, true)}
+              onChange={(event) => onPickColor(darkenForInk(event.target.value), true)}
             />
           </div>
-          {iconBg !== null && isTooLightForInk(iconBg) ? (
-            <p className="field-hint">{t('typeIcon.colorTooLight')}</p>
-          ) : (
-            <p className="field-hint">
-              {colorApplies ? t('typeIcon.colorHint') : t('typeIcon.colorNotApplied')}
-            </p>
-          )}
+          <p className="field-hint">
+            {colorApplies ? t('typeIcon.colorHint') : t('typeIcon.colorNotApplied')}
+          </p>
         </div>
       )}
 
