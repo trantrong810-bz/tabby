@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.38.0 — 2026-12-21
+
+### Developer
+
+- Add SortableTh/useTableSort, UndoBar, SecurityPinDialog components; remove delete confirm dialogs in App/AccountsScreen/CookieDialog
+- Sidebar: focusedId selection, open via dblclick/Enter/Open button/context menu
+- Settings save via SettingsFooter forms (general language, security auto-lock, MCP enable+port)
+- Add --color-overlay-lock token (DESIGN.md, tabby-ui skill); sticky .col-actions; metrics grid 4 columns
+
+### Commits
+
+#### Features
+
+- e140b8e feat(ui): fix second ui audit findings
+
 ## 0.37.1 — 2026-12-21
 
 ### Developer
