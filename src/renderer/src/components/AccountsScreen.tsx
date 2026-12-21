@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type {
   Account,
@@ -8,7 +8,7 @@ import type {
   CookieFormat,
   TabStatus,
 } from '../../../shared/types'
-import { DEFAULT_ACCOUNT_COLUMNS } from '../../../shared/account-columns'
+import { DEFAULT_ACCOUNT_COLUMNS, columnAppliesTo } from '../../../shared/account-columns'
 import {
   filterAccounts,
   nextSort,
@@ -18,17 +18,23 @@ import {
   type SortState,
   type StatusFilter,
 } from '../accounts-table'
+import {
+  loadAccountsView,
+  readSessionSelection,
+  saveAccountsView,
+  writeSessionSelection,
+} from '../accounts-view-state'
 import { AccountsTable } from './AccountsTable'
 import { BulkEditDialog } from './BulkEditDialog'
 import { ColumnPicker } from './ColumnPicker'
 import { ConfirmDialog } from './ConfirmDialog'
-import { TypeIcon } from './TypeIcon'
+import { FilterPanel } from './FilterPanel'
 import { CloseIcon, FilterIcon, ReloadIcon } from './icons'
 
 export interface AccountsScreenProps {
   types: AccountType[]
   accounts: Account[]
-  /** null = loại đầu tiên. */
+  /** Mở từ một loại ở thanh bên: chọn sẵn chip loại đó. null = giữ bộ lọc đã nhớ. */
   initialTypeId: number | null
   statusFor: (id: number) => TabStatus | null
   memoryFor: (id: number) => number | null
@@ -50,7 +56,13 @@ const STATUS_LABEL: Record<StatusFilter, string> = {
 
 type Pending = { kind: 'delete'; ids: number[] } | { kind: 'bulk'; ids: number[] } | null
 
-/** Màn quản lý tài khoản: bảng theo loại, lọc, sắp xếp, chọn nhiều, sửa/xóa hàng loạt. */
+const SCROLL_SAVE_MS = 300
+
+/**
+ * Màn quản lý tài khoản: mọi tài khoản trong một bảng, lọc theo trạng thái và loại, sắp xếp, chọn
+ * nhiều, sửa/xóa hàng loạt. Nhớ trạng thái làm việc (chữ tìm, chip, sắp xếp, vị trí cuộn; dòng đang
+ * chọn chỉ khi app đang chạy).
+ */
 export function AccountsScreen({
   types,
   accounts,
@@ -63,41 +75,74 @@ export function AccountsScreen({
   onClose,
 }: AccountsScreenProps) {
   const { t } = useTranslation()
-  const [typeId, setTypeId] = useState<number | null>(initialTypeId ?? types[0]?.id ?? null)
+  const [saved] = useState(() => loadAccountsView(window.localStorage))
   const [columns, setColumns] = useState<AccountColumnKey[]>([...DEFAULT_ACCOUNT_COLUMNS])
-  const [text, setText] = useState('')
-  const [statuses, setStatuses] = useState<ReadonlySet<StatusFilter>>(() => new Set())
-  const [sort, setSort] = useState<SortState>(null)
-  const [selected, setSelected] = useState<ReadonlySet<number>>(() => new Set())
-  const [anchor, setAnchor] = useState<number | null>(null)
+  const [text, setText] = useState(saved.text)
+  const [statuses, setStatuses] = useState<ReadonlySet<StatusFilter>>(() => new Set(saved.statuses))
+  const [typeIds, setTypeIds] = useState<ReadonlySet<number>>(
+    () => new Set(initialTypeId !== null ? [initialTypeId] : saved.typeIds),
+  )
+  const [sort, setSort] = useState<SortState>(saved.sort)
+  const [selected, setSelected] = useState<ReadonlySet<number>>(
+    () => new Set(readSessionSelection().ids),
+  )
+  const [anchor, setAnchor] = useState<number | null>(() => readSessionSelection().anchor)
   const [menu, setMenu] = useState<'filter' | 'columns' | null>(null)
   const [pending, setPending] = useState<Pending>(null)
   const rootRef = useRef<HTMLElement>(null)
   const [cookieCounts, setCookieCounts] = useState<Record<number, number>>({})
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const scrollTop = useRef(saved.scrollTop)
+  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Loại đang xem bị xóa: sang loại đầu tiên còn lại (hoặc trống).
-  const current = types.find((type) => type.id === typeId) ?? types[0] ?? null
-  const currentId = current?.id ?? null
+  // Chip của loại đã bị xóa không còn tác dụng: bỏ khỏi bộ lọc.
+  const typeKey = types.map((type) => type.id).join(',')
+  const activeTypeIds = useMemo(() => {
+    const known = new Set(types.map((type) => type.id))
+    return new Set([...typeIds].filter((id) => known.has(id)))
+  }, [typeIds, types])
 
-  const chooseType = (id: number): void => {
-    if (id === currentId) return
-    setTypeId(id)
-    setSelected(new Set())
-    setAnchor(null)
+  const viewRef = useRef({ text, statuses, typeIds: activeTypeIds, sort })
+  useLayoutEffect(() => {
+    viewRef.current = { text, statuses, typeIds: activeTypeIds, sort }
+  })
+  const persist = useCallback((): void => {
+    const v = viewRef.current
+    saveAccountsView(window.localStorage, {
+      text: v.text,
+      statuses: [...v.statuses],
+      typeIds: [...v.typeIds],
+      sort: v.sort,
+      scrollTop: scrollTop.current,
+    })
+  }, [])
+
+  useEffect(persist, [text, statuses, typeIds, sort, persist])
+  useEffect(() => writeSessionSelection({ ids: [...selected], anchor }), [selected, anchor])
+  useEffect(
+    () => () => {
+      if (scrollTimer.current) clearTimeout(scrollTimer.current)
+      persist()
+    },
+    [persist],
+  )
+
+  const onScrollChange = (top: number): void => {
+    scrollTop.current = top
+    if (scrollTimer.current) clearTimeout(scrollTimer.current)
+    scrollTimer.current = setTimeout(persist, SCROLL_SAVE_MS)
   }
 
-  const loadCookies = useCallback((typeId: number): void => {
-    void window.api
-      .getCookieCounts(typeId)
-      .then(setCookieCounts)
+  const loadCookies = useCallback((ids: number[]): void => {
+    void Promise.all(ids.map((id) => window.api.getCookieCounts(id).catch(() => ({}))))
+      .then((parts) => setCookieCounts(Object.assign({}, ...parts) as Record<number, number>))
       .catch(() => undefined)
   }, [])
 
   useEffect(() => {
-    if (currentId !== null) loadCookies(currentId)
-  }, [currentId, loadCookies])
+    if (typeKey !== '') loadCookies(typeKey.split(',').map(Number))
+  }, [typeKey, loadCookies])
 
   useEffect(
     () => () => {
@@ -120,10 +165,9 @@ export function AccountsScreen({
   }
 
   useEffect(() => {
-    if (currentId === null) return
     let alive = true
     void window.api
-      .getAccountColumns(currentId)
+      .getAccountColumns()
       .then((keys) => {
         if (alive) setColumns(keys)
       })
@@ -131,7 +175,7 @@ export function AccountsScreen({
     return () => {
       alive = false
     }
-  }, [currentId])
+  }, [])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -152,29 +196,30 @@ export function AccountsScreen({
     return () => document.removeEventListener('mousedown', close)
   }, [menu])
 
+  const typeNames = useMemo(() => new Map(types.map((type) => [type.id, type.name])), [types])
   const ctx: RowContext = useMemo(
-    () => ({ statusFor, memoryFor, cookiesFor: (id: number) => cookieCounts[id] ?? null }),
-    [statusFor, memoryFor, cookieCounts],
+    () => ({
+      statusFor,
+      memoryFor,
+      cookiesFor: (id: number) => cookieCounts[id] ?? null,
+      typeNameFor: (typeId: number) => typeNames.get(typeId) ?? '',
+      appliesTo: (account: Account, key: AccountColumnKey) => columnAppliesTo(key, account.typeId),
+    }),
+    [statusFor, memoryFor, cookieCounts, typeNames],
   )
-  const counts = useMemo(() => {
-    const map = new Map<number, number>()
-    for (const a of accounts) map.set(a.typeId, (map.get(a.typeId) ?? 0) + 1)
-    return map
-  }, [accounts])
   const rows = useMemo(() => {
-    const ofType = accounts.filter((a) => a.typeId === currentId)
-    return sortAccounts(filterAccounts(ofType, text, statuses, ctx), sort, ctx)
-  }, [accounts, currentId, text, statuses, sort, ctx])
+    const known = accounts.filter((a) => typeNames.has(a.typeId))
+    return sortAccounts(filterAccounts(known, text, statuses, ctx, activeTypeIds), sort, ctx)
+  }, [accounts, typeNames, text, statuses, ctx, activeTypeIds, sort])
   const rowIds = useMemo(() => rows.map((a) => a.id), [rows])
   const pickedIds = rowIds.filter((id) => selected.has(id))
 
   const saveColumns = (keys: AccountColumnKey[]): void => {
     setColumns(keys)
-    if (currentId !== null)
-      void window.api
-        .setAccountColumns(currentId, keys)
-        .then(setColumns)
-        .catch(() => undefined)
+    void window.api
+      .setAccountColumns(keys)
+      .then(setColumns)
+      .catch(() => undefined)
   }
 
   const toggleStatus = (f: StatusFilter): void =>
@@ -185,6 +230,14 @@ export function AccountsScreen({
       return next
     })
 
+  const toggleType = (id: number): void =>
+    setTypeIds(() => {
+      const next = new Set(activeTypeIds)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
   const toggleAll = (): void => {
     if (rowIds.length === 0) return
     const all = rowIds.every((id) => selected.has(id))
@@ -192,8 +245,13 @@ export function AccountsScreen({
   }
 
   const pickedAccounts = (): Account[] => rows.filter((a) => selected.has(a.id))
+  const pickedTypeId = (ids: number[]): number | null => {
+    const set = new Set(accounts.filter((a) => ids.includes(a.id)).map((a) => a.typeId))
+    return set.size === 1 ? [...set][0]! : null
+  }
+  const hasChips = statuses.size > 0 || activeTypeIds.size > 0
 
-  if (current === null)
+  if (types.length === 0)
     return (
       <section className="accounts-screen" aria-label={t('accounts.title')} ref={rootRef}>
         <header className="accounts-header">
@@ -218,22 +276,6 @@ export function AccountsScreen({
     <section className="accounts-screen" aria-label={t('accounts.title')} ref={rootRef}>
       <header className="accounts-header">
         <h1 className="accounts-title">{t('accounts.title')}</h1>
-        <div className="accounts-types" role="tablist" aria-label={t('accounts.types')}>
-          {types.map((type) => (
-            <button
-              key={type.id}
-              type="button"
-              role="tab"
-              aria-selected={type.id === currentId}
-              className={`accounts-type${type.id === currentId ? ' active' : ''}`}
-              onClick={() => chooseType(type.id)}
-            >
-              <TypeIcon type={type} />
-              <span>{type.name}</span>
-              <span className="accounts-type-count">{counts.get(type.id) ?? 0}</span>
-            </button>
-          ))}
-        </div>
         <button
           type="button"
           className="btn btn-icon"
@@ -259,33 +301,43 @@ export function AccountsScreen({
         <div className="accounts-popover">
           <button
             type="button"
-            className={`btn btn-icon${statuses.size > 0 ? ' active' : ''}`}
+            className={`btn btn-icon${hasChips ? ' active' : ''}`}
             aria-label={t('sidebar.filterMenu')}
             title={t('sidebar.filterMenu')}
-            aria-haspopup="menu"
             aria-expanded={menu === 'filter'}
             onClick={() => setMenu(menu === 'filter' ? null : 'filter')}
           >
             <FilterIcon />
           </button>
           {menu === 'filter' && (
-            <div className="menu menu-list" role="menu" aria-label={t('sidebar.filterMenu')}>
-              {STATUS_FILTERS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={statuses.has(f)}
-                  className="menu-item"
-                  onClick={() => toggleStatus(f)}
-                >
-                  {t(STATUS_LABEL[f])}
-                </button>
-              ))}
-            </div>
+            <FilterPanel
+              label={t('sidebar.filterMenu')}
+              groups={[
+                {
+                  id: 'status',
+                  label: t('filters.status'),
+                  options: STATUS_FILTERS.map((f) => ({
+                    key: f,
+                    label: t(STATUS_LABEL[f]),
+                    selected: statuses.has(f),
+                  })),
+                  onToggle: (key) => toggleStatus(key as StatusFilter),
+                },
+                {
+                  id: 'type',
+                  label: t('filters.accountType'),
+                  options: types.map((type) => ({
+                    key: String(type.id),
+                    label: type.name,
+                    selected: activeTypeIds.has(type.id),
+                  })),
+                  onToggle: (key) => toggleType(Number(key)),
+                },
+              ]}
+            />
           )}
         </div>
-        {statuses.size > 0 && (
+        {hasChips && (
           <ul className="filter-chips" aria-label={t('sidebar.activeFilters')}>
             {[...statuses].map((f) => (
               <li key={f} className="chip">
@@ -301,6 +353,22 @@ export function AccountsScreen({
                 </button>
               </li>
             ))}
+            {types
+              .filter((type) => activeTypeIds.has(type.id))
+              .map((type) => (
+                <li key={`t${type.id}`} className="chip">
+                  {type.name}
+                  <button
+                    type="button"
+                    className="chip-remove"
+                    aria-label={t('sidebar.removeFilter', { name: type.name })}
+                    title={t('sidebar.removeFilter', { name: type.name })}
+                    onClick={() => toggleType(type.id)}
+                  >
+                    <CloseIcon />
+                  </button>
+                </li>
+              ))}
           </ul>
         )}
         {columns.includes('cookies') && (
@@ -309,7 +377,7 @@ export function AccountsScreen({
             className="btn btn-icon accounts-columns"
             aria-label={t('accounts.refreshCookies')}
             title={t('accounts.refreshCookies')}
-            onClick={() => loadCookies(current.id)}
+            onClick={() => loadCookies(types.map((type) => type.id))}
           >
             <ReloadIcon />
           </button>
@@ -409,6 +477,8 @@ export function AccountsScreen({
         }}
         onToggleAll={toggleAll}
         ctx={ctx}
+        initialScrollTop={saved.scrollTop}
+        onScrollChange={onScrollChange}
         onOpen={onOpenAccount}
         onTurnOn={(a) => void window.api.openTabInBackground(a.id)}
         onEdit={onEditAccount}
@@ -440,7 +510,7 @@ export function AccountsScreen({
         <BulkEditDialog
           count={pending.ids.length}
           types={types}
-          currentTypeId={current.id}
+          currentTypeId={pickedTypeId(pending.ids)}
           onSubmit={async (patch: BulkAccountPatch) => {
             const n = await window.api.updateAccounts(pending.ids, patch)
             onDataChanged()

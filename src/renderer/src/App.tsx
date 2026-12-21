@@ -275,6 +275,8 @@ function UnlockedApp({
             void window.api.closeTab(account.id)
           }}
           onSelectAccount={(account) => {
+            // = "Bật" + "Đi tới": mở và chuyển sang; rời màn Quản lý tài khoản nếu đang mở.
+            setAccountsScreen(null)
             void window.api.openTab(account.id)
           }}
           onAddType={() => setModal({ kind: 'type' })}

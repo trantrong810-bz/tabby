@@ -403,7 +403,6 @@
   "accounts": {
     "title": "Manage accounts",
     "close": "Close account manager",
-    "types": "Account types",
     "empty": "No account types yet.",
     "noRows": "No accounts match the filters.",
     "columnsButton": "Columns",
@@ -421,6 +420,7 @@
     "col": {
       "id": "ID",
       "label": "Name",
+      "type": "Type",
       "username": "Username",
       "tags": "Tags",
       "notes": "Notes",
@@ -479,7 +479,8 @@
     "copyFailed": "Could not copy cookies. Try again.",
     "refreshCookies": "Count cookies again",
     "turnOn": "Turn on",
-    "goTo": "Go to"
+    "goTo": "Go to",
+    "notApplicable": "None"
   },
   "activity": {
     "label": "Features",
@@ -489,5 +490,9 @@
     "trash": "Trash",
     "lock": "Lock app",
     "settings": "Settings"
+  },
+  "filters": {
+    "status": "Status",
+    "accountType": "Account type"
   }
 }

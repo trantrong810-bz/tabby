@@ -31,6 +31,10 @@ export interface AccountsTableProps {
   onDelete: (account: Account) => void
   /** Chép cookie của tài khoản (cột Cookie). */
   onCopyCookies?: (account: Account, format: CookieFormat) => void
+  /** Vị trí cuộn lúc mở (khôi phục trạng thái làm việc). */
+  initialScrollTop?: number
+  /** Báo vị trí cuộn mỗi khi cuộn. */
+  onScrollChange?: (top: number) => void
 }
 
 /** Bảng tài khoản: chỉ vẽ dòng trong khung nhìn, tiêu đề dính trên cùng. */
@@ -50,12 +54,35 @@ export function AccountsTable({
   onToggleAlwaysOn,
   onDelete,
   onCopyCookies,
+  initialScrollTop,
+  onScrollChange,
 }: AccountsTableProps) {
   const { t, i18n } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
   const allRef = useRef<HTMLInputElement>(null)
   const [range, setRange] = useState<{ start: number; end: number } | null>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const scrollReport = useRef(onScrollChange)
+  useEffect(() => {
+    scrollReport.current = onScrollChange
+  })
+  const restored = useRef(false)
+
+  // Khôi phục vị trí cuộn một lần, khi đã có dòng để cuộn tới.
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current
+    if (restored.current || !scroller || accounts.length === 0) return
+    restored.current = true
+    if (initialScrollTop && initialScrollTop > 0) scroller.scrollTop = initialScrollTop
+  }, [accounts.length, initialScrollTop])
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const report = (): void => scrollReport.current?.(scroller.scrollTop)
+    scroller.addEventListener('scroll', report, { passive: true })
+    return () => scroller.removeEventListener('scroll', report)
+  }, [])
 
   const chosen = accounts.filter((a) => selected.has(a.id)).length
   const allChecked = accounts.length > 0 && chosen === accounts.length
@@ -115,11 +142,15 @@ export function AccountsTable({
     sort?.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined
 
   const cell = (account: Account, key: AccountColumnKey) => {
+    if (ctx.appliesTo && !ctx.appliesTo(account, key))
+      return <span className="table-na">{t('accounts.notApplicable')}</span>
     switch (key) {
       case 'id':
         return `#${account.id}`
       case 'label':
         return account.label
+      case 'type':
+        return ctx.typeNameFor?.(account.typeId) ?? ''
       case 'username':
         return account.username ?? ''
       case 'tags':

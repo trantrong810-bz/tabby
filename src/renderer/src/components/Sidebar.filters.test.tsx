@@ -81,29 +81,41 @@ async function setup() {
 const shownAccounts = () =>
   Array.from(document.querySelectorAll('.account-label')).map((el) => el.textContent?.trim())
 
+const chip = (name: string) =>
+  within(screen.getByRole('group', { name: 'Bộ lọc' })).getByRole('button', { name })
+
 describe('Sidebar filters', () => {
-  it('opens a filter menu next to the text box with status and account type filters', async () => {
+  it('opens a filter panel with a status group and an account type group of chips', async () => {
     const { user } = await setup()
     const button = screen.getByRole('button', { name: 'Bộ lọc' })
     expect(button.getAttribute('aria-expanded')).toBe('false')
     await user.click(button)
     expect(button.getAttribute('aria-expanded')).toBe('true')
-    const menu = screen.getByRole('menu', { name: 'Bộ lọc' })
-    const items = within(menu).getAllByRole('menuitemcheckbox')
-    expect(items.map((i) => i.textContent)).toEqual([
-      'Đang mở',
-      'Đang ngủ',
-      'Luôn chạy',
-      'Facebook',
-      'Muse',
-    ])
-    expect(items.every((i) => i.getAttribute('aria-checked') === 'false')).toBe(true)
+    const panel = screen.getByRole('group', { name: 'Bộ lọc' })
+    const status = within(panel).getByRole('group', { name: 'Trạng thái' })
+    const type = within(panel).getByRole('group', { name: 'Loại tài khoản' })
+    expect(
+      within(status)
+        .getAllByRole('button')
+        .map((i) => i.textContent),
+    ).toEqual(['Đang mở', 'Đang ngủ', 'Luôn chạy'])
+    expect(
+      within(type)
+        .getAllByRole('button')
+        .map((i) => i.textContent),
+    ).toEqual(['Facebook', 'Muse'])
+    const chips = within(panel).getAllByRole('button')
+    expect(chips.every((i) => i.getAttribute('aria-pressed') === 'false')).toBe(true)
+    await user.click(within(status).getByRole('button', { name: 'Đang mở' }))
+    expect(
+      within(status).getByRole('button', { name: 'Đang mở' }).getAttribute('aria-pressed'),
+    ).toBe('true')
   })
 
   it('shows a chip for each chosen filter and only accounts that match', async () => {
     const { user } = await setup()
     await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Đang mở' }))
+    await user.click(chip('Đang mở'))
     expect(shownAccounts()).toEqual(['#10 (Shop A)', '#11 (Shop B)', '#20 (Kênh C)'])
     const chips = screen.getByRole('list', { name: 'Bộ lọc đang dùng' })
     expect(
@@ -117,8 +129,8 @@ describe('Sidebar filters', () => {
   it('combines filters and typed text: all must match', async () => {
     const { user } = await setup()
     await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Đang mở' }))
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Facebook' }))
+    await user.click(chip('Đang mở'))
+    await user.click(chip('Facebook'))
     expect(shownAccounts()).toEqual(['#10 (Shop A)', '#11 (Shop B)'])
     await user.type(screen.getByRole('searchbox', { name: 'Lọc tài khoản' }), 'Shop B')
     expect(shownAccounts()).toEqual(['#11 (Shop B)'])
@@ -127,19 +139,19 @@ describe('Sidebar filters', () => {
   it('filters sleeping (asleep or closed to save memory) and always-on accounts', async () => {
     const { user } = await setup()
     await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Đang ngủ' }))
+    await user.click(chip('Đang ngủ'))
     expect(shownAccounts()).toEqual(['#11 (Shop B)', '#20 (Kênh C)'])
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Đang ngủ' }))
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Luôn chạy' }))
+    await user.click(chip('Đang ngủ'))
+    await user.click(chip('Luôn chạy'))
     expect(shownAccounts()).toEqual(['#11 (Shop B)'])
   })
 
   it('removes a filter with the x on its chip', async () => {
     const { user } = await setup()
     await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Muse' }))
+    await user.click(chip('Muse'))
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Bộ lọc' })).toBeNull()
     expect(shownAccounts()).toEqual(['#20 (Kênh C)', '#21 (Kênh D)'])
     await user.click(screen.getByRole('button', { name: 'Bỏ lọc Muse' }))
     expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
@@ -151,7 +163,7 @@ describe('Sidebar filters', () => {
     const button = screen.getByRole('button', { name: 'Bộ lọc' })
     expect(button.classList.contains('active')).toBe(false)
     await user.click(button)
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Luôn chạy' }))
+    await user.click(chip('Luôn chạy'))
     expect(button.classList.contains('active')).toBe(true)
   })
 })

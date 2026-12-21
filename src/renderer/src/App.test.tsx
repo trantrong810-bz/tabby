@@ -97,6 +97,26 @@ describe('App', () => {
     expect(window.api.openTab).toHaveBeenCalledWith(10)
   })
 
+  it('clicking an account in the sidebar while the account manager is open goes to it', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([account])
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    const row = await screen.findByText('#10 (acc1) - u1')
+    await user.click(screen.getByRole('button', { name: 'Quản lý tài khoản' }))
+    expect(screen.getByRole('region', { name: 'Quản lý tài khoản' })).toBeTruthy()
+    await user.click(row)
+    expect(window.api.openTab).toHaveBeenCalledWith(10)
+    expect(screen.queryByRole('region', { name: 'Quản lý tài khoản' })).toBeNull()
+  })
+
   it('shows the address bar and page area for open tabs, and closes a tab from the sidebar', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })

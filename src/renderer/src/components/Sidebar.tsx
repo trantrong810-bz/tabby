@@ -23,6 +23,7 @@ import {
   PinIcon,
   PlusIcon,
 } from './icons'
+import { FilterPanel } from './FilterPanel'
 import { TypeIcon } from './TypeIcon'
 
 /** Chiều cao một hàng (= --row-height). Danh sách chỉ vẽ các hàng đang nhìn thấy. */
@@ -643,44 +644,37 @@ export function Sidebar(props: SidebarProps) {
                     className={`btn btn-ghost btn-icon btn-sm filter-button${hasChips ? ' active' : ''}`}
                     aria-label={t('sidebar.filterMenu')}
                     title={t('sidebar.filterMenu')}
-                    aria-haspopup="menu"
                     aria-expanded={openMenu === 'filter'}
                     onClick={() => toggleMenu('filter')}
                   >
                     <FilterIcon />
                   </button>
                   {openMenu === 'filter' && (
-                    <div
-                      className="menu menu-list"
-                      role="menu"
-                      aria-label={t('sidebar.filterMenu')}
-                    >
-                      {STATUS_FILTERS.map((f) => (
-                        <button
-                          key={f}
-                          type="button"
-                          role="menuitemcheckbox"
-                          aria-checked={statusFilters.has(f)}
-                          className="menu-item"
-                          onClick={() => toggleStatusFilter(f)}
-                        >
-                          {t(STATUS_LABEL[f])}
-                        </button>
-                      ))}
-                      <div className="menu-separator" role="separator" />
-                      {types.map((type) => (
-                        <button
-                          key={type.id}
-                          type="button"
-                          role="menuitemcheckbox"
-                          aria-checked={typeFilters.has(type.id)}
-                          className="menu-item"
-                          onClick={() => toggleTypeFilter(type.id)}
-                        >
-                          {type.name}
-                        </button>
-                      ))}
-                    </div>
+                    <FilterPanel
+                      label={t('sidebar.filterMenu')}
+                      groups={[
+                        {
+                          id: 'status',
+                          label: t('filters.status'),
+                          options: STATUS_FILTERS.map((f) => ({
+                            key: f,
+                            label: t(STATUS_LABEL[f]),
+                            selected: statusFilters.has(f),
+                          })),
+                          onToggle: (key) => toggleStatusFilter(key as StatusFilter),
+                        },
+                        {
+                          id: 'type',
+                          label: t('filters.accountType'),
+                          options: types.map((type) => ({
+                            key: String(type.id),
+                            label: type.name,
+                            selected: typeFilters.has(type.id),
+                          })),
+                          onToggle: (key) => toggleTypeFilter(Number(key)),
+                        },
+                      ]}
+                    />
                   )}
                 </div>
               </div>
