@@ -162,6 +162,24 @@ export function migrate(db: DatabaseSync): void {
   }
 }
 
+/**
+ * Cột phải có dù số phiên bản đã vượt migration thêm nó. Máy từng chạy bản thử của nhánh khác dùng
+ * cùng số migration (vd PR #54 dùng số 10 cho bảng muse_usage) thì user_version đã là 10 mà chưa có
+ * cột mcp_page_control: app không mở được (lỗi 0.32.0). Chạy mỗi lần mở, chỉ thêm cột còn thiếu.
+ */
+export const REQUIRED_COLUMNS: { table: string; column: string; definition: string }[] = [
+  { table: 'account_types', column: 'mcp_page_control', definition: 'INTEGER NOT NULL DEFAULT 0' },
+]
+
+export function ensureColumns(db: DatabaseSync): void {
+  for (const { table, column, definition } of REQUIRED_COLUMNS) {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+    if (!cols.some((c) => c.name === column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+    }
+  }
+}
+
 export function openDatabase(file: string): DatabaseSync {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA foreign_keys = ON')
@@ -171,5 +189,6 @@ export function openDatabase(file: string): DatabaseSync {
     db.exec('PRAGMA journal_mode = WAL')
   }
   migrate(db)
+  ensureColumns(db)
   return db
 }
