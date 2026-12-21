@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { createMockApi } from '../test-api'
@@ -189,17 +189,18 @@ describe('account forms', () => {
     expect(window.api.setAccountSecrets).toHaveBeenCalledWith(10, { password: null })
   })
 
-  it('warns how many accounts go with a deleted type and deletes only after confirming', async () => {
+  it('moves a type to the Trash at once and offers to undo', async () => {
     const user = userEvent.setup()
     await renderApp()
     const typeRow = screen.getByText('Facebook').closest<HTMLElement>('.type-row')!
     await user.click(within(typeRow).getByRole('button', { name: 'Thao tác khác' }))
     await user.click(within(typeRow).getByRole('button', { name: 'Xóa' }))
-    const dialog = screen.getByRole('dialog', { name: 'Xóa loại tài khoản' })
-    expect(dialog.textContent).toContain('cả 2 tài khoản')
-    expect(window.api.removeAccountType).not.toHaveBeenCalled()
-    await user.click(within(dialog).getByRole('button', { name: 'Chuyển vào Thùng rác' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(window.api.removeAccountType).toHaveBeenCalledWith(1)
+    expect(await screen.findByText('Đã chuyển loại “Facebook” vào Thùng rác.')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Hoàn tác' }))
+    await waitFor(() => expect(window.api.restoreAccountType).toHaveBeenCalledWith(1))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Hoàn tác' })).toBeNull())
   })
 
   it('shows a URL error under the home page field', async () => {

@@ -65,6 +65,17 @@ describe('sortAccounts', () => {
     expect(sortAccounts(list, null, ctx({})).map((a) => a.id)).toEqual([2, 3, 1])
     expect(list).toEqual(copy)
   })
+  it('groups by account type in sidebar order before the order inside each type', () => {
+    const mixed = [
+      acc(1, { typeId: 10, sortOrder: 1 }),
+      acc(6, { typeId: 20, sortOrder: 1 }),
+      acc(2, { typeId: 10, sortOrder: 2 }),
+      acc(7, { typeId: 20, sortOrder: 2 }),
+    ]
+    const typeOrder: Record<number, number> = { 10: 2, 20: 1 }
+    const c: RowContext = { ...ctx({}), typeOrderFor: (typeId) => typeOrder[typeId] ?? 0 }
+    expect(sortAccounts(mixed, null, c).map((a) => a.id)).toEqual([6, 7, 1, 2])
+  })
   it('puts empty labels last in both directions', () => {
     expect(sortAccounts(list, { key: 'label', dir: 'asc' }, ctx({})).map((a) => a.id)).toEqual([
       3, 1, 2,

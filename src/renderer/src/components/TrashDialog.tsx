@@ -5,6 +5,7 @@ import { accountDisplayName } from '../../../shared/account-name'
 import { accountMatches, normalizeText } from '../../../shared/text'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CloseIcon } from './icons'
+import { SortableTh, useTableSort } from './SortableTh'
 
 export interface TrashDialogProps {
   onClose: () => void
@@ -17,6 +18,10 @@ type Item =
   | { key: string; kind: 'account'; id: number; name: string; detail: string; deletedAt: string }
 
 type Confirm = 'purge' | 'empty' | null
+
+type TrashSortKey = 'name' | 'kind' | 'deletedAt'
+const trashSortValue = (item: Item & { kindLabel: string }, key: TrashSortKey): string =>
+  key === 'kind' ? item.kindLabel : item[key]
 
 /**
  * Hộp Thùng rác (modal như hộp Cài đặt): loại và tài khoản đã xóa, mới xóa trước.
@@ -79,11 +84,11 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
     [i18n.language],
   )
 
-  const items = useMemo<Item[]>(() => {
+  const filtered = useMemo<(Item & { kindLabel: string })[]>(() => {
     if (!trash) return []
     const q = filter.trim()
     const fold = normalizeText(q)
-    const result: Item[] = []
+    const result: (Item & { kindLabel: string })[] = []
     for (const type of trash.types) {
       if (q !== '' && !normalizeText(type.name).includes(fold)) continue
       result.push({
@@ -92,24 +97,34 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
         id: type.id,
         name: type.name,
         detail: t('trash.typeDetail', { count: type.accountCount }),
+        kindLabel: t('trash.kindType', {
+          detail: t('trash.typeDetail', { count: type.accountCount }),
+        }),
         deletedAt: type.deletedAt,
       })
     }
     for (const account of trash.accounts) {
       if (q !== '' && !accountMatches(account, q)) continue
+      const detail = account.typeDeleted
+        ? t('trash.typeAlsoDeleted', { name: account.typeName })
+        : account.typeName
       result.push({
         key: `a${account.id}`,
         kind: 'account',
         id: account.id,
         name: accountDisplayName(account),
-        detail: account.typeDeleted
-          ? t('trash.typeAlsoDeleted', { name: account.typeName })
-          : account.typeName,
+        detail,
+        kindLabel: detail,
         deletedAt: account.deletedAt,
       })
     }
     return result
   }, [trash, filter, t])
+  const {
+    sort,
+    toggle: toggleSort,
+    sorted: items,
+  } = useTableSort(filtered, trashSortValue, i18n.language)
 
   const visibleSelected = items.filter((item) => selected.has(item.key))
   const allSelected = items.length > 0 && visibleSelected.length === items.length
@@ -257,9 +272,15 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
                         }
                       />
                     </th>
-                    <th>{t('trash.colName')}</th>
-                    <th>{t('trash.colKind')}</th>
-                    <th>{t('trash.colDeleted')}</th>
+                    <SortableTh sortKey="name" sort={sort} onSort={toggleSort}>
+                      {t('trash.colName')}
+                    </SortableTh>
+                    <SortableTh sortKey="kind" sort={sort} onSort={toggleSort}>
+                      {t('trash.colKind')}
+                    </SortableTh>
+                    <SortableTh sortKey="deletedAt" sort={sort} onSort={toggleSort}>
+                      {t('trash.colDeleted')}
+                    </SortableTh>
                   </tr>
                 </thead>
                 <tbody>
@@ -288,11 +309,7 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
                         <td className="trash-name" title={item.name}>
                           {item.name}
                         </td>
-                        <td className="trash-kind">
-                          {item.kind === 'type'
-                            ? t('trash.kindType', { detail: item.detail })
-                            : item.detail}
-                        </td>
+                        <td className="trash-kind">{item.kindLabel}</td>
                         <td className="trash-kind">
                           {dateFormat.format(new Date(item.deletedAt))}
                         </td>

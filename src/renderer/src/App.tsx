@@ -5,7 +5,6 @@ import { AccountForm } from './components/AccountForm'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { PageStrip } from './components/PageStrip'
 import { AddressBar } from './components/AddressBar'
-import { ConfirmDialog } from './components/ConfirmDialog'
 import { SettingsScreen, type SettingsSection } from './components/SettingsScreen'
 import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
@@ -23,6 +22,7 @@ import { CookieIcon, SearchIcon, TrashIcon } from './components/icons'
 import { DownloadsDialog } from './components/DownloadsDialog'
 import { useDownloads } from './hooks/useDownloads'
 import { TrashDialog } from './components/TrashDialog'
+import { UndoBar } from './components/UndoBar'
 import { formatMemory } from './format'
 import { UpdateDialog } from './components/UpdateDialog'
 import { UpdateSettings } from './components/UpdateSettings'
@@ -40,11 +40,7 @@ import { useUpdateState } from './hooks/useUpdateState'
 import { accountDisplayName } from '../../shared/account-name'
 
 type Modal =
-  | { kind: 'type'; type?: AccountType }
-  | { kind: 'account'; typeId?: number; account?: Account }
-  | { kind: 'deleteType'; type: AccountType }
-  | { kind: 'deleteAccount'; account: Account }
-  | { kind: 'deleteMany'; ids: number[] }
+  { kind: 'type'; type?: AccountType } | { kind: 'account'; typeId?: number; account?: Account }
 
 /** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
 export default function App() {
@@ -159,6 +155,39 @@ function UnlockedApp({
   const done = (): void => {
     setModal(null)
     void reload()
+  }
+
+  // Xóa = chuyển vào Thùng rác, không hỏi lại; thanh ở đáy thanh bên cho "Hoàn tác" (mục 5A).
+  const [undo, setUndo] = useState<{
+    id: number
+    message: string
+    restore: () => Promise<unknown>
+  } | null>(null)
+  const showUndo = (message: string, restore: () => Promise<unknown>): void =>
+    setUndo((prev) => ({ id: (prev?.id ?? 0) + 1, message, restore }))
+  const trashAccounts = async (list: Account[]): Promise<void> => {
+    if (list.length === 0) return
+    const ids = list.map((a) => a.id)
+    await window.api.removeAccounts(ids)
+    setPicked((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
+    void reload()
+    showUndo(
+      list.length === 1
+        ? t('undo.account', { name: accountDisplayName(list[0]!) })
+        : t('undo.many', { count: list.length }),
+      async () => {
+        await window.api.restoreAccounts(ids)
+        await reload()
+      },
+    )
+  }
+  const trashType = async (type: AccountType): Promise<void> => {
+    await window.api.removeAccountType(type.id)
+    void reload()
+    showUndo(t('undo.type', { name: type.name }), async () => {
+      await window.api.restoreAccountType(type.id)
+      await reload()
+    })
   }
 
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -318,13 +347,17 @@ function UnlockedApp({
           onAddType={() => setModal({ kind: 'type' })}
           onAddAccount={(type) => setModal({ kind: 'account', typeId: type.id })}
           onEditType={(type) => setModal({ kind: 'type', type })}
-          onDeleteType={(type) => setModal({ kind: 'deleteType', type })}
+          onDeleteType={(type) => {
+            void trashType(type)
+          }}
           onManageType={(type) => {
             setProxyScreen(null)
             setAccountsScreen({ typeId: type.id })
           }}
           onEditAccount={(account) => setModal({ kind: 'account', account })}
-          onDeleteAccount={(account) => setModal({ kind: 'deleteAccount', account })}
+          onDeleteAccount={(account) => {
+            void trashAccounts([account])
+          }}
           filter={filter}
           onFilterChange={setFilter}
           selectedIds={pickedSet}
@@ -351,7 +384,9 @@ function UnlockedApp({
             <button
               type="button"
               className="btn btn-delete"
-              onClick={() => setModal({ kind: 'deleteMany', ids: pickedIds })}
+              onClick={() => {
+                void trashAccounts(accounts.filter((a) => pickedSet.has(a.id)))
+              }}
             >
               <TrashIcon />
               {t('common.delete')}
@@ -360,6 +395,14 @@ function UnlockedApp({
               {t('selection.clear')}
             </button>
           </div>
+        )}
+        {undo && (
+          <UndoBar
+            key={undo.id}
+            message={undo.message}
+            onUndo={undo.restore}
+            onDismiss={() => setUndo(null)}
+          />
         )}
         <div className="sidebar-footer">
           <span className="sidebar-ram">
@@ -386,6 +429,7 @@ function UnlockedApp({
               void window.api.openTab(account.id)
             }}
             onEditAccount={(account) => setModal({ kind: 'account', account })}
+            onTrashAccounts={trashAccounts}
             onDataChanged={() => {
               void reload()
             }}
@@ -570,34 +614,6 @@ function UnlockedApp({
           onCancel={close}
         />
       )}
-      {modal?.kind === 'deleteType' && (
-        <ConfirmDialog
-          title={t('confirm.deleteTypeTitle')}
-          message={t('confirm.deleteType', {
-            name: modal.type.name,
-            count: accounts.filter((a) => a.typeId === modal.type.id).length,
-          })}
-          confirmLabel={t('confirm.moveToTrash')}
-          onConfirm={async () => {
-            await window.api.removeAccountType(modal.type.id)
-            done()
-          }}
-          onCancel={close}
-        />
-      )}
-      {modal?.kind === 'deleteMany' && (
-        <ConfirmDialog
-          title={t('confirm.deleteManyTitle')}
-          message={t('confirm.deleteMany', { count: modal.ids.length })}
-          confirmLabel={t('confirm.moveToTrash')}
-          onConfirm={async () => {
-            await window.api.removeAccounts(modal.ids)
-            setPicked(new Set())
-            done()
-          }}
-          onCancel={close}
-        />
-      )}
       {downloadsOpen && (
         <DownloadsDialog downloads={downloads} onClose={() => setDownloadsOpen(false)} />
       )}
@@ -607,18 +623,6 @@ function UnlockedApp({
           onChanged={() => {
             void reload()
           }}
-        />
-      )}
-      {modal?.kind === 'deleteAccount' && (
-        <ConfirmDialog
-          title={t('confirm.deleteAccountTitle')}
-          message={t('confirm.deleteAccount', { name: accountDisplayName(modal.account) })}
-          confirmLabel={t('confirm.moveToTrash')}
-          onConfirm={async () => {
-            await window.api.removeAccount(modal.account.id)
-            done()
-          }}
-          onCancel={close}
         />
       )}
       {whatsNew && (

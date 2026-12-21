@@ -12,6 +12,8 @@ import { validateTotpSecret } from '../../../shared/validation'
 import { Dialog } from './Dialog'
 import { fieldFromError, type FormField } from './form-error'
 
+const ADVANCED_FIELDS: FormField[] = ['notes', 'tags', 'sleepAfterMinutes', 'closeAfterMinutes']
+
 interface AccountFormProps {
   types: AccountType[]
   /** Loại chọn sẵn khi thêm. */
@@ -55,6 +57,23 @@ export function AccountForm({
   const [defaults, setDefaults] = useState<TabLifecycleSettings | null>(null)
   const [error, setError] = useState<{ field: FormField | null } | null>(null)
   const [saving, setSaving] = useState(false)
+  /** Báo lỗi một ô; ô trong mục Nâng cao thì mở mục đó để thấy lỗi. */
+  const fail = (field: FormField | null): void => {
+    if (field !== null && ADVANCED_FIELDS.includes(field)) setAdvancedOpen(true)
+    setError({ field })
+  }
+  // Mục "Nâng cao" (ghi chú, nhãn, proxy, tab) thu gọn để hộp ngắn; mở sẵn khi tài khoản đã có giá trị ở đó.
+  const [advancedOpen, setAdvancedOpen] = useState(
+    Boolean(
+      account &&
+      (account.notes !== '' ||
+        account.tags.length > 0 ||
+        account.proxyId !== null ||
+        account.alwaysOn ||
+        account.sleepAfterMinutes !== null ||
+        account.closeAfterMinutes !== null),
+    ),
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -83,13 +102,13 @@ export function AccountForm({
       try {
         validateTotpSecret(totpSecret)
       } catch {
-        setError({ field: 'totpSecret' })
+        fail('totpSecret')
         return
       }
     }
     const sleepAfterMinutes = minutes(sleepAfter, 1)
     if (sleepAfterMinutes === undefined) {
-      setError({ field: 'sleepAfterMinutes' })
+      fail('sleepAfterMinutes')
       return
     }
     const closeAfterMinutes = minutes(closeAfter, 2)
@@ -98,7 +117,7 @@ export function AccountForm({
       closeAfterMinutes === undefined ||
       (closeAfterMinutes !== null && closeAfterMinutes <= effectiveSleep)
     ) {
-      setError({ field: 'closeAfterMinutes' })
+      fail('closeAfterMinutes')
       return
     }
     setSaving(true)
@@ -135,7 +154,7 @@ export function AccountForm({
         await window.api.updateAccounts([accountId], { proxyId })
       onDone()
     } catch (err) {
-      setError({ field: fieldFromError(err) })
+      fail(fieldFromError(err))
     } finally {
       setSaving(false)
     }
@@ -188,21 +207,6 @@ export function AccountForm({
       </label>
       {fieldError('username')}
       <label>
-        {t('form.notes')}
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />
-      </label>
-      {fieldError('notes')}
-      <label>
-        {t('form.tags')}
-        <input
-          value={tagsInput}
-          onChange={(e) => setTagsInput(e.target.value)}
-          autoComplete="off"
-          spellCheck={false}
-        />
-      </label>
-      {fieldError('tags')}
-      <label>
         {t('form.password')}
         <input
           type="password"
@@ -245,70 +249,6 @@ export function AccountForm({
           {t('form.clearTotp')}
         </label>
       )}
-      <label>
-        {t('form.proxy')}
-        <select
-          value={proxyId ?? ''}
-          onChange={(e) => setProxyId(e.target.value === '' ? null : Number(e.target.value))}
-        >
-          <option value="">{t('proxies.none')}</option>
-          {proxies.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="hint">{t('form.proxyHint')}</p>
-      <fieldset className="form-section">
-        <legend>{t('form.tabSection')}</legend>
-        <label className="inline">
-          <input
-            type="checkbox"
-            checked={alwaysOn}
-            onChange={(e) => setAlwaysOn(e.target.checked)}
-          />
-          {t('form.alwaysOn')}
-        </label>
-        <div className="form-row">
-          <label>
-            {t('form.sleepAfter')}
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={129_600}
-              value={sleepAfter}
-              placeholder={defaults ? String(defaults.sleepAfterMinutes) : ''}
-              aria-invalid={error?.field === 'sleepAfterMinutes' || undefined}
-              onChange={(e) => setSleepAfter(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('form.closeAfter')}
-            <input
-              type="number"
-              inputMode="numeric"
-              min={2}
-              max={129_600}
-              value={closeAfter}
-              placeholder={defaults ? String(defaults.closeAfterMinutes) : ''}
-              aria-invalid={error?.field === 'closeAfterMinutes' || undefined}
-              onChange={(e) => setCloseAfter(e.target.value)}
-            />
-          </label>
-        </div>
-        {fieldError('sleepAfterMinutes')}
-        {fieldError('closeAfterMinutes')}
-        {defaults && (
-          <p className="hint">
-            {t('form.idleHint', {
-              sleep: defaults.sleepAfterMinutes,
-              close: defaults.closeAfterMinutes,
-            })}
-          </p>
-        )}
-      </fieldset>
       {!account && (
         <label>
           {t('form.type')}
@@ -324,6 +264,92 @@ export function AccountForm({
           </select>
         </label>
       )}
+      <details
+        className="form-advanced"
+        open={advancedOpen}
+        onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
+      >
+        <summary>{t('form.advanced')}</summary>
+        <label>
+          {t('form.notes')}
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />
+        </label>
+        {fieldError('notes')}
+        <label>
+          {t('form.tags')}
+          <input
+            value={tagsInput}
+            onChange={(e) => setTagsInput(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+        {fieldError('tags')}
+        <label>
+          {t('form.proxy')}
+          <select
+            value={proxyId ?? ''}
+            onChange={(e) => setProxyId(e.target.value === '' ? null : Number(e.target.value))}
+          >
+            <option value="">{t('proxies.none')}</option>
+            {proxies.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="hint">{t('form.proxyHint')}</p>
+        <fieldset className="form-section">
+          <legend>{t('form.tabSection')}</legend>
+          <label className="inline">
+            <input
+              type="checkbox"
+              checked={alwaysOn}
+              onChange={(e) => setAlwaysOn(e.target.checked)}
+            />
+            {t('form.alwaysOn')}
+          </label>
+          <div className="form-row">
+            <label>
+              {t('form.sleepAfter')}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={129_600}
+                value={sleepAfter}
+                placeholder={defaults ? String(defaults.sleepAfterMinutes) : ''}
+                aria-invalid={error?.field === 'sleepAfterMinutes' || undefined}
+                onChange={(e) => setSleepAfter(e.target.value)}
+              />
+            </label>
+            <label>
+              {t('form.closeAfter')}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={2}
+                max={129_600}
+                value={closeAfter}
+                placeholder={defaults ? String(defaults.closeAfterMinutes) : ''}
+                aria-invalid={error?.field === 'closeAfterMinutes' || undefined}
+                onChange={(e) => setCloseAfter(e.target.value)}
+              />
+            </label>
+          </div>
+          {fieldError('sleepAfterMinutes')}
+          {fieldError('closeAfterMinutes')}
+          {defaults && (
+            <p className="hint">
+              {t('form.idleHint', {
+                sleep: defaults.sleepAfterMinutes,
+                close: defaults.closeAfterMinutes,
+              })}
+            </p>
+          )}
+        </fieldset>
+      </details>
       {error && error.field === null && (
         <p className="field-error" role="alert">
           {t('form.errorGeneric')}

@@ -37,27 +37,20 @@ describe('UpdateSettings', () => {
     expect(screen.getByText('Phiên bản hiện tại: 0.15.0')).toBeTruthy()
   })
 
-  it('checks on demand, disables the button while checking, then says it is up to date', async () => {
+  it('checks by itself when opened, shows progress, then says it is up to date', async () => {
     let resolve: (s: UpdateState) => void = () => undefined
     const onCheck = vi.fn(() => new Promise<UpdateState>((r) => (resolve = r)))
-    const user = userEvent.setup()
     await renderUpdates({ onCheck })
-    await user.click(screen.getByRole('button', { name: 'Kiểm tra cập nhật' }))
     expect(onCheck).toHaveBeenCalledOnce()
-    const busy = screen.getByRole<HTMLButtonElement>('button', { name: 'Đang kiểm tra…' })
-    expect(busy.disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Kiểm tra cập nhật' })).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Đang kiểm tra…')
     resolve({ status: 'idle' })
-    expect(await screen.findByRole('status')).toHaveProperty(
-      'textContent',
-      'Bạn đang dùng bản mới nhất.',
-    )
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Kiểm tra cập nhật' }).disabled,
-    ).toBe(false)
+    expect(await screen.findByText('Bạn đang dùng bản mới nhất.')).toBeTruthy()
+    expect(screen.queryByText('Đang kiểm tra…')).toBeNull()
   })
 
-  it('does not claim "up to date" before any check', async () => {
-    await renderUpdates()
+  it('does not claim "up to date" while the check is running', async () => {
+    await renderUpdates({ onCheck: vi.fn(() => new Promise<UpdateState>(() => undefined)) })
     expect(screen.queryByText('Bạn đang dùng bản mới nhất.')).toBeNull()
   })
 
@@ -86,10 +79,15 @@ describe('UpdateSettings', () => {
     })
     expect(screen.getByText('Đang tải bản 0.16.0: 42%')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Cập nhật' })).toBeNull()
-    // Đang tải thì không cho kiểm tra chồng lên.
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Kiểm tra cập nhật' }).disabled,
-    ).toBe(true)
+  })
+
+  it('does not check again by itself while downloading or once downloaded', async () => {
+    const onCheck = vi.fn().mockResolvedValue({ status: 'idle' })
+    await renderUpdates({
+      onCheck,
+      state: { status: 'downloading', version: '0.16.0', notes: [], percent: 42 },
+    })
+    expect(onCheck).not.toHaveBeenCalled()
   })
 
   it('restarts to install once downloaded', async () => {
@@ -109,13 +107,18 @@ describe('UpdateSettings', () => {
     expect(all.onDownload).toHaveBeenCalledOnce()
   })
 
-  it('shows an error when the check itself fails, without crashing', async () => {
+  it('shows an error when the check itself fails, and lets the user check again', async () => {
     const user = userEvent.setup()
-    await renderUpdates({ onCheck: vi.fn().mockRejectedValue(new Error('offline')) })
-    await user.click(screen.getByRole('button', { name: 'Kiểm tra cập nhật' }))
+    const onCheck = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({
+      status: 'idle',
+    })
+    await renderUpdates({ onCheck })
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Không kiểm tra được bản mới. Thử lại sau.',
     )
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }))
+    expect(onCheck).toHaveBeenCalledTimes(2)
+    expect(await screen.findByText('Bạn đang dùng bản mới nhất.')).toBeTruthy()
   })
 
   it('shows "…" while the version is not loaded yet', async () => {

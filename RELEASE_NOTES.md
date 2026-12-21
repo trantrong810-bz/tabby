@@ -1,5 +1,18 @@
 # Ghi chú phát hành
 
+## 0.38.0 — 2026-12-21
+
+- Xóa cookie, tài khoản, loại hoặc nhiều tài khoản không còn hỏi lại; sau khi xóa có nút "Hoàn tác" trong vài giây
+- Bấm một lần vào tài khoản ở thanh bên chỉ chọn tài khoản; bấm đúp, nhấn Enter, bấm nút "Mở" hoặc chuột phải rồi chọn "Mở" để mở
+- Bảng cookie, thùng rác và nhật ký MCP sắp xếp được khi bấm vào tiêu đề cột
+- Nhật ký MCP tự tải khi mở, nút "Làm mới" để xem lệnh mới
+- Đổi, tắt hoặc bật mã PIN qua hộp thoại riêng
+- Mở mục Cập nhật là tự kiểm tra bản mới
+- Mỗi trang cài đặt có một nút Lưu ở cuối trang
+- Hộp thêm/sửa tài khoản gọn hơn: ghi chú, nhãn, proxy và cài đặt tab nằm trong mục "Nâng cao"
+- Bảng quản lý tài khoản xếp theo loại như thanh bên, cột Thao tác luôn nhìn thấy ở mép phải
+- Màn khóa tối hơn, Đo RAM xếp thẳng hàng, hộp Tải về trống gọn hơn
+
 ## 0.37.1 — 2026-12-21
 
 - Màn MCP cho AI gọn hơn: mã truy cập được gập vào mục "Nâng cao" ở cuối, vì lệnh kết nối đã tự lấy mã và bạn không cần chép mã nữa

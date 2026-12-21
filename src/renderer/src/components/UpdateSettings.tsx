@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { UpdateState } from '../../../shared/types'
 
@@ -29,8 +29,8 @@ function Notes({ notes }: { notes: string[] }) {
 }
 
 /**
- * Mục "Cập nhật" trong Cài đặt (ui-dot-1): phiên bản đang chạy, nút kiểm tra bản mới,
- * và hành động theo `state` (tải, tiến độ, khởi động lại, lỗi). Hợp đồng: UpdateSettings.test.tsx.
+ * Mục "Cập nhật" trong Cài đặt (ui-dot-1): phiên bản đang chạy, tự kiểm tra bản mới khi mở mục
+ * (không có nút "Kiểm tra cập nhật"; lỗi thì có nút "Thử lại"), và hành động theo `state` (tải, tiến độ, khởi động lại, lỗi). Hợp đồng: UpdateSettings.test.tsx.
  */
 export function UpdateSettings({
   version,
@@ -40,23 +40,44 @@ export function UpdateSettings({
   onInstall,
 }: UpdateSettingsProps) {
   const { t } = useTranslation()
-  const [checking, setChecking] = useState(false)
+  // Mở mục Cập nhật là kiểm tra luôn (một lần mỗi lần mở), trừ khi đang tải, đã tải xong hoặc tải lỗi
+  // (khi đó nút "Thử lại" của phần tải là việc cần làm).
+  const [autoCheck] = useState(
+    () =>
+      state.status !== 'downloading' && state.status !== 'downloaded' && state.status !== 'error',
+  )
+  const [checking, setChecking] = useState(autoCheck)
   const [upToDate, setUpToDate] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  async function handleCheck() {
+  const runCheck = useCallback(
+    (): Promise<void> =>
+      onCheck().then(
+        (next) => {
+          if (next.status === 'idle') setUpToDate(true)
+          setChecking(false)
+        },
+        () => {
+          setFailed(true)
+          setChecking(false)
+        },
+      ),
+    [onCheck],
+  )
+
+  function handleCheck() {
     setChecking(true)
     setUpToDate(false)
     setFailed(false)
-    try {
-      const next = await onCheck()
-      if (next.status === 'idle') setUpToDate(true)
-    } catch {
-      setFailed(true)
-    } finally {
-      setChecking(false)
-    }
+    void runCheck()
   }
+
+  const started = useRef(false)
+  useEffect(() => {
+    if (!autoCheck || started.current) return
+    started.current = true
+    void runCheck()
+  }, [autoCheck, runCheck])
 
   const manual = state.status === 'available' && state.manual === true
 
@@ -64,17 +85,11 @@ export function UpdateSettings({
     <section className="update-settings" aria-labelledby="update-settings-title">
       <h2 id="update-settings-title">{t('updates.open')}</h2>
       <p>{t('updates.current', { version: version ?? '…' })}</p>
-      <button
-        type="button"
-        className="btn"
-        aria-busy={checking}
-        disabled={checking || state.status === 'downloading'}
-        onClick={() => {
-          void handleCheck()
-        }}
-      >
-        {checking ? t('updates.checking') : t('updates.check')}
-      </button>
+      {checking && (
+        <p className="update-checking" role="status">
+          <span className="spinner" aria-hidden="true" /> {t('updates.checking')}
+        </p>
+      )}
 
       {upToDate && state.status === 'idle' && (
         <p className="notice-success" role="status">
@@ -82,9 +97,14 @@ export function UpdateSettings({
         </p>
       )}
       {failed && (
-        <p className="field-error" role="alert">
-          {t('updates.checkFailed')}
-        </p>
+        <div>
+          <p className="field-error" role="alert">
+            {t('updates.checkFailed')}
+          </p>
+          <button type="button" className="btn" onClick={handleCheck}>
+            {t('update.retry')}
+          </button>
+        </div>
       )}
 
       {state.status === 'available' && (

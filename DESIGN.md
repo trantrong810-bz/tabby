@@ -145,7 +145,7 @@ Segoe UI Variable (có sẵn trên Windows 11), không tải font ngoài. Cỡ g
 
 ## Elevation & Depth
 
-Phẳng, phân lớp bằng màu nền. Chỉ hai bóng: `--shadow-menu` (menu, thả xuống) và `--shadow-dialog` (hộp thoại, bảng Ctrl+K). Lớp phủ `--color-overlay` sau hộp thoại.
+Phẳng, phân lớp bằng màu nền. Chỉ hai bóng: `--shadow-menu` (menu, thả xuống) và `--shadow-dialog` (hộp thoại, bảng Ctrl+K). Lớp phủ `--color-overlay` sau hộp thoại; `--color-overlay-lock` (đậm hơn, vẫn thấy mờ phía sau) trên nền của màn khóa.
 
 ## Shapes
 

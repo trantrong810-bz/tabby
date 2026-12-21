@@ -30,6 +30,8 @@ export interface RowContext {
   typeFor?: (typeId: number) => Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | undefined
   /** Proxy của tài khoản (cột Proxy, bộ lọc Proxy); undefined nếu không có hoặc chưa tải. */
   proxyFor?: (proxyId: number) => Pick<ProxyServer, 'id' | 'name' | 'status'> | undefined
+  /** Thứ tự của loại trên thanh bên (để thứ tự mặc định giống thanh bên: theo loại, rồi trong loại). */
+  typeOrderFor?: (typeId: number) => number
   /** Cột có nghĩa với tài khoản này không (loại không có cột đó thì ô "Không có"). Mặc định có. */
   appliesTo?: (account: Account, key: AccountColumnKey) => boolean
 }
@@ -108,11 +110,20 @@ function sortValue(
   }
 }
 
-const bySidebarOrder = (a: Account, b: Account): number => a.sortOrder - b.sortOrder || a.id - b.id
+/** Thứ tự thanh bên: theo thứ tự loại, rồi thứ tự tài khoản trong loại. */
+function sidebarOrder(ctx: RowContext): (a: Account, b: Account) => number {
+  const typeOrder = ctx.typeOrderFor ?? (() => 0)
+  return (a, b) =>
+    typeOrder(a.typeId) - typeOrder(b.typeId) ||
+    a.typeId - b.typeId ||
+    a.sortOrder - b.sortOrder ||
+    a.id - b.id
+}
 
 /** Không đổi mảng gốc. null = thứ tự thanh bên. Ô trống xếp cuối ở cả hai chiều. */
 export function sortAccounts(accounts: Account[], sort: SortState, ctx: RowContext): Account[] {
   const out = [...accounts]
+  const bySidebarOrder = sidebarOrder(ctx)
   if (sort === null) return out.sort(bySidebarOrder)
   const sign = sort.dir === 'asc' ? 1 : -1
   const values = new Map(out.map((a) => [a.id, sortValue(a, sort.key, ctx)]))

@@ -131,9 +131,12 @@ describe('Sidebar selection, filter and ordering', () => {
     expect(lastSelection(spies)).toEqual([11, 12, 13, 21])
     expect(spies.onSelectAccount).not.toHaveBeenCalled()
     expect(row('An').textContent).toContain('đã chọn')
-    // Bấm thường: bỏ chọn và mở tab.
+    // Bấm thường: bỏ chọn nhiều, chỉ chọn tài khoản này, chưa mở tab.
     await user.click(row('Chi'))
     expect(lastSelection(spies)).toEqual([])
+    expect(spies.onSelectAccount).not.toHaveBeenCalled()
+    // Bấm đúp mới mở.
+    await user.dblClick(row('Chi'))
     expect(spies.onSelectAccount).toHaveBeenCalledWith(expect.objectContaining({ id: 13 }))
   })
 
