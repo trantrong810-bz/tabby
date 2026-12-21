@@ -1,21 +1,5 @@
 # Changelog
 
-## 0.29.0 — 2026-12-21
-
-### Developer
-
-- shared/cookies.ts: CookieRecord validation, JSON / Netscape import parser (max 5000 cookies, 2 MB), Netscape export; cookieSiteOf/belongsToSite/toCookieJson/toCookieHeader moved here
-- main/cookies.ts: createCookieEditor (list/save/remove/importRecords/exportText) on the account partition
-- New IPC: cookies:list|save|remove|importText|importFile|exportText|exportFile, all inputs validated; MCP still has no cookie tool
-- Column widths in localStorage `tabby.accountsColumnWidths.v1` (48–800 px)
-
-### Commits
-
-#### Features
-
-- d996b0e feat(ui): account id only in the address bar, type icons in the Loại column, sortable and resizable header cells
-- ed071aa feat(cookies): view, edit, import and export an account's cookies from its tab
-
 ## 0.28.0 — 2026-12-21
 
 ### Developer
