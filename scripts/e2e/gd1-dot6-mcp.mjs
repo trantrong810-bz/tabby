@@ -186,7 +186,7 @@ check('25 tools listed', tools.length === 25, tools.join(','))
 check('no type enabled → agent sees nothing', (await call('list_accounts')).json().length === 0)
 
 // Bật loại "Hộp thư", tắt riêng "Thư 3". "Riêng tư" vẫn tắt.
-await page.getByRole('checkbox', { name: 'Hộp thư' }).click()
+await page.getByRole('checkbox', { name: 'Hộp thư', exact: true }).click()
 await page.getByRole('checkbox', { name: 'Thư 3' }).click()
 await page.waitForTimeout(300)
 const visible = (await call('list_accounts')).json()
