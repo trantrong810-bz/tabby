@@ -85,10 +85,6 @@ const STATE_EVENTS = [
   'page-title-updated',
 ] as const
 
-export class TabHiddenError extends Error {
-  override name = 'TabHiddenError'
-}
-
 /** Tab đã đóng để trả RAM; phải chuyển sang tab (tải lại) mới đọc được trang. */
 export class TabUnloadedError extends Error {
   override name = 'TabUnloadedError'
@@ -437,19 +433,23 @@ export class TabManager {
   }
 
   /**
-   * Chụp ảnh tab cho MCP. Chỉ chụp được tab đang hiện trên màn hình: trên Windows, chụp trang
-   * đang ẩn trả ảnh rỗng hoặc treo, nên báo lỗi rõ thay vì thử.
+   * Chụp ảnh tab cho MCP, cả tab đang ẩn. `hidden` báo cho hàm chụp biết tab không hiện trên màn
+   * hình, để chụp mà vẫn giữ trang ở trạng thái ẩn (`capturePage` với `stayHidden`).
    */
-  async capture<T>(accountId: number, shoot: (wc: WebContents) => Promise<T>): Promise<T> {
+  async capture<T>(
+    accountId: number,
+    shoot: (wc: WebContents, hidden: boolean) => Promise<T>,
+  ): Promise<T> {
     const view = this.loadedView(accountId)
     const area = this.area
     const shown = area !== null && area.width > 0 && area.height > 0 && accountId === this.activeId
-    if (!shown) {
-      throw new TabHiddenError(
-        `tab ${accountId} is not on screen: call switch_tab, and the user must be on the tab screen`,
-      )
-    }
-    return shoot(view.webContents)
+    return shoot(view.webContents, !shown)
+  }
+
+  /** Ghi nhận tab vừa được AI dùng, để bộ quản lý không cho ngủ/đóng. Tab chưa mở thì bỏ qua. */
+  touch(accountId: number): void {
+    const entry = this.tabs.get(accountId)
+    if (entry) entry.lastUsedAt = this.now()
   }
 
   private loadedView(accountId: number): TabView {

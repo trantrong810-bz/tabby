@@ -14,12 +14,33 @@ export const MAX_ELEMENTS = 300
 export const MAX_TYPE_CHARS = 5000
 export const MAX_UPLOAD_FILES = 10
 export const WAIT_POLL_MS = 1000
+/** Chờ phần tử: hỏi nhanh hơn chờ chữ, vì AI thường chờ đúng kết quả (vd thẻ video). */
+export const ELEMENT_POLL_MS = 500
+export const MAX_FOUND = 50
+/** Chờ tải trang: hỏi mỗi 200 ms, và không coi là xong trước 250 ms (trang có thể chưa bắt đầu tải). */
+export const LOAD_POLL_MS = 200
+export const LOAD_GRACE_MS = 250
 
 /** Phần webContents mà PageControl dùng (để test được bằng đối tượng giả). */
 export interface PageTarget {
   debugger: DebuggerLike
   executeJavaScriptInIsolatedWorld(worldId: number, scripts: { code: string }[]): Promise<unknown>
   isDestroyed(): boolean
+  isLoading(): boolean
+  getURL(): string
+  getTitle(): string
+}
+
+/**
+ * Điều kiện tìm phần tử (dùng chung cho mọi trang). `text`: khớp tên hoặc chữ của phần tử, không
+ * phân biệt hoa thường và dấu. `role`: đúng vai trò (button, link, textbox, video…). `selector`:
+ * bộ chọn CSS; có thì xét mọi phần tử khớp (kể cả không bấm được như video, div) thay cho danh
+ * sách phần tử tương tác.
+ */
+export interface ElementQuery {
+  text?: string
+  role?: string
+  selector?: string
 }
 
 export interface PageElement {
@@ -30,6 +51,10 @@ export interface PageElement {
   checked?: boolean
   disabled?: boolean
   in_view: boolean
+  /** Link của video/âm thanh/ảnh. */
+  src?: string
+  /** Địa chỉ của link. */
+  href?: string
 }
 
 export interface PageSnapshot {
@@ -88,10 +113,17 @@ export class StaleElementError extends Error {
 
 // ---- Script chạy trong world riêng. Viết dạng chuỗi để bản build không đổi gì bên trong. ----
 
-/** Liệt kê phần tử tương tác được, lưu vào `globalThis.__tabbyRefs` của world riêng. */
-export function snapshotScript(max: number): string {
+/**
+ * Liệt kê phần tử tương tác được (hoặc khớp `query`), lưu vào `globalThis.__tabbyRefs` của world
+ * riêng. Bộ chọn CSS sai cú pháp trả `{ error: 'selector' }`.
+ */
+export function snapshotScript(max: number, query?: ElementQuery): string {
   return `(() => {
   const max = ${Math.trunc(max)};
+  const q = ${JSON.stringify(query ?? {})};
+  const fold = (s) => String(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+  const needle = q.text ? fold(q.text).replace(/\\s+/g, ' ').trim() : '';
+  if (q.selector) { try { document.querySelector(q.selector); } catch (e) { return { error: 'selector' }; } }
   const SEL = 'a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=checkbox],[role=radio],[role=tab],[role=menuitem],[role=option],[role=switch],[role=combobox],[role=textbox],[role=slider],[contenteditable=""],[contenteditable=true],[tabindex]:not([tabindex="-1"])';
   const clean = (s) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, 120);
   const visible = (el) => {
@@ -108,6 +140,8 @@ export function snapshotScript(max: number): string {
     if (tag === 'a') return 'link';
     if (tag === 'button' || tag === 'summary') return 'button';
     if (tag === 'select') return 'combobox';
+    if (tag === 'video' || tag === 'audio') return tag;
+    if (tag === 'img') return 'image';
     if (tag === 'textarea') return 'textbox';
     if (tag === 'input') {
       const t = typeOf(el);
@@ -152,9 +186,18 @@ export function snapshotScript(max: number): string {
     if (tag === 'input' && typeOf(el) === 'hidden') return;
     const file = tag === 'input' && typeOf(el) === 'file';
     if (!file && !visible(el)) return;
+    const role = roleOf(el);
+    const name = nameOf(el);
+    if (q.role && role !== q.role) return;
+    if (needle && !fold(name + ' ' + (el.innerText || el.textContent || '')).replace(/\\s+/g, ' ').includes(needle)) return;
     total++;
     if (elements.length >= max) return;
-    const item = { ref: refs.length, role: roleOf(el), name: nameOf(el) };
+    const item = { ref: refs.length, role, name };
+    if (tag === 'video' || tag === 'audio' || tag === 'img') {
+      const src = el.currentSrc || el.src || (el.querySelector('source[src]') ? el.querySelector('source[src]').src : '');
+      if (src) item.src = String(src).slice(0, 500);
+    }
+    if (tag === 'a' && el.href) item.href = String(el.href).slice(0, 500);
     if ((tag === 'input' || tag === 'textarea') && typeOf(el) !== 'password' && !file) {
       const t = typeOf(el);
       if (t === 'checkbox' || t === 'radio') item.checked = !!el.checked;
@@ -172,7 +215,7 @@ export function snapshotScript(max: number): string {
   };
   const walk = (root) => {
     for (const el of root.querySelectorAll('*')) {
-      if (el.matches(SEL)) consider(el);
+      if (el.matches(q.selector || SEL)) consider(el);
       if (el.shadowRoot) walk(el.shadowRoot);
     }
   };
@@ -297,6 +340,52 @@ export class PageControl {
     const r = (await this.run(this.target(accountId), snapshotScript(limit))) as PageSnapshot | null
     if (!r || !Array.isArray(r.elements)) throw new Error('could not read the page')
     return r
+  }
+
+  /** Tìm phần tử theo điều kiện (refs mới thay refs cũ). */
+  async find(accountId: number, query: ElementQuery, max = 20): Promise<PageSnapshot> {
+    const limit = Math.max(1, Math.min(MAX_FOUND, Math.trunc(max)))
+    return this.query(this.target(accountId), limit, query)
+  }
+
+  /** Chờ phần tử khớp điều kiện xuất hiện (hoặc hết khi `gone`). Trả vài phần tử khớp cuối cùng. */
+  async waitForElement(
+    accountId: number,
+    query: ElementQuery,
+    gone: boolean,
+    timeoutMs: number,
+  ): Promise<{ found: boolean; waitedMs: number; elements: PageElement[] }> {
+    const start = this.now()
+    for (;;) {
+      const snap = await this.query(this.target(accountId), 5, query)
+      const waitedMs = this.now() - start
+      if (snap.total > 0 !== gone) return { found: true, waitedMs, elements: snap.elements }
+      if (waitedMs >= timeoutMs) return { found: false, waitedMs, elements: snap.elements }
+      await this.sleep(Math.min(ELEMENT_POLL_MS, Math.max(1, timeoutMs - waitedMs)))
+    }
+  }
+
+  /** Chờ trang tải xong (không còn đang tải và tài liệu đã đọc xong). */
+  async waitForLoad(
+    accountId: number,
+    timeoutMs: number,
+  ): Promise<{ loaded: boolean; waitedMs: number; url: string; title: string }> {
+    const start = this.now()
+    for (;;) {
+      const wc = this.target(accountId)
+      const busy = wc.isLoading()
+      const waitedMs = this.now() - start
+      if (!busy && waitedMs >= LOAD_GRACE_MS) {
+        const state = await this.run(wc, 'document.readyState').catch(() => 'loading')
+        if (state !== 'loading') {
+          return { loaded: true, waitedMs, url: wc.getURL(), title: wc.getTitle() }
+        }
+      }
+      if (waitedMs >= timeoutMs) {
+        return { loaded: false, waitedMs, url: wc.getURL(), title: wc.getTitle() }
+      }
+      await this.sleep(Math.min(LOAD_POLL_MS, Math.max(1, timeoutMs - waitedMs)))
+    }
   }
 
   /** Bấm chuột trái vào giữa phần tử. Trả chữ của phần tử đang che (nếu có). */
@@ -435,6 +524,14 @@ export class PageControl {
     const wc = this.deps.target(accountId)
     if (wc.isDestroyed()) throw new Error(`tab ${accountId} is gone`)
     return wc
+  }
+
+  private async query(wc: PageTarget, max: number, query: ElementQuery): Promise<PageSnapshot> {
+    const r = (await this.run(wc, snapshotScript(max, query))) as
+      (PageSnapshot & { error?: string }) | null
+    if (r?.error === 'selector') throw new Error(`invalid CSS selector: ${query.selector ?? ''}`)
+    if (!r || !Array.isArray(r.elements)) throw new Error('could not read the page')
+    return r
   }
 
   private run(wc: PageTarget, code: string): Promise<unknown> {
