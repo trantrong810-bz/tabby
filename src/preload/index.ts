@@ -44,6 +44,8 @@ const api: AppApi = {
   reorderAccounts: (typeId, ids) => ipcRenderer.invoke(IPC.accountsReorder, typeId, ids),
   reorderAccountTypes: (ids) => ipcRenderer.invoke(IPC.accountTypesReorder, ids),
   setAccountTypeMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountTypesSetMcp, id, enabled),
+  setAccountTypePageControl: (id, enabled) =>
+    ipcRenderer.invoke(IPC.accountTypesSetPageControl, id, enabled),
   setAccountTypeIcon: (id, icon) => ipcRenderer.invoke(IPC.accountTypesSetIcon, id, icon),
   pickAccountTypeIcon: (id) => ipcRenderer.invoke(IPC.accountTypesPickIcon, id),
   setAccountMcp: (id, enabled) => ipcRenderer.invoke(IPC.accountsSetMcp, id, enabled),

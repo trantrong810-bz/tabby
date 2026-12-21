@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.32.0 — 2026-12-21
+
+- Claude và AI agent giờ làm được ngay trên trang của tài khoản: gõ chữ, bấm nút, nhấn phím, cuộn, tải file lên, chờ trang xong và chờ file tải về
+- Dùng được cho muse.ai: nhờ Claude tạo ảnh hoặc video theo prompt rồi tải về, file nằm sẵn trong thư mục Downloads\Tabby
+- Thêm ô "Cho AI thao tác trên trang" cho từng loại tài khoản trong Cài đặt › MCP cho AI, mặc định tắt
+- AI chỉ tải lên được file trong thư mục Downloads\Tabby và không bao giờ đọc được mật khẩu gõ trên trang
+- Danh sách tài khoản trong Cài đặt › MCP cho AI thụt vào dưới loại cho dễ nhìn
+
 ## 0.31.1 — 2026-12-21
 
 - Thử sửa lỗi Google báo "This browser or app may not be secure" khi đăng nhập YouTube hoặc Google trong tab: riêng trang đăng nhập Google, Tabby xưng là Google Chrome. Google có thể vẫn chặn vì họ hay đổi cách kiểm tra

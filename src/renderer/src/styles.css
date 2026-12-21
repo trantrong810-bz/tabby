@@ -1703,6 +1703,26 @@ h3 {
   padding: 2px 0;
 }
 
+/* Danh sách tài khoản của một loại: thụt vào dưới tên loại. */
+.mcp-scope > div > div {
+  padding-left: var(--space-5);
+}
+
+/* Ô "Cho AI thao tác trên trang" dưới tên loại, thụt vào như danh sách tài khoản. */
+.mcp-page-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+}
+
+.mcp-page-control-hint {
+  margin: 0 0 var(--space-1);
+  padding-left: calc(var(--space-5) + var(--space-5));
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .mcp-note,
 .metrics-note {
   color: var(--color-text-muted);

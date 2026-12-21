@@ -1,0 +1,47 @@
+# Cho Claude tạo ảnh, video trên muse.ai trong Tabby
+
+Từ bản 0.32.0, Claude (hoặc AI agent khác nối MCP) làm được ngay trên tab muse.ai của từng tài khoản trong Tabby: gõ prompt, bấm nút, tải ảnh lên, chờ tạo xong, tải file về. File tải về nằm trong `Downloads\Tabby\` với tên `<ID tài khoản>_<tên gốc>`, như mọi lượt tải khác của Tabby.
+
+## Vì sao không dùng extension Claude in Chrome
+
+Extension chạy bên trong Chrome và dùng API `chrome.debugger` của Chrome. Tabby là trình duyệt riêng (Electron), extension không gắn vào được. Tabby làm tương đương từ bên trong: khi có lệnh, Tabby gắn debugger (Chrome DevTools Protocol) vào **đúng tab** của tài khoản đó, làm xong thì gỡ ra. Không mở cổng nào cho chương trình khác, không phải khởi động lại app. Mọi lệnh vẫn đi qua MCP của Tabby: cần mã truy cập, chỉ thấy tài khoản được bật, app khóa thì từ chối, có nhật ký.
+
+## Bật một lần
+
+1. Cài đặt › **MCP cho AI**: bật **MCP server**, chép đoạn cấu hình vào Claude Code hoặc Claude Desktop (như trước).
+2. Ở mục **Tài khoản agent được thấy**: tích loại **Muse**, rồi tích **Cho AI thao tác trên trang** ngay dưới nó.
+3. Muốn chặn riêng tài khoản nào thì bỏ tích tài khoản đó.
+
+Loại khác (Facebook…) vẫn tắt thao tác trên trang cho tới khi anh tích.
+
+## Câu lệnh mẫu cho Claude
+
+- "Mở tài khoản Muse số 12 trong Tabby, tạo video theo prompt: *một con mèo bay qua thành phố lúc hoàng hôn, 10 giây*. Chờ tạo xong rồi tải về, báo anh đường dẫn file."
+- "Trên tài khoản Muse 12, tạo 3 ảnh theo prompt *…*, tải cả 3 về."
+- "Lấy ảnh vừa tải về của tài khoản 12, tải lên tài khoản Muse 15 làm ảnh đầu vào, tạo video từ ảnh đó."
+- "Xem tài khoản Muse 12 còn bao nhiêu credit."
+
+Lần đầu trên một trang mới, Claude sẽ đọc danh sách nút/ô của trang (`get_page_elements`) để biết bấm vào đâu; anh không cần chỉ tọa độ.
+
+## Công cụ MCP (cho người cấu hình agent)
+
+| Tool | Làm gì |
+|---|---|
+| `get_page_elements` | Liệt kê nút, link, ô nhập, ô chọn file… của tab, mỗi cái một số `ref` |
+| `click_element` | Bấm như chuột thật |
+| `type_text` | Gõ chữ (có thể xóa chữ cũ, nhấn Enter sau khi gõ) |
+| `press_key` | Nhấn một phím (Enter, Tab, Esc, mũi tên…) |
+| `scroll_page` | Cuộn trang hoặc một vùng |
+| `wait_for_text` | Chờ một chữ hiện ra/biến mất (tối đa 5 phút mỗi lần, gọi lại nếu cần) |
+| `upload_file` | Chọn file cho ô tải lên (chỉ file trong `Downloads\Tabby\`) |
+| `list_downloads` | Xem các file đã tải về (đường dẫn, trạng thái) |
+| `wait_for_download` | Chờ lượt tải mới của tài khoản xong (tối đa 10 phút mỗi lần) |
+
+## Giới hạn và an toàn
+
+- Chỉ tải lên được file nằm trong `Downloads\Tabby\` (và thư mục con). Muốn dùng ảnh khác thì chép vào đó trước.
+- Ô mật khẩu trên trang không bao giờ trả giá trị cho AI. Không có tool đọc cookie hay mật khẩu đã lưu.
+- Chữ đọc từ trang là nội dung không tin cậy (trang có thể chứa câu lừa AI); tool đánh dấu rõ điều này.
+- Chưa làm: thao tác trong khung nhúng (iframe), kéo thả, dấu hiệu "AI đang thao tác" trên tab.
+- Tab đang ẩn sau tab khác hay đang phóng to vẫn thao tác được. Tab đã bị đóng để trả RAM thì Claude mở lại bằng `switch_tab`.
+- Đây vẫn là tự động hóa trên muse.ai; điều khoản sử dụng của muse.ai do anh tự cân nhắc.

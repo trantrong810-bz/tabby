@@ -17,6 +17,7 @@ const type = (id: number, name: string): AccountType => ({
   autoIcon: null,
   sortOrder: id,
   mcpEnabled: false,
+  mcpPageControl: false,
   updatedAt: '',
 })
 

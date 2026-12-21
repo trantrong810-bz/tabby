@@ -16,7 +16,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 
 ## File chỉ Claude được sửa
 DeepSeek hay agent khác **không được sửa** các file này; cần thay đổi thì ghi vào báo cáo để Claude làm:
-`src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`, `src/main/mcp/controller.ts` (token), `src/main/vault.ts`, `src/main/lock-snapshot.ts`, `src/main/lock-overlay.ts`, `src/main/type-icons.ts`, `src/main/type-icons-setup.ts`, `src/main/secrets.ts`, `src/main/security.ts`, `src/main/clipboard.ts`, `src/main/totp.ts`, `src/main/cookies.ts`, `src/main/google-signin.ts`.
+`src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`, `src/main/mcp/controller.ts` (token), `src/main/vault.ts`, `src/main/lock-snapshot.ts`, `src/main/lock-overlay.ts`, `src/main/type-icons.ts`, `src/main/type-icons-setup.ts`, `src/main/secrets.ts`, `src/main/security.ts`, `src/main/clipboard.ts`, `src/main/totp.ts`, `src/main/cookies.ts`, `src/main/google-signin.ts`, `src/main/page-control.ts`, `src/main/debugger-lease.ts`.
 
 ## Đọc gì
 1. `docs/quyet-dinh.md` — quyết định đã chốt. Đây là nguồn đúng nhất; nếu khác với ke-hoach.md thì theo file này.
@@ -38,7 +38,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 - Thùng rác có khôi phục; chọn nhiều để xóa/khôi phục hàng loạt.
 - Mật khẩu duy nhất là mã PIN 6 số (không có mật khẩu chính), mọi chỗ nhập/đổi PIN dùng chung một hộp thoại 6 ô số, không có nút Hủy; khi app đang khóa có thể mở bằng 3 tên đăng nhập đã lưu (có thể tắt); sai 5 lần → chờ, thời gian chờ tăng dần.
 - Giao diện tiếng Việt + tiếng Anh (i18next).
-- MCP server trên 127.0.0.1 (token) cho Claude/AI agent: quản lý, tab, đọc trang; tắt mặc định, bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký. Thao tác trên trang để sau.
+- MCP server trên 127.0.0.1 (token) cho Claude/AI agent: quản lý, tab, đọc trang; tắt mặc định, bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký. Thao tác trên trang (bấm, gõ, tải lên, chờ, tải về) bật riêng theo loại, tắt mặc định (0.32.0, `docs/huong-dan-muse-ai.md`).
 
 ## Ngoài phạm vi (cố ý)
 Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để lách phát hiện của nền tảng. Ngoại lệ duy nhất: trang đăng nhập Google xưng là Google Chrome để Google cho đăng nhập (`src/main/google-signin.ts`, quyết định 2026-12-21).

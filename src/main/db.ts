@@ -138,6 +138,10 @@ CREATE TABLE page_history (
 );
 CREATE INDEX page_history_recent ON page_history (account_id, last_visit);
 `,
+  // 10 (ui-dot-4): cho AI thao tác trên trang của cả loại tài khoản (mặc định tắt).
+  `
+ALTER TABLE account_types ADD COLUMN mcp_page_control INTEGER NOT NULL DEFAULT 0;
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {

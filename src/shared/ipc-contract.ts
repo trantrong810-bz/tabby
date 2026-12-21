@@ -88,6 +88,7 @@ export const IPC = {
   tabsOpenTest: 'tabs:openTest',
   metricsLatest: 'metrics:latest',
   accountTypesSetMcp: 'accountTypes:setMcp',
+  accountTypesSetPageControl: 'accountTypes:setPageControl',
   /** Icon riêng: `lucide:<tên>` hoặc null (icon tự động). */
   accountTypesSetIcon: 'accountTypes:setIcon',
   /** Chọn file ảnh làm icon riêng (hộp chọn file ở main). */
@@ -211,6 +212,8 @@ export interface Repository {
   reorderAccountTypes(ids: number[]): void
   /** Bật/tắt MCP cho cả loại (mặc định tắt). Ném NotFoundError nếu không có. */
   setAccountTypeMcp(id: number, enabled: boolean): AccountType
+  /** Bật/tắt cho AI thao tác trên trang của cả loại (mặc định tắt). Ném NotFoundError nếu không có. */
+  setAccountTypePageControl(id: number, enabled: boolean): AccountType
   /** Icon riêng của loại (`lucide:<tên>` hoặc PNG data URL), null = icon tự động. Ném NotFoundError. */
   setAccountTypeIcon(id: number, icon: string | null): AccountType
   /** Favicon tự lấy của loại (PNG data URL) hoặc null. */

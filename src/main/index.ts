@@ -13,7 +13,7 @@ import {
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import electronUpdater from 'electron-updater'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { freemem, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
@@ -40,6 +40,7 @@ import { Vault } from './vault'
 import { TabManager } from './tabs'
 import { createFreezer } from './freeze'
 import { DownloadManager } from './downloads'
+import { PageControl } from './page-control'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isAddressBarShortcut, isPaletteShortcut } from './shortcuts'
 import { ZoomStore, zoomShortcut } from './zoom'
@@ -361,6 +362,15 @@ void app.whenReady().then(() => {
     metrics: () => recorder.latest(),
     approve: (message) => approvals.request(message),
     isLocked: () => !security.isUnlocked(),
+    page: new PageControl({
+      target: (accountId) => tabs.webContentsOf(accountId),
+      uploadRoot: () => {
+        mkdirSync(downloadsDir, { recursive: true })
+        return downloadsDir
+      },
+      fs: { realpath, stat },
+    }),
+    downloads: () => downloads.list(),
   }
   const settings = new Settings(db)
   // Chỉ khi chạy từ mã nguồn (e2e): rút ngắn "phút", chu kỳ kiểm tra và RAM máy để thử nhanh.

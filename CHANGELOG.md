@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.32.0 — 2026-12-21
+
+### Developer
+
+- Add page control over CDP per tab (`src/main/page-control.ts`): elements snapshot in isolated world 1002, trusted `Input.*` click/type/key/wheel, `DOM.setFileInputFiles` upload limited to the downloads dir via realpath
+- Add `src/main/debugger-lease.ts` (ref-counted `webContents.debugger`); `google-signin.ts` now uses it
+- MCP: 9 new tools (`get_page_elements`, `click_element`, `type_text`, `press_key`, `scroll_page`, `wait_for_text`, `upload_file`, `list_downloads`, `wait_for_download`); page tools need the new type switch
+- DB migration 10: `account_types.mcp_page_control` (default 0); IPC `accountTypes:setPageControl`, `Repository.setAccountTypePageControl`
+- e2e `scripts/e2e/muse-dot-1-page-control.mjs` (22 checks, hidden and zoomed tabs) and screenshots `docs/screenshots/muse-dot-1/`; guide `docs/huong-dan-muse-ai.md`; plan `docs/plans/muse-dot-1.md`
+- Later: "AI is acting" marker on the tab, iframes, drag and drop (`docs/to-do.md`)
+
+### Commits
+
+#### Features
+
+- 4682258 feat(mcp): let AI act on page in one tab through the debugger
+- 201458d feat(ui): add page control switch to MCP settings
+- 5516527 feat(db): add per-type page control switch
+
 ## 0.31.1 — 2026-12-21
 
 Release: urgent

@@ -3,7 +3,7 @@
 // đăng nhập Google, Tabby xưng là Google Chrome cùng phiên bản lõi: header Sec-CH-UA và
 // navigator.userAgentData. Đây là ngoại lệ duy nhất của "không giả dấu vân tay" (CLAUDE.md).
 // CHỈ CLAUDE sửa file này.
-import type { WebContents } from 'electron'
+import { acquireDebugger, releaseDebugger, type DebuggerLike } from './debugger-lease'
 
 /** Trang đăng nhập Google. */
 export const GOOGLE_SIGNIN_HOSTS: ReadonlySet<string> = new Set(['accounts.google.com'])
@@ -96,11 +96,6 @@ export function rewriteSignInHeaders(
   return out
 }
 
-type DebuggerLike = Pick<
-  WebContents['debugger'],
-  'isAttached' | 'attach' | 'detach' | 'sendCommand'
->
-
 /** Phần webContents mà guardGoogleSignIn dùng (để test được bằng đối tượng giả). */
 export interface SignInTarget {
   debugger: DebuggerLike
@@ -132,7 +127,7 @@ export function guardGoogleSignIn(wc: SignInTarget, options: SignInGuardOptions)
     const dbg = wc.debugger
     if (signIn && !applied) {
       try {
-        if (!dbg.isAttached()) dbg.attach('1.3')
+        acquireDebugger(dbg)
         applied = true
         dbg
           .sendCommand('Emulation.setUserAgentOverride', {
@@ -146,7 +141,7 @@ export function guardGoogleSignIn(wc: SignInTarget, options: SignInGuardOptions)
     } else if (!signIn && applied) {
       applied = false
       try {
-        if (dbg.isAttached()) dbg.detach()
+        releaseDebugger(dbg)
       } catch (error) {
         log('google sign-in override removal failed', error)
       }

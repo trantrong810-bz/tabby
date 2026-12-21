@@ -33,6 +33,9 @@ const PROTECTED = [
   'src/main/clipboard.ts',
   'src/main/totp.ts',
   'src/renderer/src/env.d.ts',
+  'src/main/page-control.ts',
+  'src/main/debugger-lease.ts',
+  'src/main/google-signin.ts',
 ]
 
 export function parseArgs(argv) {
