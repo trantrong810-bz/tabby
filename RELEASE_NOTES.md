@@ -1,10 +1,5 @@
 # Ghi chú phát hành
 
-## 0.36.0 — 2026-12-21
-
-- Lần đầu mở app có màn chào giới thiệu Tabby và 3 bước bắt đầu.
-- Kết nối cho AI (MCP) bật sẵn; loại tài khoản Muse được bật sẵn cho AI thấy và thao tác trên trang. Nếu bạn đã tự tắt kết nối cho AI thì app giữ nguyên.
-
 ## 0.35.0 — 2026-12-21
 
 - Có thể chọn dùng hay không dùng mã PIN: vào Cài đặt › Bảo mật, ô "Dùng mã PIN"
