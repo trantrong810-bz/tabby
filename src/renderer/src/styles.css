@@ -2731,6 +2731,7 @@ h3 {
 .chip-toggle {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   height: 26px;
   padding: 0 var(--space-3);
   border: var(--border-width) solid var(--color-border);
@@ -2760,6 +2761,12 @@ h3 {
 .chip-toggle:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+/* Chip loại tài khoản: icon loại đứng trước tên, như ở thanh bên. */
+.chip.chip-with-icon {
+  gap: var(--space-1);
+  padding-left: 3px;
 }
 
 .filter-chips {

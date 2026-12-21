@@ -11,7 +11,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-18: chủ dự án cho bắt đầu **giai đoạn 2** (`docs/giai-doan-2.md`, đợt trong `docs/plans/gd2-dot-N.md`). Đợt 1: mật khẩu chính và kho mã hóa (0.5.0). Đợt 2: khóa tạm bằng PIN. Làm mới giao diện Than chì (UI-1…UI-5). Đợt 3: thùng rác, chọn nhiều, kéo thả, lọc theo ghi chú/nhãn, danh sách 1000 tài khoản (0.12.0). Đợt 4: ngủ/đóng tab, trần RAM, luôn chạy, luân phiên (0.13.0). Đợt 5 (lưới 4–9 ô) hoãn, xem xét sau (`docs/to-do.md`). Đợt 6: chỉ phần tải file (0.14.0); thông báo Windows, số tin chưa đọc, hỏi quyền hoãn (`docs/to-do.md`). Đợt 7: nhật ký MCP giữ 90 ngày, hướng dẫn thử `docs/huong-dan-thu-gd2.md`, rà soát `docs/ra-soat-gd2.md` (0.14.1). Code giai đoạn 2 xong; chờ chủ dự án thử, gửi số đo RAM, dùng thật 1 tuần.
 - 2026-12-21: **proxy riêng từng tài khoản** (0.34.0, `docs/plans/proxy-dot-1.md`): màn Quản lý proxy, cột/bộ lọc Proxy; proxy chết thì chặn tab, không dùng IP thật.
 - 2026-12-21: **tùy chọn có/không dùng mã PIN** (0.35.0, `docs/plans/pin-tuy-chon-dot-1.md`): ô "Dùng mã PIN" ở Cài đặt › Bảo mật; cài mới mặc định không dùng PIN (Windows giữ khóa qua `safeStorage`), không có khóa app.
-- 2026-12-21: **bật sẵn MCP và AI cho Muse, màn chào lần đầu mở app** (0.36.0).
+- 2026-12-21: **bật sẵn MCP và AI cho Muse, màn chào lần đầu mở app** (0.37.0).
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
@@ -41,7 +41,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 - Thùng rác có khôi phục; chọn nhiều để xóa/khôi phục hàng loạt.
 - Có thể không dùng mã PIN (mặc định khi cài mới, quyết định 2026-12-21): khóa dữ liệu do Windows giữ (`safeStorage`/DPAPI), app mở thẳng, không khóa. Khi dùng PIN: mật khẩu duy nhất là mã PIN 6 số (không có mật khẩu chính), mọi chỗ nhập/đổi PIN dùng chung một hộp thoại 6 ô số, không có nút Hủy; khi app đang khóa có thể mở bằng 3 tên đăng nhập đã lưu (có thể tắt); sai 5 lần → chờ, thời gian chờ tăng dần.
 - Giao diện tiếng Việt + tiếng Anh (i18next).
-- MCP server trên 127.0.0.1 (token) cho Claude/AI agent: quản lý, tab, đọc trang; bật sẵn (từ 0.36.0, máy đã tự tắt thì giữ tắt), bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký. Thao tác trên trang (bấm, gõ, tải lên, chờ, tải về) bật riêng theo loại, tắt mặc định trừ loại Muse (0.32.0, `docs/huong-dan-muse-ai.md`; Muse bật sẵn từ 0.36.0).
+- MCP server trên 127.0.0.1 (token) cho Claude/AI agent: quản lý, tab, đọc trang; bật sẵn (từ 0.37.0, máy đã tự tắt thì giữ tắt), bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký. Thao tác trên trang (bấm, gõ, tải lên, chờ, tải về) bật riêng theo loại, tắt mặc định trừ loại Muse (0.32.0, `docs/huong-dan-muse-ai.md`; Muse bật sẵn từ 0.37.0).
 
 ## Ngoài phạm vi (cố ý)
 Giả mạo dấu vân tay trình duyệt, xoay IP (proxy cố định từng tài khoản thì được, 0.34.0), bot tự động hóa để lách phát hiện của nền tảng. Ngoại lệ duy nhất: trang đăng nhập Google xưng là Firefox để Google cho đăng nhập (`src/main/google-signin.ts`, quyết định 2026-12-21, U2 thay U1).
