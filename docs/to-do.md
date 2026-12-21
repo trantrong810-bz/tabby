@@ -8,12 +8,13 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Tiếp theo
 
-- [ ] **Làm mới giao diện** (trước đợt 3): UI-2 xong (chọn Than chì + Ctrl+K) → UI-3 Design System xong (`DESIGN.md`) → UI-4 làm lại từng màn → UI-5 review. Xem `docs/plans/ui-ux-ke-hoach.md`, `docs/ra-soat-ui.md`.
-
+- [ ] Chủ dự án thử **proxy riêng từng tài khoản** (0.34.0) với proxy thật: thêm proxy, gắn cho 1–2 tài khoản, xem IP ra ngoài ở màn Quản lý proxy; tắt proxy để thấy tab bị chặn.
 - [ ] Chủ dự án gửi số đo RAM thật (10/20/40 tab) để chỉnh mặc định trần RAM và chu kỳ luân phiên (đợt 4 đã làm với giá trị mặc định).
 - [ ] Chủ dự án thử Claude tạo ảnh/video trên muse.ai thật theo `docs/huong-dan-muse-ai.md` (0.32.0), báo chỗ nào AI bấm sai.
 
 ## Để xem xét sau
+
+- [ ] **Proxy, phần chưa làm** (proxy-dot-1): kiểm tra proxy tự động định kỳ; báo khi proxy chết lúc đang dùng (ngoài chấm "lỗi"); MCP chưa có tool proxy (AI không thấy, không đổi được proxy).
 
 - [ ] **PR #54 (hạn mức muse.ai) phải đổi số migration**: nhánh `feat/ql-tai-khoan-4` dùng migration 10 cho `muse_usage`, trùng số với `mcp_page_control` trên main (0.32.0); số 11 đã dùng cho `ai_notes` (0.33.0). Khi làm tiếp: chuyển thành migration 12 với `CREATE TABLE IF NOT EXISTS` (máy chủ dự án đã có bảng này do chạy bản thử).
 
