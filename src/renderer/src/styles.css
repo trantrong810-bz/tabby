@@ -24,6 +24,11 @@
   --color-accent-hover: #285f5a;
   --color-accent-pressed: #22524e;
   --color-accent-text: #fff;
+  /* Ô màu của loại tài khoản: TypeIcon ghi đè 4 biến này từ màu người dùng chọn. */
+  --tile-light-bg: var(--color-surface-muted);
+  --tile-light-fg: var(--color-text-muted);
+  --tile-dark-bg: var(--color-surface-muted);
+  --tile-dark-fg: var(--color-text-muted);
   --color-accent-soft: #e3efed;
   --color-accent-disabled: #a9c7c3;
 
@@ -917,6 +922,72 @@ select.input {
 
 .main-empty p {
   margin: 0;
+}
+
+/* Màn chào lần đầu mở app (chỉ hiện một lần). */
+.main-intro {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 640px;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.main-intro-art {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  margin-bottom: var(--space-5);
+}
+
+.main-intro-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.main-intro-lead {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-lg);
+  color: var(--color-text-muted);
+}
+
+.main-intro-steps {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  counter-reset: intro-step;
+}
+
+.main-intro-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  counter-increment: intro-step;
+}
+
+.main-intro-steps li::before {
+  content: counter(intro-step);
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .toolbar {
@@ -2504,6 +2575,21 @@ h3 {
   border-radius: var(--radius-xs);
 }
 
+/* Ô màu của loại (kiểu avatar chữ của Teams): sắc nhạt + nét đậm; vùng tối thì đảo lại.
+   Bốn biến --tile-* do TypeIcon đặt từ màu người dùng chọn. */
+.type-icon-tile,
+.type-icon-letter.type-icon-tile {
+  border-radius: var(--radius-sm);
+  background: var(--tile-light-bg);
+  color: var(--tile-light-fg);
+}
+
+.theme-sidebar .type-icon-tile,
+.theme-sidebar .type-icon-letter.type-icon-tile {
+  background: var(--tile-dark-bg);
+  color: var(--tile-dark-fg);
+}
+
 .type-icon-img {
   object-fit: contain;
 }
@@ -2689,6 +2775,7 @@ h3 {
 .chip-toggle {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   height: 26px;
   padding: 0 var(--space-3);
   border: var(--border-width) solid var(--color-border);
@@ -2718,6 +2805,12 @@ h3 {
 .chip-toggle:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+/* Chip loại tài khoản: icon loại đứng trước tên, như ở thanh bên. */
+.chip.chip-with-icon {
+  gap: var(--space-1);
+  padding-left: 3px;
 }
 
 .filter-chips {
@@ -3606,4 +3699,53 @@ html.lock-overlay #root {
   margin: var(--space-5) 0 0;
   border: 0;
   border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+/* Chọn màu nền ô icon của loại tài khoản (hộp Sửa loại). */
+.icon-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.icon-color {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.icon-color-none {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.icon-color[aria-pressed='true'] {
+  border: 2px solid var(--color-text);
+  box-shadow: inset 0 0 0 2px var(--color-surface);
+}
+
+.icon-color:focus-visible,
+.icon-color-custom:focus-within {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.icon-color-custom {
+  margin-left: var(--space-1);
+  gap: var(--space-1);
+}
+
+.icon-color-custom.selected {
+  border-color: var(--color-text);
 }

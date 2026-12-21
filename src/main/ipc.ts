@@ -8,6 +8,7 @@ import {
   validateNewAccount,
   validateNewAccountType,
   validateTypeIcon,
+  validateIconBg,
   validateOptionalTypeId,
   resolveAddressInput,
   validateAddressText,
@@ -264,6 +265,9 @@ export function registerIpc(
   })
   handle(IPC.accountTypesSetIcon, (id, icon) =>
     repo.setAccountTypeIcon(validateId(id), validateTypeIcon(icon)),
+  )
+  handle(IPC.accountTypesSetIconBg, (id, color) =>
+    repo.setAccountTypeIconBg(validateId(id), validateIconBg(color)),
   )
   handle(IPC.accountTypesPickIcon, async (id) => {
     const typeId = validateId(id)

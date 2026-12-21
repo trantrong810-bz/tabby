@@ -13,6 +13,11 @@ export interface AccountType {
   icon: string | null
   /** Favicon tự lấy từ trang (data:image/png, 64×64); null nếu chưa có. */
   autoIcon: string | null
+  /**
+   * Màu nền ô icon (`#rrggbb`), nét icon luôn trắng ngà. Chỉ áp cho icon Lucide và icon chữ cái,
+   * không áp cho ảnh tải lên/favicon. null = không nền (như cũ).
+   */
+  iconBg: string | null
   sortOrder: number
   mcpEnabled: boolean
   /**

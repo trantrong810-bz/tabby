@@ -14,6 +14,7 @@ const type: AccountType = {
   color: '#1877f2',
   icon: null,
   autoIcon: null,
+  iconBg: null,
   sortOrder: 0,
   mcpEnabled: false,
   mcpPageControl: false,

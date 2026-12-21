@@ -12,6 +12,7 @@ const base = {
   color: null,
   icon: null,
   autoIcon: null,
+  iconBg: null,
   sortOrder: 1,
   mcpEnabled: false,
   mcpPageControl: false,

@@ -16,6 +16,7 @@ const type = (id: number, name: string): AccountType => ({
   color: null,
   icon: null,
   autoIcon: null,
+  iconBg: null,
   sortOrder: id,
   mcpEnabled: false,
   mcpPageControl: false,
@@ -112,7 +113,9 @@ describe('AccountsScreen', () => {
     expect(screen.queryByText('Lan')).toBeNull()
     expect(screen.getByText('Muse 1')).toBeTruthy()
     const chips = screen.getByRole('list', { name: 'Bộ lọc đang dùng' })
-    expect(within(chips).getByRole('listitem').textContent).toBe('Muse')
+    const chip = within(chips).getByRole('listitem')
+    expect(chip.firstElementChild?.classList.contains('type-icon')).toBe(true)
+    expect(chip.childNodes[1]?.textContent).toBe('Muse')
     await user.click(screen.getByRole('button', { name: 'Bỏ lọc Muse' }))
     expect(screen.getByText('Lan')).toBeTruthy()
   })

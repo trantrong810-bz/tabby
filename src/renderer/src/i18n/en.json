@@ -40,6 +40,13 @@
     "emptyTitle": "No account open yet",
     "paletteHint": "Press Ctrl+K to quickly find an account or command."
   },
+  "intro": {
+    "title": "Welcome to Tabby",
+    "lead": "Open more than 100 accounts at once and switch between them without signing in again.",
+    "step1": "Add account types and accounts in the left sidebar.",
+    "step2": "Click an account to open it in its own tab.",
+    "step3": "Press Ctrl+K to quickly find an account or command."
+  },
   "search": {
     "placeholder": "Search by name"
   },
@@ -435,7 +442,23 @@
     "reset": "Use automatic icon",
     "auto": "Using the automatic icon (the home page's favicon).",
     "afterCreate": "The icon is taken from the home page automatically. You can pick your own after creating the type.",
-    "saveFailed": "Couldn't save the icon. Try again."
+    "saveFailed": "Couldn't save the icon. Try again.",
+    "color": "Icon color",
+    "colorHint": "Like Teams text avatars: a light tint with a dark stroke of the same color (reversed in the dark sidebar). Uploaded images and favicons keep their colors.",
+    "colorNotApplied": "This type uses an image or favicon, so it has no background color. Pick a library icon to see the color.",
+    "colors": {
+      "none": "Default (no background)",
+      "gray": "Gray",
+      "red": "Red",
+      "orange": "Orange",
+      "amber": "Amber",
+      "green": "Green",
+      "teal": "Teal",
+      "blue": "Blue",
+      "purple": "Purple",
+      "pink": "Pink",
+      "custom": "Other color…"
+    }
   },
   "pages": {
     "label": "Pages in this account",

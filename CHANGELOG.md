@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.37.0 — 2026-12-21
+
+### Developer
+
+- McpController: `mcp.enabled` defaults to on when unset; an explicit '0' stays off.
+- Migration 14: Muse type gets `mcp_enabled = 1`, `mcp_page_control = 1`; `migrate()` runs `ensureColumns` before migrations from 13 on (user_version drift from other branches).
+- Renderer: `IntroScreen` + `src/renderer/src/assets/intro.svg`, shown when no tab is open during the first launch only (`takeFirstLaunch`, localStorage `tabby.introSeen`).
+- FilterPanel: optional `icon` per option; account type filter chips and active type chips (Sidebar, AccountsScreen) show `TypeIcon` before the name.
+- Icon color: `account_types.icon_bg` (migration 15), `setAccountTypeIconBg` IPC (`validateIconBg`, `#rrggbb` lower-cased), Teams/Fluent-style tile in `TypeIcon` (CSS vars `--tile-light-*`/`--tile-dark-*`, `.theme-sidebar` uses the dark pair), tones from `tileTones` in `icon-colors.ts` (contrast ≥ 4.5:1); custom color saves debounced 250 ms.
+- Favicons: `fetchText` returns the final URL; when the home page redirects to another host, try the home host `/favicon.ico` first (Gmail); `pngFromIco` decodes PNG-in-ICO favicons directly. Migration 16 clears `auto_icon` once to refetch.
+
+### Commits
+
+#### Features
+
+- 0322771 feat(main): turn on the MCP server and Muse AI access by default
+- dd770d8 feat(ui): welcome screen on the first launch
+- e207ab9 feat(ui): account type icon before the name in type chips
+- 7e9ccc1 feat(ui): choose an icon background color for account types
+- f95e88d feat(ui): darken light icon backgrounds so the stroke stays clear
+- 68de7a2 feat(ui): teams-style icon tiles with a light tint and a dark stroke
+
+#### Fixes
+
+- 0c7d06b fix(main): use the home host favicon when the home page redirects away
+- 03a5e3d fix(main): decode PNG favicons inside ICO files directly
+
 ## 0.36.0 — 2026-12-21
 
 ### Developer

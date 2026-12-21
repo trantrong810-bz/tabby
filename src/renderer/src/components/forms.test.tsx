@@ -15,6 +15,7 @@ const fb: AccountType = {
   color: '#1877f2',
   icon: null,
   autoIcon: null,
+  iconBg: null,
   sortOrder: 1,
   mcpEnabled: false,
   mcpPageControl: false,

@@ -18,6 +18,7 @@ const type = (
   color: null,
   icon: null,
   autoIcon: null,
+  iconBg: null,
   sortOrder: id,
   mcpEnabled,
   mcpPageControl,

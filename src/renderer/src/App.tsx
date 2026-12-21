@@ -15,6 +15,8 @@ import { CookieDialog } from './components/CookieDialog'
 import { ActivityBar, type Feature } from './components/ActivityBar'
 import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
+import { IntroScreen } from './components/IntroScreen'
+import { takeFirstLaunch } from './intro'
 import { TabSettings } from './components/TabSettings'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
 import { CookieIcon, SearchIcon, TrashIcon } from './components/icons'
@@ -83,6 +85,7 @@ function UnlockedApp({
   const metricsSample = useMetrics()
   const [modal, setModal] = useState<Modal | null>(null)
   // Hộp Cài đặt (modal); khi mở, trang web ẩn để không che hộp.
+  const [firstLaunch] = useState(() => takeFirstLaunch(window.localStorage))
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [section, setSection] = useState<SettingsSection>('general')
   const update = useUpdateState()
@@ -404,6 +407,8 @@ function UnlockedApp({
             }}
             onClose={closeProxyScreen}
           />
+        ) : snapshot.tabs.length === 0 && firstLaunch ? (
+          <IntroScreen />
         ) : snapshot.tabs.length === 0 ? (
           <div className="empty-state main-empty">
             <p className="empty-state-title">{t('main.emptyTitle')}</p>

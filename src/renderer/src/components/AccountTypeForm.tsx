@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AccountType } from '../../../shared/types'
 import { Dialog } from './Dialog'
@@ -25,6 +25,7 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
   const [homeUrl, setHomeUrl] = useState(type?.homeUrl ?? 'https://')
   const [icon, setIcon] = useState<string | null>(type?.icon ?? null)
   const [autoIcon, setAutoIcon] = useState<string | null>(type?.autoIcon ?? null)
+  const [iconBg, setIconBg] = useState<string | null>(type?.iconBg ?? null)
   const [iconBusy, setIconBusy] = useState(false)
   const [iconError, setIconError] = useState<IconError | null>(null)
   const [error, setError] = useState<{ field: FormField | null } | null>(null)
@@ -33,6 +34,36 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
   const applyType = (next: AccountType): void => {
     setIcon(next.icon)
     setAutoIcon(next.autoIcon)
+    setIconBg(next.iconBg)
+  }
+
+  // Kéo trong bảng "Màu khác…" báo màu liên tục: đổi xem trước ngay, lưu sau khi dừng 250 ms.
+  const colorTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (colorTimer.current) clearTimeout(colorTimer.current)
+    },
+    [],
+  )
+  const saveColor = async (color: string | null): Promise<void> => {
+    if (!type) return
+    setIconError(null)
+    try {
+      const updated = await window.api.setAccountTypeIconBg(type.id, color)
+      applyType(updated)
+      onIconChanged?.()
+    } catch {
+      setIconError('saveFailed')
+    }
+  }
+  const changeColor = (color: string | null, debounce: boolean): void => {
+    setIconBg(color)
+    if (colorTimer.current) clearTimeout(colorTimer.current)
+    if (!debounce) {
+      void saveColor(color)
+      return
+    }
+    colorTimer.current = setTimeout(() => void saveColor(color), 250)
   }
 
   const changeIcon = async (nextIcon: string | null): Promise<void> => {
@@ -136,6 +167,8 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
           name={name}
           value={icon}
           autoIcon={autoIcon}
+          iconBg={iconBg}
+          onPickColor={changeColor}
           busy={iconBusy}
           onPickLucide={(next) => void changeIcon(next)}
           onUpload={() => void uploadIcon()}

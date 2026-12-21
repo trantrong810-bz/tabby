@@ -58,8 +58,9 @@ export class McpController {
 
   constructor(private readonly deps: McpControllerDeps) {}
 
+  /** Bật sẵn khi chưa từng đặt (quyết định 2026-12-21); máy đã tự tắt ('0') thì giữ tắt. */
   private get enabled(): boolean {
-    return this.deps.settings.get(KEY_ENABLED) === '1'
+    return this.deps.settings.get(KEY_ENABLED) !== '0'
   }
   private get port(): number {
     const n = Number(this.deps.settings.get(KEY_PORT))

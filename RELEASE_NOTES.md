@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.37.0 — 2026-12-21
+
+- Lần đầu mở app có màn chào giới thiệu Tabby và 3 bước bắt đầu.
+- Kết nối cho AI (MCP) bật sẵn; loại tài khoản Muse được bật sẵn cho AI thấy và thao tác trên trang. Nếu bạn đã tự tắt kết nối cho AI thì app giữ nguyên.
+- Các chip loại tài khoản trong bộ lọc có icon của loại đứng trước tên, giống thanh bên.
+- Chọn được màu cho icon của loại tài khoản (9 màu có sẵn hoặc màu tùy ý), hiển thị giống avatar chữ của Microsoft Teams: nền nhạt, nét đậm cùng màu; ở thanh bên tối thì ngược lại.
+- Loại Gmail hiện đúng icon Gmail thay cho chữ G của Google; icon tự động của các loại được lấy lại một lần.
+
 ## 0.36.0 — 2026-12-21
 
 - Có sẵn 5 loại tài khoản mới: Gmail, ChatGPT, Claude, Gemini và YouTube, mở đúng trang chính của từng dịch vụ.

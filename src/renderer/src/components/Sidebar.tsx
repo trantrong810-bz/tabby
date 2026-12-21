@@ -670,6 +670,7 @@ export function Sidebar(props: SidebarProps) {
                             key: String(type.id),
                             label: type.name,
                             selected: typeFilters.has(type.id),
+                            icon: <TypeIcon type={type} />,
                           })),
                           onToggle: (key) => toggleTypeFilter(Number(key)),
                         },
@@ -698,7 +699,8 @@ export function Sidebar(props: SidebarProps) {
                 {types
                   .filter((type) => typeFilters.has(type.id))
                   .map((type) => (
-                    <li key={`t${type.id}`} className="chip">
+                    <li key={`t${type.id}`} className="chip chip-with-icon">
+                      <TypeIcon type={type} />
                       {type.name}
                       <button
                         type="button"

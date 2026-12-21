@@ -215,7 +215,25 @@ INSERT INTO account_types (name, home_url, color, ai_notes, sort_order, updated_
   WHERE NOT EXISTS (
     SELECT 1 FROM account_types WHERE deleted_at IS NULL AND lower(name) = 'youtube');
 `,
+  // 14 (2026-12-21): loại Muse bật sẵn cho AI thấy và cho AI thao tác trên trang.
+  `
+UPDATE account_types SET mcp_enabled = 1, mcp_page_control = 1,
+  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE deleted_at IS NULL AND lower(name) = 'muse';
+`,
+  // 15 (2026-12-21): màu nền ô icon của loại (NULL = không nền), nét icon luôn trắng ngà.
+  `
+ALTER TABLE account_types ADD COLUMN icon_bg TEXT;
+`,
+  // 16 (2026-12-21): lấy lại favicon tự động một lần theo cách mới (trang chủ chuyển sang máy khác
+  // thì dùng /favicon.ico của máy trang chủ; Gmail từng ra chữ G của Google Workspace).
+  `
+UPDATE account_types SET auto_icon = NULL;
+`,
 ]
+
+/** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */
+const COLUMNS_NEEDED_FROM = 12
 
 export function migrate(db: DatabaseSync): void {
   const row = db.prepare('PRAGMA user_version').get()
@@ -225,6 +243,9 @@ export function migrate(db: DatabaseSync): void {
     const migration = MIGRATIONS[i]!
     db.exec('BEGIN')
     try {
+      // Từ migration 13 có lệnh ghi vào cột của REQUIRED_COLUMNS: máy có user_version lệch (nhánh
+      // khác dùng cùng số) có thể chưa có cột đó, nên thêm cột còn thiếu trước.
+      if (i >= COLUMNS_NEEDED_FROM) ensureColumns(db)
       db.exec(migration)
       db.exec(`PRAGMA user_version = ${i + 1}`)
       db.exec('COMMIT')
