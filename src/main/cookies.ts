@@ -5,7 +5,7 @@ import type { Cookie, CookiesGetFilter, CookiesSetDetails } from 'electron'
 import {
   belongsToSite,
   cookieSiteOf,
-  filterCookies,
+  filterCookiesBySites,
   toCookieHeader,
   toCookieJson,
   toNetscape,
@@ -145,10 +145,10 @@ export function createCookieEditor(deps: CookieEditorDeps) {
     },
     async exportText(
       uid: string,
-      filter: string,
+      sites: string[] | null,
       format: CookieExportFormat,
     ): Promise<{ text: string; count: number }> {
-      const picked = filterCookies(await list(uid), filter)
+      const picked = filterCookiesBySites(await list(uid), sites)
       const text =
         format === 'json'
           ? toCookieJson(picked)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type {
   CookieExportFormat,
@@ -6,15 +6,20 @@ import type {
   CookieRecord,
   CookieSameSite,
 } from '../../../shared/types'
-import { cookieSiteOf, filterCookies } from '../../../shared/cookies'
+import { filterCookiesBySites, siteOfPageUrl } from '../../../shared/cookies'
 import { Dialog } from './Dialog'
+import { ChevronDownIcon } from './icons'
 
 export interface CookieDialogProps {
   accountId: number
   /** Tên đầy đủ của tài khoản (tiêu đề hộp). */
   accountName: string
-  /** Địa chỉ trang đang xem: lọc mặc định theo tên miền gốc của nó. */
+  /** Địa chỉ trang đang xem (tên miền mặc định khi thêm cookie). */
   pageUrl: string
+  /** Các trang đang mở của tài khoản: mỗi trang là một lựa chọn ở ô lọc. */
+  pages: Array<{ id: number; title: string; url: string }>
+  /** Trang đang xem: được chọn sẵn. */
+  activePageId: number
   onClose: () => void
 }
 
@@ -43,14 +48,6 @@ function hostOf(url: string): string {
   try {
     const u = new URL(url)
     return u.protocol === 'http:' || u.protocol === 'https:' ? u.hostname : ''
-  } catch {
-    return ''
-  }
-}
-
-function siteOf(url: string): string {
-  try {
-    return hostOf(url) === '' ? '' : cookieSiteOf(url)
   } catch {
     return ''
   }
@@ -110,10 +107,28 @@ const rowKey = (c: CookieRecord): string => `${c.domain}\u0000${c.path}\u0000${c
  * tên miền (mặc định trang đang xem), thêm/sửa/xóa, nhập JSON hoặc cookies.txt (dán hoặc file),
  * xuất ra clipboard hoặc file. Main kiểm tra lại mọi dữ liệu gửi sang.
  */
-export function CookieDialog({ accountId, accountName, pageUrl, onClose }: CookieDialogProps) {
+export function CookieDialog({
+  accountId,
+  accountName,
+  pageUrl,
+  pages,
+  activePageId,
+  onClose,
+}: CookieDialogProps) {
   const { t, i18n } = useTranslation()
   const [cookies, setCookies] = useState<CookieRecord[] | null>(null)
-  const [filter, setFilter] = useState(() => siteOf(pageUrl))
+  /** Trang web có tên miền (bỏ trang trống, about:, trang lỗi). */
+  const webPages = useMemo(
+    () => pages.map((p) => ({ ...p, site: siteOfPageUrl(p.url) })).filter((p) => p.site !== ''),
+    [pages],
+  )
+  const [allCookies, setAllCookies] = useState(() => !webPages.some((p) => p.id === activePageId))
+  const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set([activePageId]))
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const pickerRef = useRef<HTMLDivElement>(null)
+  const pickedPages = webPages.filter((p) => picked.has(p.id))
+  /** null = mọi cookie. */
+  const sites = allCookies ? null : [...new Set(pickedPages.map((p) => p.site))]
   const [view, setView] = useState<View>({ kind: 'list' })
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [confirmKey, setConfirmKey] = useState<string | null>(null)
@@ -133,7 +148,43 @@ export function CookieDialog({ accountId, accountName, pageUrl, onClose }: Cooki
 
   useEffect(reload, [reload])
 
-  const shown = useMemo(() => filterCookies(cookies ?? [], filter), [cookies, filter])
+  const shown = filterCookiesBySites(cookies ?? [], sites)
+  const countFor = (list: string[] | null): number =>
+    filterCookiesBySites(cookies ?? [], list).length
+
+  useEffect(() => {
+    if (!pickerOpen) return
+    const close = (event: MouseEvent): void => {
+      if (!pickerRef.current?.contains(event.target as Node)) setPickerOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [pickerOpen])
+
+  const togglePage = (id: number): void => {
+    const next = new Set(allCookies ? [] : picked)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setAllCookies(false)
+    setPicked(next)
+  }
+  const allPagesPicked =
+    !allCookies && webPages.length > 0 && webPages.every((p) => picked.has(p.id))
+  const somePagesPicked = !allCookies && pickedPages.length > 0
+  const toggleAllPages = (): void => {
+    setAllCookies(false)
+    setPicked(allPagesPicked ? new Set([activePageId]) : new Set(webPages.map((p) => p.id)))
+  }
+  const pickerLabel = allCookies
+    ? t('cookies.allCookies')
+    : pickedPages.length === 0
+      ? t('cookies.noPage')
+      : pickedPages.length === 1
+        ? `${pickedPages[0]!.title || pickedPages[0]!.site} - ${pickedPages[0]!.site}`
+        : t('cookies.pagesMore', {
+            first: `${pickedPages[0]!.title || pickedPages[0]!.site} - ${pickedPages[0]!.site}`,
+            count: pickedPages.length - 1,
+          })
 
   const run = async (work: () => Promise<void>): Promise<void> => {
     setBusy(true)
@@ -211,8 +262,8 @@ export function CookieDialog({ accountId, accountName, pageUrl, onClose }: Cooki
       try {
         const count =
           target === 'copy'
-            ? await window.api.exportCookiesText(accountId, filter, format)
-            : await window.api.exportCookiesFile(accountId, filter, format)
+            ? await window.api.exportCookiesText(accountId, sites, format)
+            : await window.api.exportCookiesFile(accountId, sites, format)
         if (count !== null)
           setNotice({
             kind: 'success',
@@ -477,16 +528,76 @@ export function CookieDialog({ accountId, accountName, pageUrl, onClose }: Cooki
       }
     >
       <div className="cookie-toolbar">
-        <input
-          className="input"
-          type="search"
-          aria-label={t('cookies.filter')}
-          placeholder={t('cookies.filterPlaceholder')}
-          value={filter}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(e) => setFilter(e.target.value)}
-        />
+        <div
+          className="cookie-picker"
+          ref={pickerRef}
+          onKeyDown={(event) => {
+            // Esc đóng danh sách, không đóng cả hộp thoại.
+            if (event.key === 'Escape' && pickerOpen) {
+              event.preventDefault()
+              event.stopPropagation()
+              setPickerOpen(false)
+            }
+          }}
+        >
+          <button
+            type="button"
+            className="btn cookie-picker-button"
+            aria-label={`${t('cookies.filter')}: ${pickerLabel}`}
+            aria-haspopup="menu"
+            aria-expanded={pickerOpen}
+            onClick={() => setPickerOpen((o) => !o)}
+          >
+            <span className="cookie-picker-label">{pickerLabel}</span>
+            <ChevronDownIcon />
+          </button>
+          {pickerOpen && (
+            <div
+              className="menu menu-list cookie-picker-menu"
+              role="menu"
+              aria-label={t('cookies.filter')}
+            >
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={allCookies}
+                className="menu-item cookie-picker-item"
+                onClick={() => setAllCookies((v) => !v)}
+              >
+                <span>{t('cookies.allCookies')}</span>
+                <span className="cookie-picker-count">{countFor(null)}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={allPagesPicked ? true : somePagesPicked ? 'mixed' : false}
+                className="menu-item cookie-picker-item"
+                onClick={toggleAllPages}
+              >
+                <span>{t('cookies.allPages')}</span>
+                <span className="cookie-picker-count">
+                  {countFor([...new Set(webPages.map((p) => p.site))])}
+                </span>
+              </button>
+              <div className="menu-separator" role="separator" />
+              {webPages.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={!allCookies && picked.has(p.id)}
+                  className="menu-item cookie-picker-item"
+                  aria-label={`${p.title || p.site} - ${p.site}, ${t('cookies.count', { count: countFor([p.site]) })}`}
+                  onClick={() => togglePage(p.id)}
+                >
+                  <span className="cookie-picker-title">{p.title || p.site}</span>
+                  <span className="cookie-picker-site">{p.site}</span>
+                  <span className="cookie-picker-count">{countFor([p.site])}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <span className="hint">
           {cookies === null ? t('cookies.loading') : t('cookies.count', { count: shown.length })}
         </span>

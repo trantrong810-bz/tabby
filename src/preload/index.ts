@@ -31,10 +31,10 @@ const api: AppApi = {
   removeCookie: (id, key) => ipcRenderer.invoke(IPC.cookiesRemove, id, key),
   importCookiesText: (id, text) => ipcRenderer.invoke(IPC.cookiesImportText, id, text),
   importCookiesFile: (id) => ipcRenderer.invoke(IPC.cookiesImportFile, id),
-  exportCookiesText: (id, filter, format) =>
-    ipcRenderer.invoke(IPC.cookiesExportText, id, filter, format),
-  exportCookiesFile: (id, filter, format) =>
-    ipcRenderer.invoke(IPC.cookiesExportFile, id, filter, format),
+  exportCookiesText: (id, sites, format) =>
+    ipcRenderer.invoke(IPC.cookiesExportText, id, sites, format),
+  exportCookiesFile: (id, sites, format) =>
+    ipcRenderer.invoke(IPC.cookiesExportFile, id, sites, format),
   listTrash: () => ipcRenderer.invoke(IPC.trashList),
   restoreAccounts: (ids) => ipcRenderer.invoke(IPC.accountsRestore, ids),
   restoreAccountType: (id) => ipcRenderer.invoke(IPC.accountTypesRestore, id),

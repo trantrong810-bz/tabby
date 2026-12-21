@@ -256,16 +256,16 @@ export type AccApi = {
   importCookiesText: (accountId: number, text: string) => Promise<CookieImportResult>
   /** Main mở hộp chọn file rồi nhập; null nếu hủy. */
   importCookiesFile: (accountId: number) => Promise<CookieImportResult | null>
-  /** Main chép cookie (lọc theo tên miền) vào clipboard; trả số cookie đã chép. */
+  /** Main chép cookie của các trang đã chọn (`sites` = tên miền gốc, null = mọi cookie) vào clipboard. */
   exportCookiesText: (
     accountId: number,
-    filter: string,
+    sites: string[] | null,
     format: CookieExportFormat,
   ) => Promise<number>
   /** Main mở hộp lưu file rồi ghi; trả số cookie, null nếu hủy. */
   exportCookiesFile: (
     accountId: number,
-    filter: string,
+    sites: string[] | null,
     format: CookieExportFormat,
   ) => Promise<number | null>
 }

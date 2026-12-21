@@ -24,7 +24,14 @@ const rec = (patch: Partial<CookieRecord>): CookieRecord => ({
 const cookies = [
   rec({}),
   rec({ name: 'xs', value: 'secret-xs' }),
+  rec({ name: 'sb', value: 'm', domain: '.messenger.com' }),
   rec({ name: 'NID', value: 'g', domain: '.google.com' }),
+]
+
+const pages = [
+  { id: 1, title: 'Facebook', url: 'https://m.facebook.com/home' },
+  { id: 2, title: 'Messenger', url: 'https://www.messenger.com/t/1' },
+  { id: 3, title: 'Facebook 2', url: 'https://www.facebook.com/groups' },
 ]
 
 async function setup() {
@@ -42,6 +49,8 @@ async function setup() {
         accountId={7}
         accountName="#7 (Shop A)"
         pageUrl="https://m.facebook.com/home"
+        pages={pages}
+        activePageId={1}
         onClose={onClose}
       />
     </I18nextProvider>,
@@ -50,18 +59,45 @@ async function setup() {
   return { onClose, user: userEvent.setup() }
 }
 
-const filterBox = () => screen.getByRole('searchbox', { name: 'Lọc theo tên miền' })
+const picker = () => screen.getByRole('button', { name: /^Lọc theo trang/ })
+const option = (name: string) =>
+  screen.getByRole('menuitemcheckbox', {
+    name: (n) => n.replace(/\s+/g, ' ').startsWith(name),
+  })
 const rowOf = (name: string) => screen.getByText(name).closest('tr')!
 
 describe('CookieDialog', () => {
-  it('lists the cookies of the site being viewed, and all cookies when the filter is cleared', async () => {
-    const { user } = await setup()
+  it('shows the cookies of the page being viewed, with no domain text box', async () => {
+    await setup()
     expect(window.api.listCookies).toHaveBeenCalledWith(7)
-    expect(filterBox()).toHaveProperty('value', 'facebook.com')
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(picker().textContent).toContain('Facebook - facebook.com')
     expect(screen.queryByText('NID')).toBeNull()
+    expect(screen.queryByText('sb')).toBeNull()
     expect(within(rowOf('xs')).getByText('secret-xs')).toBeTruthy()
-    await user.clear(filterBox())
+  })
+
+  it('picks several pages from a list that floats over the table, each with its count', async () => {
+    const { user } = await setup()
+    await user.click(picker())
+    const menu = screen.getByRole('menu', { name: 'Lọc theo trang' })
+    expect(option('Tất cả cookie').textContent).toContain('4')
+    expect(option('Facebook - facebook.com').getAttribute('aria-checked')).toBe('true')
+    expect(option('Messenger').textContent).toContain('1')
+    await user.click(option('Messenger'))
+    expect(screen.getByText('sb')).toBeTruthy()
+    expect(picker().textContent).toContain('+1 trang')
+    expect(option('Tất cả trang đang mở').getAttribute('aria-checked')).toBe('mixed')
+    await user.click(option('Tất cả trang đang mở'))
+    expect(option('Facebook 2').getAttribute('aria-checked')).toBe('true')
+    expect(screen.queryByText('NID')).toBeNull()
+    await user.click(option('Tất cả cookie'))
     expect(screen.getByText('NID')).toBeTruthy()
+    expect(picker().textContent).toContain('Tất cả cookie')
+    expect(menu.classList.contains('cookie-picker-menu')).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu', { name: 'Lọc theo trang' })).toBeNull()
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
   it('edits a cookie and sends the old one so it can be replaced', async () => {
@@ -152,10 +188,19 @@ describe('CookieDialog', () => {
     const { user } = await setup()
     await user.click(screen.getByRole('button', { name: 'Xuất' }))
     await user.click(screen.getByRole('menuitem', { name: 'Chép JSON' }))
-    expect(window.api.exportCookiesText).toHaveBeenCalledWith(7, 'facebook.com', 'json')
+    expect(window.api.exportCookiesText).toHaveBeenCalledWith(7, ['facebook.com'], 'json')
     expect((await screen.findByRole('status')).textContent).toBe('Đã chép 2 cookie.')
     await user.click(screen.getByRole('button', { name: 'Xuất' }))
     await user.click(screen.getByRole('menuitem', { name: 'Lưu file cookies.txt…' }))
-    expect(window.api.exportCookiesFile).toHaveBeenCalledWith(7, 'facebook.com', 'netscape')
+    expect(window.api.exportCookiesFile).toHaveBeenCalledWith(7, ['facebook.com'], 'netscape')
+  })
+
+  it('exports every cookie when "Tất cả cookie" is picked', async () => {
+    const { user } = await setup()
+    await user.click(picker())
+    await user.click(option('Tất cả cookie'))
+    await user.click(screen.getByRole('button', { name: 'Xuất' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Chép cookies.txt' }))
+    expect(window.api.exportCookiesText).toHaveBeenCalledWith(7, null, 'netscape')
   })
 })

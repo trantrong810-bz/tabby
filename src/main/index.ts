@@ -527,12 +527,12 @@ void app.whenReady().then(() => {
         const records = parseCookieImport(await readFile(path, 'utf8'))
         return cookieEditor.importRecords(uid, records)
       },
-      exportText: async (accountId, filter, format) => {
-        const { text, count } = await cookieEditor.exportText(uidOf(accountId), filter, format)
+      exportText: async (accountId, sites, format) => {
+        const { text, count } = await cookieEditor.exportText(uidOf(accountId), sites, format)
         await clipboard.writeText(text)
         return count
       },
-      exportFile: async (accountId, filter, format) => {
+      exportFile: async (accountId, sites, format) => {
         const uid = uidOf(accountId)
         const ext = format === 'json' ? 'json' : 'txt'
         const result = await dialog.showSaveDialog(win, {
@@ -540,7 +540,7 @@ void app.whenReady().then(() => {
           filters: [{ name: format === 'json' ? 'JSON' : 'Text', extensions: [ext] }],
         })
         if (result.canceled || !result.filePath) return null
-        const { text, count } = await cookieEditor.exportText(uid, filter, format)
+        const { text, count } = await cookieEditor.exportText(uid, sites, format)
         await writeFile(result.filePath, text, 'utf8')
         return count
       },

@@ -45,7 +45,7 @@ import type { Security } from './security'
 import {
   parseCookieImport,
   validateCookieExportFormat,
-  validateCookieFilter,
+  validateCookieSites,
   validateCookieKey,
   validateCookieRecord,
 } from '../shared/cookies'
@@ -153,8 +153,13 @@ export interface CookiesController {
   importRecords(accountId: number, records: CookieRecord[]): Promise<CookieImportResult>
   /** Hộp chọn file (≤ 2 MB), rồi nhập; null nếu hủy. */
   importFile(accountId: number): Promise<CookieImportResult | null>
-  exportText(accountId: number, filter: string, format: CookieExportFormat): Promise<number>
-  exportFile(accountId: number, filter: string, format: CookieExportFormat): Promise<number | null>
+  /** `sites` = tên miền gốc của các trang đã chọn; null = mọi cookie. */
+  exportText(accountId: number, sites: string[] | null, format: CookieExportFormat): Promise<number>
+  exportFile(
+    accountId: number,
+    sites: string[] | null,
+    format: CookieExportFormat,
+  ): Promise<number | null>
 }
 
 /** Phần Security (main/security.ts) mà IPC dùng. */
@@ -280,17 +285,17 @@ export function registerIpc(
     cookies.importRecords(validateId(id), parseCookieImport(text)),
   )
   handle(IPC.cookiesImportFile, (id) => cookies.importFile(validateId(id)))
-  handle(IPC.cookiesExportText, (id, filter, format) =>
+  handle(IPC.cookiesExportText, (id, sites, format) =>
     cookies.exportText(
       validateId(id),
-      validateCookieFilter(filter),
+      validateCookieSites(sites),
       validateCookieExportFormat(format),
     ),
   )
-  handle(IPC.cookiesExportFile, (id, filter, format) =>
+  handle(IPC.cookiesExportFile, (id, sites, format) =>
     cookies.exportFile(
       validateId(id),
-      validateCookieFilter(filter),
+      validateCookieSites(sites),
       validateCookieExportFormat(format),
     ),
   )
