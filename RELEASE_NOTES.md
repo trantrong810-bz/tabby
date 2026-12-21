@@ -1,12 +1,5 @@
 # Ghi chú phát hành
 
-## 0.28.0 — 2026-12-20
-
-- Màn Quản lý tài khoản, loại muse.ai có thêm cột **Hạn mức**: số video và tổng thời lượng đã dùng, theo `Ngày | Tuần | Tất cả` (tuần từ thứ Hai tới Chủ nhật), ví dụ `3 / 3:30 | 20 / 25:10 | 140 / 3:02:15`
-- Cột **Credit**: `Hết credit · giờ` khi muse.ai báo hết credit, còn lại là `Sẵn sàng`; bộ lọc có thêm "Hết credit"
-- Không phải dán gì: đăng nhập muse.ai trong tài khoản là app tự lấy khóa, lưu mã hóa; chưa có thì cột hiện "Chưa có khóa"
-- Số được đọc lại khi mở loại muse.ai hoặc bấm nút đọc lại; mất mạng thì giữ số lần trước kèm chấm cam
-
 ## 0.27.0 — 2026-12-20
 
 - Ô địa chỉ của trang phụ: gõ chữ không phải địa chỉ (ví dụ `giá vàng`) thì tìm trên Google

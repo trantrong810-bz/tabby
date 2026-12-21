@@ -1,24 +1,5 @@
 # Changelog
 
-## 0.28.0 — 2026-12-20
-
-### Developer
-
-- src/main/muse.ts: MuseService (key captured from the muse.ai page's own API requests via webRequest.onBeforeSendHeaders, encrypted with AAD account:<uid>:museKey, never sent to the UI, logs or MCP), reads GET /api/files/videos with the Key header through the account session, max 3 accounts at once
-- 402 on any muse.ai API request of an account sets out_of_credit_at; a later 2xx POST clears it
-- Migration 10: muse_usage (ON DELETE CASCADE); only computed numbers are stored, not the video list
-- New IPC accounts:museUsage / accounts:museRefresh; columns museUsage / museCredit only for types whose home is muse.ai (columnKeysFor / defaultColumnsFor)
-- Unverified on Windows: whether the muse.ai web app sends a Key header; fallback plan is /api/auth/login with the stored password
-
-### Commits
-
-#### Features
-
-- 3301b2a feat(shared): summarize muse.ai video usage by day, week and all time
-- 785c4a0 feat(main): capture muse.ai key per account and read usage
-- cd39458 feat(main): wire muse.ai usage into ipc and account sessions
-- d670adf feat(ui): show muse.ai usage and credit columns in the account manager
-
 ## 0.27.0 — 2026-12-20
 
 ### Developer
