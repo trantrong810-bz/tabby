@@ -20,6 +20,7 @@ const account = (patch: Partial<Account> = {}): Account => ({
   alwaysOn: false,
   sleepAfterMinutes: null,
   closeAfterMinutes: null,
+  proxyId: null,
   sortOrder: 0,
   mcpEnabled: true,
   updatedAt: '',

@@ -52,6 +52,16 @@ import {
   validateCookieRecord,
 } from '../shared/cookies'
 import type { TabManager } from './tabs'
+import type { ProxyExportResult } from '../shared/ipc-contract'
+import type {
+  ProxyCheckResult,
+  ProxyImportDecisions,
+  ProxyImportPreview,
+  ProxyImportResult,
+  ProxyInput,
+  ProxyServer,
+} from '../shared/types'
+import { validateImportDecisions, validateImportToken, validateProxyInput } from '../shared/proxies'
 import type { DownloadManager } from './downloads'
 import { isZoomAction } from './zoom'
 
@@ -166,6 +176,22 @@ export interface CookiesController {
   ): Promise<number | null>
 }
 
+/** Proxy riêng từng tài khoản (main/proxy-service.ts). */
+export interface ProxiesController {
+  list(): ProxyServer[]
+  create(input: ProxyInput): ProxyServer
+  update(id: number, input: ProxyInput): Promise<ProxyServer>
+  remove(ids: number[]): Promise<number>
+  check(ids: number[]): Promise<ProxyServer[]>
+  test(input: ProxyInput, id: number | null): Promise<ProxyCheckResult>
+  previewText(text: string): ProxyImportPreview
+  previewFile(): Promise<ProxyImportPreview | null>
+  commit(token: string, decisions: ProxyImportDecisions): ProxyImportResult
+  exportFile(pin: string): Promise<ProxyExportResult>
+  /** Tài khoản vừa đổi proxy: áp lại cho tab đang mở. */
+  accountsChanged(accountIds: number[]): Promise<void>
+}
+
 /** Phần Security (main/security.ts) mà IPC dùng. */
 export type SecurityController = Pick<
   Security,
@@ -208,6 +234,7 @@ export function registerIpc(
   columns: AccountColumnsController,
   cookies: CookiesController,
   address: AddressController,
+  proxies: ProxiesController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -266,8 +293,10 @@ export function registerIpc(
   })
   handle(IPC.accountsUpdateMany, (ids, patch) => {
     const list = validateIdList(ids)
-    const changed = repo.updateAccounts(list, validateBulkAccountPatch(patch))
+    const checked = validateBulkAccountPatch(patch)
+    const changed = repo.updateAccounts(list, checked)
     for (const account of changed) lifecycle.accountChanged(account)
+    if (checked.proxyId !== undefined) void proxies.accountsChanged(changed.map((a) => a.id))
     return changed.length
   })
   handle(IPC.accountColumnsGet, () => columns.get())
@@ -366,6 +395,25 @@ export function registerIpc(
   handle(IPC.downloadsShowInFolder, (id) => downloads.showInFolder(validateId(id)))
   handle(IPC.downloadsRemove, (id) => downloads.remove(validateId(id)))
   handle(IPC.downloadsClear, () => downloads.clearFinished())
+  handle(IPC.proxiesList, () => proxies.list())
+  handle(IPC.proxiesCreate, (input) => proxies.create(validateProxyInput(input)))
+  handle(IPC.proxiesUpdate, (id, input) =>
+    proxies.update(validateId(id), validateProxyInput(input)),
+  )
+  handle(IPC.proxiesRemove, (ids) => proxies.remove(validateIdList(ids)))
+  handle(IPC.proxiesCheck, (ids) => proxies.check(validateIdList(ids)))
+  handle(IPC.proxiesTest, (input, id) =>
+    proxies.test(validateProxyInput(input), id === null ? null : validateId(id)),
+  )
+  handle(IPC.proxiesImportText, (text) => {
+    if (typeof text !== 'string') throw new ValidationError('text', 'must be a string')
+    return proxies.previewText(text)
+  })
+  handle(IPC.proxiesImportFile, () => proxies.previewFile())
+  handle(IPC.proxiesImportCommit, (token, decisions) =>
+    proxies.commit(validateImportToken(token), validateImportDecisions(decisions)),
+  )
+  handle(IPC.proxiesExportFile, (pin) => proxies.exportFile(validatePinAttempt(pin)))
   handle(IPC.tabsOpenTest, (n) => {
     const count = validateTestTabCount(n)
     const typeOrder = new Map(repo.listAccountTypes().map((t, i) => [t.id, i]))

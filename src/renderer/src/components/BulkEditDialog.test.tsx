@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import { describe, expect, it, vi } from 'vitest'
 import type { AccountType } from '../../../shared/types'
 import { initI18n } from '../i18n'
+import { makeProxy } from '../test-accounts'
 import { BulkEditDialog } from './BulkEditDialog'
 
 const type = (id: number, name: string): AccountType => ({
@@ -28,6 +29,7 @@ async function setup(onSubmit = vi.fn(() => Promise.resolve(3))) {
       <BulkEditDialog
         count={3}
         types={[type(1, 'Facebook'), type(2, 'Muse')]}
+        proxies={[makeProxy(4, { name: 'VN-01' })]}
         currentTypeId={1}
         onSubmit={onSubmit}
         onClose={onClose}
@@ -100,5 +102,14 @@ describe('BulkEditDialog', () => {
     await user.click(save())
     expect((await screen.findByRole('alert')).textContent).toBe('Không lưu được. Thử lại.')
     expect(save()).toBeTruthy()
+  })
+
+  it('sets or clears the proxy of every selected account', async () => {
+    const { user, onSubmit } = await setup()
+    await user.click(within(group('Proxy')).getByRole('checkbox'))
+    const select = within(group('Proxy')).getByRole('combobox', { name: 'Proxy' })
+    await user.selectOptions(select, 'VN-01')
+    await user.click(save())
+    expect(onSubmit).toHaveBeenCalledWith({ proxyId: 4 })
   })
 })

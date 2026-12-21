@@ -37,6 +37,8 @@ describe('accounts screen work state', () => {
       text: 'shop',
       statuses: ['open' as const, 'alwaysOn' as const],
       typeIds: [2, 5],
+      proxyFlags: ['bad' as const],
+      proxyIds: [7],
       sort: { key: 'label' as const, dir: 'desc' as const },
       scrollTop: 360,
     }
@@ -52,6 +54,8 @@ describe('accounts screen work state', () => {
         text: 7,
         statuses: ['open', 'bogus', 'open'],
         typeIds: [1, -2, 1.5, '3', 4, 4],
+        proxyFlags: ['with', 'nope'],
+        proxyIds: [3, 'x'],
         sort: { key: 'bogus', dir: 'asc' },
         scrollTop: -10,
       }),
@@ -60,6 +64,8 @@ describe('accounts screen work state', () => {
       text: '',
       statuses: ['open'],
       typeIds: [1, 4],
+      proxyFlags: ['with'],
+      proxyIds: [3],
       sort: null,
       scrollTop: 0,
     })

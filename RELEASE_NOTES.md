@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.34.0 — 2026-12-21
+
+- Thêm màn Quản lý proxy (biểu tượng quả địa cầu ở cột bên trái): thêm, sửa, xóa proxy; dán nhiều dòng một lần; nhập và xuất file; kiểm tra proxy để xem IP ra ngoài và độ trễ
+- Mỗi tài khoản có thể dùng một proxy riêng, chọn trong hộp sửa tài khoản hoặc khi sửa nhiều tài khoản cùng lúc
+- Nếu proxy không kết nối được, tab của tài khoản sẽ dừng lại và báo lỗi, không bao giờ tự chuyển sang mạng thật của máy
+- Quản lý tài khoản có thêm cột Proxy và bộ lọc theo proxy (có proxy, không dùng proxy, proxy lỗi, hoặc chọn từng proxy)
+- Khi nhập proxy bị trùng, app hỏi có ghi đè hay bỏ qua; xuất file cần nhập mã PIN vì file có mật khẩu proxy
+
 ## 0.33.0 — 2026-12-21
 
 - AI làm việc trên trang nhanh hơn: thấy ảnh trang ngay sau mỗi lần bấm, gõ, cuộn, và chờ đúng kết quả (ví dụ video hiện ra) thay vì chờ chữ trạng thái

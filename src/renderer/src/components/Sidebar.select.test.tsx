@@ -36,6 +36,7 @@ const account = (id: number, typeId: number, label: string, extra: Partial<Accou
     alwaysOn: false,
     sleepAfterMinutes: null,
     closeAfterMinutes: null,
+    proxyId: null,
     sortOrder: id,
     mcpEnabled: true,
     updatedAt: '',

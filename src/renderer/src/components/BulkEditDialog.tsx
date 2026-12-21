@@ -1,11 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AccountType, BulkAccountPatch } from '../../../shared/types'
+import type { AccountType, BulkAccountPatch, ProxyServer } from '../../../shared/types'
 import { Dialog } from './Dialog'
 
 export interface BulkEditDialogProps {
   count: number
   types: AccountType[]
+  /** Danh sách proxy dùng chung (mục Proxy). */
+  proxies?: ProxyServer[]
   /** Loại chung của các tài khoản đang chọn (bỏ khỏi danh sách chuyển loại); null = nhiều loại. */
   currentTypeId: number | null
   /** Trả số tài khoản đã sửa. */
@@ -13,7 +15,7 @@ export interface BulkEditDialogProps {
   onClose: () => void
 }
 
-type Section = 'tags' | 'notes' | 'alwaysOn' | 'idle' | 'type'
+type Section = 'tags' | 'notes' | 'alwaysOn' | 'idle' | 'proxy' | 'type'
 
 const splitTags = (text: string): string[] =>
   text
@@ -25,6 +27,7 @@ const splitTags = (text: string): string[] =>
 export function BulkEditDialog({
   count,
   types,
+  proxies = [],
   currentTypeId,
   onSubmit,
   onClose,
@@ -39,6 +42,7 @@ export function BulkEditDialog({
   const [idleDefault, setIdleDefault] = useState(true)
   const [sleep, setSleep] = useState('20')
   const [close, setClose] = useState('60')
+  const [proxyId, setProxyId] = useState<number | null>(null)
   const [typeId, setTypeId] = useState<number | null>(others[0]?.id ?? null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -71,6 +75,7 @@ export function BulkEditDialog({
     if (on.has('alwaysOn')) patch.alwaysOn = alwaysOn
     if (on.has('idle'))
       patch.idle = idleDefault ? null : { sleepAfterMinutes: sleepN, closeAfterMinutes: closeN }
+    if (on.has('proxy')) patch.proxyId = proxyId
     if (on.has('type') && typeId !== null) patch.typeId = typeId
     return patch
   }
@@ -252,6 +257,26 @@ export function BulkEditDialog({
               )}
             </div>
           )}
+        </>,
+      )}
+      {section(
+        'proxy',
+        t('accounts.bulk.proxy'),
+        <>
+          <select
+            className="input"
+            aria-label={t('accounts.bulk.proxy')}
+            value={proxyId ?? ''}
+            onChange={(e) => setProxyId(e.target.value === '' ? null : Number(e.target.value))}
+          >
+            <option value="">{t('proxies.none')}</option>
+            {proxies.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <p className="field-hint">{t('accounts.bulk.proxyHint')}</p>
         </>,
       )}
       {others.length > 0 &&

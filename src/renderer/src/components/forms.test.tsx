@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { initI18n } from '../i18n'
 import type { Account, AccountType } from '../../../shared/types'
+import { makeProxy } from '../test-accounts'
 
 const fb: AccountType = {
   id: 1,
@@ -34,6 +35,7 @@ const acc = (id: number, label: string): Account => ({
   alwaysOn: false,
   sleepAfterMinutes: null,
   closeAfterMinutes: null,
+  proxyId: null,
   sortOrder: id,
   mcpEnabled: false,
   updatedAt: '2026-12-18T00:00:00.000Z',
@@ -253,5 +255,21 @@ describe('account forms', () => {
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect(window.api.createAccount).toHaveBeenCalled()
     expect(window.api.setAccountLifecycle).not.toHaveBeenCalled()
+  })
+
+  it('picks a proxy for an account and saves it only when changed', async () => {
+    vi.mocked(window.api.listProxies).mockResolvedValue([makeProxy(3, { name: 'VN-01' })])
+    vi.mocked(window.api.updateAccounts).mockResolvedValue(1)
+    const user = userEvent.setup()
+    await renderApp()
+    const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
+    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
+    await user.click(within(row).getByRole('button', { name: 'Sửa' }))
+    const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
+    const proxy = within(dialog).getByRole('combobox', { name: 'Proxy' })
+    await within(dialog).findByRole('option', { name: 'VN-01' })
+    await user.selectOptions(proxy, 'VN-01')
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+    expect(window.api.updateAccounts).toHaveBeenCalledWith([10], { proxyId: 3 })
   })
 })

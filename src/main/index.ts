@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
-import { readAccountColumns, writeAccountColumns } from './account-columns'
+import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
 import { createCookieEditor, createCookieReader } from './cookies'
 import { parseCookieImport } from '../shared/cookies'
 import { ValidationError } from '../shared/validation'
@@ -64,6 +64,11 @@ import {
 import { LockOverlay } from './lock-overlay'
 import { BLUR_BEHIND_LOCK } from '../shared/lock-options'
 import { accountDisplayName } from '../shared/account-name'
+import { ProxyStore } from './proxy-store'
+import { ProxyManager, PROXY_ERROR_CODES } from './proxies'
+import { createProxyService } from './proxy-service'
+import { createProxyChecker } from './proxy-check'
+import { proxyErrorPage } from './proxy-error-page'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
 const rendererFile = join(import.meta.dirname, '../renderer/index.html')
@@ -74,6 +79,9 @@ const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
 
 /** Chụp ảnh tab cho MCP tối đa 5 giây. */
 const SCREENSHOT_TIMEOUT_MS = 5_000
+
+/** File proxy nhập vào tối đa 1 MB. */
+const MAX_PROXY_FILE_BYTES = 1024 * 1024
 
 /** File cookie nhập vào tối đa 2 MB. */
 const MAX_COOKIE_FILE_BYTES = 2 * 1024 * 1024
@@ -203,8 +211,27 @@ void app.whenReady().then(() => {
     write: (value) =>
       value === null ? zoomSettings.delete('pageZoom') : zoomSettings.set('pageZoom', value),
   })
+  // Proxy riêng từng tài khoản (tạo sau khi có kho mã hóa, xem dưới). Session của tài khoản → partition,
+  // để biết popup hay yêu cầu đăng nhập proxy thuộc tài khoản nào.
+  let proxyManager: ProxyManager | null = null
+  let proxyStore: ProxyStore | null = null
+  const sessionPartitions = new WeakMap<Electron.Session, string>()
+  const publishProxies = (): void => {
+    if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.proxiesChanged)
+  }
   const tabs = new TabManager({
     zoom: zoomStore,
+    prepareLoad: (partition, wc) =>
+      proxyManager ? proxyManager.prepare(partition, wc) : Promise.reject(new Error('not ready')),
+    failedLoadPage: (partition, code, url) => {
+      if (!PROXY_ERROR_CODES.has(code) || !proxyStore) return null
+      const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
+      const proxy = account ? proxyStore.forAccount(account.id) : null
+      if (!proxy) return null
+      proxyManager?.failed(partition)
+      publishProxies()
+      return proxyErrorPage(url, proxy.name)
+    },
     host: {
       addView: (view) => {
         win.contentView.addChildView(view as WebContentsView)
@@ -218,6 +245,7 @@ void app.whenReady().then(() => {
     },
     createView: (partition) => {
       const ses = session.fromPartition(partition)
+      sessionPartitions.set(ses, partition)
       setupAccountSession(ses, appName)
       downloads.attach(ses, partition)
       const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
@@ -406,6 +434,48 @@ void app.whenReady().then(() => {
     tickMs: e2e('TABBY_E2E_TICK_MS'),
   })
   const vault = new Vault(settings)
+  addProxyColumnOnce(
+    (key) => settings.get(key),
+    (key, value) => settings.set(key, value),
+  )
+  proxyStore = new ProxyStore(db, vault)
+  const proxies = proxyStore
+  const manager = new ProxyManager({
+    store: proxies,
+    accountOf: (partition) =>
+      repo.listAccounts().find((a) => partitionFor(a.uid) === partition) ?? null,
+    partitionOf: (accountId) => {
+      const account = repo.listAccounts().find((a) => a.id === accountId)
+      return account ? partitionFor(account.uid) : null
+    },
+    session: (partition) => session.fromPartition(partition),
+    reloadAccount: (accountId) => tabs.reloadAll(accountId),
+    webContentsOf: (accountId) => tabs.allWebContents(accountId),
+    log: (message, error) => console.error(`[proxy] ${message}`, error ?? ''),
+  })
+  proxyManager = manager
+  // Proxy đòi đăng nhập: chỉ điền cho đúng proxy của tài khoản sở hữu trang (src/main/proxies.ts).
+  app.on('login', (event, webContents, _details, authInfo, callback) => {
+    if (!authInfo.isProxy || !webContents) return
+    const partition = sessionPartitions.get(webContents.session)
+    if (!partition) return
+    event.preventDefault()
+    const creds = manager.credentials(partition, authInfo)
+    if (creds) callback(creds.username, creds.password)
+    else callback()
+  })
+  // Popup của tài khoản có proxy: WebRTC cũng chỉ đi qua proxy.
+  app.on('web-contents-created', (_event, wc) => {
+    const partition = sessionPartitions.get(wc.session)
+    if (partition && manager.isProxied(partition))
+      wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
+  })
+  const checkProxy = createProxyChecker({
+    echoUrl:
+      !app.isPackaged && process.env['TABBY_E2E_PROXY_ECHO_URL']
+        ? process.env['TABBY_E2E_PROXY_ECHO_URL']
+        : undefined,
+  })
   const clipboardGuard = new ClipboardGuard(clipboard)
   const cookieReader = createCookieReader({
     fromPartition: (partition) => session.fromPartition(partition),
@@ -613,6 +683,35 @@ void app.whenReady().then(() => {
       },
       clipboardText: async () => (await clipboard.readText()).slice(0, 2048),
     },
+    createProxyService({
+      store: proxies,
+      manager,
+      check: checkProxy,
+      readImportFile: async () => {
+        const result = await dialog.showOpenDialog(win, {
+          properties: ['openFile'],
+          filters: [{ name: 'Proxy (.txt)', extensions: ['txt', 'csv', 'list'] }],
+        })
+        const path = result.filePaths[0]
+        if (result.canceled || !path) return null
+        if ((await stat(path)).size > MAX_PROXY_FILE_BYTES)
+          throw new ValidationError('file', 'must be at most 1 MB')
+        return readFile(path, 'utf8')
+      },
+      writeExportFile: async (text) => {
+        const stamp = new Date().toISOString().slice(0, 10)
+        const result = await dialog.showSaveDialog(win, {
+          defaultPath: join(app.getPath('documents'), `tabby-proxy-${stamp}.txt`),
+          filters: [{ name: 'Text', extensions: ['txt'] }],
+        })
+        if (result.canceled || !result.filePath) return false
+        await writeFile(result.filePath, text, { encoding: 'utf8', mode: 0o600 })
+        return true
+      },
+      verifyPin: (pin) => security.verifyPin(pin),
+      retryAfterMs: () => vault.retryAfterMs(),
+      publish: publishProxies,
+    }),
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()

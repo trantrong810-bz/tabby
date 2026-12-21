@@ -2,10 +2,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AccountType } from '../../../shared/types'
+import type { AccountType, ProxyServer } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import { createMockApi } from '../test-api'
-import { makeAccount } from '../test-accounts'
+import { makeAccount, makeProxy } from '../test-accounts'
 import { ACCOUNTS_VIEW_KEY, resetSessionSelection } from '../accounts-view-state'
 import { AccountsScreen } from './AccountsScreen'
 
@@ -29,7 +29,16 @@ const accounts = [
   makeAccount(3, { typeId: 2, label: 'Muse 1' }),
 ]
 
-async function setup(opts: { types?: AccountType[]; initialTypeId?: number | null } = {}) {
+async function setup(
+  opts: {
+    types?: AccountType[]
+    initialTypeId?: number | null
+    proxies?: ProxyServer[]
+    initialProxyId?: number | null
+    accounts?: typeof accounts
+  } = {},
+) {
+  const rows = opts.accounts ?? accounts
   const types = opts.types ?? [type(1, 'Facebook'), type(2, 'Muse')]
   window.api = createMockApi({
     updateAccounts: vi.fn().mockResolvedValue(2),
@@ -45,12 +54,15 @@ async function setup(opts: { types?: AccountType[]; initialTypeId?: number | nul
     onEditAccount: vi.fn(),
     onDataChanged: vi.fn(),
     onClose: vi.fn(),
+    onOpenProxy: vi.fn(),
   }
   const view = (t: AccountType[], initialTypeId: number | null = opts.initialTypeId ?? null) => (
     <I18nextProvider i18n={i18n}>
       <AccountsScreen
         types={t}
-        accounts={accounts}
+        accounts={rows}
+        proxies={opts.proxies ?? []}
+        initialProxyId={opts.initialProxyId ?? null}
         initialTypeId={initialTypeId}
         statusFor={() => null}
         memoryFor={() => null}
@@ -242,5 +254,79 @@ describe('AccountsScreen', () => {
     remount()
     const th = screen.getByRole('button', { name: 'Tên' }).closest('th')!
     expect(th.style.width).toBe('150px')
+  })
+
+  describe('proxy', () => {
+    const proxies = [
+      makeProxy(1, { name: 'VN-01', accountCount: 1 }),
+      makeProxy(2, { name: 'JP-01', status: 'bad', accountCount: 1 }),
+    ]
+    const proxied = [
+      makeAccount(1, { typeId: 1, label: 'Lan', proxyId: 1 }),
+      makeAccount(2, { typeId: 1, label: 'Minh', proxyId: 2 }),
+      makeAccount(3, { typeId: 2, label: 'Muse 1' }),
+    ]
+
+    it('filters by the Có proxy / Không dùng proxy / Proxy lỗi chips', async () => {
+      const { user } = await setup({ proxies, accounts: proxied })
+      const panel = await openFilters(user)
+      const group = within(panel).getByRole('group', { name: 'Proxy' })
+      await user.click(within(group).getByRole('button', { name: 'Proxy lỗi' }))
+      expect(screen.queryByText('Lan')).toBeNull()
+      expect(screen.getByText('Minh')).toBeTruthy()
+      await user.click(within(group).getByRole('button', { name: 'Proxy lỗi' }))
+      await user.click(within(group).getByRole('button', { name: 'Không dùng proxy' }))
+      expect(screen.queryByText('Minh')).toBeNull()
+      expect(screen.getByText('Muse 1')).toBeTruthy()
+    })
+
+    it('picks proxies from the overlay list; only picked ones show as chips', async () => {
+      const { user } = await setup({ proxies, accounts: proxied })
+      const panel = await openFilters(user)
+      const search = within(panel).getByRole('combobox', { name: 'Tìm proxy để lọc' })
+      await user.type(search, 'vn')
+      const list = screen.getByRole('listbox')
+      expect(
+        within(list)
+          .getAllByRole('option')
+          .map((o) => o.textContent),
+      ).toEqual(['VN-011 tài khoản'])
+      await user.click(within(list).getByRole('option'))
+      expect(within(list).getByRole('option').getAttribute('aria-selected')).toBe('true')
+      expect(screen.getByText('Lan')).toBeTruthy()
+      expect(screen.queryByText('Minh')).toBeNull()
+      const picked = within(panel).getByRole('list', { name: 'Proxy đã chọn' })
+      expect(
+        within(picked)
+          .getAllByRole('listitem')
+          .map((li) => li.textContent),
+      ).toEqual(['VN-01'])
+      const chips = screen.getByRole('list', { name: 'Bộ lọc đang dùng' })
+      expect(within(chips).getByRole('listitem').textContent).toBe('Proxy: VN-01')
+      // Esc chỉ đóng danh sách, bảng lọc vẫn mở.
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('listbox')).toBeNull()
+      expect(screen.getByRole('group', { name: 'Bộ lọc' })).toBeTruthy()
+    })
+
+    it('opens pre-filtered by a proxy from the proxy screen, ignoring remembered filters', async () => {
+      localStorage.setItem(ACCOUNTS_VIEW_KEY, JSON.stringify({ text: 'muse', typeIds: [2] }))
+      await setup({ proxies, accounts: proxied, initialProxyId: 2 })
+      expect(screen.getByText('Minh')).toBeTruthy()
+      expect(screen.queryByText('Lan')).toBeNull()
+      expect(screen.queryByText('Muse 1')).toBeNull()
+      expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Lọc tài khoản' }).value).toBe(
+        '',
+      )
+    })
+
+    it('shows the proxy name as a link that opens the proxy', async () => {
+      const { user, onOpenProxy } = await setup({ proxies, accounts: proxied })
+      const link = await screen.findByRole('button', { name: 'VN-01' })
+      await user.click(link)
+      expect(onOpenProxy).toHaveBeenCalledWith(1)
+      expect(screen.getByText('lỗi')).toBeTruthy()
+      expect(screen.getByText('Không dùng')).toBeTruthy()
+    })
   })
 })

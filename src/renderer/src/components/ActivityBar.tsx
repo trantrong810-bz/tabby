@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DownloadIcon, LockIcon, SettingsIcon, TableIcon, TrashIcon } from './icons'
+import { DownloadIcon, GlobeIcon, LockIcon, SettingsIcon, TableIcon, TrashIcon } from './icons'
 
-export type Feature = 'accounts' | 'downloads' | 'trash' | 'lock' | 'settings'
+export type Feature = 'accounts' | 'proxies' | 'downloads' | 'trash' | 'lock' | 'settings'
 
 /** Mỗi nhóm của cột tính năng có tối đa 5 icon (chủ dự án, 2026-12-20). */
 export const MAX_ICONS_PER_GROUP = 5
 /** Nhóm trên, xếp từ trên xuống; tính năng mới thêm vào đây. */
-export const TOP_FEATURES: readonly Feature[] = ['accounts']
+export const TOP_FEATURES: readonly Feature[] = ['accounts', 'proxies']
 /**
  * Nhóm dưới, dính đáy, xếp từ dưới lên theo thứ tự chủ dự án đặt: Cài đặt sát đáy, rồi Tải về,
  * Khóa, Thùng rác. Mảng này theo thứ tự từ trên xuống (thứ tự DOM).
@@ -24,6 +24,7 @@ export interface ActivityBarProps {
 
 const ICON: Record<Feature, () => ReactNode> = {
   accounts: TableIcon,
+  proxies: GlobeIcon,
   downloads: DownloadIcon,
   trash: TrashIcon,
   lock: LockIcon,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readAccountColumns, writeAccountColumns } from './account-columns'
+import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
 import { DEFAULT_ACCOUNT_COLUMNS } from '../shared/account-columns'
 
 function store() {
@@ -38,5 +38,24 @@ describe('account table columns', () => {
     const s = store()
     s.map.set('accountColumns.1', '["notes"]')
     expect(readAccountColumns(s.get)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
+  })
+})
+
+describe('addProxyColumnOnce', () => {
+  it('inserts the proxy column after the username once', () => {
+    const s = store()
+    writeAccountColumns(s.set, ['id', 'username', 'status'])
+    addProxyColumnOnce(s.get, s.set)
+    expect(readAccountColumns(s.get)).toEqual(['id', 'username', 'proxy', 'status'])
+    writeAccountColumns(s.set, ['id', 'username'])
+    addProxyColumnOnce(s.get, s.set)
+    expect(readAccountColumns(s.get)).toEqual(['id', 'username'])
+  })
+
+  it('leaves default columns alone', () => {
+    const s = store()
+    addProxyColumnOnce(s.get, s.set)
+    expect(s.map.has('accountColumns')).toBe(false)
+    expect(readAccountColumns(s.get)).toContain('proxy')
   })
 })

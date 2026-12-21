@@ -24,6 +24,7 @@ function acc(id: number, patch: Partial<Account> = {}): Account {
     alwaysOn: false,
     sleepAfterMinutes: null,
     closeAfterMinutes: null,
+    proxyId: null,
     updatedAt: '2026-12-20T00:00:00.000Z',
     ...patch,
   }
@@ -156,5 +157,36 @@ describe('sortAccounts by type and by columns a type does not have', () => {
     const c: RowContext = { ...ctx({}), appliesTo: (a) => a.typeId === 1 }
     expect(sortAccounts(list, { key: 'notes', dir: 'asc' }, c).map((a) => a.id)).toEqual([2, 1])
     expect(sortAccounts(list, { key: 'notes', dir: 'desc' }, c).map((a) => a.id)).toEqual([2, 1])
+  })
+})
+
+describe('proxy filter and column', () => {
+  const list = [acc(1), acc(2, { proxyId: 10 }), acc(3, { proxyId: 11 })]
+  const withProxies: RowContext = {
+    ...ctx({}),
+    proxyFor: (id) =>
+      ({
+        10: { id: 10, name: 'b-ok', status: 'ok' as const },
+        11: { id: 11, name: 'a-bad', status: 'bad' as const },
+      })[id],
+  }
+  const pick = (flags: ('with' | 'without' | 'bad')[], ids: number[] = []) =>
+    filterAccounts(list, '', new Set(), withProxies, new Set(), {
+      flags: new Set(flags),
+      ids: new Set(ids),
+    }).map((a) => a.id)
+
+  it('matches any selected chip or proxy', () => {
+    expect(pick([])).toEqual([1, 2, 3])
+    expect(pick(['with'])).toEqual([2, 3])
+    expect(pick(['without'])).toEqual([1])
+    expect(pick(['bad'])).toEqual([3])
+    expect(pick([], [10])).toEqual([2])
+    expect(pick(['without'], [11])).toEqual([1, 3])
+  })
+
+  it('sorts by proxy name with accounts without a proxy last', () => {
+    const sorted = sortAccounts(list, { key: 'proxy', dir: 'asc' }, withProxies)
+    expect(sorted.map((a) => a.id)).toEqual([3, 2, 1])
   })
 })

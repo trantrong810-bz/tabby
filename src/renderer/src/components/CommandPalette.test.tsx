@@ -35,6 +35,7 @@ function account(id: number, label: string, username: string | null = null): Acc
     alwaysOn: false,
     sleepAfterMinutes: null,
     closeAfterMinutes: null,
+    proxyId: null,
     sortOrder: 0,
     mcpEnabled: false,
     updatedAt: '2026-12-18T00:00:00.000Z',

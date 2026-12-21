@@ -500,7 +500,7 @@ export function validateTypeIcon(v: unknown, field = 'icon'): string | null {
 /** Sửa hàng loạt: ít nhất một khóa; nhãn, ghi chú, phút ngủ/đóng như sửa một tài khoản. */
 export function validateBulkAccountPatch(v: unknown): BulkAccountPatch {
   if (!isRecord(v)) throw new ValidationError('patch', 'must be an object')
-  onlyKeys(v, ['addTags', 'removeTags', 'notes', 'alwaysOn', 'idle', 'typeId'], 'patch')
+  onlyKeys(v, ['addTags', 'removeTags', 'notes', 'alwaysOn', 'idle', 'typeId', 'proxyId'], 'patch')
   const out: BulkAccountPatch = {}
   if (v.addTags !== undefined) out.addTags = validateTags(v.addTags)
   if (v.removeTags !== undefined) out.removeTags = validateTags(v.removeTags)
@@ -529,6 +529,8 @@ export function validateBulkAccountPatch(v: unknown): BulkAccountPatch {
     }
   }
   if (v.typeId !== undefined) out.typeId = validateId(v.typeId, 'typeId')
+  if (v.proxyId !== undefined)
+    out.proxyId = v.proxyId === null ? null : validateId(v.proxyId, 'proxyId')
   if (Object.keys(out).length === 0) throw new ValidationError('patch', 'must change something')
   return out
 }

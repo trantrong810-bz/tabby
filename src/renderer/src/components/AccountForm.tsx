@@ -5,6 +5,7 @@ import type {
   AccountLifecyclePatch,
   AccountSecretsPatch,
   AccountType,
+  ProxyServer,
   TabLifecycleSettings,
 } from '../../../shared/types'
 import { validateTotpSecret } from '../../../shared/validation'
@@ -17,11 +18,20 @@ interface AccountFormProps {
   typeId?: number
   /** Có thì là sửa (không đổi được loại), không thì là thêm. */
   account?: Account
+  /** Danh sách proxy dùng chung (ô Proxy). */
+  proxies?: ProxyServer[]
   onDone: () => void
   onCancel: () => void
 }
 
-export function AccountForm({ types, typeId, account, onDone, onCancel }: AccountFormProps) {
+export function AccountForm({
+  types,
+  typeId,
+  account,
+  proxies = [],
+  onDone,
+  onCancel,
+}: AccountFormProps) {
   const { t } = useTranslation()
   const [label, setLabel] = useState(account?.label ?? '')
   const [username, setUsername] = useState(account?.username ?? '')
@@ -34,6 +44,7 @@ export function AccountForm({ types, typeId, account, onDone, onCancel }: Accoun
   const [selectedTypeId, setSelectedTypeId] = useState(
     account?.typeId ?? typeId ?? types[0]?.id ?? 0,
   )
+  const [proxyId, setProxyId] = useState<number | null>(account?.proxyId ?? null)
   const [alwaysOn, setAlwaysOn] = useState(account?.alwaysOn ?? false)
   const [sleepAfter, setSleepAfter] = useState(
     account?.sleepAfterMinutes == null ? '' : String(account.sleepAfterMinutes),
@@ -120,6 +131,8 @@ export function AccountForm({ types, typeId, account, onDone, onCancel }: Accoun
         lifecycle.closeAfterMinutes = closeAfterMinutes
       if (Object.keys(lifecycle).length > 0)
         await window.api.setAccountLifecycle(accountId, lifecycle)
+      if (proxyId !== (account?.proxyId ?? null))
+        await window.api.updateAccounts([accountId], { proxyId })
       onDone()
     } catch (err) {
       setError({ field: fieldFromError(err) })
@@ -232,6 +245,21 @@ export function AccountForm({ types, typeId, account, onDone, onCancel }: Accoun
           {t('form.clearTotp')}
         </label>
       )}
+      <label>
+        {t('form.proxy')}
+        <select
+          value={proxyId ?? ''}
+          onChange={(e) => setProxyId(e.target.value === '' ? null : Number(e.target.value))}
+        >
+          <option value="">{t('proxies.none')}</option>
+          {proxies.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="hint">{t('form.proxyHint')}</p>
       <fieldset className="form-section">
         <legend>{t('form.tabSection')}</legend>
         <label className="inline">

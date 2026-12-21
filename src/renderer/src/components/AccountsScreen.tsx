@@ -6,6 +6,7 @@ import type {
   AccountType,
   BulkAccountPatch,
   CookieFormat,
+  ProxyServer,
   TabStatus,
 } from '../../../shared/types'
 import { DEFAULT_ACCOUNT_COLUMNS, columnAppliesTo } from '../../../shared/account-columns'
@@ -14,6 +15,7 @@ import {
   nextSort,
   sortAccounts,
   toggleRange,
+  type ProxyFlag,
   type RowContext,
   type SortState,
   type StatusFilter,
@@ -32,6 +34,7 @@ import { BulkEditDialog } from './BulkEditDialog'
 import { ColumnPicker } from './ColumnPicker'
 import { ConfirmDialog } from './ConfirmDialog'
 import { FilterPanel } from './FilterPanel'
+import { ProxyFilterSearch } from './ProxyFilterSearch'
 import { CloseIcon, FilterIcon, ReloadIcon } from './icons'
 
 export interface AccountsScreenProps {
@@ -39,6 +42,15 @@ export interface AccountsScreenProps {
   accounts: Account[]
   /** Mở từ một loại ở thanh bên: chọn sẵn chip loại đó. null = giữ bộ lọc đã nhớ. */
   initialTypeId: number | null
+  /** Danh sách proxy dùng chung (cột Proxy, bộ lọc Proxy). */
+  proxies: ProxyServer[]
+  /**
+   * Mở từ số tài khoản ở màn Quản lý proxy: chỉ lọc theo proxy này (bỏ các bộ lọc khác).
+   * null = giữ bộ lọc đã nhớ.
+   */
+  initialProxyId?: number | null
+  /** Bấm tên proxy ở cột Proxy: mở màn Quản lý proxy với hộp sửa proxy đó. */
+  onOpenProxy?: (proxyId: number) => void
   statusFor: (id: number) => TabStatus | null
   memoryFor: (id: number) => number | null
   /** App mở tab và đóng màn. */
@@ -56,6 +68,12 @@ const STATUS_LABEL: Record<StatusFilter, string> = {
   sleeping: 'sidebar.filterSleeping',
   alwaysOn: 'sidebar.filterAlwaysOn',
 }
+const PROXY_FLAGS: ProxyFlag[] = ['with', 'without', 'bad']
+const PROXY_FLAG_LABEL: Record<ProxyFlag, string> = {
+  with: 'proxies.flagWith',
+  without: 'proxies.flagWithout',
+  bad: 'proxies.flagBad',
+}
 
 type Pending = { kind: 'delete'; ids: number[] } | { kind: 'bulk'; ids: number[] } | null
 
@@ -70,6 +88,9 @@ export function AccountsScreen({
   types,
   accounts,
   initialTypeId,
+  proxies,
+  initialProxyId = null,
+  onOpenProxy,
   statusFor,
   memoryFor,
   onOpenAccount,
@@ -81,10 +102,20 @@ export function AccountsScreen({
   const [saved] = useState(() => loadAccountsView(window.localStorage))
   const [columns, setColumns] = useState<AccountColumnKey[]>([...DEFAULT_ACCOUNT_COLUMNS])
   const [widths, setWidths] = useState<ColumnWidths>(() => loadColumnWidths(window.localStorage))
-  const [text, setText] = useState(saved.text)
-  const [statuses, setStatuses] = useState<ReadonlySet<StatusFilter>>(() => new Set(saved.statuses))
+  // Mở từ màn Quản lý proxy: chỉ lọc theo proxy đó để thấy đủ tài khoản đang dùng nó.
+  const fromProxy = initialProxyId !== null
+  const [text, setText] = useState(fromProxy ? '' : saved.text)
+  const [statuses, setStatuses] = useState<ReadonlySet<StatusFilter>>(
+    () => new Set(fromProxy ? [] : saved.statuses),
+  )
   const [typeIds, setTypeIds] = useState<ReadonlySet<number>>(
-    () => new Set(initialTypeId !== null ? [initialTypeId] : saved.typeIds),
+    () => new Set(initialTypeId !== null ? [initialTypeId] : fromProxy ? [] : saved.typeIds),
+  )
+  const [proxyFlags, setProxyFlags] = useState<ReadonlySet<ProxyFlag>>(
+    () => new Set(fromProxy ? [] : saved.proxyFlags),
+  )
+  const [proxyIds, setProxyIds] = useState<ReadonlySet<number>>(
+    () => new Set(fromProxy ? [initialProxyId] : saved.proxyIds),
   )
   const [sort, setSort] = useState<SortState>(saved.sort)
   const [selected, setSelected] = useState<ReadonlySet<number>>(
@@ -107,9 +138,15 @@ export function AccountsScreen({
     return new Set([...typeIds].filter((id) => known.has(id)))
   }, [typeIds, types])
 
-  const viewRef = useRef({ text, statuses, typeIds: activeTypeIds, sort })
+  // Proxy đã bị xóa không còn tác dụng trong bộ lọc (vẫn nhớ id: danh sách có thể chưa tải xong).
+  const activeProxyIds = useMemo(() => {
+    const known = new Set(proxies.map((p) => p.id))
+    return new Set([...proxyIds].filter((id) => known.has(id)))
+  }, [proxyIds, proxies])
+
+  const viewRef = useRef({ text, statuses, typeIds: activeTypeIds, proxyFlags, proxyIds, sort })
   useLayoutEffect(() => {
-    viewRef.current = { text, statuses, typeIds: activeTypeIds, sort }
+    viewRef.current = { text, statuses, typeIds: activeTypeIds, proxyFlags, proxyIds, sort }
   })
   const persist = useCallback((): void => {
     const v = viewRef.current
@@ -117,12 +154,14 @@ export function AccountsScreen({
       text: v.text,
       statuses: [...v.statuses],
       typeIds: [...v.typeIds],
+      proxyFlags: [...v.proxyFlags],
+      proxyIds: [...v.proxyIds],
       sort: v.sort,
       scrollTop: scrollTop.current,
     })
   }, [])
 
-  useEffect(persist, [text, statuses, typeIds, sort, persist])
+  useEffect(persist, [text, statuses, typeIds, proxyFlags, proxyIds, sort, persist])
   useEffect(() => writeSessionSelection({ ids: [...selected], anchor }), [selected, anchor])
   useEffect(
     () => () => {
@@ -202,6 +241,7 @@ export function AccountsScreen({
 
   const typeNames = useMemo(() => new Map(types.map((type) => [type.id, type.name])), [types])
   const typeById = useMemo(() => new Map(types.map((type) => [type.id, type])), [types])
+  const proxyById = useMemo(() => new Map(proxies.map((p) => [p.id, p])), [proxies])
   const ctx: RowContext = useMemo(
     () => ({
       statusFor,
@@ -209,14 +249,16 @@ export function AccountsScreen({
       cookiesFor: (id: number) => cookieCounts[id] ?? null,
       typeNameFor: (typeId: number) => typeNames.get(typeId) ?? '',
       typeFor: (typeId: number) => typeById.get(typeId),
+      proxyFor: (proxyId: number) => proxyById.get(proxyId),
       appliesTo: (account: Account, key: AccountColumnKey) => columnAppliesTo(key, account.typeId),
     }),
-    [statusFor, memoryFor, cookieCounts, typeNames, typeById],
+    [statusFor, memoryFor, cookieCounts, typeNames, typeById, proxyById],
   )
   const rows = useMemo(() => {
     const known = accounts.filter((a) => typeNames.has(a.typeId))
-    return sortAccounts(filterAccounts(known, text, statuses, ctx, activeTypeIds), sort, ctx)
-  }, [accounts, typeNames, text, statuses, ctx, activeTypeIds, sort])
+    const proxy = { flags: proxyFlags, ids: activeProxyIds }
+    return sortAccounts(filterAccounts(known, text, statuses, ctx, activeTypeIds, proxy), sort, ctx)
+  }, [accounts, typeNames, text, statuses, ctx, activeTypeIds, proxyFlags, activeProxyIds, sort])
   const rowIds = useMemo(() => rows.map((a) => a.id), [rows])
   const pickedIds = rowIds.filter((id) => selected.has(id))
 
@@ -244,6 +286,22 @@ export function AccountsScreen({
       return next
     })
 
+  const toggleProxyFlag = (f: ProxyFlag): void =>
+    setProxyFlags((prev) => {
+      const next = new Set(prev)
+      if (next.has(f)) next.delete(f)
+      else next.add(f)
+      return next
+    })
+
+  const toggleProxy = (id: number): void =>
+    setProxyIds(() => {
+      const next = new Set(activeProxyIds)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+
   const toggleAll = (): void => {
     if (rowIds.length === 0) return
     const all = rowIds.every((id) => selected.has(id))
@@ -255,7 +313,9 @@ export function AccountsScreen({
     const set = new Set(accounts.filter((a) => ids.includes(a.id)).map((a) => a.typeId))
     return set.size === 1 ? [...set][0]! : null
   }
-  const hasChips = statuses.size > 0 || activeTypeIds.size > 0
+  const pickedProxies = proxies.filter((p) => activeProxyIds.has(p.id))
+  const hasChips =
+    statuses.size > 0 || activeTypeIds.size > 0 || proxyFlags.size > 0 || pickedProxies.length > 0
 
   if (types.length === 0)
     return (
@@ -339,6 +399,24 @@ export function AccountsScreen({
                   })),
                   onToggle: (key) => toggleType(Number(key)),
                 },
+                {
+                  id: 'proxy',
+                  label: t('proxies.filterGroup'),
+                  options: PROXY_FLAGS.map((f) => ({
+                    key: f,
+                    label: t(PROXY_FLAG_LABEL[f]),
+                    selected: proxyFlags.has(f),
+                  })),
+                  onToggle: (key) => toggleProxyFlag(key as ProxyFlag),
+                  extra:
+                    proxies.length > 0 ? (
+                      <ProxyFilterSearch
+                        proxies={proxies}
+                        selected={activeProxyIds}
+                        onToggle={toggleProxy}
+                      />
+                    ) : undefined,
+                },
               ]}
             />
           )}
@@ -375,6 +453,34 @@ export function AccountsScreen({
                   </button>
                 </li>
               ))}
+            {[...proxyFlags].map((f) => (
+              <li key={`p-${f}`} className="chip">
+                {t(PROXY_FLAG_LABEL[f])}
+                <button
+                  type="button"
+                  className="chip-remove"
+                  aria-label={t('sidebar.removeFilter', { name: t(PROXY_FLAG_LABEL[f]) })}
+                  title={t('sidebar.removeFilter', { name: t(PROXY_FLAG_LABEL[f]) })}
+                  onClick={() => toggleProxyFlag(f)}
+                >
+                  <CloseIcon />
+                </button>
+              </li>
+            ))}
+            {pickedProxies.length > 0 && (
+              <li className="chip">
+                {t('proxies.chip', { names: pickedProxies.map((p) => p.name).join(', ') })}
+                <button
+                  type="button"
+                  className="chip-remove"
+                  aria-label={t('proxies.removeChip')}
+                  title={t('proxies.removeChip')}
+                  onClick={() => setProxyIds(new Set())}
+                >
+                  <CloseIcon />
+                </button>
+              </li>
+            )}
           </ul>
         )}
         {columns.includes('cookies') && (
@@ -507,6 +613,7 @@ export function AccountsScreen({
         }}
         onDelete={(a) => setPending({ kind: 'delete', ids: [a.id] })}
         onCopyCookies={copyCookies}
+        onOpenProxy={onOpenProxy}
       />
 
       {pending?.kind === 'delete' && (
@@ -526,6 +633,7 @@ export function AccountsScreen({
         <BulkEditDialog
           count={pending.ids.length}
           types={types}
+          proxies={proxies}
           currentTypeId={pickedTypeId(pending.ids)}
           onSubmit={async (patch: BulkAccountPatch) => {
             const n = await window.api.updateAccounts(pending.ids, patch)

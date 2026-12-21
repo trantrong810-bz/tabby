@@ -128,6 +128,15 @@ export class Security {
     return this.changed()
   }
 
+  /**
+   * Hỏi lại PIN trước thao tác nhạy cảm (xuất file proxy có mật khẩu) khi app đang mở. Sai tính
+   * như mở khóa sai (cùng thời gian chờ).
+   */
+  async verifyPin(pin: string): Promise<boolean> {
+    if (!this.isUnlocked()) return false
+    return this.deps.vault.verify(pin)
+  }
+
   /** Ảnh nền mờ cho màn khóa; chỉ trả khi đang khóa (mở rồi thì không lộ ảnh trang ra nữa). */
   lockSnapshot(): LockSnapshot | null {
     if (this.isUnlocked()) return null

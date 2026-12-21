@@ -35,6 +35,11 @@ const PROTECTED = [
   'src/renderer/src/env.d.ts',
   'src/main/page-control.ts',
   'src/main/debugger-lease.ts',
+  'src/main/proxies.ts',
+  'src/main/proxy-store.ts',
+  'src/main/proxy-service.ts',
+  'src/main/proxy-check.ts',
+  'src/main/proxy-error-page.ts',
   'src/main/google-signin.ts',
 ]
 
