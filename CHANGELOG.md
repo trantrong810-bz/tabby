@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.31.1 — 2026-12-21
+
+Release: urgent
+
+### Developer
+
+- New src/main/google-signin.ts (Claude-only): on accounts.google.com, Sec-CH-UA / Sec-CH-UA-Full-Version-List rewritten to Google Chrome brands via session.webRequest.onBeforeSendHeaders, and navigator.userAgentData via CDP Emulation.setUserAgentOverride (attached on did-start-navigation to the sign-in page, detached when the main frame leaves it); also applied to popups. Documented as the only exception to the no-fingerprint-spoofing rule
+
+### Commits
+
+#### Fixes
+
+- f364ed0 fix(partition): present as Google Chrome on the Google sign-in page so Google allows sign-in
+
 ## 0.31.0 — 2026-12-21
 
 ### Developer

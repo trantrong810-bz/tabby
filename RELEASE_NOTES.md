@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.31.1 — 2026-12-21
+
+- Thử sửa lỗi Google báo "This browser or app may not be secure" khi đăng nhập YouTube hoặc Google trong tab: riêng trang đăng nhập Google, Tabby xưng là Google Chrome. Google có thể vẫn chặn vì họ hay đổi cách kiểm tra
+
 ## 0.31.0 — 2026-12-21
 
 - Bấm chuột giữa vào một trang phụ trên dải trang để đóng trang đó (trang chủ không đóng)
