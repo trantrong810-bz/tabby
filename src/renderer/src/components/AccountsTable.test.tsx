@@ -16,6 +16,10 @@ async function setup(
     selected?: Set<number>
     status?: Record<number, TabStatus>
     cookies?: Record<number, number>
+    appliesTo?: (account: Account, key: AccountColumnKey) => boolean
+    typeNames?: Record<number, string>
+    initialScrollTop?: number
+    onScrollChange?: (top: number) => void
   } = {},
 ) {
   const i18n = await initI18n()
@@ -43,7 +47,11 @@ async function setup(
           statusFor: (id) => status[id] ?? null,
           memoryFor: () => null,
           cookiesFor: (id) => props.cookies?.[id] ?? null,
+          typeNameFor: (id) => props.typeNames?.[id] ?? '',
+          appliesTo: props.appliesTo,
         }}
+        initialScrollTop={props.initialScrollTop}
+        onScrollChange={props.onScrollChange}
         {...handlers}
       />
     </I18nextProvider>,
@@ -157,5 +165,38 @@ describe('AccountsTable', () => {
     await user.click(screen.getByRole('button', { name: 'Copy cookie của #12 (Acc 12) - user12' }))
     await user.click(screen.getByRole('menuitem', { name: 'Copy dạng Cookie:' }))
     expect(onCopyCookies).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), 'header')
+  })
+
+  it('shows the type name in the "Loại" column', async () => {
+    await setup({
+      accounts: [makeAccount(12, { typeId: 2 })],
+      columns: ['id', 'type'],
+      typeNames: { 2: 'Muse' },
+    })
+    expect(screen.getByRole('columnheader', { name: 'Loại' })).toBeTruthy()
+    expect(screen.getByRole('cell', { name: 'Muse' })).toBeTruthy()
+  })
+
+  it('shows "Không có" where the account type lacks the column', async () => {
+    await setup({
+      accounts: [makeAccount(12, { typeId: 1 }), makeAccount(13, { typeId: 2, username: 'u13' })],
+      columns: ['id', 'username'],
+      appliesTo: (a, key) => !(key === 'username' && a.typeId === 1),
+    })
+    const cells = screen.getAllByRole('cell')
+    expect(cells.some((c) => c.textContent === 'Không có')).toBe(true)
+    expect(screen.getAllByText('Không có')).toHaveLength(1)
+    expect(screen.getByText('u13')).toBeTruthy()
+  })
+
+  it('scrolls to the saved position and reports scrolling', async () => {
+    const onScrollChange = vi.fn()
+    const many = Array.from({ length: 200 }, (_, i) => makeAccount(i + 1))
+    await setup({ accounts: many, initialScrollTop: 720, onScrollChange })
+    const scroller = document.querySelector('.accounts-table-scroll') as HTMLDivElement
+    expect(scroller.scrollTop).toBe(720)
+    scroller.scrollTop = 900
+    scroller.dispatchEvent(new Event('scroll'))
+    expect(onScrollChange).toHaveBeenLastCalledWith(900)
   })
 })

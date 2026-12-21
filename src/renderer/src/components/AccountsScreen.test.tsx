@@ -1,11 +1,12 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccountType } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import { createMockApi } from '../test-api'
 import { makeAccount } from '../test-accounts'
+import { ACCOUNTS_VIEW_KEY, resetSessionSelection } from '../accounts-view-state'
 import { AccountsScreen } from './AccountsScreen'
 
 const type = (id: number, name: string): AccountType => ({
@@ -26,10 +27,14 @@ const accounts = [
   makeAccount(3, { typeId: 2, label: 'Muse 1' }),
 ]
 
-async function setup(types = [type(1, 'Facebook'), type(2, 'Muse')]) {
+async function setup(opts: { types?: AccountType[]; initialTypeId?: number | null } = {}) {
+  const types = opts.types ?? [type(1, 'Facebook'), type(2, 'Muse')]
   window.api = createMockApi({
     updateAccounts: vi.fn().mockResolvedValue(2),
-    getCookieCounts: vi.fn().mockResolvedValue({ 1: 5, 2: 0 }),
+    getCookieCounts: vi.fn((typeId: number) => {
+      const counts: Record<number, number> = typeId === 1 ? { 1: 5, 2: 0 } : { 3: 7 }
+      return Promise.resolve(counts)
+    }),
     copyCookies: vi.fn().mockResolvedValue(5),
   })
   const i18n = await initI18n()
@@ -39,12 +44,12 @@ async function setup(types = [type(1, 'Facebook'), type(2, 'Muse')]) {
     onDataChanged: vi.fn(),
     onClose: vi.fn(),
   }
-  const view = (t: AccountType[]) => (
+  const view = (t: AccountType[], initialTypeId: number | null = opts.initialTypeId ?? null) => (
     <I18nextProvider i18n={i18n}>
       <AccountsScreen
         types={t}
         accounts={accounts}
-        initialTypeId={null}
+        initialTypeId={initialTypeId}
         statusFor={() => null}
         memoryFor={() => null}
         {...props}
@@ -56,22 +61,52 @@ async function setup(types = [type(1, 'Facebook'), type(2, 'Muse')]) {
     ...props,
     user: userEvent.setup(),
     rerender: (t: AccountType[]) => result.rerender(view(t)),
+    unmount: () => result.unmount(),
+    remount: (initialTypeId: number | null = null) => render(view(types, initialTypeId)),
   }
 }
 
 const rowBox = (name: string) => screen.getByRole('checkbox', { name: `Chọn ${name}` })
+const openFilters = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+  return screen.getByRole('group', { name: 'Bộ lọc' })
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  resetSessionSelection()
+})
 
 describe('AccountsScreen', () => {
-  it('shows the first type and switches type', async () => {
-    const { user } = await setup()
-    expect(screen.getByRole('tab', { name: /Facebook/ }).getAttribute('aria-selected')).toBe('true')
+  it('shows every account in one table, with no type tabs', async () => {
+    await setup()
+    expect(screen.queryByRole('tab')).toBeNull()
     expect(screen.getByText('Lan')).toBeTruthy()
-    expect(screen.queryByText('Muse 1')).toBeNull()
-    await user.click(rowBox('#1 (Lan) - user1'))
-    await user.click(screen.getByRole('tab', { name: /Muse/ }))
     expect(screen.getByText('Muse 1')).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'Tài khoản đang chọn' })).toBeNull()
-    expect(window.api.getAccountColumns).toHaveBeenCalledWith(2)
+    expect(screen.getByRole('cell', { name: 'Muse' })).toBeTruthy()
+    expect(window.api.getAccountColumns).toHaveBeenCalledWith()
+  })
+
+  it('filters by status and account type chips in groups', async () => {
+    const { user } = await setup()
+    const panel = await openFilters(user)
+    expect(within(panel).getByRole('group', { name: 'Trạng thái' })).toBeTruthy()
+    const types = within(panel).getByRole('group', { name: 'Loại tài khoản' })
+    const muse = within(types).getByRole('button', { name: 'Muse' })
+    await user.click(muse)
+    expect(muse.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByText('Lan')).toBeNull()
+    expect(screen.getByText('Muse 1')).toBeTruthy()
+    const chips = screen.getByRole('list', { name: 'Bộ lọc đang dùng' })
+    expect(within(chips).getByRole('listitem').textContent).toBe('Muse')
+    await user.click(screen.getByRole('button', { name: 'Bỏ lọc Muse' }))
+    expect(screen.getByText('Lan')).toBeTruthy()
+  })
+
+  it('preselects the type chip when opened from a type in the sidebar', async () => {
+    await setup({ initialTypeId: 2 })
+    expect(screen.queryByText('Lan')).toBeNull()
+    expect(screen.getByText('Muse 1')).toBeTruthy()
   })
 
   it('filters rows by text', async () => {
@@ -79,6 +114,32 @@ describe('AccountsScreen', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Lọc tài khoản' }), 'minh')
     expect(screen.queryByText('Lan')).toBeNull()
     expect(screen.getByText('Minh')).toBeTruthy()
+  })
+
+  it('remembers search, chips and selection after leaving and coming back', async () => {
+    const { user, unmount, remount } = await setup()
+    await user.type(screen.getByRole('searchbox', { name: 'Lọc tài khoản' }), 'n')
+    const panel = await openFilters(user)
+    await user.click(within(panel).getByRole('button', { name: 'Facebook' }))
+    await user.click(rowBox('#2 (Minh) - user2'))
+    unmount()
+    expect(JSON.parse(localStorage.getItem(ACCOUNTS_VIEW_KEY) ?? '{}')).toMatchObject({
+      text: 'n',
+      typeIds: [1],
+    })
+    remount()
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Lọc tài khoản' }).value).toBe(
+      'n',
+    )
+    expect(screen.queryByText('Muse 1')).toBeNull()
+    expect((rowBox('#2 (Minh) - user2') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('drops a remembered type chip whose type no longer exists', async () => {
+    localStorage.setItem(ACCOUNTS_VIEW_KEY, JSON.stringify({ typeIds: [9] }))
+    await setup()
+    expect(screen.getByText('Lan')).toBeTruthy()
+    expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
   })
 
   it('deletes the selected rows after confirming', async () => {
@@ -107,15 +168,15 @@ describe('AccountsScreen', () => {
     )
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
     await waitFor(() =>
-      expect(window.api.updateAccounts).toHaveBeenCalledWith([1, 2], { alwaysOn: true }),
+      expect(window.api.updateAccounts).toHaveBeenCalledWith([1, 2, 3], { alwaysOn: true }),
     )
   })
 
-  it('saves the chosen columns for the type', async () => {
+  it('saves one shared set of columns', async () => {
     const { user } = await setup()
     await user.click(screen.getByRole('button', { name: 'Cột' }))
     await user.click(screen.getByRole('checkbox', { name: 'Ghi chú' }))
-    expect(window.api.setAccountColumns).toHaveBeenCalledWith(1, expect.arrayContaining(['notes']))
+    expect(window.api.setAccountColumns).toHaveBeenCalledWith(expect.arrayContaining(['notes']))
   })
 
   it('"Bật" runs the selected accounts in the background and stays on the screen', async () => {
@@ -124,7 +185,7 @@ describe('AccountsScreen', () => {
     const bar = screen.getByRole('region', { name: 'Tài khoản đang chọn' })
     await user.click(within(bar).getByRole('button', { name: 'Bật' }))
     expect(window.api.openTabInBackground).toHaveBeenCalledWith(1)
-    expect(window.api.openTabInBackground).toHaveBeenCalledWith(2)
+    expect(window.api.openTabInBackground).toHaveBeenCalledWith(3)
     expect(window.api.openTab).not.toHaveBeenCalled()
     expect(onOpenAccount).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
@@ -143,24 +204,22 @@ describe('AccountsScreen', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('moves to another type when the shown type is deleted, empty when none is left', async () => {
+  it('shows an empty state when there is no account type', async () => {
     const { rerender } = await setup()
-    rerender([type(2, 'Muse')])
-    await waitFor(() => expect(screen.getByText('Muse 1')).toBeTruthy())
     rerender([])
     expect(screen.getByText('Chưa có loại tài khoản nào.')).toBeTruthy()
   })
 
-  it('loads cookie counts per type and copies cookies', async () => {
+  it('loads cookie counts for every type and copies cookies', async () => {
     const { user } = await setup()
     expect(await screen.findByText('5 cookie')).toBeTruthy()
+    expect(await screen.findByText('7 cookie')).toBeTruthy()
     expect(window.api.getCookieCounts).toHaveBeenCalledWith(1)
+    expect(window.api.getCookieCounts).toHaveBeenCalledWith(2)
     await user.click(screen.getByRole('button', { name: 'Copy cookie của #1 (Lan) - user1' }))
     await user.click(screen.getByRole('menuitem', { name: 'Copy dạng JSON' }))
     expect(window.api.copyCookies).toHaveBeenCalledWith(1, 'json')
     expect((await screen.findByRole('status', { name: '' })).textContent).toBe('Đã chép 5 cookie.')
-    await user.click(screen.getByRole('tab', { name: /Muse/ }))
-    expect(window.api.getCookieCounts).toHaveBeenCalledWith(2)
   })
 
   it('tells when copying cookies fails', async () => {

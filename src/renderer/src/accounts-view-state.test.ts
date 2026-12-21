@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import {
+  ACCOUNTS_VIEW_KEY,
+  EMPTY_ACCOUNTS_VIEW,
+  loadAccountsView,
+  saveAccountsView,
+  readSessionSelection,
+  writeSessionSelection,
+  resetSessionSelection,
+} from './accounts-view-state'
+
+function storage() {
+  const map = new Map<string, string>()
+  return {
+    map,
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+  }
+}
+
+describe('accounts screen work state', () => {
+  it('starts empty when nothing is saved or the saved value is broken', () => {
+    const s = storage()
+    expect(loadAccountsView(s)).toEqual(EMPTY_ACCOUNTS_VIEW)
+    s.map.set(ACCOUNTS_VIEW_KEY, '{bad')
+    expect(loadAccountsView(s)).toEqual(EMPTY_ACCOUNTS_VIEW)
+    s.map.set(ACCOUNTS_VIEW_KEY, '"text"')
+    expect(loadAccountsView(s)).toEqual(EMPTY_ACCOUNTS_VIEW)
+  })
+
+  it('saves and reads back search text, chips, sort and scroll', () => {
+    const s = storage()
+    const view = {
+      text: 'shop',
+      statuses: ['open' as const, 'alwaysOn' as const],
+      typeIds: [2, 5],
+      sort: { key: 'label' as const, dir: 'desc' as const },
+      scrollTop: 360,
+    }
+    saveAccountsView(s, view)
+    expect(loadAccountsView(s)).toEqual(view)
+  })
+
+  it('drops unknown chips, bad ids, unknown sort columns and bad scroll values', () => {
+    const s = storage()
+    s.map.set(
+      ACCOUNTS_VIEW_KEY,
+      JSON.stringify({
+        text: 7,
+        statuses: ['open', 'bogus', 'open'],
+        typeIds: [1, -2, 1.5, '3', 4, 4],
+        sort: { key: 'bogus', dir: 'asc' },
+        scrollTop: -10,
+      }),
+    )
+    expect(loadAccountsView(s)).toEqual({
+      text: '',
+      statuses: ['open'],
+      typeIds: [1, 4],
+      sort: null,
+      scrollTop: 0,
+    })
+    s.map.set(ACCOUNTS_VIEW_KEY, JSON.stringify({ sort: { key: 'id', dir: 'up' } }))
+    expect(loadAccountsView(s).sort).toBeNull()
+  })
+
+  it('does not throw when storage fails', () => {
+    const bad = {
+      getItem: () => {
+        throw new Error('x')
+      },
+      setItem: () => {
+        throw new Error('x')
+      },
+    }
+    expect(loadAccountsView(bad)).toEqual(EMPTY_ACCOUNTS_VIEW)
+    expect(() => saveAccountsView(bad, EMPTY_ACCOUNTS_VIEW)).not.toThrow()
+  })
+})
+
+describe('selected rows while the app runs', () => {
+  beforeEach(() => resetSessionSelection())
+  it('keeps the selection in memory only', () => {
+    expect(readSessionSelection()).toEqual({ ids: [], anchor: null })
+    writeSessionSelection({ ids: [3, 4], anchor: 4 })
+    expect(readSessionSelection()).toEqual({ ids: [3, 4], anchor: 4 })
+    resetSessionSelection()
+    expect(readSessionSelection()).toEqual({ ids: [], anchor: null })
+  })
+})

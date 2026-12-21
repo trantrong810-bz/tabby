@@ -473,8 +473,8 @@ void app.whenReady().then(() => {
       refresh: (typeId) => typeIcons?.refresh(typeId),
     },
     {
-      get: (typeId) => readAccountColumns((key) => settings.get(key), typeId),
-      set: (typeId, keys) => writeAccountColumns((key, v) => settings.set(key, v), typeId, keys),
+      get: () => readAccountColumns((key) => settings.get(key)),
+      set: (keys) => writeAccountColumns((key, v) => settings.set(key, v), keys),
     },
     {
       counts: async (typeId) => {

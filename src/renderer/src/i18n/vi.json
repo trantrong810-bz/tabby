@@ -403,7 +403,6 @@
   "accounts": {
     "title": "Quản lý tài khoản",
     "close": "Đóng quản lý tài khoản",
-    "types": "Loại tài khoản",
     "empty": "Chưa có loại tài khoản nào.",
     "noRows": "Không có tài khoản nào khớp bộ lọc.",
     "columnsButton": "Cột",
@@ -421,6 +420,7 @@
     "col": {
       "id": "ID",
       "label": "Tên",
+      "type": "Loại",
       "username": "Tên đăng nhập",
       "tags": "Nhãn",
       "notes": "Ghi chú",
@@ -479,7 +479,8 @@
     "copyFailed": "Không chép được cookie. Thử lại.",
     "refreshCookies": "Đếm lại cookie",
     "turnOn": "Bật",
-    "goTo": "Đi tới"
+    "goTo": "Đi tới",
+    "notApplicable": "Không có"
   },
   "activity": {
     "label": "Tính năng",
@@ -489,5 +490,9 @@
     "trash": "Thùng rác",
     "lock": "Khóa app",
     "settings": "Cài đặt"
+  },
+  "filters": {
+    "status": "Trạng thái",
+    "accountType": "Loại tài khoản"
   }
 }

@@ -14,23 +14,29 @@ function store() {
 describe('account table columns', () => {
   it('uses the defaults when nothing is saved or the value is broken', () => {
     const s = store()
-    expect(readAccountColumns(s.get, 1)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
-    s.map.set('accountColumns.1', '{bad')
-    expect(readAccountColumns(s.get, 1)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
-    s.map.set('accountColumns.1', '["bogus"]')
-    expect(readAccountColumns(s.get, 1)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
+    expect(readAccountColumns(s.get)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
+    s.map.set('accountColumns', '{bad')
+    expect(readAccountColumns(s.get)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
+    s.map.set('accountColumns', '["bogus"]')
+    expect(readAccountColumns(s.get)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
   })
 
   it('drops unknown keys from a saved list', () => {
     const s = store()
-    s.map.set('accountColumns.2', '["memory","bogus","id"]')
-    expect(readAccountColumns(s.get, 2)).toEqual(['memory', 'id'])
+    s.map.set('accountColumns', '["memory","bogus","id","id"]')
+    expect(readAccountColumns(s.get)).toEqual(['memory', 'id'])
   })
 
-  it('saves per type and reads back in order', () => {
+  it('saves one shared set for the whole table and reads it back in order', () => {
     const s = store()
-    expect(writeAccountColumns(s.set, 3, ['notes', 'id'])).toEqual(['notes', 'id'])
-    expect(readAccountColumns(s.get, 3)).toEqual(['notes', 'id'])
-    expect(readAccountColumns(s.get, 4)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
+    expect(writeAccountColumns(s.set, ['notes', 'type', 'id'])).toEqual(['notes', 'type', 'id'])
+    expect(readAccountColumns(s.get)).toEqual(['notes', 'type', 'id'])
+    expect([...s.map.keys()]).toEqual(['accountColumns'])
+  })
+
+  it('ignores the old per-type lists', () => {
+    const s = store()
+    s.map.set('accountColumns.1', '["notes"]')
+    expect(readAccountColumns(s.get)).toEqual([...DEFAULT_ACCOUNT_COLUMNS])
   })
 })

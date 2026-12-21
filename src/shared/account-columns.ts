@@ -5,6 +5,7 @@ import type { AccountColumnKey } from './types'
 export const ACCOUNT_COLUMN_KEYS: readonly AccountColumnKey[] = [
   'id',
   'label',
+  'type',
   'username',
   'tags',
   'notes',
@@ -16,10 +17,11 @@ export const ACCOUNT_COLUMN_KEYS: readonly AccountColumnKey[] = [
   'updatedAt',
 ]
 
-/** Cột hiện khi loại chưa lưu lựa chọn. */
+/** Cột hiện khi chưa lưu lựa chọn (một bộ chung cho cả bảng). */
 export const DEFAULT_ACCOUNT_COLUMNS: readonly AccountColumnKey[] = [
   'id',
   'label',
+  'type',
   'username',
   'tags',
   'status',
@@ -30,4 +32,15 @@ export const DEFAULT_ACCOUNT_COLUMNS: readonly AccountColumnKey[] = [
 
 export function isAccountColumnKey(v: unknown): v is AccountColumnKey {
   return typeof v === 'string' && (ACCOUNT_COLUMN_KEYS as readonly string[]).includes(v)
+}
+
+/**
+ * Cột có nghĩa với tài khoản thuộc loại `typeId` không. Bảng hiện hợp cột của mọi loại; ô của loại
+ * không có cột đó hiện "Không có". Hiện mọi cột dùng chung cho mọi loại; cột riêng của một loại
+ * (ví dụ cột Muse) sẽ trả false cho loại khác.
+ */
+export function columnAppliesTo(key: AccountColumnKey, typeId: number): boolean {
+  void key
+  void typeId
+  return true
 }

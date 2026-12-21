@@ -6,7 +6,8 @@ import { Dialog } from './Dialog'
 export interface BulkEditDialogProps {
   count: number
   types: AccountType[]
-  currentTypeId: number
+  /** Loại chung của các tài khoản đang chọn (bỏ khỏi danh sách chuyển loại); null = nhiều loại. */
+  currentTypeId: number | null
   /** Trả số tài khoản đã sửa. */
   onSubmit: (patch: BulkAccountPatch) => Promise<number>
   onClose: () => void
@@ -29,7 +30,7 @@ export function BulkEditDialog({
   onClose,
 }: BulkEditDialogProps) {
   const { t } = useTranslation()
-  const others = types.filter((type) => type.id !== currentTypeId)
+  const others = currentTypeId === null ? types : types.filter((type) => type.id !== currentTypeId)
   const [on, setOn] = useState<ReadonlySet<Section>>(() => new Set())
   const [addTags, setAddTags] = useState('')
   const [removeTags, setRemoveTags] = useState('')

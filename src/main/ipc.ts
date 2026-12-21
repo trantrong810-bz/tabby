@@ -119,8 +119,8 @@ export interface TypeIconsController {
 
 /** Cột của bảng quản lý tài khoản, lưu theo loại (main/account-columns.ts). */
 export interface AccountColumnsController {
-  get(typeId: number): AccountColumnKey[]
-  set(typeId: number, keys: AccountColumnKey[]): AccountColumnKey[]
+  get(): AccountColumnKey[]
+  set(keys: AccountColumnKey[]): AccountColumnKey[]
 }
 
 /** Cookie của tài khoản cho màn Quản lý tài khoản (main/cookies.ts). */
@@ -241,10 +241,8 @@ export function registerIpc(
     for (const account of changed) lifecycle.accountChanged(account)
     return changed.length
   })
-  handle(IPC.accountColumnsGet, (typeId) => columns.get(validateId(typeId, 'typeId')))
-  handle(IPC.accountColumnsSet, (typeId, keys) =>
-    columns.set(validateId(typeId, 'typeId'), validateAccountColumns(keys)),
-  )
+  handle(IPC.accountColumnsGet, () => columns.get())
+  handle(IPC.accountColumnsSet, (keys) => columns.set(validateAccountColumns(keys)))
   handle(IPC.accountsCookieCounts, (typeId) => cookies.counts(validateId(typeId, 'typeId')))
   handle(IPC.accountsCopyCookies, (id, format) =>
     cookies.copy(validateId(id), validateCookieFormat(format)),

@@ -41,7 +41,7 @@ export const IPC = {
   accountsRemoveMany: 'accounts:removeMany',
   /** Sửa nhiều tài khoản một lần (bảng quản lý tài khoản). */
   accountsUpdateMany: 'accounts:updateMany',
-  /** Cột đang hiện của bảng quản lý tài khoản, theo loại. */
+  /** Cột đang hiện của bảng quản lý tài khoản: một bộ chung cho cả bảng. */
   accountColumnsGet: 'accountColumns:get',
   accountColumnsSet: 'accountColumns:set',
   /** Số cookie của trang chủ loại, theo tài khoản (không gửi giá trị cookie). */
@@ -227,10 +227,10 @@ export type AccApi = {
   pickAccountTypeIcon: (id: number) => Promise<AccountType | null>
   /** Sửa nhiều tài khoản một lần; trả số tài khoản đã sửa. */
   updateAccounts: (ids: number[], patch: BulkAccountPatch) => Promise<number>
-  /** Cột đang hiện của bảng quản lý tài khoản cho loại (chưa lưu thì cột mặc định). */
-  getAccountColumns: (typeId: number) => Promise<AccountColumnKey[]>
+  /** Cột đang hiện của bảng quản lý tài khoản, một bộ chung (chưa lưu thì cột mặc định). */
+  getAccountColumns: () => Promise<AccountColumnKey[]>
   /** Lưu cột (bỏ khóa lạ); trả danh sách đã lưu. */
-  setAccountColumns: (typeId: number, keys: AccountColumnKey[]) => Promise<AccountColumnKey[]>
+  setAccountColumns: (keys: AccountColumnKey[]) => Promise<AccountColumnKey[]>
   /** Số cookie (của tên miền trang chủ loại) cho mọi tài khoản của loại: accountId → số. */
   getCookieCounts: (typeId: number) => Promise<Record<number, number>>
   /** Chép cookie của tài khoản vào clipboard theo dạng chọn; trả số cookie đã chép. */
