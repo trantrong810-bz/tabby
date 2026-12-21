@@ -1,20 +1,5 @@
 # Changelog
 
-## 0.32.1 — 2026-12-21
-
-Release: urgent
-
-### Developer
-
-- google-signin.ts (U2): Firefox User-Agent on accounts.google.com, drop Sec-CH-UA* headers, CDP setUserAgentOverride without metadata + script removing navigator.userAgentData, reset on leave even if the debugger is still held
-- Popups that open straight on the sign-in page get the override and one reload
-
-### Commits
-
-#### Fixes
-
-- 5070e3b fix(partition): present as Firefox on the Google sign-in page (U2)
-
 ## 0.32.0 — 2026-12-21
 
 ### Developer
