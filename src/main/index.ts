@@ -10,7 +10,6 @@ import {
   WebContentsView,
   type NativeImage,
 } from 'electron'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import electronUpdater from 'electron-updater'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
@@ -53,7 +52,7 @@ import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from '.
 import { ApprovalQueue } from './mcp/approval'
 import { AUDIT_PRUNE_INTERVAL_MS, AuditLog } from './mcp/audit'
 import { McpController, Settings } from './mcp/controller'
-import { startMcpHttp } from './mcp/server'
+import { newMcpServer, startMcpHttp } from './mcp/server'
 import { registerTools, type ToolDeps } from './mcp/tools'
 import { isStdioBridge } from './mcp/stdio-bridge'
 import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
@@ -428,7 +427,7 @@ void app.whenReady().then(() => {
         port,
         getToken,
         buildServer: (client) => {
-          const server = new McpServer({ name: 'tabby', version: app.getVersion() })
+          const server = newMcpServer(app.getVersion())
           registerTools(server, toolDeps, (r) => audit.record(r), client, notifyDataChanged)
           return server
         },

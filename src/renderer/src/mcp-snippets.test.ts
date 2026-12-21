@@ -10,7 +10,7 @@ describe('mcpSnippets', () => {
   it('builds a Claude Code command with the token', () => {
     const s = mcpSnippets('http://127.0.0.1:47821/mcp', 'abc', bridge)
     expect(s.claudeCode).toBe(
-      'claude mcp add --transport http tabby http://127.0.0.1:47821/mcp --header "Authorization: Bearer abc"',
+      'claude mcp add --scope user --transport http tabby http://127.0.0.1:47821/mcp --header "Authorization: Bearer abc"',
     )
   })
 

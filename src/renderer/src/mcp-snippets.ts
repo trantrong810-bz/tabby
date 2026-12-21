@@ -15,7 +15,9 @@ export function mcpSnippets(
   token: string,
   bridge: { command: string; args: string[] },
 ): McpSnippets {
-  const claudeCode = `claude mcp add --transport http tabby ${url} --header "Authorization: Bearer ${token}"`
+  // --scope user: mọi thư mục trên máy (cả phiên Remote Control) đều thấy Tabby, không chỉ thư mục
+  // đang đứng lúc chạy lệnh.
+  const claudeCode = `claude mcp add --scope user --transport http tabby ${url} --header "Authorization: Bearer ${token}"`
   const claudeDesktop = JSON.stringify(
     {
       mcpServers: {

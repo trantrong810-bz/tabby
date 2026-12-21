@@ -1723,6 +1723,16 @@ h3 {
   font-size: var(--font-size-sm);
 }
 
+/* Ô "Ghi chú cho AI" của loại, thẳng hàng với ô "Cho AI thao tác trên trang". */
+.mcp-scope > div > .mcp-ai-notes {
+  max-width: 560px;
+  margin: 0 0 var(--space-2);
+}
+
+.mcp-ai-notes textarea {
+  resize: vertical;
+}
+
 .mcp-note,
 .metrics-note {
   color: var(--color-text-muted);

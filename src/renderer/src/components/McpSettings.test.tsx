@@ -62,6 +62,7 @@ async function setup(s: Partial<McpStatus> = {}) {
     onRegenerateToken: vi.fn(),
     onSetTypeMcp: vi.fn(),
     onSetTypePageControl: vi.fn(),
+    onSetTypeAiNotes: vi.fn(),
     onSetAccountMcp: vi.fn(),
     onCopy: vi.fn(),
   }
@@ -163,6 +164,25 @@ describe('McpSettings', () => {
     expect(screen.getAllByText('AI được bấm, gõ, cuộn và tải file lên trang.').length).toBe(2)
   })
 
+  it('keeps notes for AI per type, saved when leaving the box', async () => {
+    const { user, onSetTypeAiNotes } = await setup()
+    expect(screen.queryByRole('textbox', { name: 'Ghi chú cho AI: muse' })).toBeNull()
+    const box = screen.getByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Ghi chú cho AI: Facebook',
+    })
+    await user.click(box)
+    await user.tab()
+    expect(onSetTypeAiNotes).not.toHaveBeenCalled()
+    await user.type(box, 'Bấm Messenger để đọc tin.')
+    await user.tab()
+    expect(onSetTypeAiNotes).toHaveBeenCalledWith(1, 'Bấm Messenger để đọc tin.')
+    expect(
+      screen.getAllByText(
+        'AI đọc ghi chú này khi mở tab: cách làm việc với trang, dấu hiệu đã xong.',
+      ).length,
+    ).toBe(1)
+  })
+
   it('shows page control as on when the type allows it', async () => {
     const i18n = await initI18n()
     render(
@@ -176,6 +196,7 @@ describe('McpSettings', () => {
           onRegenerateToken={vi.fn()}
           onSetTypeMcp={vi.fn()}
           onSetTypePageControl={vi.fn()}
+          onSetTypeAiNotes={vi.fn()}
           onSetAccountMcp={vi.fn()}
           onCopy={vi.fn()}
         />
@@ -200,6 +221,7 @@ describe('McpSettings', () => {
           onRegenerateToken={vi.fn()}
           onSetTypeMcp={vi.fn()}
           onSetTypePageControl={vi.fn()}
+          onSetTypeAiNotes={vi.fn()}
           onSetAccountMcp={vi.fn()}
           onCopy={vi.fn()}
         />

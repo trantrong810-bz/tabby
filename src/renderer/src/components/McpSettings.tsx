@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Account, AccountType, McpStatus } from '../../../shared/types'
 import { MASKED_TOKEN, mcpSnippets } from '../mcp-snippets'
 import { accountDisplayName } from '../../../shared/account-name'
+import { MAX_AI_NOTES } from '../../../shared/validation'
 
 export interface McpSettingsProps {
   status: McpStatus
@@ -14,6 +15,8 @@ export interface McpSettingsProps {
   onRegenerateToken: () => void
   onSetTypeMcp: (typeId: number, enabled: boolean) => void
   onSetTypePageControl: (typeId: number, enabled: boolean) => void
+  /** Lưu khi rời ô và chữ đã đổi. */
+  onSetTypeAiNotes: (typeId: number, notes: string) => void
   onSetAccountMcp: (accountId: number, enabled: boolean) => void
   onCopy: (text: string) => void
 }
@@ -26,6 +29,39 @@ function parsePort(value: string): number | null {
   return port
 }
 
+/** Ô "Ghi chú cho AI" của một loại: giữ chữ đang gõ, lưu khi rời ô nếu đã đổi. */
+function AiNotesField({ type, onSave }: { type: AccountType; onSave: (notes: string) => void }) {
+  const { t } = useTranslation()
+  const [text, setText] = useState(type.aiNotes)
+  const id = `mcp-ai-notes-${type.id}`
+  return (
+    <div className="field mcp-ai-notes">
+      <label className="field-label" htmlFor={id}>
+        {t('mcp.aiNotes')}
+      </label>
+      <textarea
+        id={id}
+        className="input"
+        rows={3}
+        maxLength={MAX_AI_NOTES}
+        spellCheck={false}
+        autoComplete="off"
+        aria-label={`${t('mcp.aiNotes')}: ${type.name}`}
+        aria-describedby={`${id}-hint`}
+        placeholder={t('mcp.aiNotesPlaceholder')}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={() => {
+          if (text.trim() !== type.aiNotes) onSave(text)
+        }}
+      />
+      <p id={`${id}-hint`} className="field-hint">
+        {t('mcp.aiNotesHint')}
+      </p>
+    </div>
+  )
+}
+
 export function McpSettings(props: McpSettingsProps) {
   const {
     status,
@@ -36,6 +72,7 @@ export function McpSettings(props: McpSettingsProps) {
     onRegenerateToken,
     onSetTypeMcp,
     onSetTypePageControl,
+    onSetTypeAiNotes,
     onSetAccountMcp,
     onCopy,
   } = props
@@ -163,6 +200,13 @@ export function McpSettings(props: McpSettingsProps) {
               <p id={`mcp-page-control-hint-${type.id}`} className="mcp-page-control-hint">
                 {t('mcp.pageControlHint')}
               </p>
+              {type.mcpEnabled && (
+                <AiNotesField
+                  key={`${type.id}:${type.aiNotes}`}
+                  type={type}
+                  onSave={(notes) => onSetTypeAiNotes(type.id, notes)}
+                />
+              )}
               <div>
                 {accounts
                   .filter((account) => account.typeId === type.id)

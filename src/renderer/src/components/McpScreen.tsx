@@ -70,6 +70,9 @@ export function McpScreen({ types, accounts, onDataChanged }: McpScreenProps) {
         onSetTypePageControl={(typeId, enabled) => {
           void window.api.setAccountTypePageControl(typeId, enabled).then(onDataChanged)
         }}
+        onSetTypeAiNotes={(typeId, notes) => {
+          void window.api.setAccountTypeAiNotes(typeId, notes).then(onDataChanged)
+        }}
         onSetAccountMcp={(accountId, enabled) => {
           void window.api.setAccountMcp(accountId, enabled).then(onDataChanged)
         }}
