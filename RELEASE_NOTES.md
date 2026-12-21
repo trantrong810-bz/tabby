@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.32.3 — 2026-12-21
+
+- Hướng dẫn muse.ai có thêm mục "Cách làm nhanh trên Muse": các bước để Claude tạo và tải video nhanh, không chờ thừa
+
 ## 0.32.2 — 2026-12-21
 
 - Thử cách mới để Google cho đăng nhập trong tab: ở trang đăng nhập Google, Tabby xưng là trình duyệt Firefox

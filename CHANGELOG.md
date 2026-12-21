@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.3 — 2026-12-21
+
+### Developer
+
+- docs(muse): add a fast Muse video flow from the 2026-12-21 end-to-end test (detect new video element, More options › Save, wait_for_download; never wait for Muse idle)
+
 ## 0.32.2 — 2026-12-21
 
 Release: urgent
