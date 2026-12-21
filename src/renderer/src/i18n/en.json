@@ -480,7 +480,9 @@
     "refreshCookies": "Count cookies again",
     "turnOn": "Turn on",
     "goTo": "Go to",
-    "notApplicable": "None"
+    "notApplicable": "None",
+    "resizeColumn": "Resize column {{name}}",
+    "resizeHint": "Drag to resize, double-click to reset"
   },
   "activity": {
     "label": "Features",
@@ -494,5 +496,65 @@
   "filters": {
     "status": "Status",
     "accountType": "Account type"
+  },
+  "cookies": {
+    "button": "Account cookies",
+    "title": "Cookies: {{name}}",
+    "filter": "Filter by domain",
+    "filterPlaceholder": "Domain, empty for all cookies",
+    "loading": "Reading cookies…",
+    "count": "{{count}} cookies",
+    "none": "No cookies match.",
+    "loadFailed": "Couldn't read cookies. Try again.",
+    "name": "Name",
+    "value": "Value",
+    "domain": "Domain",
+    "path": "Path",
+    "expires": "Expires",
+    "flags": "Flags",
+    "sessionShort": "Session",
+    "add": "Add cookie",
+    "import": "Import",
+    "export": "Export",
+    "close": "Close",
+    "addTitle": "Add cookie",
+    "editTitle": "Edit cookie",
+    "subdomains": "Also for subdomains",
+    "session": "Session cookie (ends when the browser closes)",
+    "sameSite": "SameSite",
+    "sameSiteOption": {
+      "unspecified": "Not set",
+      "no_restriction": "None (needs Secure)",
+      "lax": "Lax",
+      "strict": "Strict"
+    },
+    "sameSiteShort": {
+      "unspecified": "—",
+      "no_restriction": "SameSite=None",
+      "lax": "Lax",
+      "strict": "Strict"
+    },
+    "secure": "Secure (https only)",
+    "httpOnly": "HttpOnly (hidden from page scripts)",
+    "saved": "Cookie saved.",
+    "saveFailed": "Couldn't save the cookie. Check the name, value, domain and expiry.",
+    "confirmRemove": "Really delete",
+    "removeFailed": "Couldn't delete the cookie. Try again.",
+    "importTitle": "Import cookies",
+    "paste": "Paste cookies (JSON or cookies.txt)",
+    "importHint": "Reads the JSON of the Cookie-Editor / EditThisCookie extensions and Netscape cookies.txt files. Cookies with the same name are overwritten.",
+    "pickFile": "Choose file…",
+    "importButton": "Import cookies",
+    "imported": "Imported {{count}} cookies.",
+    "importedSome": "Imported {{count}} cookies, {{failed}} failed.",
+    "importFailed": "Couldn't import: the text is not valid JSON or cookies.txt.",
+    "copyJson": "Copy JSON",
+    "copyNetscape": "Copy cookies.txt",
+    "copyHeader": "Copy as header",
+    "fileJson": "Save JSON file…",
+    "fileNetscape": "Save cookies.txt file…",
+    "copied": "Copied {{count}} cookies.",
+    "savedFile": "Saved {{count}} cookies to a file.",
+    "exportFailed": "Couldn't export cookies. Try again."
   }
 }

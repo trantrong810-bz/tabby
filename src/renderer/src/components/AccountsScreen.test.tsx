@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -229,5 +229,16 @@ describe('AccountsScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Copy cookie của #1 (Lan) - user1' }))
     await user.click(screen.getByRole('menuitem', { name: 'Copy dạng JSON' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Không chép được cookie. Thử lại.')
+  })
+
+  it('remembers dragged column widths after leaving and coming back', async () => {
+    const { unmount, remount } = await setup()
+    const handle = screen.getByRole('separator', { name: 'Đổi độ rộng cột Tên' })
+    fireEvent.pointerDown(handle, { clientX: 0 })
+    fireEvent.pointerUp(window, { clientX: 150 })
+    unmount()
+    remount()
+    const th = screen.getByRole('button', { name: 'Tên' }).closest('th')!
+    expect(th.style.width).toBe('150px')
   })
 })

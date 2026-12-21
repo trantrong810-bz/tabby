@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -20,6 +20,7 @@ async function setup(
     typeNames?: Record<number, string>
     initialScrollTop?: number
     onScrollChange?: (top: number) => void
+    widths?: Partial<Record<AccountColumnKey, number>>
   } = {},
 ) {
   const i18n = await initI18n()
@@ -34,6 +35,7 @@ async function setup(
     onToggleAlwaysOn: vi.fn(),
     onDelete: vi.fn(),
     onCopyCookies: vi.fn(),
+    onResize: vi.fn(),
   }
   const status = props.status ?? {}
   render(
@@ -48,10 +50,15 @@ async function setup(
           memoryFor: () => null,
           cookiesFor: (id) => props.cookies?.[id] ?? null,
           typeNameFor: (id) => props.typeNames?.[id] ?? '',
+          typeFor: (id) =>
+            props.typeNames?.[id]
+              ? { name: props.typeNames[id], icon: null, autoIcon: null }
+              : undefined,
           appliesTo: props.appliesTo,
         }}
         initialScrollTop={props.initialScrollTop}
         onScrollChange={props.onScrollChange}
+        widths={props.widths ?? {}}
         {...handlers}
       />
     </I18nextProvider>,
@@ -173,7 +180,7 @@ describe('AccountsTable', () => {
       columns: ['id', 'type'],
       typeNames: { 2: 'Muse' },
     })
-    expect(screen.getByRole('columnheader', { name: 'Loại' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Loại' })).toBeTruthy()
     expect(screen.getByRole('cell', { name: 'Muse' })).toBeTruthy()
   })
 
@@ -198,5 +205,38 @@ describe('AccountsTable', () => {
     scroller.scrollTop = 900
     scroller.dispatchEvent(new Event('scroll'))
     expect(onScrollChange).toHaveBeenLastCalledWith(900)
+  })
+
+  it('shows the type icon next to the type name', async () => {
+    await setup({
+      accounts: [makeAccount(12, { typeId: 2 })],
+      columns: ['type'],
+      typeNames: { 2: 'Muse' },
+    })
+    const cell = screen.getByRole('cell', { name: /Muse/ })
+    expect(cell.querySelector('.type-icon')).not.toBeNull()
+  })
+
+  it('sorts when the header cell itself is clicked, once per click', async () => {
+    const { onSort, user } = await setup({ columns: ['id', 'label'] })
+    await user.click(screen.getByRole('button', { name: 'Tên' }).closest('th')!)
+    expect(onSort).toHaveBeenCalledTimes(1)
+    expect(onSort).toHaveBeenLastCalledWith('label')
+    await user.click(screen.getByRole('button', { name: 'Tên' }))
+    expect(onSort).toHaveBeenCalledTimes(2)
+  })
+
+  it('resizes a column by dragging its edge, and resets it on double click', async () => {
+    const { onResize, onSort } = await setup({ columns: ['id', 'label'], widths: { id: 90 } })
+    const idHeader = screen.getByRole('button', { name: 'ID' }).closest('th')!
+    expect(idHeader.style.width).toBe('90px')
+    const handle = screen.getByRole('separator', { name: 'Đổi độ rộng cột Tên' })
+    fireEvent.pointerDown(handle, { clientX: 100, pointerId: 1 })
+    fireEvent.pointerMove(window, { clientX: 180, pointerId: 1 })
+    fireEvent.pointerUp(window, { clientX: 180, pointerId: 1 })
+    expect(onResize).toHaveBeenCalledWith('label', 80)
+    fireEvent.doubleClick(handle)
+    expect(onResize).toHaveBeenLastCalledWith('label', null)
+    expect(onSort).not.toHaveBeenCalled()
   })
 })

@@ -1,23 +1,27 @@
 // Hợp đồng IPC giữa renderer và main. CHỈ CLAUDE sửa file này.
 import type {
   Account,
+  AccountColumnKey,
   AccountLifecyclePatch,
   AccountPatch,
-  AddressSuggestions,
+  AccountSecretsPatch,
   AccountType,
   AccountTypePatch,
-  AccountSecretsPatch,
-  AccountColumnKey,
+  AddressSuggestions,
   BulkAccountPatch,
-  CopyField,
+  CookieExportFormat,
   CookieFormat,
+  CookieImportResult,
+  CookieKey,
+  CookieRecord,
+  CopyField,
   DownloadEntry,
   LockSnapshot,
-  NewAccount,
-  NewAccountType,
   McpAuditEntry,
   McpStatus,
   MetricsSample,
+  NewAccount,
+  NewAccountType,
   Rect,
   TabLifecycleSettings,
   TabsSnapshot,
@@ -48,6 +52,14 @@ export const IPC = {
   accountsCookieCounts: 'accounts:cookieCounts',
   /** Main tự chép cookie vào clipboard (không tự xóa). */
   accountsCopyCookies: 'accounts:copyCookies',
+  /** Hộp Cookie trên tab (chủ dự án duyệt 2026-12-21): giao diện xem/sửa được giá trị cookie. */
+  cookiesList: 'cookies:list',
+  cookiesSave: 'cookies:save',
+  cookiesRemove: 'cookies:remove',
+  cookiesImportText: 'cookies:importText',
+  cookiesImportFile: 'cookies:importFile',
+  cookiesExportText: 'cookies:exportText',
+  cookiesExportFile: 'cookies:exportFile',
   trashList: 'trash:list',
   accountsRestore: 'accounts:restore',
   accountTypesRestore: 'accountTypes:restore',
@@ -235,6 +247,27 @@ export type AccApi = {
   getCookieCounts: (typeId: number) => Promise<Record<number, number>>
   /** Chép cookie của tài khoản vào clipboard theo dạng chọn; trả số cookie đã chép. */
   copyCookies: (accountId: number, format: CookieFormat) => Promise<number>
+  /** Mọi cookie của tài khoản (có giá trị), xếp theo tên miền rồi tên. */
+  listCookies: (accountId: number) => Promise<CookieRecord[]>
+  /** Thêm/sửa một cookie; `original` = cookie trước khi sửa (null = thêm mới). */
+  saveCookie: (accountId: number, cookie: CookieRecord, original: CookieKey | null) => Promise<void>
+  removeCookie: (accountId: number, key: CookieKey) => Promise<void>
+  /** Nhập từ chữ dán vào (JSON Cookie-Editor hoặc Netscape cookies.txt). */
+  importCookiesText: (accountId: number, text: string) => Promise<CookieImportResult>
+  /** Main mở hộp chọn file rồi nhập; null nếu hủy. */
+  importCookiesFile: (accountId: number) => Promise<CookieImportResult | null>
+  /** Main chép cookie (lọc theo tên miền) vào clipboard; trả số cookie đã chép. */
+  exportCookiesText: (
+    accountId: number,
+    filter: string,
+    format: CookieExportFormat,
+  ) => Promise<number>
+  /** Main mở hộp lưu file rồi ghi; trả số cookie, null nếu hủy. */
+  exportCookiesFile: (
+    accountId: number,
+    filter: string,
+    format: CookieExportFormat,
+  ) => Promise<number | null>
 }
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */

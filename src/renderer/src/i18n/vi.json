@@ -480,7 +480,9 @@
     "refreshCookies": "Đếm lại cookie",
     "turnOn": "Bật",
     "goTo": "Đi tới",
-    "notApplicable": "Không có"
+    "notApplicable": "Không có",
+    "resizeColumn": "Đổi độ rộng cột {{name}}",
+    "resizeHint": "Kéo để đổi độ rộng, nhấp đúp để về mặc định"
   },
   "activity": {
     "label": "Tính năng",
@@ -494,5 +496,65 @@
   "filters": {
     "status": "Trạng thái",
     "accountType": "Loại tài khoản"
+  },
+  "cookies": {
+    "button": "Cookie của tài khoản",
+    "title": "Cookie: {{name}}",
+    "filter": "Lọc theo tên miền",
+    "filterPlaceholder": "Tên miền, để trống là mọi cookie",
+    "loading": "Đang đọc cookie…",
+    "count": "{{count}} cookie",
+    "none": "Không có cookie nào khớp.",
+    "loadFailed": "Không đọc được cookie. Thử lại.",
+    "name": "Tên",
+    "value": "Giá trị",
+    "domain": "Tên miền",
+    "path": "Đường dẫn",
+    "expires": "Hết hạn",
+    "flags": "Cờ",
+    "sessionShort": "Phiên",
+    "add": "Thêm cookie",
+    "import": "Nhập",
+    "export": "Xuất",
+    "close": "Đóng",
+    "addTitle": "Thêm cookie",
+    "editTitle": "Sửa cookie",
+    "subdomains": "Dùng cho cả tên miền con",
+    "session": "Cookie phiên (hết khi đóng trình duyệt)",
+    "sameSite": "SameSite",
+    "sameSiteOption": {
+      "unspecified": "Không đặt",
+      "no_restriction": "None (cần Secure)",
+      "lax": "Lax",
+      "strict": "Strict"
+    },
+    "sameSiteShort": {
+      "unspecified": "—",
+      "no_restriction": "SameSite=None",
+      "lax": "Lax",
+      "strict": "Strict"
+    },
+    "secure": "Secure (chỉ gửi qua https)",
+    "httpOnly": "HttpOnly (trang web không đọc được bằng script)",
+    "saved": "Đã lưu cookie.",
+    "saveFailed": "Không lưu được cookie. Kiểm tra tên, giá trị, tên miền và hạn.",
+    "confirmRemove": "Xóa thật",
+    "removeFailed": "Không xóa được cookie. Thử lại.",
+    "importTitle": "Nhập cookie",
+    "paste": "Dán cookie (JSON hoặc cookies.txt)",
+    "importHint": "Nhận dạng JSON của tiện ích Cookie-Editor / EditThisCookie và file cookies.txt dạng Netscape. Cookie trùng tên sẽ bị ghi đè.",
+    "pickFile": "Chọn file…",
+    "importButton": "Nhập cookie",
+    "imported": "Đã nhập {{count}} cookie.",
+    "importedSome": "Đã nhập {{count}} cookie, {{failed}} cookie lỗi.",
+    "importFailed": "Không nhập được: nội dung không phải JSON hay cookies.txt hợp lệ.",
+    "copyJson": "Chép JSON",
+    "copyNetscape": "Chép cookies.txt",
+    "copyHeader": "Chép dạng header",
+    "fileJson": "Lưu file JSON…",
+    "fileNetscape": "Lưu file cookies.txt…",
+    "copied": "Đã chép {{count}} cookie.",
+    "savedFile": "Đã lưu {{count}} cookie ra file.",
+    "exportFailed": "Không xuất được cookie. Thử lại."
   }
 }

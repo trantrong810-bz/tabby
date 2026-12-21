@@ -19,6 +19,9 @@ import {
   type StatusFilter,
 } from '../accounts-table'
 import {
+  loadColumnWidths,
+  saveColumnWidths,
+  type ColumnWidths,
   loadAccountsView,
   readSessionSelection,
   saveAccountsView,
@@ -77,6 +80,7 @@ export function AccountsScreen({
   const { t } = useTranslation()
   const [saved] = useState(() => loadAccountsView(window.localStorage))
   const [columns, setColumns] = useState<AccountColumnKey[]>([...DEFAULT_ACCOUNT_COLUMNS])
+  const [widths, setWidths] = useState<ColumnWidths>(() => loadColumnWidths(window.localStorage))
   const [text, setText] = useState(saved.text)
   const [statuses, setStatuses] = useState<ReadonlySet<StatusFilter>>(() => new Set(saved.statuses))
   const [typeIds, setTypeIds] = useState<ReadonlySet<number>>(
@@ -197,15 +201,17 @@ export function AccountsScreen({
   }, [menu])
 
   const typeNames = useMemo(() => new Map(types.map((type) => [type.id, type.name])), [types])
+  const typeById = useMemo(() => new Map(types.map((type) => [type.id, type])), [types])
   const ctx: RowContext = useMemo(
     () => ({
       statusFor,
       memoryFor,
       cookiesFor: (id: number) => cookieCounts[id] ?? null,
       typeNameFor: (typeId: number) => typeNames.get(typeId) ?? '',
+      typeFor: (typeId: number) => typeById.get(typeId),
       appliesTo: (account: Account, key: AccountColumnKey) => columnAppliesTo(key, account.typeId),
     }),
-    [statusFor, memoryFor, cookieCounts, typeNames],
+    [statusFor, memoryFor, cookieCounts, typeNames, typeById],
   )
   const rows = useMemo(() => {
     const known = accounts.filter((a) => typeNames.has(a.typeId))
@@ -479,6 +485,16 @@ export function AccountsScreen({
         ctx={ctx}
         initialScrollTop={saved.scrollTop}
         onScrollChange={onScrollChange}
+        widths={widths}
+        onResize={(key, width) => {
+          setWidths((prev) => {
+            const next = { ...prev }
+            if (width === null) delete next[key]
+            else next[key] = width
+            saveColumnWidths(window.localStorage, next)
+            return next
+          })
+        }}
         onOpen={onOpenAccount}
         onTurnOn={(a) => void window.api.openTabInBackground(a.id)}
         onEdit={onEditAccount}

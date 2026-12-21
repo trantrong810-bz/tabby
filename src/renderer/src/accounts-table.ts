@@ -1,5 +1,5 @@
 // Hàm thuần của bảng quản lý tài khoản: lọc, sắp xếp, chọn theo đoạn.
-import type { Account, AccountColumnKey, TabStatus } from '../../shared/types'
+import type { Account, AccountColumnKey, AccountType, TabStatus } from '../../shared/types'
 import { accountMatches } from '../../shared/text'
 
 export type StatusFilter = 'open' | 'sleeping' | 'alwaysOn'
@@ -12,6 +12,8 @@ export interface RowContext {
   cookiesFor?: (id: number) => number | null
   /** Tên loại (cột Loại). */
   typeNameFor?: (typeId: number) => string
+  /** Loại (để vẽ icon ở cột Loại). */
+  typeFor?: (typeId: number) => Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | undefined
   /** Cột có nghĩa với tài khoản này không (loại không có cột đó thì ô "Không có"). Mặc định có. */
   appliesTo?: (account: Account, key: AccountColumnKey) => boolean
 }

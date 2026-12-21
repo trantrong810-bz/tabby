@@ -10,12 +10,13 @@ import { SettingsScreen, type SettingsSection } from './components/SettingsScree
 import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
 import { AccountsScreen } from './components/AccountsScreen'
+import { CookieDialog } from './components/CookieDialog'
 import { ActivityBar, type Feature } from './components/ActivityBar'
 import { Sidebar } from './components/Sidebar'
 import { TabArea } from './components/TabArea'
 import { TabSettings } from './components/TabSettings'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
-import { SearchIcon, TrashIcon } from './components/icons'
+import { CookieIcon, SearchIcon, TrashIcon } from './components/icons'
 import { DownloadsDialog } from './components/DownloadsDialog'
 import { useDownloads } from './hooks/useDownloads'
 import { TrashDialog } from './components/TrashDialog'
@@ -105,6 +106,8 @@ function UnlockedApp({
   const [filter, setFilter] = useState('')
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
   // Màn Quản lý tài khoản (thay vùng trang web); typeId null = loại đầu tiên.
+  /** Hộp Cookie đang mở cho tài khoản này (đổi tab thì tự ẩn). */
+  const [cookieFor, setCookieFor] = useState<number | null>(null)
   const [accountsScreen, setAccountsScreen] = useState<{ typeId: number | null } | null>(null)
 
   useEffect(() => {
@@ -248,6 +251,7 @@ function UnlockedApp({
     { id: 'downloads', label: t('downloads.title'), run: () => setDownloadsOpen(true) },
   ]
 
+  const cookieOpen = activeTab !== null && cookieFor === activeTab.id
   const pageHidden =
     modal !== null ||
     whatsNew !== null ||
@@ -256,7 +260,8 @@ function UnlockedApp({
     settingsOpen ||
     trashOpen ||
     downloadsOpen ||
-    addressPopup
+    addressPopup ||
+    cookieOpen
 
   return (
     <div className="app">
@@ -379,6 +384,7 @@ function UnlockedApp({
                     activeTab.pages.find((p) => p.id === activeTab.activePageId)?.home ?? false
                   }
                   accountLabel={labelFor(activeTab.id)}
+                  accountId={activeTab.id}
                   accountType={typeFor(activeTab.id)}
                   onBack={() => {
                     void window.api.goBack(activeTab.id)
@@ -402,6 +408,15 @@ function UnlockedApp({
                   focusSignal={addressFocus}
                   onPopupChange={setAddressPopup}
                 />
+                <button
+                  type="button"
+                  className="btn btn-icon btn-sm toolbar-cookie"
+                  aria-label={t('cookies.button')}
+                  title={t('cookies.button')}
+                  onClick={() => setCookieFor(activeTab.id)}
+                >
+                  <CookieIcon />
+                </button>
                 {activeAccount && <CredentialBar account={activeAccount} />}
               </div>
             )}
@@ -409,6 +424,15 @@ function UnlockedApp({
           </>
         )}
       </main>
+
+      {cookieOpen && activeTab && (
+        <CookieDialog
+          accountId={activeTab.id}
+          accountName={labelFor(activeTab.id)}
+          pageUrl={activeTab.url}
+          onClose={() => setCookieFor(null)}
+        />
+      )}
 
       {settingsOpen && (
         <SettingsScreen

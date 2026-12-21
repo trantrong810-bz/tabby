@@ -108,6 +108,13 @@ function setup() {
   const cookies = {
     counts: vi.fn(() => Promise.resolve({ 3: 12 })),
     copy: vi.fn(() => Promise.resolve(12)),
+    list: vi.fn(() => Promise.resolve([])),
+    save: vi.fn(() => Promise.resolve()),
+    remove: vi.fn(() => Promise.resolve()),
+    importRecords: vi.fn(() => Promise.resolve({ imported: 1, failed: 0 })),
+    importFile: vi.fn(() => Promise.resolve(null)),
+    exportText: vi.fn(() => Promise.resolve(2)),
+    exportFile: vi.fn(() => Promise.resolve(null)),
   }
   const address = {
     suggest: vi.fn(() => Promise.resolve({ history: [], search: ['giá vàng'] })),
@@ -521,6 +528,54 @@ describe('update channels', () => {
     expect(cookies.copy).toHaveBeenCalledWith(3, 'header')
     expect(() => call(IPC.accountsCopyCookies, 'app://ok', 3, 'xml')).toThrow(/format/)
     expect(() => call(IPC.accountsCookieCounts, 'app://ok', -1)).toThrow(/typeId/)
+  })
+
+  it('edits, imports and exports the cookies of an account, checking every input', async () => {
+    const { call, cookies } = setup()
+    await call(IPC.cookiesList, 'app://ok', 3)
+    expect(cookies.list).toHaveBeenCalledWith(3)
+    const cookie = { name: 'sid', value: 'v', domain: 'muse.ai' }
+    await call(IPC.cookiesSave, 'app://ok', 3, cookie, null)
+    expect(cookies.save).toHaveBeenCalledWith(
+      3,
+      expect.objectContaining({ name: 'sid', hostOnly: true, path: '/', session: true }),
+      null,
+    )
+    await call(IPC.cookiesSave, 'app://ok', 3, cookie, {
+      name: 'old',
+      domain: 'muse.ai',
+      path: '/',
+      secure: false,
+    })
+    expect(cookies.save).toHaveBeenLastCalledWith(3, expect.anything(), {
+      name: 'old',
+      domain: 'muse.ai',
+      path: '/',
+      secure: false,
+    })
+    expect(() => call(IPC.cookiesSave, 'app://ok', 3, { ...cookie, name: 'a b' }, null)).toThrow(
+      /name/,
+    )
+    await call(IPC.cookiesRemove, 'app://ok', 3, { name: 'sid', domain: 'muse.ai', path: '/' })
+    expect(cookies.remove).toHaveBeenCalledWith(3, {
+      name: 'sid',
+      domain: 'muse.ai',
+      path: '/',
+      secure: false,
+    })
+    await call(IPC.cookiesImportText, 'app://ok', 3, JSON.stringify([cookie]))
+    expect(cookies.importRecords).toHaveBeenCalledWith(3, [
+      expect.objectContaining({ name: 'sid' }),
+    ])
+    expect(() => call(IPC.cookiesImportText, 'app://ok', 3, 'garbage')).toThrow(/text/)
+    await call(IPC.cookiesImportFile, 'app://ok', 3)
+    expect(cookies.importFile).toHaveBeenCalledWith(3)
+    await call(IPC.cookiesExportText, 'app://ok', 3, ' muse.ai ', 'netscape')
+    expect(cookies.exportText).toHaveBeenCalledWith(3, 'muse.ai', 'netscape')
+    expect(() => call(IPC.cookiesExportText, 'app://ok', 3, '', 'xml')).toThrow(/format/)
+    await call(IPC.cookiesExportFile, 'app://ok', 3, '', 'json')
+    expect(cookies.exportFile).toHaveBeenCalledWith(3, '', 'json')
+    expect(() => call(IPC.cookiesList, 'app://ok', 0)).toThrow(/id/)
   })
 
   it('reads and saves one shared set of table columns', () => {

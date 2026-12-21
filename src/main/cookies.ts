@@ -1,75 +1,26 @@
-// Đọc cookie của tài khoản cho màn Quản lý tài khoản. Giá trị cookie không bao giờ gửi sang giao
-// diện hay ghi log: chỉ đếm, hoặc main tự ghi vào clipboard.
-import type { Cookie, CookiesGetFilter } from 'electron'
-import type { CookieFormat } from '../shared/types'
+// Cookie của tài khoản. Reader (màn Quản lý tài khoản): chỉ đếm, hoặc main tự ghi vào clipboard.
+// Editor (hộp Cookie trên tab, chủ dự án duyệt 2026-12-21): giao diện xem, sửa, nhập, xuất được giá
+// trị cookie của đúng tài khoản đang mở. Không ghi log giá trị, MCP không có tool cookie.
+import type { Cookie, CookiesGetFilter, CookiesSetDetails } from 'electron'
+import {
+  belongsToSite,
+  cookieSiteOf,
+  filterCookies,
+  toCookieHeader,
+  toCookieJson,
+  toNetscape,
+} from '../shared/cookies'
+import type {
+  CookieExportFormat,
+  CookieFormat,
+  CookieImportResult,
+  CookieKey,
+  CookieRecord,
+  CookieSameSite,
+} from '../shared/types'
 import { partitionFor } from './partitions'
 
-/** Đuôi 2 cấp phổ biến: tên miền gốc lấy 3 nhãn cuối. */
-const TWO_LEVEL = new Set([
-  'com.vn',
-  'net.vn',
-  'org.vn',
-  'edu.vn',
-  'gov.vn',
-  'co.uk',
-  'org.uk',
-  'com.au',
-  'net.au',
-  'co.jp',
-  'co.kr',
-  'com.br',
-  'com.cn',
-  'com.sg',
-  'com.tw',
-  'co.in',
-  'co.id',
-  'com.my',
-  'com.ph',
-  'co.th',
-])
-
-/** Tên miền gốc của trang chủ: `www.facebook.com` → `facebook.com`; IP và localhost giữ nguyên. */
-export function cookieSiteOf(homeUrl: string): string {
-  const host = new URL(homeUrl).hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  if (/^[\d.]+$/.test(host) || host.includes(':')) return host
-  const labels = host.split('.')
-  if (labels.length <= 2) return host
-  const lastTwo = labels.slice(-2).join('.')
-  return TWO_LEVEL.has(lastTwo) ? labels.slice(-3).join('.') : lastTwo
-}
-
-/** Cookie thuộc tên miền gốc hoặc tên miền con của nó. */
-export function belongsToSite(cookieDomain: string, site: string): boolean {
-  const domain = cookieDomain.replace(/^\./, '').toLowerCase()
-  return domain === site || domain.endsWith(`.${site}`)
-}
-
-/** Dạng JSON của tiện ích Cookie-Editor / EditThisCookie. */
-export function toCookieJson(cookies: Cookie[]): string {
-  return JSON.stringify(
-    cookies.map((c) => {
-      const out: Record<string, unknown> = {
-        domain: c.domain ?? '',
-        hostOnly: c.hostOnly ?? false,
-        httpOnly: c.httpOnly ?? false,
-        name: c.name,
-        path: c.path ?? '/',
-        sameSite: c.sameSite ?? 'unspecified',
-        secure: c.secure ?? false,
-        session: c.session ?? false,
-        value: c.value,
-      }
-      if (!c.session && c.expirationDate !== undefined) out.expirationDate = c.expirationDate
-      return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)))
-    }),
-    null,
-    2,
-  )
-}
-
-export function toCookieHeader(cookies: Cookie[]): string {
-  return `Cookie: ${cookies.map((c) => `${c.name}=${c.value}`).join('; ')}`
-}
+export { belongsToSite, cookieSiteOf, toCookieHeader, toCookieJson } from '../shared/cookies'
 
 export interface CookieReaderDeps {
   fromPartition(partition: string): {
@@ -98,6 +49,113 @@ export function createCookieReader(deps: CookieReaderDeps) {
       }
       const list = await deps.fromPartition(partitionFor(uid)).cookies.get({ url: homeUrl })
       return { text: toCookieHeader(list), count: list.length }
+    },
+  }
+}
+
+export interface CookieEditorDeps {
+  fromPartition(partition: string): {
+    cookies: {
+      get(filter: CookiesGetFilter): Promise<Cookie[]>
+      set(details: CookiesSetDetails): Promise<void>
+      remove(url: string, name: string): Promise<void>
+    }
+  }
+}
+
+const SAME_SITES: readonly CookieSameSite[] = ['unspecified', 'no_restriction', 'lax', 'strict']
+
+function toRecord(c: Cookie): CookieRecord {
+  const domain = c.domain ?? ''
+  const session = c.session ?? c.expirationDate === undefined
+  const out: CookieRecord = {
+    name: c.name,
+    value: c.value,
+    domain,
+    hostOnly: c.hostOnly ?? !domain.startsWith('.'),
+    path: c.path ?? '/',
+    secure: c.secure ?? false,
+    httpOnly: c.httpOnly ?? false,
+    sameSite: SAME_SITES.includes(c.sameSite) ? c.sameSite : 'unspecified',
+    session,
+  }
+  if (!session && c.expirationDate !== undefined) out.expirationDate = c.expirationDate
+  return out
+}
+
+/** Địa chỉ dùng để đặt/xóa cookie: giao thức theo cờ Secure, tên miền bỏ dấu chấm đầu. */
+function cookieUrl(c: { domain: string; path: string; secure: boolean }): string {
+  return `${c.secure ? 'https' : 'http'}://${c.domain.replace(/^\./, '')}${c.path}`
+}
+
+/** `records`/`key` đã qua validateCookieRecord / validateCookieKey (shared/cookies.ts). */
+export function createCookieEditor(deps: CookieEditorDeps) {
+  const jar = (uid: string) => deps.fromPartition(partitionFor(uid)).cookies
+  const list = async (uid: string): Promise<CookieRecord[]> =>
+    (await jar(uid).get({}))
+      .map(toRecord)
+      .sort(
+        (a, b) =>
+          a.domain.replace(/^\./, '').localeCompare(b.domain.replace(/^\./, '')) ||
+          a.name.localeCompare(b.name) ||
+          a.path.localeCompare(b.path),
+      )
+  const set = (uid: string, r: CookieRecord): Promise<void> => {
+    const details: CookiesSetDetails = {
+      url: cookieUrl(r),
+      name: r.name,
+      value: r.value,
+      ...(r.hostOnly ? {} : { domain: r.domain }),
+      path: r.path,
+      secure: r.secure,
+      httpOnly: r.httpOnly,
+      sameSite: r.sameSite,
+      ...(r.session || r.expirationDate === undefined ? {} : { expirationDate: r.expirationDate }),
+    }
+    return jar(uid).set(details)
+  }
+  return {
+    list,
+    /** `original` = cookie trước khi sửa; đổi tên/tên miền/đường dẫn thì xóa cookie cũ. */
+    async save(uid: string, record: CookieRecord, original: CookieKey | null): Promise<void> {
+      if (
+        original &&
+        (original.name !== record.name ||
+          original.domain !== record.domain ||
+          original.path !== record.path)
+      )
+        await jar(uid).remove(cookieUrl(original), original.name)
+      await set(uid, record)
+    },
+    async remove(uid: string, key: CookieKey): Promise<void> {
+      await jar(uid).remove(cookieUrl(key), key.name)
+    },
+    async importRecords(uid: string, records: CookieRecord[]): Promise<CookieImportResult> {
+      let imported = 0
+      let failed = 0
+      for (const r of records) {
+        try {
+          await set(uid, r)
+          imported++
+        } catch {
+          failed++
+        }
+      }
+      return { imported, failed }
+    },
+    async exportText(
+      uid: string,
+      filter: string,
+      format: CookieExportFormat,
+    ): Promise<{ text: string; count: number }> {
+      const picked = filterCookies(await list(uid), filter)
+      const text =
+        format === 'json'
+          ? toCookieJson(picked)
+          : format === 'netscape'
+            ? toNetscape(picked)
+            : toCookieHeader(picked)
+      return { text, count: picked.length }
     },
   }
 }

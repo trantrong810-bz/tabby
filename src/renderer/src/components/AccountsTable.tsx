@@ -1,10 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountColumnKey, CookieFormat } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import type { RowContext, SortState } from '../accounts-table'
 import { formatMemory } from '../format'
+import { clampColumnWidth, type ColumnWidths } from '../accounts-view-state'
 import { CopyIcon, MoreIcon, PinIcon } from './icons'
+import { TypeIcon } from './TypeIcon'
 
 export const TABLE_ROW_HEIGHT = 36
 const OVERSCAN = 8
@@ -35,6 +44,10 @@ export interface AccountsTableProps {
   initialScrollTop?: number
   /** Báo vị trí cuộn mỗi khi cuộn. */
   onScrollChange?: (top: number) => void
+  /** Độ rộng cột đã kéo (px); không có = tự động. */
+  widths?: ColumnWidths
+  /** Kéo mép cột xong (px), hoặc null khi nhấp đúp mép để về mặc định. */
+  onResize?: (key: AccountColumnKey, width: number | null) => void
 }
 
 /** Bảng tài khoản: chỉ vẽ dòng trong khung nhìn, tiêu đề dính trên cùng. */
@@ -56,12 +69,44 @@ export function AccountsTable({
   onCopyCookies,
   initialScrollTop,
   onScrollChange,
+  widths = {},
+  onResize,
 }: AccountsTableProps) {
   const { t, i18n } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
   const allRef = useRef<HTMLInputElement>(null)
   const [range, setRange] = useState<{ start: number; end: number } | null>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  /** Độ rộng đang kéo (chưa lưu). */
+  const [dragging, setDragging] = useState<{ key: AccountColumnKey; width: number } | null>(null)
+  const widthOf = (key: AccountColumnKey): number | undefined =>
+    dragging?.key === key ? dragging.width : widths[key]
+  const sizeStyle = (key: AccountColumnKey) => {
+    const w = widthOf(key)
+    return w === undefined ? undefined : { width: w, minWidth: w, maxWidth: w }
+  }
+
+  const startResize = (key: AccountColumnKey) => (event: PointerEvent<HTMLSpanElement>) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const th = event.currentTarget.closest('th')
+    const startWidth = widthOf(key) ?? th?.getBoundingClientRect().width ?? 0
+    const startX = event.clientX
+    let width = clampColumnWidth(startWidth)
+    const move = (e: globalThis.PointerEvent): void => {
+      width = clampColumnWidth(startWidth + e.clientX - startX)
+      setDragging({ key, width })
+    }
+    const up = (e: globalThis.PointerEvent): void => {
+      width = clampColumnWidth(startWidth + e.clientX - startX)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      setDragging(null)
+      onResize?.(key, width)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
   const scrollReport = useRef(onScrollChange)
   useEffect(() => {
     scrollReport.current = onScrollChange
@@ -149,8 +194,16 @@ export function AccountsTable({
         return `#${account.id}`
       case 'label':
         return account.label
-      case 'type':
-        return ctx.typeNameFor?.(account.typeId) ?? ''
+      case 'type': {
+        const type = ctx.typeFor?.(account.typeId)
+        const name = ctx.typeNameFor?.(account.typeId) ?? type?.name ?? ''
+        return (
+          <span className="table-type">
+            {type && <TypeIcon type={type} />}
+            <span>{name}</span>
+          </span>
+        )
+      }
       case 'username':
         return account.username ?? ''
       case 'tags':
@@ -268,14 +321,32 @@ export function AccountsTable({
                 key={key}
                 scope="col"
                 aria-sort={ariaSort(key)}
-                className={numeric(key) ? 'num' : undefined}
+                className={`col-head${numeric(key) ? ' num' : ''}`}
+                style={sizeStyle(key)}
+                onClick={() => onSort(key)}
               >
-                <button type="button" className="table-sort" onClick={() => onSort(key)}>
+                {/* Bấm cả ô tiêu đề là sắp xếp; nút để dùng bằng bàn phím (click nổi lên ô). */}
+                <button type="button" className="table-sort">
                   {t(`accounts.col.${key}`)}
                   {sort?.key === key && (
                     <span aria-hidden="true">{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>
                   )}
                 </button>
+                {onResize && (
+                  <span
+                    className="col-resize"
+                    role="separator"
+                    aria-orientation="vertical"
+                    aria-label={t('accounts.resizeColumn', { name: t(`accounts.col.${key}`) })}
+                    title={t('accounts.resizeHint')}
+                    onPointerDown={startResize(key)}
+                    onClick={(event) => event.stopPropagation()}
+                    onDoubleClick={(event) => {
+                      event.stopPropagation()
+                      onResize(key, null)
+                    }}
+                  />
+                )}
               </th>
             ))}
             <th className="col-actions" scope="col">
@@ -309,6 +380,7 @@ export function AccountsTable({
                   <td
                     key={key}
                     className={numeric(key) ? 'num' : key === 'cookies' ? 'col-cookies' : undefined}
+                    style={sizeStyle(key)}
                     title={
                       key === 'notes'
                         ? account.notes

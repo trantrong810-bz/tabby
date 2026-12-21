@@ -344,6 +344,42 @@ export interface BulkAccountPatch {
 /** Dạng copy cookie: JSON (tiện ích Cookie-Editor) hoặc một dòng `Cookie: a=1; b=2`. */
 export type CookieFormat = 'json' | 'header'
 
+/** Dạng xuất cookie ở hộp Cookie của tab: JSON (Cookie-Editor), Netscape cookies.txt, header. */
+export type CookieExportFormat = 'json' | 'netscape' | 'header'
+
+export type CookieSameSite = 'unspecified' | 'no_restriction' | 'lax' | 'strict'
+
+/** Một cookie của tài khoản (hộp Cookie trên tab). Giá trị chỉ đi giữa main và hộp này, không qua MCP. */
+export interface CookieRecord {
+  name: string
+  value: string
+  /** `.facebook.com` (cả tên miền con) hoặc `m.facebook.com`. */
+  domain: string
+  /** true = chỉ đúng tên miền này, không tên miền con. */
+  hostOnly: boolean
+  path: string
+  secure: boolean
+  httpOnly: boolean
+  sameSite: CookieSameSite
+  /** true = hết khi đóng phiên (không có hạn). */
+  session: boolean
+  /** Giây kể từ 1970 (UTC); chỉ có khi không phải cookie phiên. */
+  expirationDate?: number
+}
+
+/** Đủ để chỉ ra một cookie khi sửa/xóa. */
+export interface CookieKey {
+  name: string
+  domain: string
+  path: string
+  secure: boolean
+}
+
+export interface CookieImportResult {
+  imported: number
+  failed: number
+}
+
 /** Một trang trong lịch sử của tài khoản, gợi ý ở ô địa chỉ. */
 export interface HistorySuggestion {
   url: string

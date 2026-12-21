@@ -165,6 +165,41 @@ describe('App', () => {
     expect(window.api.closeTab).toHaveBeenCalledWith(10)
   })
 
+  it('opens the cookie box of the account being viewed from the address bar', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([account])
+    vi.mocked(window.api.listTabs).mockResolvedValue({
+      tabs: [
+        {
+          id: 10,
+          url: 'https://www.facebook.com/',
+          title: 'Facebook',
+          status: 'running' as const,
+          loading: false,
+          canGoBack: false,
+          canGoForward: false,
+          pages: [],
+          activePageId: 0,
+        },
+      ],
+      activeId: 10,
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    const main = await screen.findByRole('main')
+    await user.click(await within(main).findByRole('button', { name: 'Cookie của tài khoản' }))
+    expect(await screen.findByRole('dialog', { name: 'Cookie: #10 (acc1) - u1' })).toBeTruthy()
+    expect(window.api.listCookies).toHaveBeenCalledWith(10)
+    expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
+  })
+
   it('hides the page while a dialog is open', async () => {
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([])
     vi.mocked(window.api.listAccounts).mockResolvedValue([])

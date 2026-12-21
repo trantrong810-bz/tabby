@@ -34,10 +34,21 @@ import type {
   Account,
   AccountColumnKey,
   AddressSuggestions,
+  CookieExportFormat,
   CookieFormat,
+  CookieImportResult,
+  CookieKey,
+  CookieRecord,
   TabLifecycleSettings,
 } from '../shared/types'
 import type { Security } from './security'
+import {
+  parseCookieImport,
+  validateCookieExportFormat,
+  validateCookieFilter,
+  validateCookieKey,
+  validateCookieRecord,
+} from '../shared/cookies'
 import type { TabManager } from './tabs'
 import type { DownloadManager } from './downloads'
 
@@ -135,6 +146,15 @@ export interface CookiesController {
   counts(typeId: number): Promise<Record<number, number>>
   /** Ném NotFoundError nếu tài khoản không có hoặc đã xóa. Trả số cookie đã chép. */
   copy(accountId: number, format: CookieFormat): Promise<number>
+  /** Hộp Cookie trên tab. Mọi hàm ném NotFoundError nếu tài khoản không có hoặc đã xóa. */
+  list(accountId: number): Promise<CookieRecord[]>
+  save(accountId: number, cookie: CookieRecord, original: CookieKey | null): Promise<void>
+  remove(accountId: number, key: CookieKey): Promise<void>
+  importRecords(accountId: number, records: CookieRecord[]): Promise<CookieImportResult>
+  /** Hộp chọn file (≤ 2 MB), rồi nhập; null nếu hủy. */
+  importFile(accountId: number): Promise<CookieImportResult | null>
+  exportText(accountId: number, filter: string, format: CookieExportFormat): Promise<number>
+  exportFile(accountId: number, filter: string, format: CookieExportFormat): Promise<number | null>
 }
 
 /** Phần Security (main/security.ts) mà IPC dùng. */
@@ -246,6 +266,33 @@ export function registerIpc(
   handle(IPC.accountsCookieCounts, (typeId) => cookies.counts(validateId(typeId, 'typeId')))
   handle(IPC.accountsCopyCookies, (id, format) =>
     cookies.copy(validateId(id), validateCookieFormat(format)),
+  )
+  handle(IPC.cookiesList, (id) => cookies.list(validateId(id)))
+  handle(IPC.cookiesSave, (id, cookie, original) =>
+    cookies.save(
+      validateId(id),
+      validateCookieRecord(cookie),
+      original === null || original === undefined ? null : validateCookieKey(original),
+    ),
+  )
+  handle(IPC.cookiesRemove, (id, key) => cookies.remove(validateId(id), validateCookieKey(key)))
+  handle(IPC.cookiesImportText, (id, text) =>
+    cookies.importRecords(validateId(id), parseCookieImport(text)),
+  )
+  handle(IPC.cookiesImportFile, (id) => cookies.importFile(validateId(id)))
+  handle(IPC.cookiesExportText, (id, filter, format) =>
+    cookies.exportText(
+      validateId(id),
+      validateCookieFilter(filter),
+      validateCookieExportFormat(format),
+    ),
+  )
+  handle(IPC.cookiesExportFile, (id, filter, format) =>
+    cookies.exportFile(
+      validateId(id),
+      validateCookieFilter(filter),
+      validateCookieExportFormat(format),
+    ),
   )
   handle(IPC.trashList, () => repo.listTrash())
   handle(IPC.accountsRestore, (ids) => repo.restoreAccounts(validateIdList(ids)))
