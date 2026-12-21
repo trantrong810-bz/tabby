@@ -1,5 +1,14 @@
 # Ghi chú phát hành
 
+## 0.33.0 — 2026-12-21
+
+- AI làm việc trên trang nhanh hơn: thấy ảnh trang ngay sau mỗi lần bấm, gõ, cuộn, và chờ đúng kết quả (ví dụ video hiện ra) thay vì chờ chữ trạng thái
+- AI làm được trên tab đang chạy ở nền, kể cả chụp ảnh, mà không đổi màn hình bạn đang xem; tab AI đang dùng không bị ngủ
+- Mở tab và chuyển trang qua AI chờ trang tải xong rồi mới làm tiếp
+- Mỗi loại tài khoản có ô "Ghi chú cho AI" để dặn AI cách làm việc với trang đó (Muse, ChatGPT, Facebook…)
+- Mục MCP cho AI chia thành 3 tab: Cài đặt, Tài khoản agent được thấy, Nhật ký
+- Lệnh kết nối có sẵn cho Claude Code, Claude Desktop, GPT (Codex) và Grok, chép bằng nút ngay trong khung lệnh; lệnh không chứa mã truy cập nên đổi mã không phải chạy lại
+
 ## 0.32.2 — 2026-12-21
 
 - Thử cách mới để Google cho đăng nhập trong tab: ở trang đăng nhập Google, Tabby xưng là trình duyệt Firefox

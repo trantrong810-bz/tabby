@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.33.0 — 2026-12-21
+
+### Developer
+
+- page-control: ElementQuery (text without case/accents, role, CSS selector), find, waitForElement (500 ms poll), waitForLoad, media src and link href in elements, withTimeout
+- New MCP tools find_element, wait_for_element, run_actions (≤ 20 steps, stops at first failure); click/type/press/scroll return a small JPEG screenshot (screenshot: false to skip)
+- Hidden-tab capture via capturePage(undefined, { stayHidden, stayAwake }) with a 5 s limit; screenshots are JPEG; TabHiddenError removed; TabManager.touch keeps AI-used tabs awake
+- open_account_tab (background, wait, ai_notes) and navigate_tab wait for load; MCP server sends usage instructions (newMcpServer, MCP_INSTRUCTIONS)
+- Migration 11 adds account_types.ai_notes (also in REQUIRED_COLUMNS); IPC accountTypes:setAiNotes; PR #54 must move muse_usage to migration 12
+- Renderer: CodeBlock and Tabs components, McpSettings split into McpSettings/McpScope, McpScreen with 3 tabs; mcpSnippets now bridge-only for claudeCode (--scope user), claudeDesktop, codex, grok
+- Plan docs/plans/ai-dieu-khien-dot-1.md, guide docs/huong-dan-ghi-chu-ai.md, screenshots docs/screenshots/mcp-tabs/
+
+### Commits
+
+#### Features
+
+- 4518519 feat(mcp): find and wait for elements, capture hidden tabs
+- 4f220b8 feat(mcp): store per-type notes for AI
+- b25ae51 feat(mcp): screenshots after actions, find/wait elements, batch actions
+- bbdb4ac feat(mcp): notes for AI in settings, usage instructions, user-scope command
+- e0e99fe feat(ui): split MCP settings into tabs with copyable code blocks per agent
+
 ## 0.32.2 — 2026-12-21
 
 Release: urgent
