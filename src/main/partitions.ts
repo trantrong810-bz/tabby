@@ -1,6 +1,6 @@
 // Partition, quyền và user agent cho trang web của tài khoản. CHỈ CLAUDE sửa file này.
 import type { Session } from 'electron'
-import { GOOGLE_SIGNIN_HOSTS, rewriteSignInHeaders } from './google-signin'
+import { firefoxIdentity, GOOGLE_SIGNIN_HOSTS, rewriteSignInHeaders } from './google-signin'
 
 /** Tên partition cố định theo uid của tài khoản (uid không bao giờ đổi). */
 export function partitionFor(uid: string): string {
@@ -54,12 +54,12 @@ export function setupAccountSession(ses: Session, appName: string): void {
   ses.setPermissionCheckHandler((_wc, permission) => isPermissionAllowed(permission))
   ses.setDevicePermissionHandler(() => false)
   ses.setUserAgent(cleanUserAgent(ses.getUserAgent(), appName))
-  // Trang đăng nhập Google: nhãn Google Chrome trong Sec-CH-UA (src/main/google-signin.ts).
-  const chromeVersion = process.versions.chrome ?? ''
+  // Trang đăng nhập Google: xưng Firefox (src/main/google-signin.ts).
+  const signInUserAgent = firefoxIdentity(process.platform).userAgent
   ses.webRequest.onBeforeSendHeaders(
     { urls: [...GOOGLE_SIGNIN_HOSTS].map((host) => `https://${host}/*`) },
     (details, callback) => {
-      callback({ requestHeaders: rewriteSignInHeaders(details.requestHeaders, chromeVersion) })
+      callback({ requestHeaders: rewriteSignInHeaders(details.requestHeaders, signInUserAgent) })
     },
   )
 }

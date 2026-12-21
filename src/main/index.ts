@@ -219,10 +219,9 @@ void app.whenReady().then(() => {
       setupAccountSession(ses, appName)
       downloads.attach(ses, partition)
       const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
-      // Trang đăng nhập Google (kể cả trong popup "Đăng nhập bằng Google"): xưng Google Chrome.
+      // Trang đăng nhập Google (kể cả trong popup "Đăng nhập bằng Google"): xưng Firefox.
       const guard = (wc: SignInTarget): void => {
         guardGoogleSignIn(wc, {
-          chromeVersion: process.versions.chrome ?? '',
           osPlatform: process.platform,
           log: (message, error) => console.error(`[tabs] ${message}`, error),
         })

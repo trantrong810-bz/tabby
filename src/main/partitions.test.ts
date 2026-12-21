@@ -83,11 +83,10 @@ describe('setupAccountSession', () => {
     expect(filter.urls).toEqual(['https://accounts.google.com/*'])
     const headersCb = vi.fn()
     onHeaders({ requestHeaders: { 'sec-ch-ua': '"Chromium";v="142"' } }, headersCb)
-    expect(
-      (headersCb.mock.calls[0]![0] as { requestHeaders: Record<string, string> }).requestHeaders[
-        'sec-ch-ua'
-      ],
-    ).toContain('Google Chrome')
+    const sent = (headersCb.mock.calls[0]![0] as { requestHeaders: Record<string, string> })
+      .requestHeaders
+    expect(sent['sec-ch-ua']).toBeUndefined()
+    expect(sent['User-Agent']).toContain('Firefox/')
 
     const request = ses.setPermissionRequestHandler.mock.calls[0]![0] as (
       wc: unknown,
