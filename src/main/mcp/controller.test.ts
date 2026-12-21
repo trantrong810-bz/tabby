@@ -20,8 +20,11 @@ async function setup(
   start = vi.fn<(port: number, getToken: () => string) => Promise<Server>>(() =>
     Promise.resolve(fakeServer()),
   ),
+  /** Giá trị mcp.enabled lúc đầu; null = máy cài mới (chưa từng đặt). */
+  enabled: '0' | '1' | null = '0',
 ) {
   const settings = new Settings(openDatabase(':memory:'))
+  if (enabled !== null) settings.set('mcp.enabled', enabled)
   const vault = await unlockedVault(settings)
   const ctl = new McpController({ settings, start, bridge: BRIDGE, box: vault })
   ctl.init()
@@ -30,14 +33,24 @@ async function setup(
 }
 
 describe('McpController', () => {
-  it('is off by default with a stable random token', async () => {
-    const { ctl, start } = await setup()
+  it('is on by default with a stable random token', async () => {
+    const { ctl, start } = await setup(undefined, null)
     const s = ctl.status()
-    expect(s).toMatchObject({ enabled: false, running: false, port: DEFAULT_MCP_PORT, error: null })
+    expect(s).toMatchObject({ enabled: true, running: true, port: DEFAULT_MCP_PORT, error: null })
     expect(s.url).toBe(`http://127.0.0.1:${DEFAULT_MCP_PORT}/mcp`)
     expect(s.token).toMatch(/^[A-Za-z0-9_-]{43}$/)
     expect(ctl.status().token).toBe(s.token)
     expect(s.bridge).toEqual(BRIDGE)
+    expect(start).toHaveBeenCalledWith(DEFAULT_MCP_PORT, expect.any(Function))
+  })
+
+  it('stays off once the user turned it off', async () => {
+    const { ctl, settings, start, vault } = await setup(undefined, null)
+    await ctl.setEnabled(false)
+    start.mockClear()
+    const again = new McpController({ settings, start, bridge: BRIDGE, box: vault })
+    again.init()
+    expect((await again.unlocked()).running).toBe(false)
     expect(start).not.toHaveBeenCalled()
   })
 

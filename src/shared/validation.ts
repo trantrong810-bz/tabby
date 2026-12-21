@@ -497,6 +497,15 @@ export function validateTypeIcon(v: unknown, field = 'icon'): string | null {
   return v
 }
 
+/** Màu nền ô icon của loại: null hoặc `#rrggbb` (lưu chữ thường). */
+export function validateIconBg(v: unknown, field = 'iconBg'): string | null {
+  if (v === null) return null
+  if (typeof v !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(v)) {
+    throw new ValidationError(field, 'must be #rrggbb or null')
+  }
+  return v.toLowerCase()
+}
+
 /** Sửa hàng loạt: ít nhất một khóa; nhãn, ghi chú, phút ngủ/đóng như sửa một tài khoản. */
 export function validateBulkAccountPatch(v: unknown): BulkAccountPatch {
   if (!isRecord(v)) throw new ValidationError('patch', 'must be an object')

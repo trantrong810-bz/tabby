@@ -5,6 +5,7 @@ import { createMockApi, vaultStatus } from './test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { initI18n } from './i18n'
+import { INTRO_SEEN_KEY } from './intro'
 import type { Account, AccountType, VaultStatus } from '../../shared/types'
 
 function makeType(overrides: Partial<AccountType> = {}): AccountType {
@@ -15,6 +16,7 @@ function makeType(overrides: Partial<AccountType> = {}): AccountType {
     color: '#1877f2',
     icon: null,
     autoIcon: null,
+    iconBg: null,
     sortOrder: 0,
     mcpEnabled: false,
     mcpPageControl: false,
@@ -48,6 +50,8 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
 
 describe('App', () => {
   beforeEach(() => {
+    // Màn chào lần đầu có test riêng bên dưới; các test khác xem màn trống thường.
+    localStorage.setItem(INTRO_SEEN_KEY, '1')
     window.api = createMockApi({
       listAccountTypes: vi.fn(),
       listAccounts: vi.fn(),
@@ -67,6 +71,36 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Tabby', level: 1 })).toBeTruthy()
     expect(await screen.findByText('Chưa có loại tài khoản nào.')).toBeTruthy()
     expect(screen.getByText('Chọn một tài khoản ở thanh bên để mở.')).toBeTruthy()
+  })
+
+  it('shows the welcome screen only on the first launch', async () => {
+    localStorage.removeItem(INTRO_SEEN_KEY)
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([])
+    const i18n = await initI18n()
+    const first = render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Chào mừng đến với Tabby', level: 1 }),
+    ).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Mở hơn 100 tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.',
+      ),
+    ).toBeTruthy()
+    expect(screen.queryByText('Chọn một tài khoản ở thanh bên để mở.')).toBeNull()
+    first.unmount()
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    expect(await screen.findByText('Chọn một tài khoản ở thanh bên để mở.')).toBeTruthy()
+    expect(screen.queryByText('Chào mừng đến với Tabby')).toBeNull()
   })
 
   it('switches to english', async () => {

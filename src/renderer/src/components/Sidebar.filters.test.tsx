@@ -14,6 +14,7 @@ const type = (id: number, name: string): AccountType => ({
   color: '#000000',
   icon: null,
   autoIcon: null,
+  iconBg: null,
   sortOrder: id,
   mcpEnabled: false,
   mcpPageControl: false,
@@ -102,11 +103,10 @@ describe('Sidebar filters', () => {
         .getAllByRole('button')
         .map((i) => i.textContent),
     ).toEqual(['Đang mở', 'Đang ngủ', 'Luôn chạy'])
-    expect(
-      within(type)
-        .getAllByRole('button')
-        .map((i) => i.textContent),
-    ).toEqual(['Facebook', 'Muse'])
+    // Chip loại có icon loại đứng trước tên, như ở thanh bên.
+    const typeChips = within(type).getAllByRole('button')
+    expect(typeChips.map((i) => i.lastChild?.textContent)).toEqual(['Facebook', 'Muse'])
+    expect(typeChips.every((i) => i.firstElementChild?.classList.contains('type-icon'))).toBe(true)
     const chips = within(panel).getAllByRole('button')
     expect(chips.every((i) => i.getAttribute('aria-pressed') === 'false')).toBe(true)
     await user.click(within(status).getByRole('button', { name: 'Đang mở' }))

@@ -34,6 +34,7 @@ import { BulkEditDialog } from './BulkEditDialog'
 import { ColumnPicker } from './ColumnPicker'
 import { ConfirmDialog } from './ConfirmDialog'
 import { FilterPanel } from './FilterPanel'
+import { TypeIcon } from './TypeIcon'
 import { ProxyFilterSearch } from './ProxyFilterSearch'
 import { CloseIcon, FilterIcon, ReloadIcon } from './icons'
 
@@ -396,6 +397,7 @@ export function AccountsScreen({
                     key: String(type.id),
                     label: type.name,
                     selected: activeTypeIds.has(type.id),
+                    icon: <TypeIcon type={type} />,
                   })),
                   onToggle: (key) => toggleType(Number(key)),
                 },
@@ -440,7 +442,8 @@ export function AccountsScreen({
             {types
               .filter((type) => activeTypeIds.has(type.id))
               .map((type) => (
-                <li key={`t${type.id}`} className="chip">
+                <li key={`t${type.id}`} className="chip chip-with-icon">
+                  <TypeIcon type={type} />
                   {type.name}
                   <button
                     type="button"

@@ -7,7 +7,7 @@ Cập nhật: 2026-12-18 · Áp dụng cho mọi người và mọi AI (Claude, 
 - `main` luôn chạy được và đóng gói được. **Không ai push thẳng vào `main`**; mọi thay đổi đi qua pull request.
 - Tên nhánh: `<loại>/<mô-tả-ngắn>`, chữ thường, gạch nối. Ví dụ `feat/sqlite-crud`, `fix/oauth-popup-partition`, `docs/huong-dan-thu`.
 - Loại nhánh: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`.
-- Ngoại lệ: phiên Claude trên web bắt buộc dùng nhánh `claude/...`. Vẫn theo mọi quy định khác.
+- Đặt tên nhánh theo công việc, kể cả phiên Claude trên web: không dùng tên theo mã thread như `claude/project-thread-...` (chủ dự án, 2026-12-21).
 - Mỗi đợt trong `docs/plans/` là một nhánh và một PR. Xong PR thì xóa nhánh.
 
 ## 2. Commit: Conventional Commits

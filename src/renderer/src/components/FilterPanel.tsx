@@ -4,6 +4,8 @@ export interface FilterOption {
   key: string
   label: string
   selected: boolean
+  /** Icon trước chữ (vd icon loại tài khoản, như ở thanh bên). */
+  icon?: ReactNode
 }
 
 export interface FilterGroup {
@@ -52,6 +54,7 @@ export function FilterPanel({ label, groups, className }: FilterPanelProps) {
                     aria-pressed={option.selected}
                     onClick={() => group.onToggle(option.key)}
                   >
+                    {option.icon}
                     {option.label}
                   </button>
                 ))}

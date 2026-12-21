@@ -40,6 +40,13 @@
     "emptyTitle": "Chưa mở tài khoản nào",
     "paletteHint": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh."
   },
+  "intro": {
+    "title": "Chào mừng đến với Tabby",
+    "lead": "Mở hơn 100 tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.",
+    "step1": "Thêm loại tài khoản và tài khoản ở thanh bên trái.",
+    "step2": "Bấm vào tài khoản để mở trong tab riêng.",
+    "step3": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh."
+  },
   "search": {
     "placeholder": "Tìm theo tên"
   },
@@ -433,7 +440,23 @@
     "reset": "Dùng icon tự động",
     "auto": "Đang dùng icon tự động (favicon của trang chủ).",
     "afterCreate": "Icon được lấy tự động từ trang chủ. Bạn có thể chọn icon riêng sau khi tạo.",
-    "saveFailed": "Không lưu được icon. Thử lại."
+    "saveFailed": "Không lưu được icon. Thử lại.",
+    "color": "Màu icon",
+    "colorHint": "Giống avatar chữ của Teams: nền sắc nhạt, nét sắc đậm cùng màu (thanh bên tối thì ngược lại). Ảnh tải lên và favicon giữ màu gốc.",
+    "colorNotApplied": "Loại này đang dùng ảnh hoặc favicon nên không có nền màu. Chọn icon trong thư viện để thấy màu.",
+    "colors": {
+      "none": "Mặc định (không nền)",
+      "gray": "Xám",
+      "red": "Đỏ",
+      "orange": "Cam",
+      "amber": "Vàng đậm",
+      "green": "Xanh lá",
+      "teal": "Xanh mòng két",
+      "blue": "Xanh dương",
+      "purple": "Tím",
+      "pink": "Hồng",
+      "custom": "Màu khác…"
+    }
   },
   "pages": {
     "label": "Trang trong tài khoản",

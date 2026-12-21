@@ -12,6 +12,7 @@ function setup() {
     createAccountType: vi.fn((input: { name: string }) => ({ id: 7, ...input }) as never),
     updateAccountType: vi.fn((id: number) => ({ id }) as never),
     setAccountTypeIcon: vi.fn((id: number, icon: string | null) => ({ id, icon }) as never),
+    setAccountTypeIconBg: vi.fn((id: number, iconBg: string | null) => ({ id, iconBg }) as never),
     setAccountTypeAutoIcon: vi.fn(),
     removeAccountType: vi.fn(),
     listAccounts: vi.fn(() => []),
@@ -250,6 +251,18 @@ describe('account type icons', () => {
     ).toThrow(ValidationError)
     expect(() => call(IPC.accountTypesSetIcon, 'app://ok', 'x', null)).toThrow(/id/)
     expect(repo.setAccountTypeIcon).toHaveBeenCalledTimes(2)
+  })
+
+  it('sets an icon background color or clears it, refusing anything else', () => {
+    const { call, repo } = setup()
+    call(IPC.accountTypesSetIconBg, 'app://ok', 3, '#8250DF')
+    expect(repo.setAccountTypeIconBg).toHaveBeenLastCalledWith(3, '#8250df')
+    call(IPC.accountTypesSetIconBg, 'app://ok', 3, null)
+    expect(repo.setAccountTypeIconBg).toHaveBeenLastCalledWith(3, null)
+    for (const bad of ['red', '#fff', 'url(x)', 5]) {
+      expect(() => call(IPC.accountTypesSetIconBg, 'app://ok', 3, bad)).toThrow(ValidationError)
+    }
+    expect(repo.setAccountTypeIconBg).toHaveBeenCalledTimes(2)
   })
 
   it('saves a picked image file as the icon, and does nothing when the user cancels', async () => {
