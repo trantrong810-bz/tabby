@@ -4,6 +4,7 @@ import type { WebContents } from 'electron'
 import { NotFoundError } from '../shared/ipc-contract'
 import type { PageState, Rect, TabState, TabStatus, TabsSnapshot } from '../shared/types'
 import { isWebUrl, partitionFor } from './partitions'
+import { PROXY_ERROR_PREFIX } from './proxy-error-page'
 import { createPopupWindowOptions } from './window-options'
 import { stepZoom, zoomKey, type ZoomAction } from './zoom'
 
@@ -38,6 +39,29 @@ export interface TabManagerDeps {
   zoom?: { get(url: string): number; set(url: string, factor: number): void }
   /** Đồng hồ (ms), để test. Mặc định Date.now. */
   now?(): number
+  /**
+   * Chạy trước khi tải trang (áp proxy riêng của tài khoản, src/main/proxies.ts). Lỗi thì không tải
+   * trang (không bao giờ đi mạng thật khi chưa áp được proxy).
+   */
+  prepareLoad?(partition: string, wc: WebContents): Promise<void>
+  /** Trang chính không tải được: trả trang thay thế (data:, vd "Proxy không kết nối được") hoặc null. */
+  failedLoadPage?(partition: string, errorCode: number, url: string): string | null
+}
+
+/** Trang lỗi proxy đang hiện thay cho địa chỉ nào (để ô địa chỉ và Tải lại dùng địa chỉ gốc). */
+const failedUrls = new WeakMap<WebContents, string>()
+
+/** Địa chỉ hiện trên ô địa chỉ: trang lỗi proxy thì hiện địa chỉ gốc. */
+function shownUrl(wc: WebContents): string {
+  const url = wc.getURL()
+  return url.startsWith(PROXY_ERROR_PREFIX) ? (failedUrls.get(wc) ?? url) : url
+}
+
+/** Tải lại một trang; đang hiện trang lỗi proxy thì tải lại địa chỉ gốc. */
+function reloadWebContents(wc: WebContents): void {
+  const failed = wc.getURL().startsWith(PROXY_ERROR_PREFIX) ? failedUrls.get(wc) : undefined
+  if (failed) wc.loadURL(failed).catch(() => undefined)
+  else wc.reload()
 }
 
 /** Link mở "tab mới" trong trang: mở thành trang mới của cùng tài khoản (ui-dot-4). */
@@ -324,7 +348,7 @@ export class TabManager {
     if (!entry || !activeView(entry) || accountId === this.activeId) return
     for (const page of entry.pages) {
       if (!page.view) continue
-      page.url = page.view.webContents.getURL() || page.url
+      page.url = shownUrl(page.view.webContents) || page.url
       page.title = page.view.webContents.getTitle() || page.title
       this.destroyView(page.view)
       page.view = null
@@ -392,7 +416,21 @@ export class TabManager {
       this.publish()
       return
     }
-    view.webContents.reload()
+    reloadWebContents(view.webContents)
+  }
+
+  /** Tải lại mọi trang đang chạy của tài khoản (sau khi đổi proxy). Tab chưa mở thì thôi. */
+  reloadAll(accountId: number): void {
+    const entry = this.tabs.get(accountId)
+    if (!entry) return
+    for (const page of entry.pages) if (page.view) reloadWebContents(page.view.webContents)
+  }
+
+  /** Mọi webContents đang chạy của tài khoản (chính sách WebRTC khi đổi proxy). */
+  allWebContents(accountId: number): WebContents[] {
+    const entry = this.tabs.get(accountId)
+    if (!entry) return []
+    return entry.pages.flatMap((page) => (page.view ? [page.view.webContents] : []))
   }
 
   /** Phóng to/thu nhỏ trang đang xem của tài khoản (Ctrl + lăn chuột, Ctrl + =/−/0, nút %). */
@@ -525,13 +563,33 @@ export class TabManager {
     view.webContents.on('page-title-updated', (_event, title: string) => {
       this.deps.onTitle?.(accountId, view.webContents.getURL(), title)
     })
+    const wc = view.webContents
+    const showFailure = (code: number, url: string): void => {
+      const replacement = this.deps.failedLoadPage?.(partition, code, url)
+      if (!replacement) return
+      failedUrls.set(wc, url)
+      wc.loadURL(replacement).catch(() => undefined)
+    }
+    wc.on(
+      'did-fail-load',
+      (_event, code: number, _description: string, url: string, isMainFrame: boolean) => {
+        if (isMainFrame) showFailure(code, url)
+      },
+    )
     view.setBounds(this.lastArea)
     view.setVisible(false)
     this.deps.host.addView(view)
     page.view = view
     entry.sleeping = false
     entry.loadedAt = this.now()
-    view.webContents.loadURL(page.url).catch(() => undefined)
+    const url = page.url
+    const load = (): void => {
+      wc.loadURL(url).catch(() => undefined)
+    }
+    if (this.deps.prepareLoad) {
+      // ERR_PROXY_CONNECTION_FAILED: chưa áp được proxy thì coi như proxy lỗi.
+      this.deps.prepareLoad(partition, wc).then(load, () => showFailure(-130, url))
+    } else load()
   }
 
   /** Đổi mức zoom, nhớ theo host và áp cho mọi trang đang mở cùng host (mọi tài khoản). */
@@ -615,7 +673,7 @@ function pageState(page: PageEntry): PageState {
   return {
     id: page.id,
     home: page.home,
-    url: wc.getURL() || page.url,
+    url: shownUrl(wc) || page.url,
     title: wc.getTitle(),
     loading: wc.isLoading(),
   }

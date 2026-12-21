@@ -34,6 +34,7 @@ const account = (id: number, typeId: number, label: string, alwaysOn = false): A
   alwaysOn,
   sleepAfterMinutes: null,
   closeAfterMinutes: null,
+  proxyId: null,
   sortOrder: id,
   mcpEnabled: false,
   updatedAt: '2026-12-19T00:00:00.000Z',

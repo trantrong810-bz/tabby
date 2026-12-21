@@ -1,5 +1,25 @@
 import { DatabaseSync } from 'node:sqlite'
 
+/** Bảng proxy (migration 12 và ensureTables). Mật khẩu mã hóa bằng kho (src/main/proxy-store.ts). */
+export const PROXIES_TABLE = `
+CREATE TABLE IF NOT EXISTS proxies (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  name         TEXT NOT NULL,
+  protocol     TEXT NOT NULL,
+  host         TEXT NOT NULL,
+  port         INTEGER NOT NULL,
+  username     TEXT NOT NULL DEFAULT '',
+  password_enc TEXT,
+  notes        TEXT NOT NULL DEFAULT '',
+  status       TEXT NOT NULL DEFAULT 'unknown',
+  exit_ip      TEXT,
+  latency_ms   INTEGER,
+  checked_at   TEXT,
+  updated_at   TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS proxies_identity ON proxies(protocol, host, port, username);
+`
+
 export const MIGRATIONS: string[] = [
   `
 CREATE TABLE account_types (
@@ -146,6 +166,11 @@ ALTER TABLE account_types ADD COLUMN mcp_page_control INTEGER NOT NULL DEFAULT 0
   `
 ALTER TABLE account_types ADD COLUMN ai_notes TEXT NOT NULL DEFAULT '';
 `,
+  // 12 (proxy-dot-1): danh sách proxy dùng chung, mỗi tài khoản dùng một proxy hoặc không.
+  // IF NOT EXISTS: bảng có thể đã do ensureTables tạo (máy từng chạy bản thử khác dùng số 12).
+  `${PROXIES_TABLE}
+ALTER TABLE accounts ADD COLUMN proxy_id INTEGER REFERENCES proxies(id) ON DELETE SET NULL;
+`,
 ]
 
 export function migrate(db: DatabaseSync): void {
@@ -174,9 +199,16 @@ export function migrate(db: DatabaseSync): void {
 export const REQUIRED_COLUMNS: { table: string; column: string; definition: string }[] = [
   { table: 'account_types', column: 'mcp_page_control', definition: 'INTEGER NOT NULL DEFAULT 0' },
   { table: 'account_types', column: 'ai_notes', definition: "TEXT NOT NULL DEFAULT ''" },
+  {
+    table: 'accounts',
+    column: 'proxy_id',
+    definition: 'INTEGER REFERENCES proxies(id) ON DELETE SET NULL',
+  },
 ]
 
 export function ensureColumns(db: DatabaseSync): void {
+  // Bảng phải có trước cột trỏ tới nó.
+  db.exec(PROXIES_TABLE)
   for (const { table, column, definition } of REQUIRED_COLUMNS) {
     const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
     if (!cols.some((c) => c.name === column)) {

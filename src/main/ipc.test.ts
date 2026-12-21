@@ -137,6 +137,19 @@ function setup() {
     remove: vi.fn(),
     clearFinished: vi.fn(() => 2),
   }
+  const proxies = {
+    list: vi.fn(() => []),
+    create: vi.fn((input: unknown) => input as never),
+    update: vi.fn((_id: number, input: unknown) => Promise.resolve(input as never)),
+    remove: vi.fn((ids: number[]) => Promise.resolve(ids.length)),
+    check: vi.fn(() => Promise.resolve([])),
+    test: vi.fn(() => Promise.resolve({ ok: true, exitIp: '1.2.3.4', latencyMs: 5, error: null })),
+    previewText: vi.fn(() => ({ token: '00000000-0000-4000-8000-000000000000', rows: [] })),
+    previewFile: vi.fn(() => Promise.resolve(null)),
+    commit: vi.fn(() => ({ added: 0, overwritten: 0, skipped: 0, invalid: 0 })),
+    exportFile: vi.fn(() => Promise.resolve({ status: 'canceled' as const })),
+    accountsChanged: vi.fn(() => Promise.resolve()),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -153,6 +166,7 @@ function setup() {
     columns as never,
     cookies,
     address,
+    proxies,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -172,6 +186,7 @@ function setup() {
     columns,
     cookies,
     address,
+    proxies,
     call,
   }
 }
@@ -681,5 +696,38 @@ describe('download channels', () => {
     const { call, unlocked } = setup()
     unlocked.value = false
     expect(() => call(IPC.downloadsList, 'app://ok')).toThrow(LockedError)
+  })
+})
+
+describe('proxy channels', () => {
+  const OK = 'app://ok'
+  it('validates proxy input and ids', async () => {
+    const { call, proxies } = setup()
+    const input = {
+      name: '',
+      protocol: 'socks5',
+      host: 'H.example',
+      port: 1080,
+      username: '',
+      notes: '',
+    }
+    expect(await call(IPC.proxiesCreate, OK, input)).toMatchObject({
+      host: 'h.example',
+      name: 'h.example:1080',
+    })
+    expect(() => call(IPC.proxiesCreate, OK, { ...input, port: 0 })).toThrow()
+    expect(() => call(IPC.proxiesRemove, OK, ['x'])).toThrow()
+    expect(() => call(IPC.proxiesImportText, OK, 5)).toThrow()
+    expect(() => call(IPC.proxiesImportCommit, OK, 'bad', {})).toThrow()
+    await call(IPC.proxiesTest, OK, input, null)
+    expect(proxies.test).toHaveBeenCalledWith(expect.objectContaining({ host: 'h.example' }), null)
+  })
+
+  it('re-applies proxies after a bulk proxy change only', async () => {
+    const { call, proxies } = setup()
+    await call(IPC.accountsUpdateMany, OK, [3, 4], { notes: 'x' })
+    expect(proxies.accountsChanged).not.toHaveBeenCalled()
+    await call(IPC.accountsUpdateMany, OK, [3, 4], { proxyId: null })
+    expect(proxies.accountsChanged).toHaveBeenCalledWith([3, 4])
   })
 })

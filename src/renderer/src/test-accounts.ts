@@ -17,6 +17,7 @@ export function makeAccount(id: number, patch: Partial<Account> = {}): Account {
     alwaysOn: false,
     sleepAfterMinutes: null,
     closeAfterMinutes: null,
+    proxyId: null,
     updatedAt: '2026-12-20T00:00:00.000Z',
     ...patch,
   }

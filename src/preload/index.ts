@@ -155,6 +155,24 @@ const api: AppApi = {
   showDownloadInFolder: (id) => ipcRenderer.invoke(IPC.downloadsShowInFolder, id),
   removeDownload: (id) => ipcRenderer.invoke(IPC.downloadsRemove, id),
   clearDownloads: () => ipcRenderer.invoke(IPC.downloadsClear),
+  listProxies: () => ipcRenderer.invoke(IPC.proxiesList),
+  createProxy: (input) => ipcRenderer.invoke(IPC.proxiesCreate, input),
+  updateProxy: (id, input) => ipcRenderer.invoke(IPC.proxiesUpdate, id, input),
+  removeProxies: (ids) => ipcRenderer.invoke(IPC.proxiesRemove, ids),
+  checkProxies: (ids) => ipcRenderer.invoke(IPC.proxiesCheck, ids),
+  testProxy: (input, id) => ipcRenderer.invoke(IPC.proxiesTest, input, id),
+  previewProxyImport: (text) => ipcRenderer.invoke(IPC.proxiesImportText, text),
+  previewProxyImportFile: () => ipcRenderer.invoke(IPC.proxiesImportFile),
+  commitProxyImport: (token, decisions) =>
+    ipcRenderer.invoke(IPC.proxiesImportCommit, token, decisions),
+  exportProxiesFile: (pin) => ipcRenderer.invoke(IPC.proxiesExportFile, pin),
+  onProxiesChanged: (listener) => {
+    const wrapped = (): void => listener()
+    ipcRenderer.on(IPC_EVENTS.proxiesChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.proxiesChanged, wrapped)
+    }
+  },
 }
 
 contextBridge.exposeInMainWorld('api', api)

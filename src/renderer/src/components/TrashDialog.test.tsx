@@ -31,6 +31,7 @@ const acc = (id: number, label: string, typeId: number, typeName: string, typeDe
   alwaysOn: false,
   sleepAfterMinutes: null,
   closeAfterMinutes: null,
+  proxyId: null,
   sortOrder: 1,
   mcpEnabled: true,
   updatedAt: '',

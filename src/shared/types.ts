@@ -52,6 +52,8 @@ export interface Account {
   sleepAfterMinutes: number | null
   /** Đóng sau N phút không dùng, riêng tài khoản này; null = theo Cài đặt chung. */
   closeAfterMinutes: number | null
+  /** Proxy riêng (màn Quản lý proxy); null = không dùng proxy. */
+  proxyId: number | null
   updatedAt: string
 }
 
@@ -351,6 +353,8 @@ export interface BulkAccountPatch {
   alwaysOn?: boolean
   idle?: { sleepAfterMinutes: number; closeAfterMinutes: number } | null
   typeId?: number
+  /** Gắn proxy cho các tài khoản; null = không dùng proxy. */
+  proxyId?: number | null
 }
 
 /** Dạng copy cookie: JSON (tiện ích Cookie-Editor) hoặc một dòng `Cookie: a=1; b=2`. */
@@ -402,4 +406,85 @@ export interface HistorySuggestion {
 export interface AddressSuggestions {
   history: HistorySuggestion[]
   search: string[]
+}
+
+/** Giao thức proxy: HTTP, HTTPS (kết nối TLS tới proxy) hoặc SOCKS5. */
+export type ProxyProtocol = 'http' | 'https' | 'socks5'
+
+/** Kết quả kiểm tra gần nhất: chưa kiểm tra, chạy được, không kết nối được. */
+export type ProxyStatus = 'unknown' | 'ok' | 'bad'
+
+/**
+ * Một proxy trong danh sách dùng chung (màn Quản lý proxy). Chỉ lưu trên máy này, không đồng bộ.
+ * Mật khẩu không bao giờ gửi sang giao diện, chỉ có cờ `hasPassword`.
+ */
+export interface ProxyServer {
+  id: number
+  name: string
+  protocol: ProxyProtocol
+  /** Tên máy hoặc IP, chữ thường. */
+  host: string
+  port: number
+  /** '' = proxy không cần đăng nhập. */
+  username: string
+  hasPassword: boolean
+  notes: string
+  status: ProxyStatus
+  /** IP ra ngoài lần kiểm tra cuối (null nếu chưa kiểm tra hoặc lỗi). */
+  exitIp: string | null
+  latencyMs: number | null
+  checkedAt: string | null
+  /** Số tài khoản (chưa xóa) đang dùng proxy này. */
+  accountCount: number
+  updatedAt: string
+}
+
+/** Thêm/sửa một proxy. `password`: undefined = giữ nguyên (khi sửa), null hoặc '' = bỏ. */
+export interface ProxyInput {
+  name: string
+  protocol: ProxyProtocol
+  host: string
+  port: number
+  username: string
+  password?: string | null
+  notes: string
+}
+
+export interface ProxyCheckResult {
+  ok: boolean
+  exitIp: string | null
+  latencyMs: number | null
+  /** Lý do lỗi ngắn (mã lỗi mạng), null khi chạy được. */
+  error: string | null
+}
+
+/** Một dòng khi nhập nhiều proxy. Không chứa mật khẩu (dòng gốc đã che mật khẩu). */
+export interface ProxyImportRow {
+  /** Số dòng (từ 1) trong chữ dán/file. */
+  line: number
+  /** Dòng đã che mật khẩu. */
+  text: string
+  status: 'new' | 'duplicate' | 'invalid'
+  /** Lý do dòng sai định dạng. */
+  error?: string
+  /** Proxy sẽ thêm/ghi đè (không có mật khẩu). */
+  incoming?: { name: string; protocol: ProxyProtocol; host: string; port: number; username: string }
+  /** Proxy đã có trùng (cùng giao thức, host, cổng, tên đăng nhập) hoặc dòng trước trong cùng lượt nhập. */
+  existing?: { id: number | null; name: string }
+}
+
+export interface ProxyImportPreview {
+  /** Mã của lượt nhập (main giữ dữ liệu, kể cả mật khẩu, trong 10 phút). */
+  token: string
+  rows: ProxyImportRow[]
+}
+
+/** Quyết định cho dòng trùng (theo `line`). Dòng trùng không có quyết định thì bỏ qua. */
+export type ProxyImportDecisions = Record<number, 'overwrite' | 'skip'>
+
+export interface ProxyImportResult {
+  added: number
+  overwritten: number
+  skipped: number
+  invalid: number
 }

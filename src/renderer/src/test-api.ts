@@ -129,6 +129,17 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     showDownloadInFolder: vi.fn().mockResolvedValue(undefined),
     removeDownload: vi.fn().mockResolvedValue(undefined),
     clearDownloads: vi.fn().mockResolvedValue(0),
+    listProxies: vi.fn().mockResolvedValue([]),
+    createProxy: vi.fn(),
+    updateProxy: vi.fn(),
+    removeProxies: vi.fn().mockResolvedValue(0),
+    checkProxies: vi.fn().mockResolvedValue([]),
+    testProxy: vi.fn(),
+    previewProxyImport: vi.fn(),
+    previewProxyImportFile: vi.fn().mockResolvedValue(null),
+    commitProxyImport: vi.fn(),
+    exportProxiesFile: vi.fn().mockResolvedValue({ status: 'canceled' }),
+    onProxiesChanged: vi.fn(() => () => undefined),
     ...overrides,
   }
 }

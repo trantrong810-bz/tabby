@@ -37,6 +37,7 @@ const account = (id: number, typeId: number, label: string, mcpEnabled = true): 
   alwaysOn: false,
   sleepAfterMinutes: null,
   closeAfterMinutes: null,
+  proxyId: null,
   sortOrder: id,
   mcpEnabled,
   updatedAt: '',

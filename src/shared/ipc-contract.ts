@@ -22,6 +22,12 @@ import type {
   MetricsSample,
   NewAccount,
   NewAccountType,
+  ProxyCheckResult,
+  ProxyImportDecisions,
+  ProxyImportPreview,
+  ProxyImportResult,
+  ProxyInput,
+  ProxyServer,
   Rect,
   TabLifecycleSettings,
   TabsSnapshot,
@@ -134,6 +140,19 @@ export const IPC = {
   downloadsShowInFolder: 'downloads:showInFolder',
   downloadsRemove: 'downloads:remove',
   downloadsClear: 'downloads:clear',
+  proxiesList: 'proxies:list',
+  proxiesCreate: 'proxies:create',
+  proxiesUpdate: 'proxies:update',
+  proxiesRemove: 'proxies:remove',
+  /** Kiểm tra proxy đã lưu (cập nhật trạng thái, IP ra ngoài, độ trễ). */
+  proxiesCheck: 'proxies:check',
+  /** Kiểm tra proxy đang nhập trong hộp Thêm/Sửa (chưa lưu). */
+  proxiesTest: 'proxies:test',
+  proxiesImportText: 'proxies:importText',
+  proxiesImportFile: 'proxies:importFile',
+  proxiesImportCommit: 'proxies:importCommit',
+  /** Xuất file có mật khẩu: phải nhập đúng mã PIN. */
+  proxiesExportFile: 'proxies:exportFile',
 } as const
 
 /** Kênh vẫn gọi được khi app đang khóa. Mọi kênh khác trả LockedError. */
@@ -164,6 +183,8 @@ export const IPC_EVENTS = {
   shortcut: 'app:shortcut',
   /** Danh sách tải đổi (lượt mới, tiến độ tối đa 2 lần/giây, xong, hủy). */
   downloadsChanged: 'downloads:changed',
+  /** Danh sách proxy đổi (kiểm tra xong, tab báo proxy lỗi): renderer tải lại. */
+  proxiesChanged: 'proxies:changed',
 } as const
 
 /**
@@ -418,8 +439,48 @@ export interface DownloadsApi {
   clearDownloads: () => Promise<number>
 }
 
+/** Kết quả xuất file proxy. */
+export type ProxyExportResult =
+  | { status: 'saved'; count: number }
+  | { status: 'canceled' }
+  | { status: 'wrongPin'; retryAfterMs: number }
+
+/**
+ * Proxy riêng từng tài khoản (màn Quản lý proxy). Chỉ lưu trên máy này. Mật khẩu proxy không bao
+ * giờ gửi sang giao diện. Gắn proxy cho tài khoản: `updateAccounts(ids, { proxyId })`.
+ */
+export interface ProxiesApi {
+  listProxies: () => Promise<ProxyServer[]>
+  /** Ném ValidationError nếu đã có proxy cùng giao thức, host, cổng, tên đăng nhập. */
+  createProxy: (input: ProxyInput) => Promise<ProxyServer>
+  /** `password` bỏ trống (undefined) = giữ mật khẩu cũ. Tab đang dùng proxy tải lại. */
+  updateProxy: (id: number, input: ProxyInput) => Promise<ProxyServer>
+  /** Xóa; tài khoản đang dùng về "không dùng proxy" (tab tải lại). Trả số proxy đã xóa. */
+  removeProxies: (ids: number[]) => Promise<number>
+  /** Kiểm tra (song song vài cái một lúc), lưu kết quả; trả danh sách sau khi kiểm tra. */
+  checkProxies: (ids: number[]) => Promise<ProxyServer[]>
+  /** Kiểm tra cấu hình chưa lưu. `id` = proxy đang sửa (mật khẩu bỏ trống thì dùng mật khẩu đã lưu). */
+  testProxy: (input: ProxyInput, id: number | null) => Promise<ProxyCheckResult>
+  /** Đọc chữ dán (nhiều dòng), chưa ghi gì. */
+  previewProxyImport: (text: string) => Promise<ProxyImportPreview>
+  /** Main mở hộp chọn file .txt (≤ 1 MB) rồi đọc; null nếu hủy. */
+  previewProxyImportFile: () => Promise<ProxyImportPreview | null>
+  commitProxyImport: (token: string, decisions: ProxyImportDecisions) => Promise<ProxyImportResult>
+  /** Main kiểm tra PIN, mở hộp lưu file rồi ghi mọi proxy (có mật khẩu). */
+  exportProxiesFile: (pin: string) => Promise<ProxyExportResult>
+  /** Trả hàm hủy đăng ký. */
+  onProxiesChanged: (listener: () => void) => () => void
+}
+
 /** Toàn bộ `window.api`. */
-export type AppApi = AccApi & TabsApi & MetricsApi & McpApi & UpdatesApi & VaultApi & DownloadsApi
+export type AppApi = AccApi &
+  TabsApi &
+  MetricsApi &
+  McpApi &
+  UpdatesApi &
+  VaultApi &
+  DownloadsApi &
+  ProxiesApi
 
 export class NotFoundError extends Error {
   override name = 'NotFoundError'

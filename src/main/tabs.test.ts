@@ -705,3 +705,64 @@ describe('TabManager zoom', () => {
     expect(a.zoomFactor).toBe(b.zoomFactor)
   })
 })
+
+describe('TabManager with a per-account proxy', () => {
+  function proxySetup(prepare: () => Promise<void>) {
+    const views: ReturnType<typeof fakeView>[] = []
+    const failedLoadPage = vi.fn((_p: string, code: number, url: string) =>
+      code === -130 ? `data:text/html;charset=utf-8,proxy-error:${url}` : null,
+    )
+    const tabs = new TabManager({
+      host: { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() },
+      createView: (partition) => {
+        const v = fakeView(partition)
+        views.push(v)
+        return v as unknown as TabView
+      },
+      resolveAccount: () => ({ uid: UID1, homeUrl: 'https://www.facebook.com/' }),
+      prepareLoad: vi.fn(prepare),
+      failedLoadPage,
+    })
+    return { tabs, views, failedLoadPage }
+  }
+
+  it('loads the page only after the proxy is applied', async () => {
+    let release!: () => void
+    const { tabs, views } = proxySetup(() => new Promise<void>((r) => (release = r)))
+    tabs.open(1)
+    expect(views[0]!.webContents.loadURL).not.toHaveBeenCalled()
+    release()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(views[0]!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/')
+  })
+
+  it('shows the proxy error page instead of loading when the proxy cannot be applied', async () => {
+    const { tabs, views } = proxySetup(() => Promise.reject(new Error('no')))
+    tabs.open(1)
+    await new Promise((r) => setTimeout(r, 0))
+    const wc = views[0]!.webContents
+    expect(wc.loadURL).toHaveBeenCalledTimes(1)
+    expect(wc.url).toMatch(/^data:text\/html;charset=utf-8,proxy-error:/)
+    // Ô địa chỉ vẫn hiện địa chỉ gốc; Tải lại thì thử lại địa chỉ gốc.
+    expect(tabs.snapshot().tabs[0]!.url).toBe('https://www.facebook.com/')
+    tabs.reload(1)
+    expect(wc.loadURL).toHaveBeenLastCalledWith('https://www.facebook.com/')
+  })
+
+  it('replaces a main-frame proxy failure with the error page', async () => {
+    const { tabs, views } = proxySetup(() => Promise.resolve())
+    tabs.open(1)
+    await new Promise((r) => setTimeout(r, 0))
+    const wc = views[0]!.webContents
+    wc.emit('did-fail-load', {}, -130, 'ERR_PROXY_CONNECTION_FAILED', 'https://x.vn/', false)
+    expect(wc.loadURL).toHaveBeenCalledTimes(1)
+    wc.emit('did-fail-load', {}, -105, 'ERR_NAME_NOT_RESOLVED', 'https://x.vn/', true)
+    expect(wc.loadURL).toHaveBeenCalledTimes(1)
+    wc.emit('did-fail-load', {}, -130, 'ERR_PROXY_CONNECTION_FAILED', 'https://x.vn/', true)
+    expect(wc.url).toContain('proxy-error:https://x.vn/')
+    expect(tabs.allWebContents(1)).toEqual([wc])
+    tabs.reloadAll(1)
+    expect(wc.loadURL).toHaveBeenLastCalledWith('https://x.vn/')
+  })
+})

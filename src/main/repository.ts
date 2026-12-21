@@ -17,7 +17,7 @@ import { accountMatches } from '../shared/text'
 const ACCOUNT_TYPE_COLUMNS =
   'id, name, home_url, color, icon, auto_icon, sort_order, mcp_enabled, mcp_page_control, ai_notes, updated_at'
 const ACCOUNT_COLUMNS =
-  'id, type_id, uid, label, username, notes, tags, password_enc IS NOT NULL AS has_password, totp_enc IS NOT NULL AS has_totp, sort_order, mcp_enabled, always_on, sleep_after, close_after, updated_at'
+  'id, type_id, uid, label, username, notes, tags, password_enc IS NOT NULL AS has_password, totp_enc IS NOT NULL AS has_totp, sort_order, mcp_enabled, always_on, sleep_after, close_after, proxy_id, updated_at'
 
 function parseTags(raw: unknown): string[] {
   try {
@@ -60,6 +60,7 @@ function mapAccount(row: Record<string, unknown>): Account {
     alwaysOn: Number(row.always_on) === 1,
     sleepAfterMinutes: row.sleep_after === null ? null : Number(row.sleep_after),
     closeAfterMinutes: row.close_after === null ? null : Number(row.close_after),
+    proxyId: row.proxy_id === null || row.proxy_id === undefined ? null : Number(row.proxy_id),
     updatedAt: row.updated_at as string,
   }
 }
@@ -342,6 +343,12 @@ export function createRepository(db: DatabaseSync): Repository {
           throw new NotFoundError()
         return []
       }
+      if (
+        patch.proxyId !== undefined &&
+        patch.proxyId !== null &&
+        !db.prepare('SELECT id FROM proxies WHERE id = ?').get(patch.proxyId)
+      )
+        throw new NotFoundError(`proxy ${patch.proxyId} not found`)
       const now = new Date().toISOString()
       db.exec('BEGIN')
       try {
@@ -384,6 +391,10 @@ export function createRepository(db: DatabaseSync): Repository {
               patch.idle?.sleepAfterMinutes ?? null,
               patch.idle?.closeAfterMinutes ?? null,
             )
+          }
+          if (patch.proxyId !== undefined) {
+            sets.push('proxy_id = ?')
+            params.push(patch.proxyId)
           }
           if (patch.typeId !== undefined && patch.typeId !== account.typeId) {
             nextOrder += 1
