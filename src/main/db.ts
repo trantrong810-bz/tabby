@@ -171,7 +171,16 @@ ALTER TABLE account_types ADD COLUMN ai_notes TEXT NOT NULL DEFAULT '';
   `${PROXIES_TABLE}
 ALTER TABLE accounts ADD COLUMN proxy_id INTEGER REFERENCES proxies(id) ON DELETE SET NULL;
 `,
+  // 13 (2026-12-21): loại Muse bật sẵn cho AI thấy và cho AI thao tác trên trang.
+  `
+UPDATE account_types SET mcp_enabled = 1, mcp_page_control = 1,
+  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE deleted_at IS NULL AND lower(name) = 'muse';
+`,
 ]
+
+/** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */
+const COLUMNS_NEEDED_FROM = 12
 
 export function migrate(db: DatabaseSync): void {
   const row = db.prepare('PRAGMA user_version').get()
@@ -181,6 +190,9 @@ export function migrate(db: DatabaseSync): void {
     const migration = MIGRATIONS[i]!
     db.exec('BEGIN')
     try {
+      // Từ migration 13 có lệnh ghi vào cột của REQUIRED_COLUMNS: máy có user_version lệch (nhánh
+      // khác dùng cùng số) có thể chưa có cột đó, nên thêm cột còn thiếu trước.
+      if (i >= COLUMNS_NEEDED_FROM) ensureColumns(db)
       db.exec(migration)
       db.exec(`PRAGMA user_version = ${i + 1}`)
       db.exec('COMMIT')

@@ -252,9 +252,32 @@ describe('migration 10 (page control)', () => {
       db.exec('UPDATE account_types SET mcp_enabled = 1')
       migrate(db)
       expect(MIGRATIONS.length).toBeGreaterThanOrEqual(10)
-      const rows = db.prepare('SELECT mcp_page_control FROM account_types').all()
+      const rows = db
+        .prepare("SELECT mcp_page_control FROM account_types WHERE lower(name) <> 'muse'")
+        .all()
       expect(rows.length).toBeGreaterThan(0)
       for (const r of rows) expect(r.mcp_page_control).toBe(0)
+    } finally {
+      db.close()
+    }
+  })
+})
+
+describe('migration 13 (Muse ready for AI)', () => {
+  it('turns on AI access and page control for Muse only', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      db.exec('PRAGMA foreign_keys = ON')
+      migrate(db)
+      const rows = db
+        .prepare(
+          'SELECT name, mcp_enabled, mcp_page_control FROM account_types ORDER BY sort_order',
+        )
+        .all()
+      expect(rows).toEqual([
+        { name: 'Facebook', mcp_enabled: 0, mcp_page_control: 0 },
+        { name: 'Muse', mcp_enabled: 1, mcp_page_control: 1 },
+      ])
     } finally {
       db.close()
     }
@@ -279,7 +302,9 @@ describe('ensureColumns (0.32.0 fix)', () => {
         expect(columnNames(db, 'account_types')).toContain('ai_notes')
         expect(userVersion(db)).toBe(MIGRATIONS.length)
         const repo = createRepository(db)
-        expect(repo.listAccountTypes().every((t) => t.mcpPageControl === false)).toBe(true)
+        const types = repo.listAccountTypes()
+        expect(types.filter((t) => t.name !== 'Muse').every((t) => !t.mcpPageControl)).toBe(true)
+        expect(types.find((t) => t.name === 'Muse')?.mcpPageControl).toBe(true)
       } finally {
         db.close()
       }
