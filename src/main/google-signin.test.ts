@@ -1,15 +1,14 @@
 import { EventEmitter } from 'node:events'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { debuggerHolders } from './debugger-lease'
 import {
-  chromeBrands,
-  chromeUserAgentMetadata,
-  formatBrands,
+  firefoxIdentity,
+  firefoxVersion,
   guardGoogleSignIn,
+  HIDE_UA_DATA_SCRIPT,
   isGoogleSignInUrl,
   rewriteSignInHeaders,
 } from './google-signin'
-
-const V = '142.0.7444.59'
 
 describe('isGoogleSignInUrl', () => {
   it('matches only the https Google sign-in host', () => {
@@ -22,47 +21,47 @@ describe('isGoogleSignInUrl', () => {
   })
 })
 
-describe('brands', () => {
-  it('lists Google Chrome and Chromium with the core version', () => {
-    const { brands, fullVersionList } = chromeBrands(V)
-    expect(formatBrands(brands)).toBe(
-      '"Google Chrome";v="142", "Chromium";v="142", "Not_A Brand";v="24"',
-    )
-    expect(fullVersionList[0]).toEqual({ brand: 'Google Chrome', version: V })
+describe('Firefox identity', () => {
+  it('follows the 4-week release train, one version behind', () => {
+    expect(firefoxVersion(Date.UTC(2025, 0, 1))).toBe(146)
+    expect(firefoxVersion(Date.UTC(2025, 11, 9))).toBe(146)
+    expect(firefoxVersion(Date.UTC(2026, 0, 6))).toBe(146)
+    expect(firefoxVersion(Date.UTC(2026, 1, 3))).toBe(147)
+    expect(firefoxVersion(Date.UTC(2026, 11, 21))).toBe(158)
   })
 
-  it('builds Windows metadata for CDP', () => {
-    const meta = chromeUserAgentMetadata(V, 'win32')
-    expect(meta.platform).toBe('Windows')
-    expect(meta.fullVersion).toBe(V)
-    expect(meta.mobile).toBe(false)
-    expect(chromeUserAgentMetadata(V, 'plan9').platform).toBe('Windows')
+  it('builds the Windows user agent and platform', () => {
+    const id = firefoxIdentity('win32', Date.UTC(2026, 11, 21))
+    expect(id.userAgent).toBe(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0',
+    )
+    expect(id.platform).toBe('Win32')
+    expect(firefoxIdentity('plan9').platform).toBe('Win32')
+    expect(firefoxIdentity('darwin').userAgent).toContain('Macintosh')
   })
 })
 
 describe('rewriteSignInHeaders', () => {
-  it('replaces client-hint brands and keeps other headers', () => {
+  it('sends the Firefox user agent and drops client hints', () => {
     const out = rewriteSignInHeaders(
       {
-        'User-Agent': 'UA',
-        'sec-ch-ua': '"Chromium";v="142", "Not_A Brand";v="24"',
-        'sec-ch-ua-full-version-list': '"Chromium";v="142.0.7444.59"',
+        'user-agent': 'Chrome UA',
+        'sec-ch-ua': '"Chromium";v="142"',
+        'Sec-CH-UA-Mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+        Accept: 'text/html',
       },
-      V,
+      'FF',
     )
-    expect(out['User-Agent']).toBe('UA')
-    expect(out['sec-ch-ua']).toContain('"Google Chrome";v="142"')
-    expect(out['sec-ch-ua-full-version-list']).toContain(`"Google Chrome";v="${V}"`)
-  })
-
-  it('adds sec-ch-ua when missing', () => {
-    expect(rewriteSignInHeaders({}, V)['sec-ch-ua']).toContain('Google Chrome')
+    expect(out).toEqual({ Accept: 'text/html', 'User-Agent': 'FF' })
   })
 })
 
 class FakeWc extends EventEmitter {
   attached = false
   destroyed = false
+  url = ''
+  reload = vi.fn()
   debugger = {
     isAttached: () => this.attached,
     attach: vi.fn(() => {
@@ -71,20 +70,28 @@ class FakeWc extends EventEmitter {
     detach: vi.fn(() => {
       this.attached = false
     }),
-    sendCommand: vi.fn(() => Promise.resolve({})),
+    sendCommand: vi.fn((method: string) =>
+      Promise.resolve(
+        method === 'Page.addScriptToEvaluateOnNewDocument' ? { identifier: 's1' } : {},
+      ),
+    ),
   }
   isDestroyed = () => this.destroyed
-  getUserAgent = () => 'Mozilla/5.0 Chrome/142.0.7444.59 Safari/537.36'
+  getURL = () => this.url
 }
 
 function nav(wc: FakeWc, url: string, isMainFrame = true) {
   wc.emit('did-start-navigation', { url, isMainFrame })
 }
 
+const flush = () => new Promise((r) => setTimeout(r, 0))
+
 describe('guardGoogleSignIn', () => {
-  it('applies the Chrome override on the sign-in page and removes it after', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('presents as Firefox on the sign-in page and removes it after', async () => {
     const wc = new FakeWc()
-    guardGoogleSignIn(wc, { chromeVersion: V, osPlatform: 'win32' })
+    guardGoogleSignIn(wc, { osPlatform: 'win32' })
     nav(wc, 'https://www.youtube.com/')
     expect(wc.debugger.attach).not.toHaveBeenCalled()
 
@@ -93,17 +100,46 @@ describe('guardGoogleSignIn', () => {
     expect(wc.debugger.sendCommand).toHaveBeenCalledWith(
       'Emulation.setUserAgentOverride',
       expect.objectContaining({
-        userAgent: 'Mozilla/5.0 Chrome/142.0.7444.59 Safari/537.36',
-        userAgentMetadata: expect.objectContaining({ platform: 'Windows' }) as unknown,
+        userAgent: expect.stringContaining('Firefox/') as unknown,
+        platform: 'Win32',
       }),
     )
+    expect(wc.debugger.sendCommand).toHaveBeenCalledWith('Page.addScriptToEvaluateOnNewDocument', {
+      source: HIDE_UA_DATA_SCRIPT,
+    })
+    const override = wc.debugger.sendCommand.mock.calls.find(
+      (c) => c[0] === 'Emulation.setUserAgentOverride',
+    ) as unknown as [string, Record<string, unknown>]
+    expect(override[1]).not.toHaveProperty('userAgentMetadata')
+    await flush()
     nav(wc, 'https://accounts.google.com/v3/signin/challenge')
-    expect(wc.debugger.sendCommand).toHaveBeenCalledTimes(1)
+    expect(wc.debugger.sendCommand).toHaveBeenCalledTimes(2)
 
     nav(wc, 'https://www.youtube.com/', false)
     expect(wc.debugger.detach).not.toHaveBeenCalled()
     nav(wc, 'https://www.youtube.com/')
+    expect(wc.debugger.sendCommand).toHaveBeenCalledWith('Emulation.setUserAgentOverride', {
+      userAgent: '',
+    })
+    expect(wc.debugger.sendCommand).toHaveBeenCalledWith(
+      'Page.removeScriptToEvaluateOnNewDocument',
+      { identifier: 's1' },
+    )
     expect(wc.debugger.detach).toHaveBeenCalledTimes(1)
+    expect(debuggerHolders(wc.debugger)).toBe(0)
+  })
+
+  it('reloads a popup that opened straight on the sign-in page', () => {
+    const wc = new FakeWc()
+    wc.url = 'https://accounts.google.com/o/oauth2/auth?client_id=x'
+    guardGoogleSignIn(wc, { osPlatform: 'win32' })
+    expect(wc.debugger.attach).toHaveBeenCalled()
+    expect(wc.reload).toHaveBeenCalledTimes(1)
+
+    const other = new FakeWc()
+    other.url = 'https://www.youtube.com/'
+    guardGoogleSignIn(other, { osPlatform: 'win32' })
+    expect(other.reload).not.toHaveBeenCalled()
   })
 
   it('logs instead of throwing when the debugger cannot attach', () => {
@@ -112,8 +148,9 @@ describe('guardGoogleSignIn', () => {
       throw new Error('busy')
     })
     const log = vi.fn()
-    guardGoogleSignIn(wc, { chromeVersion: V, osPlatform: 'win32', log })
+    guardGoogleSignIn(wc, { osPlatform: 'win32', log })
     nav(wc, 'https://accounts.google.com/')
     expect(log).toHaveBeenCalledWith('google sign-in override failed', expect.any(Error))
+    expect(wc.reload).not.toHaveBeenCalled()
   })
 })

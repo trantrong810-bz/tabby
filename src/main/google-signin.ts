@@ -1,7 +1,8 @@
-// Đăng nhập Google trong tab (quyết định 2026-12-21, U1). Google chặn đăng nhập ở trình duyệt nhúng
-// ("This browser or app may not be secure") vì Electron không xưng là "Google Chrome". Riêng trang
-// đăng nhập Google, Tabby xưng là Google Chrome cùng phiên bản lõi: header Sec-CH-UA và
-// navigator.userAgentData. Đây là ngoại lệ duy nhất của "không giả dấu vân tay" (CLAUDE.md).
+// Đăng nhập Google trong tab. Google chặn đăng nhập ở trình duyệt nhúng ("This browser or app may
+// not be secure"). U1 (0.31.1, xưng Google Chrome qua Sec-CH-UA) không qua được, nên theo quyết
+// định 2026-12-21 (U2): riêng trang đăng nhập Google, Tabby xưng là **Firefox**: header User-Agent,
+// bỏ các header Sec-CH-UA*, navigator.userAgent/platform và bỏ navigator.userAgentData (Firefox
+// không có). Rời trang thì gỡ. Đây là ngoại lệ duy nhất của "không giả dấu vân tay" (CLAUDE.md).
 // CHỈ CLAUDE sửa file này.
 import { acquireDebugger, releaseDebugger, type DebuggerLike } from './debugger-lease'
 
@@ -17,90 +18,64 @@ export function isGoogleSignInUrl(url: string): boolean {
   }
 }
 
-export interface Brand {
-  brand: string
-  version: string
+// Firefox ra bản mới mỗi 4 tuần; bản 146 ra ngày 2025-12-09. Tính bản theo ngày để không cũ dần,
+// lùi một bản cho chắc (người dùng thật thường chậm một bản).
+const FIREFOX_BASE = { version: 146, date: Date.UTC(2025, 11, 9) }
+const FIREFOX_CYCLE_MS = 28 * 24 * 60 * 60 * 1000
+
+export function firefoxVersion(now: number = Date.now()): number {
+  const cycles = Math.floor((now - FIREFOX_BASE.date) / FIREFOX_CYCLE_MS)
+  return Math.max(FIREFOX_BASE.version, FIREFOX_BASE.version + cycles - 1)
 }
 
-const GREASE: Brand = { brand: 'Not_A Brand', version: '24' }
+const FIREFOX_OS: Record<string, { ua: string; platform: string }> = {
+  win32: { ua: 'Windows NT 10.0; Win64; x64', platform: 'Win32' },
+  darwin: { ua: 'Macintosh; Intel Mac OS X 10.15', platform: 'MacIntel' },
+  linux: { ua: 'X11; Linux x86_64', platform: 'Linux x86_64' },
+}
 
-/** Danh sách nhãn như Chrome thật: bản rút gọn (số chính) và bản đầy đủ. */
-export function chromeBrands(chromeVersion: string): { brands: Brand[]; fullVersionList: Brand[] } {
-  const major = chromeVersion.split('.')[0] ?? chromeVersion
+/** User agent và navigator.platform của Firefox trên hệ điều hành đang chạy. */
+export function firefoxIdentity(
+  osPlatform: string,
+  now?: number,
+): { userAgent: string; platform: string } {
+  const os = FIREFOX_OS[osPlatform] ?? FIREFOX_OS.win32!
+  const v = `${firefoxVersion(now)}.0`
   return {
-    brands: [
-      { brand: 'Google Chrome', version: major },
-      { brand: 'Chromium', version: major },
-      GREASE,
-    ],
-    fullVersionList: [
-      { brand: 'Google Chrome', version: chromeVersion },
-      { brand: 'Chromium', version: chromeVersion },
-      { brand: GREASE.brand, version: '24.0.0.0' },
-    ],
-  }
-}
-
-/** Giá trị header kiểu Sec-CH-UA: `"Google Chrome";v="142", "Chromium";v="142", ...`. */
-export function formatBrands(brands: Brand[]): string {
-  return brands.map((b) => `"${b.brand}";v="${b.version}"`).join(', ')
-}
-
-const PLATFORMS: Record<string, { platform: string; platformVersion: string }> = {
-  win32: { platform: 'Windows', platformVersion: '15.0.0' },
-  darwin: { platform: 'macOS', platformVersion: '14.0.0' },
-  linux: { platform: 'Linux', platformVersion: '' },
-}
-
-/** userAgentMetadata cho Emulation.setUserAgentOverride (CDP). */
-export function chromeUserAgentMetadata(chromeVersion: string, osPlatform: string) {
-  const { brands, fullVersionList } = chromeBrands(chromeVersion)
-  const os = PLATFORMS[osPlatform] ?? PLATFORMS.win32!
-  return {
-    brands,
-    fullVersionList,
-    fullVersion: chromeVersion,
+    userAgent: `Mozilla/5.0 (${os.ua}; rv:${v}) Gecko/20100101 Firefox/${v}`,
     platform: os.platform,
-    platformVersion: os.platformVersion,
-    architecture: 'x86',
-    model: '',
-    mobile: false,
-    bitness: '64',
-    wow64: false,
   }
 }
 
 /**
- * Sửa header gửi tới trang đăng nhập Google (session.webRequest.onBeforeSendHeaders): thay
- * Sec-CH-UA (và bản đầy đủ nếu trang đã xin) bằng nhãn Google Chrome. Header khác giữ nguyên.
+ * Sửa header gửi tới trang đăng nhập Google (session.webRequest.onBeforeSendHeaders): User-Agent
+ * thành Firefox và bỏ mọi header Sec-CH-UA* (Firefox không gửi). Header khác giữ nguyên.
  */
 export function rewriteSignInHeaders(
   headers: Record<string, string>,
-  chromeVersion: string,
+  userAgent: string,
 ): Record<string, string> {
-  const { brands, fullVersionList } = chromeBrands(chromeVersion)
   const out: Record<string, string> = {}
-  let hasUa = false
   for (const [name, value] of Object.entries(headers)) {
     const lower = name.toLowerCase()
-    if (lower === 'sec-ch-ua') {
-      out[name] = formatBrands(brands)
-      hasUa = true
-    } else if (lower === 'sec-ch-ua-full-version-list') {
-      out[name] = formatBrands(fullVersionList)
-    } else {
-      out[name] = value
-    }
+    if (lower.startsWith('sec-ch-ua') || lower === 'user-agent') continue
+    out[name] = value
   }
-  if (!hasUa) out['sec-ch-ua'] = formatBrands(brands)
+  out['User-Agent'] = userAgent
   return out
 }
+
+/** Chạy trước mọi script của trang: bỏ navigator.userAgentData như Firefox. */
+export const HIDE_UA_DATA_SCRIPT =
+  'try{delete Navigator.prototype.userAgentData}catch(e){}' +
+  "try{Object.defineProperty(navigator,'userAgentData',{get:()=>undefined,configurable:true})}catch(e){}"
 
 /** Phần webContents mà guardGoogleSignIn dùng (để test được bằng đối tượng giả). */
 export interface SignInTarget {
   debugger: DebuggerLike
   isDestroyed(): boolean
-  getUserAgent(): string
+  getURL(): string
+  reload(): void
   on(
     event: 'did-start-navigation',
     listener: (details: { url: string; isMainFrame: boolean }) => void,
@@ -108,43 +83,79 @@ export interface SignInTarget {
 }
 
 export interface SignInGuardOptions {
-  chromeVersion: string
   osPlatform: string
   log?: (message: string, error: unknown) => void
 }
 
 /**
- * Theo dõi điều hướng của trang: vào trang đăng nhập Google thì bật nhãn Google Chrome cho cả
- * navigator.userAgentData (CDP Emulation.setUserAgentOverride), rời đi thì gỡ (detach debugger xóa
- * mọi giả lập). Lỗi chỉ ghi log: tệ nhất là Google vẫn chặn như trước.
+ * Theo dõi điều hướng của trang: vào trang đăng nhập Google thì xưng Firefox trong trang (CDP:
+ * Emulation.setUserAgentOverride không kèm userAgentMetadata, script bỏ navigator.userAgentData),
+ * rời đi thì gỡ. Header gửi đi do `rewriteSignInHeaders` lo. Popup mở thẳng vào trang đăng nhập
+ * (đã bắt đầu tải trước khi gắn) thì gắn rồi tải lại. Lỗi chỉ ghi log: tệ nhất là Google vẫn chặn.
  */
 export function guardGoogleSignIn(wc: SignInTarget, options: SignInGuardOptions): void {
   const log = options.log ?? (() => undefined)
+  const identity = firefoxIdentity(options.osPlatform)
   let applied = false
+  let scriptId: string | null = null
+  const dbg = wc.debugger
+
+  const apply = (): boolean => {
+    try {
+      acquireDebugger(dbg)
+    } catch (error) {
+      log('google sign-in override failed', error)
+      return false
+    }
+    applied = true
+    dbg
+      .sendCommand('Emulation.setUserAgentOverride', {
+        userAgent: identity.userAgent,
+        platform: identity.platform,
+      })
+      .catch((error: unknown) => log('google sign-in override failed', error))
+    dbg
+      .sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: HIDE_UA_DATA_SCRIPT })
+      .then((result: unknown) => {
+        const id = (result as { identifier?: unknown } | undefined)?.identifier
+        if (typeof id === 'string') scriptId = id
+      })
+      .catch((error: unknown) => log('google sign-in override failed', error))
+    return true
+  }
+
+  const remove = (): void => {
+    applied = false
+    try {
+      // Debugger có thể còn được phần khác giữ (AI thao tác trên trang): gỡ giả lập trước khi trả.
+      if (dbg.isAttached()) {
+        const ignore = (): void => undefined
+        dbg.sendCommand('Emulation.setUserAgentOverride', { userAgent: '' }).catch(ignore)
+        if (scriptId !== null) {
+          dbg
+            .sendCommand('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId })
+            .catch(ignore)
+        }
+      }
+      scriptId = null
+      releaseDebugger(dbg)
+    } catch (error) {
+      log('google sign-in override removal failed', error)
+    }
+  }
+
   wc.on('did-start-navigation', (details) => {
     if (!details.isMainFrame || wc.isDestroyed()) return
     const signIn = isGoogleSignInUrl(details.url)
-    const dbg = wc.debugger
-    if (signIn && !applied) {
-      try {
-        acquireDebugger(dbg)
-        applied = true
-        dbg
-          .sendCommand('Emulation.setUserAgentOverride', {
-            userAgent: wc.getUserAgent(),
-            userAgentMetadata: chromeUserAgentMetadata(options.chromeVersion, options.osPlatform),
-          })
-          .catch((error: unknown) => log('google sign-in override failed', error))
-      } catch (error) {
-        log('google sign-in override failed', error)
-      }
-    } else if (!signIn && applied) {
-      applied = false
-      try {
-        releaseDebugger(dbg)
-      } catch (error) {
-        log('google sign-in override removal failed', error)
-      }
-    }
+    if (signIn && !applied) apply()
+    else if (!signIn && applied) remove()
   })
+
+  if (!wc.isDestroyed() && isGoogleSignInUrl(wc.getURL()) && apply()) {
+    try {
+      wc.reload()
+    } catch (error) {
+      log('google sign-in reload failed', error)
+    }
+  }
 }

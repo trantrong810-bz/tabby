@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.32.2 — 2026-12-21
+
+- Thử cách mới để Google cho đăng nhập trong tab: ở trang đăng nhập Google, Tabby xưng là trình duyệt Firefox
+
 ## 0.32.1 — 2026-12-21
 
 - Sửa lỗi bản 0.32.0 không mở được trên một số máy (báo "no such column: mcp_page_control")

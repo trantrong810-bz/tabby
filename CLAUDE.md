@@ -41,7 +41,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 - MCP server trên 127.0.0.1 (token) cho Claude/AI agent: quản lý, tab, đọc trang; tắt mặc định, bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký. Thao tác trên trang (bấm, gõ, tải lên, chờ, tải về) bật riêng theo loại, tắt mặc định (0.32.0, `docs/huong-dan-muse-ai.md`).
 
 ## Ngoài phạm vi (cố ý)
-Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để lách phát hiện của nền tảng. Ngoại lệ duy nhất: trang đăng nhập Google xưng là Google Chrome để Google cho đăng nhập (`src/main/google-signin.ts`, quyết định 2026-12-21).
+Giả mạo dấu vân tay trình duyệt, xoay IP, bot tự động hóa để lách phát hiện của nền tảng. Ngoại lệ duy nhất: trang đăng nhập Google xưng là Firefox để Google cho đăng nhập (`src/main/google-signin.ts`, quyết định 2026-12-21, U2 thay U1).
 
 ## Quy ước làm việc
 - Trao đổi với chủ dự án bằng **tiếng Việt**.
