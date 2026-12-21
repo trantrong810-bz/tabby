@@ -176,6 +176,8 @@
     "showToken": "Show token",
     "hideToken": "Hide token",
     "regenerate": "New token",
+    "advanced": "Advanced",
+    "tokenHint": "Used internally only: the commands above fetch the token themselves, so there is nothing to copy. Create a new token only if you think it leaked; connected agents keep working.",
     "connect": "Connect from an AI agent",
     "copy": "Copy",
     "copied": "Copied",
@@ -211,7 +213,7 @@
       "codex": "Run once in PowerShell. OpenAI's Codex CLI, desktop app and IDE extension share this setting.",
       "grok": "Run once in PowerShell (xAI's Grok Build)."
     },
-    "webNote": "ChatGPT and Grok on the web can't connect: they only accept MCP servers with a public Internet address, and Tabby only listens on this computer. The commands hold no access token, so changing the token needs no rerun."
+    "webNote": "ChatGPT and Grok on the web can't connect: they only accept MCP servers with a public Internet address, and Tabby only listens on this computer."
   },
   "update": {
     "title": "Update {{version}} available",
