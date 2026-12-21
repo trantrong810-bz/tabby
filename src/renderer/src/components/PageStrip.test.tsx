@@ -24,6 +24,7 @@ const tab = (pages: PageState[], activePageId: number): TabState => ({
   canGoForward: false,
   pages,
   activePageId,
+  zoom: 1,
 })
 
 async function setup(t: TabState) {

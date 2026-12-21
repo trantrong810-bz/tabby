@@ -125,7 +125,8 @@
     "insecure": "Not secure",
     "copy": "Copy",
     "pasteAndGo": "Paste and go",
-    "selectAll": "Select all"
+    "selectAll": "Select all",
+    "zoomReset": "Zoom {{percent}}%. Click to reset to 100%"
   },
   "metrics": {
     "open": "RAM usage",

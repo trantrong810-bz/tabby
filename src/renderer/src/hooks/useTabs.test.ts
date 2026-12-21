@@ -14,6 +14,7 @@ const tab = (id: number) => ({
   canGoForward: false,
   pages: [],
   activePageId: 0,
+  zoom: 1,
 })
 
 describe('useTabs', () => {

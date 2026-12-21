@@ -36,6 +36,8 @@ export interface AddressBarProps {
   onOpenInNewPage?: (text: string) => void
   /** "Dán và đi tới" (main đọc clipboard). */
   onPasteAndGo?: () => void
+  /** Nút "110%" (chỉ hiện khi trang không ở 100%): bấm để về 100%. */
+  onResetZoom?: () => void
   /** Đổi giá trị (Ctrl+L, F6, Alt+D) thì nhảy vào ô và chọn hết. */
   focusSignal?: number
   /** Danh sách gợi ý hoặc menu chuột phải đang mở (App ẩn trang web để không che). */
@@ -77,6 +79,7 @@ export function AddressBar({
   onPasteAndGo,
   focusSignal,
   onPopupChange,
+  onResetZoom,
 }: AddressBarProps) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -346,6 +349,17 @@ export function AddressBar({
             </ul>
           )}
         </div>
+        {Math.abs(tab.zoom - 1) > 0.001 && (
+          <button
+            type="button"
+            className="address-zoom"
+            title={t('address.zoomReset', { percent: Math.round(tab.zoom * 100) })}
+            aria-label={t('address.zoomReset', { percent: Math.round(tab.zoom * 100) })}
+            onClick={onResetZoom}
+          >
+            {Math.round(tab.zoom * 100)}%
+          </button>
+        )}
       </div>
       {menu && (
         <div

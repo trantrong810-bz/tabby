@@ -63,6 +63,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     openHomePage: vi.fn().mockResolvedValue(undefined),
     activatePage: vi.fn().mockResolvedValue(undefined),
     closePage: vi.fn().mockResolvedValue(undefined),
+    zoomTab: vi.fn().mockResolvedValue(undefined),
     setTabArea: vi.fn().mockResolvedValue(undefined),
     getTabLifecycle: vi.fn().mockResolvedValue({
       sleepAfterMinutes: 20,

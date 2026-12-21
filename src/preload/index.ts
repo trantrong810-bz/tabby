@@ -73,6 +73,7 @@ const api: AppApi = {
   openHomePage: (id) => ipcRenderer.invoke(IPC.tabsOpenHomePage, id),
   activatePage: (id, pageId) => ipcRenderer.invoke(IPC.tabsActivatePage, id, pageId),
   closePage: (id, pageId) => ipcRenderer.invoke(IPC.tabsClosePage, id, pageId),
+  zoomTab: (id, action) => ipcRenderer.invoke(IPC.tabsZoom, id, action),
   setTabArea: (rect) => ipcRenderer.invoke(IPC.tabsSetArea, rect),
   getTabLifecycle: () => ipcRenderer.invoke(IPC.tabsLifecycleGet),
   setTabLifecycle: (settings) => ipcRenderer.invoke(IPC.tabsLifecycleSet, settings),
