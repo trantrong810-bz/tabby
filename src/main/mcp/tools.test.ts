@@ -42,7 +42,31 @@ function setup(answer: ApprovalResult = 'allowed') {
     scroll: vi.fn(() => Promise.resolve()),
     waitForText: vi.fn(() => Promise.resolve({ found: true, waitedMs: 1200 })),
     upload: vi.fn(() => Promise.resolve(['1_a.png'])),
+    find: vi.fn(() =>
+      Promise.resolve({
+        url: 'https://x/',
+        title: 'T',
+        total: 1,
+        elements: [{ ref: 0, role: 'video', name: '', in_view: true, src: 'https://cdn/v.mp4' }],
+      }),
+    ),
+    waitForElement: vi.fn(() =>
+      Promise.resolve({
+        found: true,
+        waitedMs: 500,
+        elements: [{ ref: 0, role: 'video', name: '', in_view: true, src: 'https://cdn/v.mp4' }],
+      }),
+    ),
+    waitForLoad: vi.fn(() =>
+      Promise.resolve({ loaded: true, waitedMs: 700, url: 'https://muse.ai/', title: 'Muse' }),
+    ),
   }
+  const ensureRunning = vi.fn((id: number) => void open.add(id))
+  const touch = vi.fn()
+  const navigate = vi.fn()
+  const screenshot = vi.fn((_id: number, size: 'full' | 'small') =>
+    Promise.resolve(size === 'full' ? 'FULLJPEG' : 'SMALLJPEG'),
+  )
   const downloadList: DownloadEntry[] = []
   const clock = { t: Date.parse('2026-12-21T10:00:00Z') }
   const deps: ToolDeps = {
@@ -67,11 +91,13 @@ function setup(answer: ApprovalResult = 'allowed') {
       activate: vi.fn(),
       close: vi.fn((id: number) => void open.delete(id)),
       closeMany: vi.fn(),
-      navigate: vi.fn(),
+      navigate,
       has: (id: number) => open.has(id),
+      ensureRunning,
+      touch,
     },
     readText,
-    screenshot: vi.fn(() => Promise.resolve('iVBOR')),
+    screenshot,
     metrics: () => null,
     approve,
     isLocked: () => locked.value,
@@ -110,6 +136,10 @@ function setup(answer: ApprovalResult = 'allowed') {
     page,
     downloadList,
     clock,
+    ensureRunning,
+    touch,
+    navigate,
+    screenshot,
   }
 }
 
@@ -140,6 +170,9 @@ const PAGE_TOOLS = [
   'scroll_page',
   'wait_for_text',
   'upload_file',
+  'find_element',
+  'wait_for_element',
+  'run_actions',
 ]
 
 describe('visibleScope', () => {
@@ -286,10 +319,149 @@ describe('MCP tools', () => {
     ])
   })
 
-  it('return screenshots as images', async () => {
-    const { run, a1 } = setup()
+  it('return screenshots as JPEG images, also of hidden tabs', async () => {
+    const { run, a1, screenshot } = setup()
     const { res } = await run('get_tab_screenshot', { account_id: a1.id })
-    expect(res.content[0]).toEqual({ type: 'image', data: 'iVBOR', mimeType: 'image/png' })
+    expect(res.content).toEqual([{ type: 'image', data: 'FULLJPEG', mimeType: 'image/jpeg' }])
+    expect(screenshot).toHaveBeenCalledWith(a1.id, 'full')
+  })
+
+  it('return a small screenshot after an action, and the action still succeeds when capture fails', async () => {
+    const { run, repo, fb, a1, screenshot, clock } = setup()
+    repo.setAccountTypePageControl(fb.id, true)
+    const t0 = clock.t
+    const { res } = await run('click_element', { account_id: a1.id, ref: 0 })
+    expect(res.content).toEqual([
+      { type: 'text', text: JSON.stringify({ clicked: 0 }, null, 2) },
+      { type: 'image', data: 'SMALLJPEG', mimeType: 'image/jpeg' },
+    ])
+    expect(clock.t - t0).toBe(300)
+    screenshot.mockRejectedValueOnce(new Error('could not capture the tab'))
+    const failed = await run('press_key', { account_id: a1.id, key: 'Enter' })
+    expect(failed.res.isError).toBeUndefined()
+    expect(failed.json()).toEqual({
+      pressed: 'Enter',
+      screenshot_error: 'could not capture the tab',
+    })
+    const plain = await run('scroll_page', {
+      account_id: a1.id,
+      direction: 'down',
+      screenshot: false,
+    })
+    expect(plain.res.content).toHaveLength(1)
+  })
+
+  it('open a tab in the background, wait for it to load and give the AI notes of its type', async () => {
+    const { run, repo, fb, a1, ensureRunning, page, tabOpen } = setup()
+    repo.setAccountTypeAiNotes(fb.id, 'Bấm Messenger để đọc tin.')
+    const r = await run('open_account_tab', { account_id: a1.id, background: true })
+    expect(ensureRunning).toHaveBeenCalledWith(a1.id)
+    expect(tabOpen).not.toHaveBeenCalled()
+    expect(page.waitForLoad).toHaveBeenCalledWith(a1.id, 30_000)
+    expect(r.json()).toEqual({
+      opened: a1.id,
+      loaded: true,
+      url: 'https://muse.ai/',
+      title: 'Muse',
+      ai_notes: 'Bấm Messenger để đọc tin.',
+    })
+    await run('open_account_tab', { account_id: a1.id, wait: false })
+    expect(tabOpen).toHaveBeenCalledWith(a1.id)
+    expect(page.waitForLoad).toHaveBeenCalledTimes(1)
+    const types = (await run('list_account_types')).json() as { ai_notes: string }[]
+    expect(types[0]!.ai_notes).toBe('Bấm Messenger để đọc tin.')
+  })
+
+  it('wait for the page after navigating', async () => {
+    const { run, a1, page, navigate } = setup()
+    const r = await run('navigate_tab', { account_id: a1.id, url: 'https://muse.ai/x' })
+    expect(navigate).toHaveBeenCalledWith(a1.id, 'https://muse.ai/x')
+    expect(page.waitForLoad).toHaveBeenCalledWith(a1.id, 30_000)
+    expect(r.json()).toMatchObject({ navigated: 'https://muse.ai/x', loaded: true, title: 'Muse' })
+  })
+
+  it('find and wait for elements by text, role or selector', async () => {
+    const { run, repo, fb, a1, page } = setup()
+    repo.setAccountTypePageControl(fb.id, true)
+    const none = await run('find_element', { account_id: a1.id })
+    expect(none.text).toMatch(/^Error: give text, role or selector/)
+    const found = (await run('find_element', { account_id: a1.id, selector: 'video' })).json()
+    expect(page.find).toHaveBeenCalledWith(a1.id, { selector: 'video' }, 20)
+    expect(found).toMatchObject({ total: 1, elements: [{ src: 'https://cdn/v.mp4' }] })
+    expect(String((found as { note: string }).note)).toMatch(/Untrusted/)
+    const waited = await run('wait_for_element', {
+      account_id: a1.id,
+      text: 'Stop',
+      role: 'button',
+      gone: true,
+      timeout_seconds: 120,
+    })
+    expect(page.waitForElement).toHaveBeenCalledWith(
+      a1.id,
+      { text: 'Stop', role: 'button' },
+      true,
+      120_000,
+    )
+    expect(waited.json()).toMatchObject({ found: true, waited_ms: 500 })
+  })
+
+  it('run a batch of actions in order and stop at the first failure', async () => {
+    const { run, repo, fb, a1, page } = setup()
+    repo.setAccountTypePageControl(fb.id, true)
+    const ok = await run('run_actions', {
+      account_id: a1.id,
+      actions: [
+        { action: 'type', ref: 2, text: 'a cat', submit: true },
+        { action: 'wait_for_element', selector: 'video', timeout_seconds: 60 },
+        { action: 'click', ref: 0 },
+      ],
+    })
+    expect(ok.json()).toMatchObject({
+      done: 3,
+      results: [{ typed: 3 }, { found: true }, { clicked: 0 }],
+    })
+    expect(ok.res.content[1]).toMatchObject({ type: 'image', data: 'SMALLJPEG' })
+    expect(page.waitForElement).toHaveBeenCalledWith(a1.id, { selector: 'video' }, false, 60_000)
+    page.waitForElement.mockResolvedValueOnce({ found: false, waitedMs: 5000, elements: [] })
+    page.click.mockClear()
+    const stopped = await run('run_actions', {
+      account_id: a1.id,
+      screenshot: false,
+      actions: [
+        { action: 'wait_for_element', text: 'Done', timeout_seconds: 5 },
+        { action: 'click', ref: 0 },
+      ],
+    })
+    expect(stopped.json()).toMatchObject({
+      done: 0,
+      stopped_at: 0,
+      error: 'step 0 (wait_for_element) timed out',
+    })
+    expect(page.click).not.toHaveBeenCalled()
+    page.click.mockRejectedValueOnce(new Error('element 9 is no longer on the page'))
+    const failed = await run('run_actions', {
+      account_id: a1.id,
+      screenshot: false,
+      actions: [
+        { action: 'click', ref: 9 },
+        { action: 'press', key: 'Enter' },
+      ],
+    })
+    expect(failed.json()).toMatchObject({
+      done: 0,
+      stopped_at: 0,
+      error: 'step 0 (click): element 9 is no longer on the page',
+    })
+    expect(page.press).not.toHaveBeenCalled()
+  })
+
+  it('keep every tab the AI works on awake', async () => {
+    const { run, repo, fb, a1, touch } = setup()
+    repo.setAccountTypePageControl(fb.id, true)
+    await run('get_tab_text', { account_id: a1.id })
+    await run('click_element', { account_id: a1.id, ref: 0 })
+    expect(touch).toHaveBeenCalledTimes(2)
+    expect(touch).toHaveBeenCalledWith(a1.id)
   })
 
   it('have no tool that reads cookies, passwords or sessions', () => {
@@ -308,6 +480,8 @@ describe('MCP tools', () => {
         key: 'Enter',
         direction: 'down',
         paths: ['C:\\x'],
+        selector: 'video',
+        actions: [{ action: 'press', key: 'Enter' }],
       })
       expect(r.res.isError).toBe(true)
       expect(r.text).toMatch(/^Denied: page control is off/)
@@ -373,6 +547,22 @@ describe('MCP tools', () => {
     expect(
       schema('wait_for_download').safeParse({ account_id: 1, timeout_seconds: 601 }).success,
     ).toBe(false)
+    const batch = schema('run_actions')
+    expect(batch.safeParse({ account_id: 1, actions: [] }).success).toBe(false)
+    expect(
+      batch.safeParse({ account_id: 1, actions: Array(21).fill({ action: 'press', key: 'Tab' }) })
+        .success,
+    ).toBe(false)
+    expect(
+      batch.safeParse({ account_id: 1, actions: [{ action: 'eval', code: 'x' }] }).success,
+    ).toBe(false)
+    expect(
+      batch.safeParse({
+        account_id: 1,
+        actions: [{ action: 'wait_for_text', text: 'x', timeout_seconds: 61 }],
+      }).success,
+    ).toBe(false)
+    expect(schema('find_element').safeParse({ account_id: 1, max_items: 51 }).success).toBe(false)
   })
 
   it('list downloads of visible accounts only', async () => {

@@ -10,6 +10,7 @@ import {
   StaleElementError,
   type PageTarget,
   type UploadFs,
+  withTimeout,
 } from './page-control'
 
 function fakeTarget(answer: (code: string) => unknown) {
@@ -320,6 +321,13 @@ describe('checkUploadPath', () => {
     await expect(checkUploadPath(`${root}/link.png`, root, linked)).rejects.toThrow(
       /only files inside/,
     )
+  })
+})
+
+describe('withTimeout', () => {
+  it('passes the result through, or fails with the message when too slow', async () => {
+    await expect(withTimeout(Promise.resolve(7), 50, 'slow')).resolves.toBe(7)
+    await expect(withTimeout(new Promise(() => undefined), 10, 'slow')).rejects.toThrow('slow')
   })
 })
 

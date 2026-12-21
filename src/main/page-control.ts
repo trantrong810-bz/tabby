@@ -278,6 +278,15 @@ const SCROLL_POSITION_SCRIPT =
 const SCROLL_SETTLE_MS = 100
 const SCROLL_SETTLE_TRIES = 15
 
+/** Chờ `p` tối đa `ms`; quá thì báo lỗi `message` (vd chụp trang đang treo). */
+export function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms)
+  })
+  return Promise.race([p, late]).finally(() => clearTimeout(timer))
+}
+
 // ---- Kiểm đường dẫn file tải lên ----
 
 export interface UploadFs {
