@@ -70,7 +70,7 @@ describe('App', () => {
     )
     expect(await screen.findByRole('heading', { name: 'Tabby', level: 1 })).toBeTruthy()
     expect(await screen.findByText('Chưa có loại tài khoản nào.')).toBeTruthy()
-    expect(screen.getByText('Chọn một tài khoản ở thanh bên để mở.')).toBeTruthy()
+    expect(screen.getByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeTruthy()
   })
 
   it('shows the welcome screen only on the first launch', async () => {
@@ -91,7 +91,7 @@ describe('App', () => {
         'Mở hơn 100 tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.',
       ),
     ).toBeTruthy()
-    expect(screen.queryByText('Chọn một tài khoản ở thanh bên để mở.')).toBeNull()
+    expect(screen.queryByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeNull()
     first.unmount()
 
     render(
@@ -99,7 +99,7 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    expect(await screen.findByText('Chọn một tài khoản ở thanh bên để mở.')).toBeTruthy()
+    expect(await screen.findByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeTruthy()
     expect(screen.queryByText('Chào mừng đến với Tabby')).toBeNull()
   })
 
@@ -158,6 +158,39 @@ describe('App', () => {
     expect(screen.queryByRole('region', { name: 'Quản lý tài khoản' })).toBeNull()
   })
 
+  it('says how many accounts run in the background when no tab is being viewed', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([account])
+    vi.mocked(window.api.listTabs).mockResolvedValue({
+      tabs: [
+        {
+          id: 10,
+          url: 'https://www.facebook.com/',
+          title: 'Facebook',
+          status: 'running' as const,
+          loading: false,
+          canGoBack: false,
+          canGoForward: false,
+          pages: [],
+          activePageId: 0,
+          zoom: 1,
+        },
+      ],
+      activeId: null,
+    })
+    const i18n = await initI18n()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    expect(await screen.findByText('Có 1 tài khoản đang chạy nền')).toBeTruthy()
+    expect(screen.getByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeTruthy()
+    expect(screen.queryByTestId('tab-area')).toBeNull()
+  })
+
   it('shows the address bar and page area for open tabs, and closes a tab from the sidebar', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
@@ -190,7 +223,7 @@ describe('App', () => {
     const main = await screen.findByRole('main')
     await waitFor(() => expect(screen.getByRole('img', { name: 'đang mở' })).toBeTruthy())
     expect(screen.queryByRole('tablist', { name: 'Tab đang mở' })).toBeNull()
-    expect(screen.queryByText('Chọn một tài khoản ở thanh bên để mở.')).toBeNull()
+    expect(screen.queryByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeNull()
     expect(within(main).getByTestId('tab-area')).toBeTruthy()
 
     await user.click(within(main).getByRole('button', { name: 'Lùi' }))

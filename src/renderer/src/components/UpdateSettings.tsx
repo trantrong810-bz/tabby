@@ -92,7 +92,7 @@ export function UpdateSettings({
       )}
 
       {upToDate && state.status === 'idle' && (
-        <p className="notice-success" role="status">
+        <p className="notice notice-success" role="status">
           {t('updates.upToDate')}
         </p>
       )}

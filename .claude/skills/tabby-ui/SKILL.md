@@ -50,6 +50,10 @@ Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (b�
 - **Thanh bên**: `.theme-sidebar`; hàng dùng `.nav-row` (cao 30 px) với `.type-mark` (màu loại), `.nav-row-label` (cắt "…"), `.nav-row-meta`; tab đang xem `aria-current="true"`; tab ngủ thêm `.sleeping` và chữ "ngủ". Nhãn nhóm `.nav-heading`. Danh sách tài khoản hiện `ID (tên hiển thị) - tên đăng nhập`, phải cuộn mượt với 1000 hàng.
 - **Tìm nhanh Ctrl+K**: `<dialog class="palette theme-sidebar">` với `.palette-search`, `.palette-results` (`role="listbox"`, mục `role="option"` + `aria-selected`), `.palette-footer`.
 - **Menu, bảng, thông báo**: `.menu-list`/`.menu-item`, `table.table` (cột số `.num`), `.notice` (+ `-success`, `-error`, `-warning`).
+- **Bảng quản lý** (quyết định 2026-12-21, đợt 2): cột ô chọn và ID ghim trái (`.col-select`, `.col-id`), ID luôn hiện và không đổi thứ tự; cột Thao tác không ghim, chỉ có nút ⋯ mở menu; cột có/không (vd Luôn chạy) là ô tick `.table-check` sửa ngay. Bộ lọc có chip thì có nút "Bỏ chọn tất cả" (`.chips-clear`, `.filter-clear-all`). Hàng chip đặt dòng riêng nếu đặt chung thanh công cụ làm nút rơi xuống dòng ở cỡ 900.
+- **Mục gập "Nâng cao"**: `<details>` + `summary.disclosure` có `ChevronRightIcon` (xoay khi mở), không dùng tam giác mặc định. Nội dung trong `<details>` không nhận `gap` của form: tự đặt margin.
+- **Hộp thoại trống**: hộp cao cố định (Thùng rác, Tải về) khi trống dùng `height: fit-content`, không dùng `auto` (dialog modal có inset 0 nên `auto` giãn kín màn).
+- **Tự kiểm tra**: luôn chụp ảnh cặp **trước/sau** ở 1280×860 **và** 900×600, cả tiếng Anh (chữ dài hơn); kịch bản chụp không được bấm bằng locator vào ô trong cột ghim nếu cần ảnh không cuộn (Playwright tự cuộn).
 - **Trạng thái trống / đang tải / lỗi**: `.empty-state` (+ `.empty-state-title`, một câu nói làm gì tiếp, tối đa một nút), `.spinner`, `.notice-error`.
 - **Icon**: SVG nội tuyến 16 px, nét 1.4–1.6, `stroke="currentColor"`; không thêm thư viện icon (file cài phải nhỏ), không dùng emoji/ký tự Unicode làm icon ở màn mới.
 

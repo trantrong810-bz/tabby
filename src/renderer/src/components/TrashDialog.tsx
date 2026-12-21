@@ -199,7 +199,7 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
   return (
     <dialog
       ref={ref}
-      className="settings-dialog trash-dialog"
+      className={`settings-dialog trash-dialog${isEmpty ? ' is-empty' : ''}`}
       aria-labelledby="trash-title"
       onCancel={(event) => {
         event.preventDefault()

@@ -181,6 +181,19 @@ describe('ProxiesScreen', () => {
     expect(screen.getByRole('cell', { name: 'VN-01' })).toBeTruthy()
   })
 
+  it('groups paste, import and export under one "Nhập/Xuất" menu', async () => {
+    const { user } = await setup()
+    expect(screen.queryByRole('button', { name: 'Dán nhiều dòng' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Nhập/Xuất' }))
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Dán nhiều dòng',
+      'Nhập file',
+      'Xuất file',
+    ])
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
   it('imports pasted lines, asking about each duplicate, then shows a summary', async () => {
     const preview: ProxyImportPreview = {
       token: '00000000-0000-0000-0000-000000000000',
@@ -206,7 +219,8 @@ describe('ProxiesScreen', () => {
       .fn()
       .mockResolvedValue({ added: 1, overwritten: 1, skipped: 1, invalid: 1 })
     const { user } = await setup({ api: { previewProxyImport, commitProxyImport } })
-    await user.click(screen.getByRole('button', { name: 'Dán nhiều dòng' }))
+    await user.click(screen.getByRole('button', { name: 'Nhập/Xuất' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Dán nhiều dòng' }))
     const paste = screen.getByRole('dialog', { name: 'Dán nhiều proxy' })
     await user.type(within(paste).getByLabelText('Mỗi dòng một proxy'), 'abc')
     await user.click(within(paste).getByRole('button', { name: 'Nhập' }))
@@ -239,7 +253,8 @@ describe('ProxiesScreen', () => {
       .fn()
       .mockResolvedValue({ added: 0, overwritten: 3, skipped: 0, invalid: 0 })
     const { user } = await setup({ api: { previewProxyImportFile, commitProxyImport } })
-    await user.click(screen.getByRole('button', { name: 'Nhập file' }))
+    await user.click(screen.getByRole('button', { name: 'Nhập/Xuất' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Nhập file' }))
     const dup = await screen.findByRole('dialog', { name: 'Proxy đã có (1/3)' })
     await user.click(within(dup).getByRole('button', { name: 'Ghi đè tất cả' }))
     expect(commitProxyImport).toHaveBeenCalledWith(preview.token, {
@@ -251,7 +266,8 @@ describe('ProxiesScreen', () => {
 
   it('closes the import quietly when the file picker is canceled', async () => {
     const { user } = await setup()
-    await user.click(screen.getByRole('button', { name: 'Nhập file' }))
+    await user.click(screen.getByRole('button', { name: 'Nhập/Xuất' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Nhập file' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
@@ -261,7 +277,8 @@ describe('ProxiesScreen', () => {
       .mockResolvedValueOnce({ status: 'wrongPin', retryAfterMs: 0 })
       .mockResolvedValueOnce({ status: 'saved', count: 2 })
     const { user } = await setup({ api: { exportProxiesFile } })
-    await user.click(screen.getByRole('button', { name: 'Xuất file' }))
+    await user.click(screen.getByRole('button', { name: 'Nhập/Xuất' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Xuất file' }))
     const dialog = screen.getByRole('dialog', { name: 'Xuất danh sách proxy' })
     expect(within(dialog).getByText(/mật khẩu proxy ở dạng chữ thường/)).toBeTruthy()
     await user.keyboard('111111')
@@ -275,7 +292,8 @@ describe('ProxiesScreen', () => {
   it('without a PIN only asks to confirm before exporting', async () => {
     const exportProxiesFile = vi.fn().mockResolvedValue({ status: 'saved', count: 2 })
     const { user } = await setup({ api: { exportProxiesFile }, pinEnabled: false })
-    await user.click(screen.getByRole('button', { name: 'Xuất file' }))
+    await user.click(screen.getByRole('button', { name: 'Nhập/Xuất' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Xuất file' }))
     const dialog = screen.getByRole('dialog', { name: 'Xuất danh sách proxy' })
     expect(within(dialog).getByText(/mật khẩu proxy ở dạng chữ thường/)).toBeTruthy()
     expect(within(dialog).queryByLabelText(/Mã PIN/)).toBeNull()

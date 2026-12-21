@@ -10,3 +10,11 @@ export function accountDisplayName(a: Pick<Account, 'id' | 'label' | 'username'>
   if (a.username) name += ` - ${a.username}`
   return name
 }
+
+/**
+ * Tên ngắn khi chỗ hiện hẹp (thanh hoàn tác ở thanh bên): `#ID (tên hiển thị)`; không có tên hiển thị
+ * thì dùng tên đầy đủ (`#ID - tên đăng nhập` hoặc `#ID`).
+ */
+export function accountShortName(a: Pick<Account, 'id' | 'label' | 'username'>): string {
+  return a.label !== '' ? `#${a.id} (${a.label})` : accountDisplayName(a)
+}

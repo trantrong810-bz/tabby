@@ -47,7 +47,7 @@ export function DownloadsDialog({ downloads, onClose }: DownloadsDialogProps) {
   return (
     <dialog
       ref={ref}
-      className="settings-dialog downloads-dialog"
+      className={`settings-dialog downloads-dialog${downloads.length === 0 ? ' is-empty' : ''}`}
       aria-labelledby="downloads-title"
       onCancel={(event) => {
         event.preventDefault()

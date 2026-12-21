@@ -117,6 +117,8 @@ body,
 body {
   background-color: var(--color-bg);
   color: var(--color-text);
+  /* Mọi ô chọn, nút radio, thanh tiến trình dùng màu nhấn (rà soát giao diện đợt 2, mục 7). */
+  accent-color: var(--color-accent);
   font-size: var(--font-size-md);
   line-height: var(--line-height);
 }
@@ -703,6 +705,23 @@ select.input {
   overflow-y: auto;
 }
 
+/* Phần đầu thanh bên dính trên cùng khi cuộn; không co lại khi cửa sổ thấp (rà soát giao diện đợt 2, mục 2). */
+.sidebar-content > * {
+  flex-shrink: 0;
+}
+
+.sidebar-top {
+  position: sticky;
+  top: calc(-1 * var(--space-3));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) 0;
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  background: var(--sidebar-bg);
+}
+
 .sidebar-header {
   display: flex;
   align-items: center;
@@ -889,24 +908,6 @@ select.input {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
-}
-
-.language-switcher {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--font-size-sm);
-}
-
-.language-switcher select {
-  flex: 1;
-  height: var(--control-height-sm);
-  border: var(--border-width) solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
 }
 
 .main {
@@ -1259,6 +1260,11 @@ select.input {
   padding-right: 72px;
 }
 
+/* Không có nút "Mở" (đang xem tài khoản này): chỉ chừa chỗ cho nút ⋯. */
+.account-item.viewing:is(:hover, .focused) > .nav-row {
+  padding-right: var(--space-6);
+}
+
 /* ===== Hộp thoại, form, màn khóa, Cài đặt (UI-4b) =====
    Các màn cũ dùng thẻ HTML trơn; vùng dưới đây cho chúng kiểu của .input/.btn để khỏi sửa từng ô. */
 :is(.dialog, .lock-form, .settings-content)
@@ -1268,7 +1274,8 @@ select.input {
   padding: 0 var(--space-3);
   border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  /* background-color, không dùng background: giữ mũi tên của select.input (rà soát giao diện đợt 2). */
+  background-color: var(--color-surface);
   color: var(--color-text);
   font: inherit;
 }
@@ -1707,13 +1714,6 @@ h3 {
 
 .settings-general .language-switcher {
   max-width: 320px;
-  padding: 0;
-  font-size: var(--font-size-md);
-}
-
-.settings-general .language-switcher label {
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
 }
 
 /* Tab và RAM */
@@ -2351,6 +2351,20 @@ h3 {
   margin: auto;
 }
 
+/* Thùng rác / Tải về trống: hộp co theo nội dung thay vì cao 600px trống trơn (rà soát giao diện đợt 2, mục 14). */
+/* fit-content, không dùng auto: dialog modal có inset 0 nên height:auto sẽ giãn kín màn. */
+:is(.trash-dialog, .downloads-dialog).is-empty {
+  height: fit-content;
+}
+
+:is(.trash-dialog, .downloads-dialog).is-empty .trash-body {
+  flex: none;
+}
+
+:is(.trash-dialog, .downloads-dialog).is-empty .trash-empty {
+  padding: var(--space-6) var(--space-5);
+}
+
 /* Hộp Tải về: khung như Thùng rác */
 .downloads-dialog {
   width: min(760px, 94vw);
@@ -2650,6 +2664,13 @@ h3 {
   padding: 0;
 }
 
+/* Tiêu đề "Icon" như nhãn các ô khác: đậm, sát lề trái (rà soát giao diện đợt 2, mục 16). */
+.icon-picker > legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
 .icon-picker-preview {
   display: flex;
   align-items: center;
@@ -2852,6 +2873,29 @@ h3 {
   padding-left: 3px;
 }
 
+.filter-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+}
+
+.filter-chips-row > .filter-chips {
+  margin: 0;
+}
+
+.chips-clear {
+  height: 22px;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.filter-clear-all {
+  align-self: flex-end;
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
@@ -3031,12 +3075,17 @@ h3 {
   padding: var(--space-2) var(--space-3);
 }
 
+/* Cơ sở 160px để flex-wrap tính theo cỡ nhỏ (không đẩy nút xuống dòng ở cỡ 900), nở tới 280px khi đủ chỗ. */
 .accounts-filter {
-  width: 280px;
+  flex: 1 1 160px;
+  min-width: 160px;
+  max-width: 280px;
 }
 
-.accounts-toolbar .filter-chips {
+/* Chip lọc nằm hàng riêng dưới thanh công cụ để nút không bị đẩy xuống dòng (rà soát giao diện đợt 2). */
+.accounts-chips {
   margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
 }
 
 .accounts-popover {
@@ -3126,8 +3175,12 @@ h3 {
   background: var(--color-selected);
 }
 
+.accounts-table {
+  --col-select-width: 36px;
+}
+
 .accounts-table .col-select {
-  width: 36px;
+  width: var(--col-select-width);
   padding-right: 0;
 }
 
@@ -3140,25 +3193,74 @@ h3 {
   text-align: right;
 }
 
-/* Cột Thao tác ghim ở mép phải: bảng rộng hơn cửa sổ vẫn bấm được nút mà không phải cuộn ngang. */
-.accounts-table th.col-actions,
-.accounts-table td.col-actions {
+/* Bảng proxy: cột Thao tác ghim ở mép phải, bảng rộng hơn cửa sổ vẫn bấm được nút. */
+.proxies-table th.col-actions,
+.proxies-table td.col-actions {
   position: sticky;
   right: 0;
   background: var(--color-surface);
   box-shadow: inset var(--border-width) 0 0 var(--color-border-subtle);
 }
 
-.accounts-table th.col-actions {
+.proxies-table th.col-actions {
   z-index: 2;
 }
 
-.accounts-table tbody tr:hover td.col-actions {
+.proxies-table tbody tr:hover td.col-actions {
   background: var(--color-surface-muted);
 }
 
-.accounts-table tbody tr.selected td.col-actions {
+.proxies-table tbody tr.selected td.col-actions {
   background: var(--color-selected);
+}
+
+/* Bảng tài khoản: ô chọn và cột ID ghim bên trái khi cuộn ngang; cột Thao tác không ghim, chỉ có
+   nút ⋯ (chủ dự án, rà soát giao diện đợt 2). */
+.accounts-table:not(.proxies-table) .col-select,
+.accounts-table:not(.proxies-table) .col-id {
+  position: sticky;
+  z-index: 1;
+  background: var(--color-surface);
+}
+
+.accounts-table:not(.proxies-table) .col-select {
+  left: 0;
+  width: var(--col-select-width);
+  min-width: var(--col-select-width);
+  max-width: var(--col-select-width);
+}
+
+.accounts-table:not(.proxies-table) .col-id {
+  left: var(--col-select-width);
+  box-shadow: inset calc(-1 * var(--border-width)) 0 0 var(--color-border-subtle);
+}
+
+.accounts-table:not(.proxies-table) th:is(.col-select, .col-id) {
+  z-index: 3;
+}
+
+.accounts-table:not(.proxies-table) tbody tr:hover td:is(.col-select, .col-id) {
+  background: var(--color-surface-muted);
+}
+
+.accounts-table:not(.proxies-table) tbody tr.selected td:is(.col-select, .col-id) {
+  background: var(--color-selected);
+}
+
+.accounts-table :is(th, td).col-check {
+  text-align: center;
+}
+
+.accounts-table:not(.proxies-table) .col-actions {
+  text-align: center;
+}
+
+.table-check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: middle;
+  cursor: pointer;
 }
 
 .proxies-table tbody tr.highlighted td.col-actions {
@@ -3633,6 +3735,20 @@ html.lock-overlay #root {
 }
 
 /* Màn Quản lý proxy dùng khung của màn Quản lý tài khoản. */
+.proxies-io .btn svg {
+  margin-right: calc(-1 * var(--space-1));
+}
+
+.proxies-io-menu {
+  margin-top: var(--space-1);
+}
+
+.column-picker-fixed {
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .proxies-toolbar-spacer {
   flex: 1;
 }
@@ -3927,4 +4043,34 @@ html.lock-overlay #root {
 
 .form-advanced > :not(summary) + :not(summary) {
   margin-top: var(--space-2);
+}
+
+/* Nội dung <details> không theo gap của flex, nên lề âm của .form .hint (kéo sát ô bên trên)
+   làm chữ đè lên ô. Ở đây chỉ chừa 4px như phần còn lại của form (rà soát giao diện đợt 2, mục 3). */
+.form-advanced > :is(.hint, .field-error) {
+  margin-top: var(--space-1);
+}
+
+/* Mục gập/mở: mũi tên giống thanh bên thay cho tam giác mặc định (mục 11). */
+summary.disclosure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  list-style: none;
+  cursor: pointer;
+}
+
+summary.disclosure::-webkit-details-marker {
+  display: none;
+}
+
+summary.disclosure > svg {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+details[open] > summary.disclosure > svg {
+  transform: rotate(90deg);
 }

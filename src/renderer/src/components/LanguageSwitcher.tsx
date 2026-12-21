@@ -18,18 +18,23 @@ export function LanguageSwitcher() {
 
   return (
     <form id="language-form" className="language-switcher" noValidate onSubmit={save}>
-      <label htmlFor="language-select">{t('language.label')}</label>
-      <select
-        id="language-select"
-        value={choice}
-        onChange={(event) => setChoice(event.target.value as Language)}
-      >
-        {SUPPORTED_LANGUAGES.map((lang) => (
-          <option key={lang} value={lang}>
-            {t(`language.${lang}`)}
-          </option>
-        ))}
-      </select>
+      <div className="field">
+        <label className="field-label" htmlFor="language-select">
+          {t('language.label')}
+        </label>
+        <select
+          id="language-select"
+          className="input"
+          value={choice}
+          onChange={(event) => setChoice(event.target.value as Language)}
+        >
+          {SUPPORTED_LANGUAGES.map((lang) => (
+            <option key={lang} value={lang}>
+              {t(`language.${lang}`)}
+            </option>
+          ))}
+        </select>
+      </div>
       <SettingsFooter>
         <button type="submit" form="language-form" className="btn btn-primary">
           {t('common.save')}

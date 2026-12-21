@@ -11,6 +11,7 @@ import type {
 import { validateTotpSecret } from '../../../shared/validation'
 import { Dialog } from './Dialog'
 import { fieldFromError, type FormField } from './form-error'
+import { ChevronRightIcon } from './icons'
 
 const ADVANCED_FIELDS: FormField[] = ['notes', 'tags', 'sleepAfterMinutes', 'closeAfterMinutes']
 
@@ -233,6 +234,7 @@ export function AccountForm({
         <input
           value={totpSecret}
           onChange={(e) => setTotpSecret(e.target.value)}
+          placeholder={t('form.totpPlaceholder')}
           autoComplete="off"
           spellCheck={false}
         />
@@ -269,7 +271,10 @@ export function AccountForm({
         open={advancedOpen}
         onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
       >
-        <summary>{t('form.advanced')}</summary>
+        <summary className="disclosure">
+          <ChevronRightIcon />
+          {t('form.advanced')}
+        </summary>
         <label>
           {t('form.notes')}
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />

@@ -120,13 +120,59 @@ describe('AccountsTable', () => {
     expect(screen.getByText('Không có tài khoản nào khớp bộ lọc.')).toBeTruthy()
   })
 
-  it('each row has "Bật" (run in the background) and "Đi tới" (open and switch)', async () => {
-    const { user, onOpen, onTurnOn } = await setup()
-    await user.click(screen.getAllByRole('button', { name: 'Bật' })[0]!)
+  it('the actions column only has ⋯; its menu holds Bật, Đi tới, Sửa, Luôn chạy and Xóa', async () => {
+    const { user, onOpen, onTurnOn, onEdit, onToggleAlwaysOn, onDelete } = await setup()
+    expect(screen.queryByRole('button', { name: 'Bật' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Đi tới' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull()
+    const more = () => screen.getByRole('button', { name: /^Thao tác với #12/ })
+    await user.click(more())
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Bật',
+      'Đi tới',
+      'Sửa',
+      'Bật luôn chạy',
+      'Xóa',
+    ])
+    await user.click(screen.getByRole('menuitem', { name: 'Bật' }))
     expect(onTurnOn).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
     expect(onOpen).not.toHaveBeenCalled()
-    await user.click(screen.getAllByRole('button', { name: 'Đi tới' })[0]!)
+    expect(screen.queryByRole('menu')).toBeNull()
+    await user.click(more())
+    await user.click(screen.getByRole('menuitem', { name: 'Đi tới' }))
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
+    await user.click(more())
+    await user.click(screen.getByRole('menuitem', { name: 'Sửa' }))
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
+    await user.click(more())
+    await user.click(screen.getByRole('menuitem', { name: 'Bật luôn chạy' }))
+    expect(onToggleAlwaysOn).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
+    await user.click(more())
+    await user.click(screen.getByRole('menuitem', { name: 'Xóa' }))
+    expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
+  })
+
+  it('always puts the select box and the ID column first, pinned to the left', async () => {
+    await setup({ columns: ['id', 'label'] })
+    const head = screen.getAllByRole('columnheader')
+    expect(head[0]!.classList.contains('col-select')).toBe(true)
+    expect(head[1]!.classList.contains('col-id')).toBe(true)
+    expect(head[1]!.textContent).toBe('ID')
+  })
+
+  it('shows "Luôn chạy" as a box that toggles right in the table', async () => {
+    const { user, onToggleAlwaysOn, onOpen } = await setup({
+      columns: ['id', 'alwaysOn'],
+      accounts: [makeAccount(12, { alwaysOn: true }), makeAccount(13)],
+    })
+    const on = screen.getByRole<HTMLInputElement>('checkbox', { name: /^Luôn chạy: #12/ })
+    const off = screen.getByRole<HTMLInputElement>('checkbox', { name: /^Luôn chạy: #13/ })
+    expect(on.checked).toBe(true)
+    expect(off.checked).toBe(false)
+    await user.click(off)
+    expect(onToggleAlwaysOn).toHaveBeenCalledWith(expect.objectContaining({ id: 13 }))
+    await user.dblClick(on)
+    expect(onOpen).not.toHaveBeenCalled()
   })
 
   it('goes to an account on double click', async () => {
@@ -137,7 +183,7 @@ describe('AccountsTable', () => {
 
   it('offers "Đóng tab" in the row menu only when the tab is open', async () => {
     const { user, onCloseTab } = await setup({ status: { 12: 'running' } })
-    const buttons = screen.getAllByRole('button', { name: 'Thao tác khác' })
+    const buttons = screen.getAllByRole('button', { name: /^Thao tác với #/ })
     await user.click(buttons[1]!)
     expect(screen.queryByRole('menuitem', { name: 'Đóng tab' })).toBeNull()
     await user.click(buttons[1]!)

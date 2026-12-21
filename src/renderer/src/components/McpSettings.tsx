@@ -5,6 +5,7 @@ import { MASKED_TOKEN, MCP_AGENTS, mcpSnippets, type McpAgent } from '../mcp-sni
 import { CodeBlock } from './CodeBlock'
 import { SettingsFooter } from './SettingsFooter'
 import { Tabs } from './Tabs'
+import { ChevronRightIcon } from './icons'
 
 export interface McpSettingsProps {
   status: McpStatus
@@ -75,19 +76,21 @@ export function McpSettings({
         </label>
         <p className="mcp-state">{stateText}</p>
 
-        <div>
-          <label>
-            <span>{t('mcp.port')}</span>
-            <input
-              type="number"
-              min={1024}
-              max={65535}
-              value={portText}
-              aria-invalid={portError || undefined}
-              aria-describedby={portError ? 'mcp-port-error' : undefined}
-              onChange={(event) => setPortText(event.target.value)}
-            />
+        <div className="field mcp-port">
+          <label className="field-label" htmlFor="mcp-port">
+            {t('mcp.port')}
           </label>
+          <input
+            id="mcp-port"
+            className="input"
+            type="number"
+            min={1024}
+            max={65535}
+            value={portText}
+            aria-invalid={portError || undefined}
+            aria-describedby={portError ? 'mcp-port-error' : undefined}
+            onChange={(event) => setPortText(event.target.value)}
+          />
         </div>
         {portError && (
           <p id="mcp-port-error" className="field-error" role="alert">
@@ -121,7 +124,10 @@ export function McpSettings({
       </div>
       <p className="mcp-note">{t('mcp.webNote')}</p>
       <details className="mcp-advanced">
-        <summary>{t('mcp.advanced')}</summary>
+        <summary className="disclosure">
+          <ChevronRightIcon />
+          {t('mcp.advanced')}
+        </summary>
         <p className="field-hint">{t('mcp.tokenHint')}</p>
         <div className="mcp-token-row">
           <CodeBlock

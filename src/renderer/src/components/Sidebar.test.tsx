@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Account, AccountType } from '../../../shared/types'
+import type { Account, AccountType, TabStatus } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import { Sidebar } from './Sidebar'
 
@@ -59,6 +59,7 @@ interface RenderOptions {
   onEditAccount?: (account: Account) => void
   onDeleteAccount?: (account: Account) => void
   onManageType?: (type: AccountType) => void
+  tabStatusFor?: (accountId: number) => TabStatus | null
 }
 
 async function renderSidebar(options: RenderOptions = {}) {
@@ -75,6 +76,7 @@ async function renderSidebar(options: RenderOptions = {}) {
     onEditAccount: options.onEditAccount ?? vi.fn(),
     onDeleteAccount: options.onDeleteAccount ?? vi.fn(),
     onManageType: options.onManageType,
+    tabStatusFor: options.tabStatusFor,
   }
   const utils = render(
     <I18nextProvider i18n={i18n}>
@@ -158,6 +160,23 @@ describe('Sidebar', () => {
     await user.click(menuOpen)
     expect(onSelectAccount).toHaveBeenCalledTimes(4)
     expect(onSelectAccount).toHaveBeenLastCalledWith(account)
+  })
+
+  it('hides the Open button on the account that is open and being viewed', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const viewing = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
+    const other = makeAccount({ id: 11, typeId: 1, label: 'acc2' })
+    await renderSidebar({
+      types: [type],
+      accounts: [viewing, other],
+      selectedAccountId: 10,
+      tabStatusFor: (id) => (id === 10 ? 'active' : null),
+    })
+    const viewingRow = screen.getByText('#10 (acc1) - user1').closest('li')!
+    const otherRow = screen.getByText('#11 (acc2) - user1').closest('li')!
+    expect(viewingRow.className).toContain('viewing')
+    expect(within(viewingRow).queryByRole('button', { name: 'Mở' })).toBeNull()
+    expect(within(otherRow).getByRole('button', { name: 'Mở' })).toBeTruthy()
   })
 
   it('shows the empty state and an add-type button when there are no types', async () => {

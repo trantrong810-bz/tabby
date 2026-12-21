@@ -134,13 +134,10 @@ describe('account forms', () => {
     await user.type(d.getByLabelText('Tên hiển thị (không bắt buộc)'), 'FB mới')
     await user.type(d.getByLabelText('Ghi chú'), 'mua tháng 12')
     await user.type(d.getByLabelText('Nhãn (cách nhau bằng dấu phẩy)'), 'vip, shop ,, ')
-    const pw = d.getByLabelText('Mật khẩu')
+    const pw = d.getByLabelText('Mật khẩu (không bắt buộc)')
     expect(pw.getAttribute('type')).toBe('password')
     await user.type(pw, 'p@ss')
-    await user.type(
-      d.getByLabelText('Khóa 2FA (base32 hoặc link otpauth://)'),
-      'jbsw y3dp ehpk 3pxp',
-    )
+    await user.type(d.getByLabelText('Khóa 2FA (không bắt buộc)'), 'jbsw y3dp ehpk 3pxp')
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect(window.api.createAccount).toHaveBeenCalledWith({
       typeId: 1,
@@ -162,7 +159,7 @@ describe('account forms', () => {
     await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
     const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
     await user.type(d.getByLabelText('Tên hiển thị (không bắt buộc)'), 'FB mới')
-    await user.type(d.getByLabelText('Khóa 2FA (base32 hoặc link otpauth://)'), '123')
+    await user.type(d.getByLabelText('Khóa 2FA (không bắt buộc)'), '123')
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect((await d.findByRole('alert')).textContent).toMatch(/^Khóa 2FA phải là chuỗi base32/)
     expect(window.api.createAccount).not.toHaveBeenCalled()
@@ -197,7 +194,7 @@ describe('account forms', () => {
     await user.click(within(typeRow).getByRole('button', { name: 'Xóa' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(window.api.removeAccountType).toHaveBeenCalledWith(1)
-    expect(await screen.findByText('Đã chuyển loại “Facebook” vào Thùng rác.')).toBeTruthy()
+    expect(await screen.findByText('Đã xóa loại “Facebook”.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Hoàn tác' }))
     await waitFor(() => expect(window.api.restoreAccountType).toHaveBeenCalledWith(1))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Hoàn tác' })).toBeNull())

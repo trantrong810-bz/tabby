@@ -3,6 +3,14 @@ import type { AccountColumnKey } from '../../../shared/types'
 import { ACCOUNT_COLUMN_KEYS } from '../../../shared/account-columns'
 import { ChevronDownIcon } from './icons'
 
+/** Cột ID luôn hiện, luôn đứng đầu và ghim bên trái cùng ô chọn (chủ dự án, rà soát giao diện đợt 2). */
+export const FIXED_COLUMN: AccountColumnKey = 'id'
+
+/** Đưa cột ID lên đầu (thêm nếu thiếu); giữ thứ tự các cột còn lại. */
+export function withFixedColumn(columns: readonly AccountColumnKey[]): AccountColumnKey[] {
+  return [FIXED_COLUMN, ...columns.filter((key) => key !== FIXED_COLUMN)]
+}
+
 export interface ColumnPickerProps {
   /** Cột đang hiện, đúng thứ tự. */
   columns: AccountColumnKey[]
@@ -11,44 +19,48 @@ export interface ColumnPickerProps {
 }
 
 /**
- * Chọn cột hiện và thứ tự: cột đang hiện xếp trước theo thứ tự hiện, cột ẩn xếp sau.
- * Không cho ẩn cột cuối cùng còn hiện.
+ * Chọn cột hiện và thứ tự: cột ID cố định ở đầu (không ẩn, không đổi chỗ), rồi các cột đang hiện theo
+ * thứ tự hiện, cột ẩn xếp sau.
  */
 export function ColumnPicker({ columns, onChange, onReset }: ColumnPickerProps) {
   const { t } = useTranslation()
-  const hidden = ACCOUNT_COLUMN_KEYS.filter((key) => !columns.includes(key))
-  const ordered = [...columns, ...hidden]
+  const movable = columns.filter((key) => key !== FIXED_COLUMN)
+  const hidden = ACCOUNT_COLUMN_KEYS.filter((key) => key !== FIXED_COLUMN && !movable.includes(key))
+  const ordered = [FIXED_COLUMN, ...movable, ...hidden]
 
+  const change = (next: AccountColumnKey[]): void => onChange(withFixedColumn(next))
   const toggle = (key: AccountColumnKey): void => {
-    if (columns.includes(key)) {
-      if (columns.length > 1) onChange(columns.filter((k) => k !== key))
-    } else onChange([...columns, key])
+    if (key === FIXED_COLUMN) return
+    if (movable.includes(key)) change(movable.filter((k) => k !== key))
+    else change([...movable, key])
   }
   const move = (index: number, delta: -1 | 1): void => {
     const target = index + delta
-    if (target < 0 || target >= columns.length) return
-    const next = [...columns]
+    if (target < 0 || target >= movable.length) return
+    const next = [...movable]
     ;[next[index], next[target]] = [next[target]!, next[index]!]
-    onChange(next)
+    change(next)
   }
 
   return (
     <div className="column-picker" role="group" aria-label={t('accounts.columnsTitle')}>
       <ul className="column-picker-list">
         {ordered.map((key) => {
-          const shown = columns.indexOf(key)
+          const fixed = key === FIXED_COLUMN
+          const shown = movable.indexOf(key)
           const name = t(`accounts.col.${key}`)
           return (
             <li key={key} className="column-picker-row">
               <label className="column-picker-label">
                 <input
                   type="checkbox"
-                  checked={shown >= 0}
-                  disabled={shown >= 0 && columns.length === 1}
+                  checked={fixed || shown >= 0}
+                  disabled={fixed}
                   onChange={() => toggle(key)}
                 />
                 {name}
               </label>
+              {fixed && <span className="column-picker-fixed">{t('accounts.columnFixed')}</span>}
               {shown >= 0 && (
                 <span className="column-picker-move">
                   <button
@@ -66,7 +78,7 @@ export function ColumnPicker({ columns, onChange, onReset }: ColumnPickerProps) 
                     className="btn btn-icon btn-sm"
                     aria-label={t('accounts.moveDown', { name })}
                     title={t('accounts.moveDown', { name })}
-                    disabled={shown === columns.length - 1}
+                    disabled={shown === movable.length - 1}
                     onClick={() => move(shown, 1)}
                   >
                     <ChevronDownIcon />

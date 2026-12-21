@@ -31,7 +31,7 @@ import {
 } from '../accounts-view-state'
 import { AccountsTable } from './AccountsTable'
 import { BulkEditDialog } from './BulkEditDialog'
-import { ColumnPicker } from './ColumnPicker'
+import { ColumnPicker, withFixedColumn } from './ColumnPicker'
 import { FilterPanel } from './FilterPanel'
 import { TypeIcon } from './TypeIcon'
 import { ProxyFilterSearch } from './ProxyFilterSearch'
@@ -59,6 +59,8 @@ export interface AccountsScreenProps {
   onEditAccount: (account: Account) => void
   /** Xóa (chuyển vào Thùng rác, không hỏi lại); App hiện thanh "Hoàn tác". */
   onTrashAccounts: (accounts: Account[]) => Promise<void>
+  /** "Thêm tài khoản": mở hộp thêm, chọn sẵn loại nếu bộ lọc đang chỉ một loại (null = loại đầu). */
+  onAddAccount: (typeId: number | null) => void
   /** Dữ liệu đã đổi (sửa/xóa hàng loạt): App tải lại danh sách. */
   onDataChanged: () => void
   onClose: () => void
@@ -98,12 +100,18 @@ export function AccountsScreen({
   onOpenAccount,
   onEditAccount,
   onTrashAccounts,
+  onAddAccount,
   onDataChanged,
   onClose,
 }: AccountsScreenProps) {
   const { t } = useTranslation()
   const [saved] = useState(() => loadAccountsView(window.localStorage))
-  const [columns, setColumns] = useState<AccountColumnKey[]>([...DEFAULT_ACCOUNT_COLUMNS])
+  const [columns, setColumnsRaw] = useState<AccountColumnKey[]>(() =>
+    withFixedColumn(DEFAULT_ACCOUNT_COLUMNS),
+  )
+  // Cột ID luôn hiện và đứng đầu, kể cả với lựa chọn cột đã lưu từ bản cũ.
+  const setColumns = (keys: readonly AccountColumnKey[]): void =>
+    setColumnsRaw(withFixedColumn(keys))
   const [widths, setWidths] = useState<ColumnWidths>(() => loadColumnWidths(window.localStorage))
   // Mở từ màn Quản lý proxy: chỉ lọc theo proxy đó để thấy đủ tài khoản đang dùng nó.
   const fromProxy = initialProxyId !== null
@@ -326,6 +334,13 @@ export function AccountsScreen({
   const pickedProxies = proxies.filter((p) => activeProxyIds.has(p.id))
   const hasChips =
     statuses.size > 0 || activeTypeIds.size > 0 || proxyFlags.size > 0 || pickedProxies.length > 0
+  /** Bỏ mọi chip lọc (giữ chữ đang gõ trong ô lọc). */
+  const clearChips = (): void => {
+    setStatuses(new Set())
+    setTypeIds(new Set())
+    setProxyFlags(new Set())
+    setProxyIds(new Set())
+  }
 
   if (types.length === 0)
     return (
@@ -388,6 +403,7 @@ export function AccountsScreen({
           {menu === 'filter' && (
             <FilterPanel
               label={t('sidebar.filterMenu')}
+              onClearAll={hasChips ? clearChips : undefined}
               groups={[
                 {
                   id: 'status',
@@ -432,7 +448,48 @@ export function AccountsScreen({
             />
           )}
         </div>
-        {hasChips && (
+        {columns.includes('cookies') && (
+          <button
+            type="button"
+            className="btn btn-icon accounts-columns"
+            aria-label={t('accounts.refreshCookies')}
+            title={t('accounts.refreshCookies')}
+            onClick={() => loadCookies(types.map((type) => type.id))}
+          >
+            <ReloadIcon />
+          </button>
+        )}
+        <div className="accounts-popover accounts-columns">
+          <button
+            type="button"
+            className="btn"
+            aria-haspopup="dialog"
+            aria-expanded={menu === 'columns'}
+            onClick={() => setMenu(menu === 'columns' ? null : 'columns')}
+          >
+            {t('accounts.columnsButton')}
+          </button>
+          {menu === 'columns' && (
+            <div className="menu accounts-columns-panel">
+              <ColumnPicker
+                columns={columns}
+                onChange={saveColumns}
+                onReset={() => saveColumns(withFixedColumn(DEFAULT_ACCOUNT_COLUMNS))}
+              />
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => onAddAccount(activeTypeIds.size === 1 ? [...activeTypeIds][0]! : null)}
+        >
+          {t('accounts.add')}
+        </button>
+      </div>
+
+      {hasChips && (
+        <div className="filter-chips-row accounts-chips">
           <ul className="filter-chips" aria-label={t('sidebar.activeFilters')}>
             {[...statuses].map((f) => (
               <li key={f} className="chip">
@@ -494,40 +551,11 @@ export function AccountsScreen({
               </li>
             )}
           </ul>
-        )}
-        {columns.includes('cookies') && (
-          <button
-            type="button"
-            className="btn btn-icon accounts-columns"
-            aria-label={t('accounts.refreshCookies')}
-            title={t('accounts.refreshCookies')}
-            onClick={() => loadCookies(types.map((type) => type.id))}
-          >
-            <ReloadIcon />
+          <button type="button" className="btn btn-ghost btn-sm chips-clear" onClick={clearChips}>
+            {t('filters.clearAll')}
           </button>
-        )}
-        <div className="accounts-popover accounts-columns">
-          <button
-            type="button"
-            className="btn"
-            aria-haspopup="dialog"
-            aria-expanded={menu === 'columns'}
-            onClick={() => setMenu(menu === 'columns' ? null : 'columns')}
-          >
-            {t('accounts.columnsButton')}
-          </button>
-          {menu === 'columns' && (
-            <div className="menu accounts-columns-panel">
-              <ColumnPicker
-                columns={columns}
-                onChange={saveColumns}
-                onReset={() => saveColumns([...DEFAULT_ACCOUNT_COLUMNS])}
-              />
-            </div>
-          )}
         </div>
-      </div>
-
+      )}
       {notice && (
         <p
           className={`notice notice-${notice.kind} accounts-notice`}

@@ -37,15 +37,17 @@
     "open": "Open"
   },
   "main": {
-    "placeholder": "Pick an account in the sidebar to open it.",
+    "placeholder": "Double-click an account in the sidebar to open it.",
     "emptyTitle": "No account open yet",
-    "paletteHint": "Press Ctrl+K to quickly find an account or command."
+    "paletteHint": "Press Ctrl+K to quickly find an account or command.",
+    "backgroundTitle_one": "1 account is running in the background",
+    "backgroundTitle_other": "{{count}} accounts are running in the background"
   },
   "intro": {
     "title": "Welcome to Tabby",
     "lead": "Open more than 100 accounts at once and switch between them without signing in again.",
     "step1": "Add account types and accounts in the left sidebar.",
-    "step2": "Click an account to open it in its own tab.",
+    "step2": "Double-click an account to open it in its own tab.",
     "step3": "Press Ctrl+K to quickly find an account or command."
   },
   "search": {
@@ -90,10 +92,10 @@
     },
     "notes": "Notes",
     "tags": "Tags (comma separated)",
-    "password": "Password",
+    "password": "Password (optional)",
     "passwordSaved": "A password is saved. Leave blank to keep it.",
     "clearPassword": "Remove the saved password",
-    "totpSecret": "2FA key (base32 or otpauth:// link)",
+    "totpSecret": "2FA key (optional)",
     "totpSaved": "A 2FA key is saved. Leave blank to keep it.",
     "clearTotp": "Remove the saved 2FA key",
     "tabSection": "Account tab",
@@ -103,7 +105,8 @@
     "idleHint": "Leave empty to use the general settings: sleep after {{sleep}} minutes, close after {{close}} minutes.",
     "proxy": "Proxy",
     "proxyHint": "Pick a proxy from the shared list (Proxy manager). If the proxy is down the tab does not load; your real IP is never used.",
-    "advanced": "Advanced: notes, tags, proxy, tab"
+    "advanced": "Advanced: notes, tags, proxy, tab",
+    "totpPlaceholder": "Base32 key or otpauth:// link"
   },
   "confirm": {
     "deleteTypeTitle": "Delete account type",
@@ -561,7 +564,11 @@
     "resizeHint": "Drag to resize, double-click to reset",
     "noProxy": "None",
     "openProxy": "Open proxy {{name}} in the Proxy manager",
-    "proxyBad": "down"
+    "proxyBad": "down",
+    "add": "Add account",
+    "alwaysOnToggle": "Always running: {{name}}",
+    "rowActions": "Actions for {{name}}",
+    "columnFixed": "Always shown"
   },
   "activity": {
     "label": "Features",
@@ -575,7 +582,8 @@
   },
   "filters": {
     "status": "Status",
-    "accountType": "Account type"
+    "accountType": "Account type",
+    "clearAll": "Clear all"
   },
   "cookies": {
     "button": "Account cookies",
@@ -769,15 +777,17 @@
       "failed": "Could not export the file.",
       "saved_one": "Exported 1 proxy.",
       "saved_other": "Exported {{count}} proxies."
-    }
+    },
+    "importExport": "Import/Export"
   },
   "undo": {
     "action": "Undo",
     "dismiss": "Dismiss",
     "failed": "Could not undo. Open the Trash to restore.",
-    "account": "Moved “{{name}}” to the Trash.",
-    "type": "Moved the “{{name}}” type to the Trash.",
-    "many_one": "Moved 1 account to the Trash.",
-    "many_other": "Moved {{count}} accounts to the Trash."
+    "account": "Deleted “{{name}}”.",
+    "type": "Deleted the “{{name}}” type.",
+    "many_one": "Deleted 1 account.",
+    "many_other": "Deleted {{count}} accounts.",
+    "hint": "Deleted items are in the Trash."
   }
 }

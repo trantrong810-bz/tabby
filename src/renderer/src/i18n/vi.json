@@ -37,15 +37,17 @@
     "open": "Mở"
   },
   "main": {
-    "placeholder": "Chọn một tài khoản ở thanh bên để mở.",
+    "placeholder": "Bấm đúp vào một tài khoản ở thanh bên để mở.",
     "emptyTitle": "Chưa mở tài khoản nào",
-    "paletteHint": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh."
+    "paletteHint": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh.",
+    "backgroundTitle_one": "Có 1 tài khoản đang chạy nền",
+    "backgroundTitle_other": "Có {{count}} tài khoản đang chạy nền"
   },
   "intro": {
     "title": "Chào mừng đến với Tabby",
     "lead": "Mở hơn 100 tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.",
     "step1": "Thêm loại tài khoản và tài khoản ở thanh bên trái.",
-    "step2": "Bấm vào tài khoản để mở trong tab riêng.",
+    "step2": "Bấm đúp vào tài khoản để mở trong tab riêng.",
     "step3": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh."
   },
   "search": {
@@ -90,10 +92,10 @@
     },
     "notes": "Ghi chú",
     "tags": "Nhãn (cách nhau bằng dấu phẩy)",
-    "password": "Mật khẩu",
+    "password": "Mật khẩu (không bắt buộc)",
     "passwordSaved": "Đã lưu mật khẩu. Để trống để giữ nguyên.",
     "clearPassword": "Xóa mật khẩu đã lưu",
-    "totpSecret": "Khóa 2FA (base32 hoặc link otpauth://)",
+    "totpSecret": "Khóa 2FA (không bắt buộc)",
     "totpSaved": "Đã lưu khóa 2FA. Để trống để giữ nguyên.",
     "clearTotp": "Xóa khóa 2FA đã lưu",
     "tabSection": "Tab của tài khoản",
@@ -103,7 +105,8 @@
     "idleHint": "Để trống để theo Cài đặt chung: ngủ sau {{sleep}} phút, đóng sau {{close}} phút.",
     "proxy": "Proxy",
     "proxyHint": "Chọn proxy ở danh sách dùng chung (màn Quản lý proxy). Proxy không kết nối được thì tab không tải, không bao giờ dùng IP thật.",
-    "advanced": "Nâng cao: ghi chú, nhãn, proxy, tab"
+    "advanced": "Nâng cao: ghi chú, nhãn, proxy, tab",
+    "totpPlaceholder": "Mã base32 hoặc link otpauth://"
   },
   "confirm": {
     "deleteTypeTitle": "Xóa loại tài khoản",
@@ -561,7 +564,11 @@
     "resizeHint": "Kéo để đổi độ rộng, nhấp đúp để về mặc định",
     "noProxy": "Không dùng",
     "openProxy": "Mở proxy {{name}} trong Quản lý proxy",
-    "proxyBad": "lỗi"
+    "proxyBad": "lỗi",
+    "add": "Thêm tài khoản",
+    "alwaysOnToggle": "Luôn chạy: {{name}}",
+    "rowActions": "Thao tác với {{name}}",
+    "columnFixed": "Luôn hiện"
   },
   "activity": {
     "label": "Tính năng",
@@ -575,7 +582,8 @@
   },
   "filters": {
     "status": "Trạng thái",
-    "accountType": "Loại tài khoản"
+    "accountType": "Loại tài khoản",
+    "clearAll": "Bỏ chọn tất cả"
   },
   "cookies": {
     "button": "Cookie của tài khoản",
@@ -769,15 +777,17 @@
       "failed": "Không xuất được file.",
       "saved_one": "Đã xuất 1 proxy.",
       "saved_other": "Đã xuất {{count}} proxy."
-    }
+    },
+    "importExport": "Nhập/Xuất"
   },
   "undo": {
     "action": "Hoàn tác",
     "dismiss": "Ẩn",
     "failed": "Không hoàn tác được. Mở Thùng rác để khôi phục.",
-    "account": "Đã chuyển “{{name}}” vào Thùng rác.",
-    "type": "Đã chuyển loại “{{name}}” vào Thùng rác.",
-    "many_one": "Đã chuyển 1 tài khoản vào Thùng rác.",
-    "many_other": "Đã chuyển {{count}} tài khoản vào Thùng rác."
+    "account": "Đã xóa “{{name}}”.",
+    "type": "Đã xóa loại “{{name}}”.",
+    "many_one": "Đã xóa 1 tài khoản.",
+    "many_other": "Đã xóa {{count}} tài khoản.",
+    "hint": "Mục đã xóa nằm trong Thùng rác."
   }
 }

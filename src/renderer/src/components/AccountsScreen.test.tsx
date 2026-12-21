@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AccountType, ProxyServer } from '../../../shared/types'
+import type { AccountColumnKey, AccountType, ProxyServer } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import { createMockApi } from '../test-api'
 import { makeAccount, makeProxy } from '../test-accounts'
@@ -37,6 +37,7 @@ async function setup(
     proxies?: ProxyServer[]
     initialProxyId?: number | null
     accounts?: typeof accounts
+    columns?: AccountColumnKey[]
   } = {},
 ) {
   const rows = opts.accounts ?? accounts
@@ -48,6 +49,7 @@ async function setup(
       return Promise.resolve(counts)
     }),
     copyCookies: vi.fn().mockResolvedValue(5),
+    ...(opts.columns ? { getAccountColumns: vi.fn().mockResolvedValue(opts.columns) } : {}),
   })
   const i18n = await initI18n()
   const props = {
@@ -55,6 +57,7 @@ async function setup(
     onEditAccount: vi.fn(),
     onDataChanged: vi.fn(),
     onTrashAccounts: vi.fn().mockResolvedValue(undefined),
+    onAddAccount: vi.fn(),
     onClose: vi.fn(),
     onOpenProxy: vi.fn(),
   }
@@ -119,6 +122,56 @@ describe('AccountsScreen', () => {
     expect(chip.childNodes[1]?.textContent).toBe('Muse')
     await user.click(screen.getByRole('button', { name: 'Bỏ lọc Muse' }))
     expect(screen.getByText('Lan')).toBeTruthy()
+  })
+
+  it('clears every chip at once and keeps the typed text', async () => {
+    const { user } = await setup()
+    await user.type(screen.getByRole('searchbox', { name: 'Lọc tài khoản' }), 'u')
+    const panel = await openFilters(user)
+    await user.click(
+      within(within(panel).getByRole('group', { name: 'Loại tài khoản' })).getByRole('button', {
+        name: 'Muse',
+      }),
+    )
+    await user.click(
+      within(within(panel).getByRole('group', { name: 'Trạng thái' })).getByRole('button', {
+        name: 'Luôn chạy',
+      }),
+    )
+    expect(
+      within(screen.getByRole('list', { name: 'Bộ lọc đang dùng' })).getAllByRole('listitem'),
+    ).toHaveLength(2)
+    await user.click(within(panel).getByRole('button', { name: 'Bỏ chọn tất cả' }))
+    expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Lọc tài khoản' }).value).toBe(
+      'u',
+    )
+  })
+
+  it('"Thêm tài khoản" opens the add dialog for the only filtered type', async () => {
+    const { user, onAddAccount } = await setup()
+    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản' }))
+    expect(onAddAccount).toHaveBeenLastCalledWith(null)
+    const panel = await openFilters(user)
+    await user.click(
+      within(within(panel).getByRole('group', { name: 'Loại tài khoản' })).getByRole('button', {
+        name: 'Muse',
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản' }))
+    expect(onAddAccount).toHaveBeenLastCalledWith(2)
+  })
+
+  it('always shows the ID column first, even if the saved columns lack it', async () => {
+    await setup({ columns: ['label', 'type'] })
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('columnheader')
+          .slice(1)
+          .map((h) => h.querySelector('.table-sort')?.textContent ?? h.textContent),
+      ).toEqual(['ID', 'Tên', 'Loại', 'Thao tác']),
+    )
   })
 
   it('preselects the type chip when opened from a type in the sidebar', async () => {
@@ -213,9 +266,21 @@ describe('AccountsScreen', () => {
 
   it('"Bật" on a row runs that account in the background', async () => {
     const { user, onOpenAccount } = await setup()
-    await user.click(screen.getAllByRole('button', { name: 'Bật' })[0]!)
+    await user.click(screen.getAllByRole('button', { name: /^Thao tác với #/ })[0]!)
+    await user.click(screen.getByRole('menuitem', { name: 'Bật' }))
     expect(window.api.openTabInBackground).toHaveBeenCalledWith(1)
     expect(onOpenAccount).not.toHaveBeenCalled()
+  })
+
+  it('Escape on an open row menu closes only the menu, not the screen', async () => {
+    const { user, onClose } = await setup()
+    await user.click(screen.getAllByRole('button', { name: /^Thao tác với #/ })[0]!)
+    expect(screen.getByRole('menu')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalled()
   })
 
   it('closes with Escape', async () => {
