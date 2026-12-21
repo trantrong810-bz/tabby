@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
-import { readAccountColumns, writeAccountColumns } from './account-columns'
+import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
 import { createCookieEditor, createCookieReader } from './cookies'
 import { parseCookieImport } from '../shared/cookies'
 import { ValidationError } from '../shared/validation'
@@ -434,6 +434,10 @@ void app.whenReady().then(() => {
     tickMs: e2e('TABBY_E2E_TICK_MS'),
   })
   const vault = new Vault(settings)
+  addProxyColumnOnce(
+    (key) => settings.get(key),
+    (key, value) => settings.set(key, value),
+  )
   proxyStore = new ProxyStore(db, vault)
   const proxies = proxyStore
   const manager = new ProxyManager({

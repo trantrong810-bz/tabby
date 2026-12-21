@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 
 export interface FilterOption {
   key: string
@@ -11,6 +11,8 @@ export interface FilterGroup {
   label: string
   options: FilterOption[]
   onToggle: (key: string) => void
+  /** Phần thêm dưới hàng chip (ví dụ ô tìm proxy của nhóm Proxy). */
+  extra?: ReactNode
 }
 
 export interface FilterPanelProps {
@@ -22,7 +24,7 @@ export interface FilterPanelProps {
 
 /**
  * Bảng lọc nhiều nhóm: mỗi nhóm có tiêu đề và một hàng chip. Chip có 2 trạng thái: được chọn /
- * không được chọn (aria-pressed); bấm để đổi. Nhóm không có lựa chọn nào thì không vẽ.
+ * không được chọn (aria-pressed); bấm để đổi. Nhóm không có lựa chọn nào (và không có phần thêm) thì không vẽ.
  */
 export function FilterPanel({ label, groups, className }: FilterPanelProps) {
   const base = useId()
@@ -33,7 +35,7 @@ export function FilterPanel({ label, groups, className }: FilterPanelProps) {
       aria-label={label}
     >
       {groups
-        .filter((group) => group.options.length > 0)
+        .filter((group) => group.options.length > 0 || group.extra !== undefined)
         .map((group) => {
           const titleId = `${base}-${group.id}`
           return (
@@ -54,6 +56,7 @@ export function FilterPanel({ label, groups, className }: FilterPanelProps) {
                   </button>
                 ))}
               </div>
+              {group.extra}
             </div>
           )
         })}

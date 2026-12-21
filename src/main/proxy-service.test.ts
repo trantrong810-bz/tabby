@@ -76,6 +76,14 @@ describe('proxy service', () => {
     expect(manager.accountsChanged).toHaveBeenCalledWith([account.id])
   })
 
+  it('tells the UI when accounts switch proxy, so account counts refresh', async () => {
+    const { service, manager, publish, account } = await setup()
+    publish.mockClear()
+    await service.accountsChanged([account.id])
+    expect(manager.accountsChanged).toHaveBeenCalledWith([account.id])
+    expect(publish).toHaveBeenCalledTimes(1)
+  })
+
   it('needs the PIN to export, and writes passwords in the import format', async () => {
     const wrong = await setup(false)
     wrong.service.create({ ...input, password: 'pw' })

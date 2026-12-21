@@ -110,7 +110,11 @@ export function createProxyService(deps: ProxyServiceDeps): ProxiesController {
       const saved = await deps.writeExportFile(text)
       return saved ? { status: 'saved', count: lines.length } : { status: 'canceled' }
     },
-    accountsChanged: (ids) => manager.accountsChanged(ids),
+    async accountsChanged(ids) {
+      await manager.accountsChanged(ids)
+      // Số tài khoản của từng proxy đã đổi.
+      deps.publish()
+    },
   }
 }
 

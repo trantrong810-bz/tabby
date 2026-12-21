@@ -1,8 +1,22 @@
 // Hàm thuần của bảng quản lý tài khoản: lọc, sắp xếp, chọn theo đoạn.
-import type { Account, AccountColumnKey, AccountType, TabStatus } from '../../shared/types'
+import type {
+  Account,
+  AccountColumnKey,
+  AccountType,
+  ProxyServer,
+  TabStatus,
+} from '../../shared/types'
 import { accountMatches } from '../../shared/text'
 
 export type StatusFilter = 'open' | 'sleeping' | 'alwaysOn'
+/** Chip nhóm Proxy: có proxy, không dùng proxy, proxy lỗi (lần kiểm tra/tải cuối). */
+export type ProxyFlag = 'with' | 'without' | 'bad'
+
+/** Bộ lọc nhóm Proxy: OR giữa các chip và các proxy đã chọn; không chọn gì = không lọc. */
+export interface ProxyFilter {
+  flags: ReadonlySet<ProxyFlag>
+  ids: ReadonlySet<number>
+}
 export type SortState = { key: AccountColumnKey; dir: 'asc' | 'desc' } | null
 
 export interface RowContext {
@@ -14,6 +28,8 @@ export interface RowContext {
   typeNameFor?: (typeId: number) => string
   /** Loại (để vẽ icon ở cột Loại). */
   typeFor?: (typeId: number) => Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | undefined
+  /** Proxy của tài khoản (cột Proxy, bộ lọc Proxy); undefined nếu không có hoặc chưa tải. */
+  proxyFor?: (proxyId: number) => Pick<ProxyServer, 'id' | 'name' | 'status'> | undefined
   /** Cột có nghĩa với tài khoản này không (loại không có cột đó thì ô "Không có"). Mặc định có. */
   appliesTo?: (account: Account, key: AccountColumnKey) => boolean
 }
@@ -28,9 +44,11 @@ export function filterAccounts(
   statuses: ReadonlySet<StatusFilter>,
   ctx: RowContext,
   typeIds: ReadonlySet<number> = new Set(),
+  proxy: ProxyFilter = { flags: new Set(), ids: new Set() },
 ): Account[] {
   return accounts.filter((account) => {
     if (typeIds.size > 0 && !typeIds.has(account.typeId)) return false
+    if (!matchesProxy(account, proxy, ctx)) return false
     if (!accountMatches(account, text)) return false
     const status = ctx.statusFor(account.id)
     if (statuses.has('open') && status === null) return false
@@ -38,6 +56,15 @@ export function filterAccounts(
     if (statuses.has('alwaysOn') && !account.alwaysOn) return false
     return true
   })
+}
+
+/** Nhóm Proxy: tài khoản khớp nếu khớp một chip hoặc dùng một proxy đã chọn. */
+export function matchesProxy(account: Account, proxy: ProxyFilter, ctx: RowContext): boolean {
+  if (proxy.flags.size === 0 && proxy.ids.size === 0) return true
+  const id = account.proxyId
+  if (id === null) return proxy.flags.has('without')
+  if (proxy.flags.has('with') || proxy.ids.has(id)) return true
+  return proxy.flags.has('bad') && ctx.proxyFor?.(id)?.status === 'bad'
 }
 
 const STATUS_RANK: Record<TabStatus, number> = { active: 0, running: 1, sleeping: 2, unloaded: 3 }
@@ -58,6 +85,8 @@ function sortValue(
       return ctx.typeNameFor?.(account.typeId) || null
     case 'username':
       return account.username?.trim() || null
+    case 'proxy':
+      return account.proxyId === null ? null : (ctx.proxyFor?.(account.proxyId)?.name ?? null)
     case 'tags':
       return account.tags.length > 0 ? account.tags.join(', ') : null
     case 'notes':

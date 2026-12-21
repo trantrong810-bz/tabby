@@ -163,3 +163,10 @@ export const CookieIcon = () => (
     <path d="M5.5 6.5h.01M10 10.5h.01M6.5 10.5h.01" />
   </Icon>
 )
+
+export const GlobeIcon = () => (
+  <Icon>
+    <circle cx="8" cy="8" r="5.5" />
+    <path d="M2.5 8h11M8 2.5c1.6 1.6 2.4 3.4 2.4 5.5S9.6 11.9 8 13.5M8 2.5C6.4 4.1 5.6 5.9 5.6 8s.8 3.9 2.4 5.5" />
+  </Icon>
+)

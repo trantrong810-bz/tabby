@@ -2,7 +2,7 @@
 // localStorage (còn sau khi tắt app). Dòng đang chọn chỉ giữ trong bộ nhớ khi app đang chạy.
 import { isAccountColumnKey } from '../../shared/account-columns'
 import type { AccountColumnKey } from '../../shared/types'
-import type { SortState, StatusFilter } from './accounts-table'
+import type { ProxyFlag, SortState, StatusFilter } from './accounts-table'
 
 export const ACCOUNTS_VIEW_KEY = 'tabby.accountsView.v1'
 
@@ -11,6 +11,9 @@ export interface AccountsView {
   statuses: StatusFilter[]
   /** Loại đã chọn trong bộ lọc; rỗng = mọi loại. */
   typeIds: number[]
+  /** Nhóm Proxy của bộ lọc. */
+  proxyFlags: ProxyFlag[]
+  proxyIds: number[]
   sort: SortState
   scrollTop: number
 }
@@ -19,6 +22,8 @@ export const EMPTY_ACCOUNTS_VIEW: AccountsView = {
   text: '',
   statuses: [],
   typeIds: [],
+  proxyFlags: [],
+  proxyIds: [],
   sort: null,
   scrollTop: 0,
 }
@@ -27,6 +32,16 @@ type ReadStorage = Pick<Storage, 'getItem'>
 type WriteStorage = Pick<Storage, 'setItem'>
 
 const STATUS_VALUES: readonly StatusFilter[] = ['open', 'sleeping', 'alwaysOn']
+const PROXY_FLAGS: readonly ProxyFlag[] = ['with', 'without', 'bad']
+
+function idList(v: unknown): number[] {
+  const out: number[] = []
+  if (Array.isArray(v))
+    for (const id of v)
+      if (typeof id === 'number' && Number.isInteger(id) && id > 0 && !out.includes(id))
+        out.push(id)
+  return out
+}
 
 function parseSort(v: unknown): SortState {
   if (typeof v !== 'object' || v === null) return null
@@ -53,16 +68,19 @@ export function loadAccountsView(storage: ReadStorage): AccountsView {
     for (const s of v.statuses)
       if (STATUS_VALUES.includes(s as StatusFilter) && !statuses.includes(s as StatusFilter))
         statuses.push(s as StatusFilter)
-  const typeIds: number[] = []
-  if (Array.isArray(v.typeIds))
-    for (const id of v.typeIds)
-      if (typeof id === 'number' && Number.isInteger(id) && id > 0 && !typeIds.includes(id))
-        typeIds.push(id)
+  const typeIds = idList(v.typeIds)
+  const proxyFlags: ProxyFlag[] = []
+  if (Array.isArray(v.proxyFlags))
+    for (const f of v.proxyFlags)
+      if (PROXY_FLAGS.includes(f as ProxyFlag) && !proxyFlags.includes(f as ProxyFlag))
+        proxyFlags.push(f as ProxyFlag)
   const scroll = v.scrollTop
   return {
     text: typeof v.text === 'string' ? v.text : '',
     statuses,
     typeIds,
+    proxyFlags,
+    proxyIds: idList(v.proxyIds),
     sort: parseSort(v.sort),
     scrollTop: typeof scroll === 'number' && Number.isFinite(scroll) && scroll > 0 ? scroll : 0,
   }

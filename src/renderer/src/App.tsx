@@ -10,6 +10,7 @@ import { SettingsScreen, type SettingsSection } from './components/SettingsScree
 import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
 import { AccountsScreen } from './components/AccountsScreen'
+import { ProxiesScreen } from './components/ProxiesScreen'
 import { CookieDialog } from './components/CookieDialog'
 import { ActivityBar, type Feature } from './components/ActivityBar'
 import { Sidebar } from './components/Sidebar'
@@ -29,6 +30,7 @@ import { LockScreen } from './components/LockScreen'
 import { SecurityScreen } from './components/SecurityScreen'
 import { useVault } from './hooks/useVault'
 import { useAccountData } from './hooks/useAccountData'
+import { useProxies } from './hooks/useProxies'
 import { useMetrics } from './hooks/useMetrics'
 import { useTabs } from './hooks/useTabs'
 import { useUpdateState } from './hooks/useUpdateState'
@@ -74,6 +76,7 @@ function UnlockedApp({
 }) {
   const { t, i18n } = useTranslation()
   const { types, accounts, reload } = useAccountData()
+  const { proxies } = useProxies()
   const snapshot = useTabs()
   const metricsSample = useMetrics()
   const [modal, setModal] = useState<Modal | null>(null)
@@ -108,7 +111,13 @@ function UnlockedApp({
   // Màn Quản lý tài khoản (thay vùng trang web); typeId null = loại đầu tiên.
   /** Hộp Cookie đang mở cho tài khoản này (đổi tab thì tự ẩn). */
   const [cookieFor, setCookieFor] = useState<number | null>(null)
-  const [accountsScreen, setAccountsScreen] = useState<{ typeId: number | null } | null>(null)
+  // proxyId: mở từ số tài khoản ở màn Quản lý proxy (lọc sẵn theo proxy đó).
+  const [accountsScreen, setAccountsScreen] = useState<{
+    typeId: number | null
+    proxyId?: number
+  } | null>(null)
+  // Màn Quản lý proxy; editId: mở từ tên proxy ở bảng tài khoản (mở sẵn hộp sửa).
+  const [proxyScreen, setProxyScreen] = useState<{ editId: number | null; n: number } | null>(null)
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
@@ -208,6 +217,11 @@ function UnlockedApp({
     [memoryById],
   )
   const closeAccountsScreen = useCallback(() => setAccountsScreen(null), [])
+  const closeProxyScreen = useCallback(() => setProxyScreen(null), [])
+  const openProxyScreen = (editId: number | null): void => {
+    setAccountsScreen(null)
+    setProxyScreen((prev) => ({ editId, n: (prev?.n ?? 0) + 1 }))
+  }
   const activeFeature: Feature | null = settingsOpen
     ? 'settings'
     : downloadsOpen
@@ -216,10 +230,17 @@ function UnlockedApp({
         ? 'trash'
         : accountsScreen
           ? 'accounts'
-          : null
+          : proxyScreen
+            ? 'proxies'
+            : null
   const selectFeature = (feature: Feature): void => {
-    if (feature === 'accounts') setAccountsScreen((prev) => (prev ? null : { typeId: null }))
-    else if (feature === 'downloads') setDownloadsOpen(true)
+    if (feature === 'accounts') {
+      setProxyScreen(null)
+      setAccountsScreen((prev) => (prev ? null : { typeId: null }))
+    } else if (feature === 'proxies') {
+      if (proxyScreen) setProxyScreen(null)
+      else openProxyScreen(null)
+    } else if (feature === 'downloads') setDownloadsOpen(true)
     else if (feature === 'trash') setTrashOpen(true)
     else if (feature === 'lock') lock()
     else openSettings(section)
@@ -249,6 +270,7 @@ function UnlockedApp({
     { id: 'settings', label: t('settings.title'), run: () => openSettings('general') },
     { id: 'trash', label: t('trash.title'), run: () => setTrashOpen(true) },
     { id: 'downloads', label: t('downloads.title'), run: () => setDownloadsOpen(true) },
+    { id: 'proxies', label: t('proxies.title'), run: () => openProxyScreen(null) },
   ]
 
   const cookieOpen = activeTab !== null && cookieFor === activeTab.id
@@ -280,15 +302,19 @@ function UnlockedApp({
             void window.api.closeTab(account.id)
           }}
           onSelectAccount={(account) => {
-            // = "Bật" + "Đi tới": mở và chuyển sang; rời màn Quản lý tài khoản nếu đang mở.
+            // = "Bật" + "Đi tới": mở và chuyển sang; rời màn Quản lý tài khoản/proxy nếu đang mở.
             setAccountsScreen(null)
+            setProxyScreen(null)
             void window.api.openTab(account.id)
           }}
           onAddType={() => setModal({ kind: 'type' })}
           onAddAccount={(type) => setModal({ kind: 'account', typeId: type.id })}
           onEditType={(type) => setModal({ kind: 'type', type })}
           onDeleteType={(type) => setModal({ kind: 'deleteType', type })}
-          onManageType={(type) => setAccountsScreen({ typeId: type.id })}
+          onManageType={(type) => {
+            setProxyScreen(null)
+            setAccountsScreen({ typeId: type.id })
+          }}
           onEditAccount={(account) => setModal({ kind: 'account', account })}
           onDeleteAccount={(account) => setModal({ kind: 'deleteAccount', account })}
           filter={filter}
@@ -338,10 +364,13 @@ function UnlockedApp({
       <main className="main">
         {accountsScreen ? (
           <AccountsScreen
-            key={accountsScreen.typeId ?? 'first'}
+            key={`${accountsScreen.typeId ?? 'first'}:${accountsScreen.proxyId ?? ''}`}
             types={types}
             accounts={accounts}
+            proxies={proxies}
             initialTypeId={accountsScreen.typeId}
+            initialProxyId={accountsScreen.proxyId ?? null}
+            onOpenProxy={openProxyScreen}
             statusFor={tabStatusFor}
             memoryFor={memoryFor}
             onOpenAccount={(account) => {
@@ -353,6 +382,21 @@ function UnlockedApp({
               void reload()
             }}
             onClose={closeAccountsScreen}
+          />
+        ) : proxyScreen ? (
+          <ProxiesScreen
+            key={proxyScreen.n}
+            proxies={proxies}
+            accounts={accounts}
+            initialEditId={proxyScreen.editId}
+            onShowAccounts={(proxyId) => {
+              setProxyScreen(null)
+              setAccountsScreen({ typeId: null, proxyId })
+            }}
+            onAccountsChanged={() => {
+              void reload()
+            }}
+            onClose={closeProxyScreen}
           />
         ) : snapshot.tabs.length === 0 ? (
           <div className="empty-state main-empty">
@@ -510,6 +554,7 @@ function UnlockedApp({
           types={types}
           typeId={modal.typeId}
           account={modal.account}
+          proxies={proxies}
           onDone={done}
           onCancel={close}
         />

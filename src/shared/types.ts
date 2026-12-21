@@ -333,6 +333,7 @@ export type AccountColumnKey =
   | 'label'
   | 'type'
   | 'username'
+  | 'proxy'
   | 'tags'
   | 'notes'
   | 'status'

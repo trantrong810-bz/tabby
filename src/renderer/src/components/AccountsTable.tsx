@@ -40,6 +40,8 @@ export interface AccountsTableProps {
   onDelete: (account: Account) => void
   /** Chép cookie của tài khoản (cột Cookie). */
   onCopyCookies?: (account: Account, format: CookieFormat) => void
+  /** Bấm tên proxy (cột Proxy): mở proxy đó ở màn Quản lý proxy. */
+  onOpenProxy?: (proxyId: number) => void
   /** Vị trí cuộn lúc mở (khôi phục trạng thái làm việc). */
   initialScrollTop?: number
   /** Báo vị trí cuộn mỗi khi cuộn. */
@@ -67,6 +69,7 @@ export function AccountsTable({
   onToggleAlwaysOn,
   onDelete,
   onCopyCookies,
+  onOpenProxy,
   initialScrollTop,
   onScrollChange,
   widths = {},
@@ -206,6 +209,37 @@ export function AccountsTable({
       }
       case 'username':
         return account.username ?? ''
+      case 'proxy': {
+        if (account.proxyId === null)
+          return <span className="table-muted">{t('accounts.noProxy')}</span>
+        const proxy = ctx.proxyFor?.(account.proxyId)
+        if (!proxy) return ''
+        return (
+          <span className="table-proxy">
+            {onOpenProxy ? (
+              <button
+                type="button"
+                className="link-button"
+                title={t('accounts.openProxy', { name: proxy.name })}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onOpenProxy(proxy.id)
+                }}
+              >
+                {proxy.name}
+              </button>
+            ) : (
+              proxy.name
+            )}
+            {proxy.status === 'bad' && (
+              <span className="table-proxy-bad">
+                <span className="table-status-dot" aria-hidden="true" />
+                {t('accounts.proxyBad')}
+              </span>
+            )}
+          </span>
+        )
+      }
       case 'tags':
         return account.tags.join(', ')
       case 'notes':

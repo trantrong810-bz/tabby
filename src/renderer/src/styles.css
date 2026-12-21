@@ -3303,3 +3303,229 @@ html.lock-overlay #root {
   bottom: 100%;
   right: 0;
 }
+
+/* ===== Proxy riêng từng tài khoản (proxy-dot-1) ===== */
+
+/* Nút trông như link (tên proxy trong bảng, số tài khoản ở màn proxy). */
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--color-accent-hover);
+  text-decoration-color: currentColor;
+}
+
+.link-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+.table-muted {
+  color: var(--color-text-muted);
+}
+
+.table-proxy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.table-proxy-bad,
+.proxy-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.table-proxy-bad,
+.proxy-status.status-bad {
+  color: var(--color-danger);
+}
+
+.table-proxy-bad .table-status-dot,
+.proxy-status.status-bad .table-status-dot {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+}
+
+.proxy-status.status-ok {
+  color: var(--color-success);
+}
+
+.proxy-status.status-ok .table-status-dot {
+  border-color: var(--color-success);
+  background: var(--color-success);
+}
+
+.proxy-status.status-unknown {
+  color: var(--color-text-muted);
+}
+
+/* Nhóm Proxy trong bảng lọc: ô tìm có danh sách thả xuống đè lên, bên dưới chỉ chip đã chọn. */
+.proxy-filter-search {
+  position: relative;
+}
+
+.proxy-filter-search .input {
+  width: 100%;
+  height: var(--control-height-sm);
+}
+
+.proxy-filter-options {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  z-index: 5;
+  max-height: 240px;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  list-style: none;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.proxy-filter-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.proxy-filter-option[aria-selected='true'],
+.proxy-filter-option.highlighted {
+  background: var(--color-surface-hover);
+}
+
+.proxy-filter-option-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proxy-filter-check {
+  width: 14px;
+  flex: none;
+  color: var(--color-accent);
+}
+
+.proxy-filter-option-meta,
+.proxy-filter-empty {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.proxy-filter-empty {
+  padding: var(--space-1) var(--space-2);
+}
+
+/* Màn Quản lý proxy dùng khung của màn Quản lý tài khoản. */
+.proxies-toolbar-spacer {
+  flex: 1;
+}
+
+.proxies-table td.col-actions {
+  white-space: nowrap;
+}
+
+.proxies-table tbody tr.highlighted td {
+  background: var(--color-accent-soft);
+}
+
+.proxies-table .proxy-address {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.proxy-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.proxy-form-grid .span-2 {
+  grid-column: 1 / -1;
+}
+
+.proxy-account-list {
+  margin: 0;
+  padding-left: var(--space-5);
+  line-height: var(--line-height);
+}
+
+.proxy-delete-body p {
+  margin: 0;
+}
+
+.proxy-import-textarea {
+  width: 100%;
+  min-height: 180px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  resize: vertical;
+}
+
+.proxy-import-summary {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.proxy-dup-compare {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.proxy-dup-compare dt {
+  color: var(--color-text-muted);
+}
+
+.proxy-dup-compare dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  word-break: break-all;
+}
+
+.proxy-dup-row {
+  display: contents;
+}
+
+.proxy-test-button {
+  margin-right: auto;
+}
+
+.proxy-check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.proxy-filter-picked {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

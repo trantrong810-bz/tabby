@@ -1,4 +1,4 @@
-import type { Account } from '../../shared/types'
+import type { Account, ProxyServer } from '../../shared/types'
 
 /** Tài khoản mẫu cho test. */
 export function makeAccount(id: number, patch: Partial<Account> = {}): Account {
@@ -19,6 +19,27 @@ export function makeAccount(id: number, patch: Partial<Account> = {}): Account {
     closeAfterMinutes: null,
     proxyId: null,
     updatedAt: '2026-12-20T00:00:00.000Z',
+    ...patch,
+  }
+}
+
+/** Proxy mẫu cho test. */
+export function makeProxy(id: number, patch: Partial<ProxyServer> = {}): ProxyServer {
+  return {
+    id,
+    name: `P${id}`,
+    protocol: 'http',
+    host: `p${id}.test`,
+    port: 8000 + id,
+    username: '',
+    hasPassword: false,
+    notes: '',
+    status: 'unknown',
+    exitIp: null,
+    latencyMs: null,
+    checkedAt: null,
+    accountCount: 0,
+    updatedAt: '2026-12-21T00:00:00.000Z',
     ...patch,
   }
 }
