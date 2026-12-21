@@ -17,10 +17,15 @@ describe('createRepository', () => {
     db.close()
   })
 
-  it('starts with the built-in Facebook and Muse types', () => {
+  it('starts with the built-in types', () => {
     expect(repo.listAccountTypes().map((t) => [t.name, t.homeUrl, t.sortOrder])).toEqual([
       ['Facebook', 'https://www.facebook.com/', 1],
       ['Muse', 'https://muse.ai/', 2],
+      ['Gmail', 'https://mail.google.com/', 3],
+      ['ChatGPT', 'https://chatgpt.com/', 4],
+      ['Claude', 'https://claude.ai/', 5],
+      ['Gemini', 'https://gemini.google.com/', 6],
+      ['YouTube', 'https://www.youtube.com/', 7],
     ])
   })
 
@@ -33,7 +38,7 @@ describe('createRepository', () => {
     expect(created.color).toBeNull()
     expect(created.icon).toBeNull()
     expect(created.autoIcon).toBeNull()
-    expect(created.sortOrder).toBe(3)
+    expect(created.sortOrder).toBe(8)
     expect(created.mcpEnabled).toBe(false)
     expect(created.updatedAt).toBe(new Date(created.updatedAt).toISOString())
   })
@@ -54,8 +59,18 @@ describe('createRepository', () => {
     repo.createAccountType({ name: 'Second', homeUrl: 'https://second.example', color: '#abcdef' })
 
     const list = repo.listAccountTypes()
-    expect(list.map((t) => t.name)).toEqual(['Facebook', 'Muse', 'First', 'Second'])
-    expect(list.map((t) => t.sortOrder)).toEqual([1, 2, 3, 4])
+    expect(list.map((t) => t.name)).toEqual([
+      'Facebook',
+      'Muse',
+      'Gmail',
+      'ChatGPT',
+      'Claude',
+      'Gemini',
+      'YouTube',
+      'First',
+      'Second',
+    ])
+    expect(list.map((t) => t.sortOrder)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
   })
 
   it('maps mcp_enabled 0/1 to boolean', () => {
