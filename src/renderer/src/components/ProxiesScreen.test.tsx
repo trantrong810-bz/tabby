@@ -29,7 +29,9 @@ const accounts = [
   makeAccount(8, { label: 'Khác' }),
 ]
 
-async function setup(opts: { api?: Partial<AppApi>; initialEditId?: number | null } = {}) {
+async function setup(
+  opts: { api?: Partial<AppApi>; initialEditId?: number | null; pinEnabled?: boolean } = {},
+) {
   window.api = createMockApi(opts.api)
   const i18n = await initI18n()
   const props = { onShowAccounts: vi.fn(), onAccountsChanged: vi.fn(), onClose: vi.fn() }
@@ -39,6 +41,7 @@ async function setup(opts: { api?: Partial<AppApi>; initialEditId?: number | nul
         proxies={proxies}
         accounts={accounts}
         initialEditId={opts.initialEditId ?? null}
+        pinEnabled={opts.pinEnabled ?? true}
         {...props}
       />
     </I18nextProvider>,
@@ -266,6 +269,18 @@ describe('ProxiesScreen', () => {
     expect((await within(dialog).findByRole('alert')).textContent).toBe('Mã PIN không đúng.')
     await user.keyboard('222222')
     expect(exportProxiesFile).toHaveBeenLastCalledWith('222222')
+    expect((await screen.findByRole('status')).textContent).toBe('Đã xuất 2 proxy.')
+  })
+
+  it('without a PIN only asks to confirm before exporting', async () => {
+    const exportProxiesFile = vi.fn().mockResolvedValue({ status: 'saved', count: 2 })
+    const { user } = await setup({ api: { exportProxiesFile }, pinEnabled: false })
+    await user.click(screen.getByRole('button', { name: 'Xuất file' }))
+    const dialog = screen.getByRole('dialog', { name: 'Xuất danh sách proxy' })
+    expect(within(dialog).getByText(/mật khẩu proxy ở dạng chữ thường/)).toBeTruthy()
+    expect(within(dialog).queryByLabelText(/Mã PIN/)).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: 'Chọn nơi lưu' }))
+    expect(exportProxiesFile).toHaveBeenCalledWith(null)
     expect((await screen.findByRole('status')).textContent).toBe('Đã xuất 2 proxy.')
   })
 })

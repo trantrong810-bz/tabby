@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tabby: mẫu tùy chọn có/không dùng mã PIN</title>
+<link rel="stylesheet" href="../../../src/renderer/src/styles.css">
+<style>
+/* Chỉ cho trang mẫu này. Mở bằng ?f=1 … ?f=5 */
+html, body { height: 100%; margin: 0; }
+.m-app { display: flex; height: 100vh; }
+.m-side { width: 264px; flex-shrink: 0; display: flex; flex-direction: column; padding: var(--space-3) var(--space-2); gap: 2px; }
+.m-side-head { display: flex; align-items: center; padding: 0 var(--space-1) var(--space-2); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+.m-side-foot { margin-top: auto; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-1) 0; border-top: var(--border-width) solid var(--color-border); font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.m-side-foot span { flex: 1; }
+.m-page { flex: 1; background: var(--color-surface-muted); }
+.m-overlay { position: fixed; inset: 0; background: var(--color-overlay); display: flex; align-items: center; justify-content: center; }
+.m-overlay .settings-dialog { position: static; display: flex; flex-direction: column; margin: 0; }
+.m-frame { display: none; }
+.m-frame.on { display: block; }
+.m-pin-section { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.m-check { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--font-weight-semibold); }
+.m-check input { width: 16px; height: 16px; accent-color: var(--color-accent); margin: 0; }
+.m-radio { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-1) 0 var(--space-2); }
+.m-radio label { display: grid; grid-template-columns: 20px 1fr; column-gap: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); cursor: pointer; }
+.m-radio label.sel { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.m-radio input { grid-row: span 2; margin: 2px 0 0; width: 16px; height: 16px; accent-color: var(--color-accent); }
+.m-radio strong { font-weight: var(--font-weight-semibold); }
+.m-radio small { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.m-hint { color: var(--color-text-muted); font-size: var(--font-size-sm); margin: 0; }
+.m-sep { border: 0; border-top: var(--border-width) solid var(--color-border-subtle); margin: var(--space-5) 0 0; max-width: 760px; }
+.m-row { display: flex; gap: var(--space-2); align-items: flex-end; }
+.m-row .input { width: 120px; }
+.m-notice { max-width: 560px; }
+.m-notice svg { flex-shrink: 0; margin-top: 2px; }
+.m-choice { display: flex; flex-direction: column; gap: var(--space-2); align-self: stretch; margin-top: var(--space-3); }
+.m-choice .btn { width: 100%; justify-content: center; height: 36px; }
+.m-choice .btn-primary { }
+.lock-form .m-small { font-size: var(--font-size-sm); }
+</style>
+</head>
+<body>
+<div class="m-app">
+  <aside class="m-side theme-sidebar" aria-label="Thanh bên">
+    <div class="m-side-head">Tabby</div>
+    <p class="nav-heading">Đang mở · 3</p>
+    <button class="nav-row" aria-current="true"><span class="nav-row-label">#12 (Shop Hoa Mai) - hoamai</span></button>
+    <button class="nav-row"><span class="nav-row-label">#3 (Muse 01) - muse01@x.vn</span></button>
+    <button class="nav-row"><span class="nav-row-label">#7 (Trang cá nhân) - trong</span></button>
+    <p class="nav-heading">Tất cả tài khoản</p>
+    <button class="nav-row"><span class="nav-row-label"><strong>Facebook</strong></span><span class="nav-row-meta">10</span></button>
+    <button class="nav-row"><span class="nav-row-label"><strong>Muse</strong></span><span class="nav-row-meta">100</span></button>
+    <div class="m-side-foot">
+      <span>RAM 3,2 GB</span>
+      <button class="btn btn-ghost btn-icon btn-sm" id="lockBtn" aria-label="Khóa app" title="Khóa app"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+      <button class="btn btn-ghost btn-icon btn-sm" aria-label="Cài đặt" title="Cài đặt"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6 5 5M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+  </aside>
+  <main class="m-page"></main>
+</div>
+
+<!-- Khung Cài đặt › Bảo mật (dùng cho f=1,2,3,4) -->
+<div class="m-overlay" id="settings">
+  <div class="settings-dialog" role="dialog" aria-labelledby="st">
+    <div class="settings-header">
+      <h1 id="st" class="settings-title">Cài đặt</h1>
+      <button class="btn btn-ghost btn-icon" aria-label="Đóng cài đặt" title="Đóng cài đặt"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="settings">
+      <nav class="settings-nav" aria-label="Mục cài đặt">
+        <button class="nav-row"><span class="nav-row-label">Chung</span></button>
+        <button class="nav-row"><span class="nav-row-label">Tab và RAM</span></button>
+        <button class="nav-row" aria-current="page"><span class="nav-row-label">Bảo mật</span></button>
+        <button class="nav-row"><span class="nav-row-label">MCP cho AI</span></button>
+        <button class="nav-row"><span class="nav-row-label">Đo RAM</span></button>
+        <button class="nav-row"><span class="nav-row-label">Cập nhật</span></button>
+      </nav>
+      <div class="settings-main"><div class="settings-content">
+        <section>
+          <h2>Bảo mật</h2>
+
+          <!-- f=1: phương án A, đang dùng PIN -->
+          <div class="m-frame" data-f="1">
+            <div class="m-pin-section">
+              <label class="m-check"><input type="checkbox" checked> Dùng mã PIN</label>
+              <p class="m-hint">Mở app và mở khóa tạm phải nhập mã PIN. Mật khẩu, mã 2FA và mật khẩu proxy được mã hóa bằng mã PIN.</p>
+            </div>
+            <hr class="m-sep">
+            <h3>Đổi mã PIN</h3>
+            <div class="pin-change">
+              <p class="m-hint" style="margin:0">Nhập mã PIN hiện tại</p>
+              <div class="pin-input" role="group" aria-label="Mã PIN"><input class="pin-box" value=""><input class="pin-box"><input class="pin-box"><input class="pin-box"><input class="pin-box"><input class="pin-box"></div>
+              <button class="btn btn-primary" disabled>Tiếp tục</button>
+            </div>
+            <h3>Tự khóa</h3>
+            <div class="field"><label class="field-label">Tự khóa khi máy không dùng (phút, 0 = tắt)</label>
+              <div class="m-row"><input class="input" value="15"><button class="btn">Lưu</button></div></div>
+            <label class="m-check" style="margin-top:var(--space-4);font-weight:400"><input type="checkbox" checked> Cho mở khóa tạm bằng 3 tên đăng nhập đã lưu</label>
+          </div>
+
+          <!-- f=2: phương án A, vừa bỏ chọn: nhập PIN hiện tại để tắt -->
+          <div class="m-frame" data-f="2">
+            <div class="m-pin-section">
+              <label class="m-check"><input type="checkbox"> Dùng mã PIN</label>
+              <div class="notice notice-warning m-notice" role="note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 1.5 13.5h13L8 2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.6v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <div>Tắt mã PIN thì app mở thẳng, không còn khóa tạm. Ai dùng được tài khoản Windows này là mở được Tabby, chép được mật khẩu và mã 2FA đã lưu.</div></div>
+              <p style="margin:var(--space-2) 0 0;font-weight:var(--font-weight-semibold)">Nhập mã PIN hiện tại để tắt</p>
+              <div class="pin-input" style="justify-content:flex-start;margin-top:0" role="group" aria-label="Mã PIN"><input class="pin-box" value="•"><input class="pin-box" value="•"><input class="pin-box" value="•"><input class="pin-box" value="•"><input class="pin-box" value="•"><input class="pin-box" value="•"></div>
+              <div class="m-row"><button class="btn btn-danger">Tắt mã PIN</button><button class="btn">Giữ mã PIN</button></div>
+            </div>
+          </div>
+
+          <!-- f=3: phương án A, đã tắt PIN -->
+          <div class="m-frame" data-f="3">
+            <div class="m-pin-section">
+              <label class="m-check"><input type="checkbox"> Dùng mã PIN</label>
+              <p class="m-hint">Đang không dùng mã PIN: app mở thẳng khi bật máy. Mật khẩu, mã 2FA và mật khẩu proxy vẫn được mã hóa, khóa giải mã do Windows giữ theo tài khoản Windows này.</p>
+              <div class="notice notice-warning m-notice" role="note"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 1.5 13.5h13L8 2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.6v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <div>Chỉ nên tắt khi máy chỉ mình bạn dùng và Windows có mật khẩu đăng nhập. Chép thư mục dữ liệu sang máy khác thì mật khẩu đã lưu không mở được.</div></div>
+              <button class="btn btn-primary" style="margin-top:var(--space-2)">Bật mã PIN</button>
+              <p class="m-hint">Bật lại: đặt mã PIN mới (nhập 2 lần). Không phải nhập lại mật khẩu tài khoản.</p>
+            </div>
+          </div>
+
+          <!-- f=4: phương án B, ba mức -->
+          <div class="m-frame" data-f="4">
+            <p style="font-weight:var(--font-weight-semibold);margin:0">Mã PIN</p>
+            <div class="m-radio" role="radiogroup" aria-label="Mã PIN">
+              <label><input type="radio" name="m"><strong>Luôn hỏi mã PIN</strong><small>Mở app và mở khóa tạm đều nhập mã PIN. An toàn nhất.</small></label>
+              <label class="sel"><input type="radio" name="m" checked><strong>Mở app không cần PIN, khóa tạm vẫn dùng PIN</strong><small>Bật máy là app mở thẳng. Khi bạn rời máy, nút “Khóa app” và tự khóa vẫn cần mã PIN để mở.</small></label>
+              <label><input type="radio" name="m"><strong>Không dùng mã PIN</strong><small>Không có màn khóa. Ai dùng được Windows này là mở được app và mật khẩu đã lưu.</small></label>
+            </div>
+            <hr class="m-sep">
+            <h3>Đổi mã PIN</h3>
+            <div class="pin-change">
+              <p class="m-hint" style="margin:0">Nhập mã PIN hiện tại</p>
+              <div class="pin-input" role="group" aria-label="Mã PIN"><input class="pin-box"><input class="pin-box"><input class="pin-box"><input class="pin-box"><input class="pin-box"><input class="pin-box"></div>
+              <button class="btn btn-primary" disabled>Tiếp tục</button>
+            </div>
+          </div>
+        </section>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- f=5: lần đầu mở app, chọn có/không dùng PIN -->
+<div class="m-overlay" id="first" style="background:var(--sidebar-bg)">
+  <form class="lock-form pin-dialog" onsubmit="return false">
+    <div class="pin-dialog-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div>
+    <h1>Bảo vệ Tabby bằng mã PIN?</h1>
+    <p>Mã PIN 6 số dùng để mở app, khóa tạm khi bạn rời máy và mã hóa mật khẩu, mã 2FA đã lưu.</p>
+    <div class="m-choice">
+      <button class="btn btn-primary" type="button">Đặt mã PIN</button>
+      <button class="btn" type="button">Không dùng mã PIN</button>
+    </div>
+    <p class="m-small">Không dùng mã PIN: app mở thẳng, ai dùng được Windows này là xem được dữ liệu. Có thể đổi trong Cài đặt › Bảo mật.</p>
+  </form>
+</div>
+
+<script>
+const f = new URLSearchParams(location.search).get('f') || '1'
+document.querySelectorAll('.m-frame').forEach((el) => el.classList.toggle('on', el.dataset.f === f))
+document.getElementById('settings').style.display = f === '5' ? 'none' : 'flex'
+document.getElementById('first').style.display = f === '5' ? 'flex' : 'none'
+if (f === '3') document.getElementById('lockBtn').style.display = 'none'
+</script>
+</body>
+</html>

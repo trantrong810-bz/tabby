@@ -3529,3 +3529,57 @@ html.lock-overlay #root {
   padding: 0;
   list-style: none;
 }
+
+/* ===== Bảo mật: ô "Dùng mã PIN" (pin-tuy-chon đợt 1) ===== */
+.use-pin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.settings-content .use-pin label.use-pin-switch {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.settings-content .use-pin label.use-pin-switch input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.use-pin .notice {
+  max-width: 560px;
+  margin: 0;
+}
+
+.use-pin .hint {
+  margin: 0;
+}
+
+.use-pin-step {
+  margin: var(--space-2) 0 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.use-pin .pin-input {
+  justify-content: flex-start;
+  margin-top: 0;
+}
+
+.use-pin-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.settings-separator {
+  margin: var(--space-5) 0 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}

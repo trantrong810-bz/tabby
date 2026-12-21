@@ -39,6 +39,11 @@ export interface SecurityDeps {
   onLocked(): void
   /** Ảnh nền mờ đã chụp lúc khóa (lock-snapshot.ts); null nếu không có. */
   lockSnapshot?(): LockSnapshot | null
+  /**
+   * Xóa mọi bí mật đã mã hóa (mật khẩu, 2FA, mật khẩu proxy, token MCP) khi bắt đầu lại kho vì
+   * Windows không mở được khóa cũ. Tài khoản, cookie, cài đặt giữ nguyên.
+   */
+  clearSecrets(): void
   now?: () => number
 }
 
@@ -46,6 +51,8 @@ export class Security {
   private timer: ReturnType<typeof setInterval> | null = null
   /** Khóa tạm: khóa dữ liệu vẫn trong bộ nhớ (tab vẫn chạy), nhưng giao diện, IPC và MCP bị chặn. */
   private pinLocked = false
+  /** Kho không PIN mà Windows không mở được khóa (dữ liệu chép từ máy/tài khoản Windows khác). */
+  private osFailed = false
 
   constructor(private readonly deps: SecurityDeps) {
     if (deps.settings.get(LEGACY_KEY_PIN) !== null) deps.settings.delete(LEGACY_KEY_PIN)
@@ -65,11 +72,13 @@ export class Security {
     const { vault } = this.deps
     const state = !vault.isSetUp()
       ? 'setup'
-      : !vault.isUnlocked()
-        ? 'locked'
-        : this.pinLocked
-          ? 'pin'
-          : 'unlocked'
+      : this.osFailed
+        ? 'osFailed'
+        : !vault.isUnlocked()
+          ? 'locked'
+          : this.pinLocked
+            ? 'pin'
+            : 'unlocked'
     const usernameUnlock = this.deps.settings.get(KEY_USERNAME_UNLOCK) !== '0'
     return {
       state,
@@ -77,6 +86,8 @@ export class Security {
       autoLockMinutes: this.autoLockMinutes(),
       usernameUnlock,
       usernameUnlockAvailable: usernameUnlock && this.usernames().size >= 3,
+      pinEnabled: vault.usesPin(),
+      canDisablePin: vault.osAvailable(),
     }
   }
 
@@ -100,8 +111,56 @@ export class Security {
   /** Khóa nếu đang mở và máy đã rảnh quá số phút cài đặt. */
   checkIdle(): void {
     const minutes = this.autoLockMinutes()
-    if (minutes === 0 || !this.isUnlocked()) return
+    if (minutes === 0 || !this.isUnlocked() || !this.deps.vault.usesPin()) return
     if (this.deps.idleSeconds() >= minutes * 60) this.lock()
+  }
+
+  /**
+   * Lúc mở app, trước khi hiện giao diện. Cài mới và Windows giữ được khóa: tạo kho không PIN
+   * (mặc định, quyết định 2026-12-21). Kho không PIN: mở bằng Windows. Kho có PIN: chờ nhập PIN.
+   */
+  async boot(): Promise<VaultStatus> {
+    const { vault } = this.deps
+    if (vault.isUnlocked()) return this.status()
+    if (!vault.isSetUp()) {
+      if (!vault.osAvailable()) return this.changed()
+      vault.setupWithoutPin()
+      await this.deps.onUnlocked()
+      return this.changed()
+    }
+    if (vault.usesPin()) return this.changed()
+    if (vault.unlockWithOs()) {
+      this.osFailed = false
+      await this.deps.onUnlocked()
+    } else {
+      this.osFailed = true
+    }
+    return this.changed()
+  }
+
+  /** Tắt PIN (app đang mở): đúng PIN thì Windows giữ khóa. Sai tính như mở khóa sai. */
+  async disablePin(pin: string): Promise<{ ok: boolean; status: VaultStatus }> {
+    const { vault } = this.deps
+    if (!this.isUnlocked() || !vault.usesPin() || !vault.osAvailable())
+      return { ok: false, status: this.status() }
+    const ok = await vault.disablePin(pin)
+    return { ok, status: this.changed() }
+  }
+
+  /** Bật PIN (app đang mở, đang không dùng PIN). */
+  async enablePin(newPin: string): Promise<VaultStatus> {
+    if (!this.isUnlocked() || this.deps.vault.usesPin()) return this.status()
+    await this.deps.vault.enablePin(newPin)
+    return this.changed()
+  }
+
+  /** Khi `osFailed`: xóa bí mật không mở được nữa, tạo kho mới (không PIN nếu được). */
+  async resetVault(): Promise<VaultStatus> {
+    if (!this.osFailed) return this.status()
+    this.deps.clearSecrets()
+    this.deps.vault.reset()
+    this.osFailed = false
+    return this.boot()
   }
 
   /** Tạo kho lần đầu bằng mã PIN 6 số. */
@@ -116,7 +175,7 @@ export class Security {
    * Sai thì giữ trạng thái; sai nhiều lần thì phải chờ (`retryAfterMs`).
    */
   async unlock(pin: string): Promise<VaultStatus> {
-    if (this.isUnlocked()) return this.status()
+    if (this.isUnlocked() || !this.deps.vault.usesPin()) return this.status()
     if (this.pinLocked) {
       if (await this.deps.vault.verify(pin)) return this.leavePin()
       return this.changed()
@@ -130,10 +189,12 @@ export class Security {
 
   /**
    * Hỏi lại PIN trước thao tác nhạy cảm (xuất file proxy có mật khẩu) khi app đang mở. Sai tính
-   * như mở khóa sai (cùng thời gian chờ).
+   * như mở khóa sai (cùng thời gian chờ). Không dùng PIN: chỉ nhận `null` (giao diện đã hỏi xác nhận).
    */
-  async verifyPin(pin: string): Promise<boolean> {
+  async verifyPin(pin: string | null): Promise<boolean> {
     if (!this.isUnlocked()) return false
+    if (!this.deps.vault.usesPin()) return pin === null
+    if (pin === null) return false
     return this.deps.vault.verify(pin)
   }
 
@@ -145,7 +206,8 @@ export class Security {
 
   /** Khóa tạm: giữ khóa dữ liệu (tab vẫn chạy, nhận tin), chặn giao diện, IPC và MCP. */
   lock(): VaultStatus {
-    if (!this.isUnlocked()) return this.status()
+    // Không dùng PIN thì không có khóa app (nút, tự khóa, khóa màn hình Windows, máy ngủ).
+    if (!this.isUnlocked() || !this.deps.vault.usesPin()) return this.status()
     this.pinLocked = true
     this.afterLock()
     return this.changed()
@@ -205,6 +267,7 @@ export class Security {
 
   /** Đổi mã PIN (bọc lại khóa dữ liệu). false nếu PIN hiện tại sai (tính như một lần sai). */
   async changePin(oldPin: string, newPin: string): Promise<boolean> {
+    if (!this.deps.vault.usesPin()) return false
     const ok = await this.deps.vault.changePassword(oldPin, newPin)
     this.changed()
     return ok

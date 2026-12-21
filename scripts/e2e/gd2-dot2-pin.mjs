@@ -23,7 +23,8 @@ import {
 
 const repo = join(import.meta.dirname, '../..')
 const dataDir = mkdtempSync(join(tmpdir(), 'accmgr-gd2-2-'))
-const env = { ...process.env }
+// Thử luồng có mã PIN: cài mới mặc định không dùng PIN (2026-12-21), nên buộc đặt PIN.
+const env = { ...process.env, TABBY_E2E_FORCE_PIN: '1' }
 delete env.ELECTRON_RENDERER_URL
 delete env.ELECTRON_RUN_AS_NODE
 const results = []

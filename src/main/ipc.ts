@@ -187,7 +187,7 @@ export interface ProxiesController {
   previewText(text: string): ProxyImportPreview
   previewFile(): Promise<ProxyImportPreview | null>
   commit(token: string, decisions: ProxyImportDecisions): ProxyImportResult
-  exportFile(pin: string): Promise<ProxyExportResult>
+  exportFile(pin: string | null): Promise<ProxyExportResult>
   /** Tài khoản vừa đổi proxy: áp lại cho tab đang mở. */
   accountsChanged(accountIds: number[]): Promise<void>
 }
@@ -205,6 +205,9 @@ export type SecurityController = Pick<
   | 'unlockWithUsernames'
   | 'lockSnapshot'
   | 'setUsernameUnlock'
+  | 'disablePin'
+  | 'enablePin'
+  | 'resetVault'
   | 'setSecrets'
   | 'copy'
   | 'totp'
@@ -413,7 +416,9 @@ export function registerIpc(
   handle(IPC.proxiesImportCommit, (token, decisions) =>
     proxies.commit(validateImportToken(token), validateImportDecisions(decisions)),
   )
-  handle(IPC.proxiesExportFile, (pin) => proxies.exportFile(validatePinAttempt(pin)))
+  handle(IPC.proxiesExportFile, (pin) =>
+    proxies.exportFile(pin === null ? null : validatePinAttempt(pin)),
+  )
   handle(IPC.tabsOpenTest, (n) => {
     const count = validateTestTabCount(n)
     const typeOrder = new Map(repo.listAccountTypes().map((t, i) => [t.id, i]))
@@ -465,6 +470,9 @@ export function registerIpc(
     security.setAutoLockMinutes(validateAutoLockMinutes(minutes)),
   )
   handle(IPC.vaultLockSnapshot, () => security.lockSnapshot())
+  handle(IPC.vaultDisablePin, (pin) => security.disablePin(validatePinAttempt(pin)))
+  handle(IPC.vaultEnablePin, (pin) => security.enablePin(validatePin(pin)))
+  handle(IPC.vaultReset, () => security.resetVault())
   handle(IPC.vaultUnlockUsernames, (names) =>
     security.unlockWithUsernames(validateUsernameAttempt(names)),
   )

@@ -11,6 +11,8 @@ export function vaultStatus(patch: Partial<VaultStatus> = {}): VaultStatus {
     autoLockMinutes: 15,
     usernameUnlock: true,
     usernameUnlockAvailable: false,
+    pinEnabled: true,
+    canDisablePin: true,
     ...patch,
   }
 }
@@ -115,6 +117,9 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     lockVault: vi.fn().mockResolvedValue(vaultStatus({ state: 'pin' })),
     changePin: vi.fn().mockResolvedValue(true),
     setAutoLockMinutes: vi.fn(),
+    disablePin: vi.fn().mockResolvedValue({ ok: true, status: vaultStatus({ pinEnabled: false }) }),
+    enablePin: vi.fn().mockResolvedValue(vaultStatus()),
+    resetVault: vi.fn().mockResolvedValue(vaultStatus()),
     unlockWithUsernames: vi.fn(),
     setUsernameUnlock: vi.fn(),
     setAccountSecrets: vi.fn(),

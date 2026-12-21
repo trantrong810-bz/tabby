@@ -28,6 +28,7 @@ import { WhatsNewDialog } from './components/WhatsNewDialog'
 import { CredentialBar } from './components/CredentialBar'
 import { LockScreen } from './components/LockScreen'
 import { SecurityScreen } from './components/SecurityScreen'
+import { VaultErrorScreen } from './components/VaultErrorScreen'
 import { useVault } from './hooks/useVault'
 import { useAccountData } from './hooks/useAccountData'
 import { useProxies } from './hooks/useProxies'
@@ -47,6 +48,7 @@ type Modal =
 export default function App() {
   const [vault, setVault] = useVault()
   if (vault === null) return null
+  if (vault.state === 'osFailed') return <VaultErrorScreen onStatus={setVault} />
   // Khóa tạm (`pin`): app vẫn hiện và chạy; hộp PIN nằm ở lớp khóa main đặt trên cùng cửa sổ
   // (LockOverlayApp). Chỉ khi mở app lần đầu (`setup`, `locked`) mới thay cả màn bằng màn khóa.
   if (vault.state === 'setup' || vault.state === 'locked') {
@@ -242,8 +244,9 @@ function UnlockedApp({
       else openProxyScreen(null)
     } else if (feature === 'downloads') setDownloadsOpen(true)
     else if (feature === 'trash') setTrashOpen(true)
-    else if (feature === 'lock') lock()
-    else openSettings(section)
+    else if (feature === 'lock') {
+      if (vault.pinEnabled) lock()
+    } else openSettings(section)
   }
   const typeFor = (accountId: number): AccountType | null => {
     const account = accounts.find((a) => a.id === accountId)
@@ -263,7 +266,8 @@ function UnlockedApp({
 
   const commands: PaletteCommand[] = [
     { id: 'add-type', label: t('sidebar.addType'), run: () => setModal({ kind: 'type' }) },
-    { id: 'lock', label: t('lock.lockNow'), run: lock },
+    // Không dùng mã PIN thì không có khóa app.
+    ...(vault.pinEnabled ? [{ id: 'lock', label: t('lock.lockNow'), run: lock }] : []),
     { id: 'mcp', label: t('mcp.open'), run: () => openSettings('mcp') },
     { id: 'metrics', label: t('metrics.open'), run: () => openSettings('metrics') },
     { id: 'security', label: t('security.open'), run: () => openSettings('security') },
@@ -290,6 +294,7 @@ function UnlockedApp({
       <ActivityBar
         active={activeFeature}
         activeDownloads={activeDownloads}
+        showLock={vault.pinEnabled}
         onSelect={selectFeature}
       />
       <aside className="sidebar theme-sidebar">
@@ -389,6 +394,7 @@ function UnlockedApp({
             proxies={proxies}
             accounts={accounts}
             initialEditId={proxyScreen.editId}
+            pinEnabled={vault.pinEnabled}
             onShowAccounts={(proxyId) => {
               setProxyScreen(null)
               setAccountsScreen({ typeId: null, proxyId })

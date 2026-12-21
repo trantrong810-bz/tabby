@@ -114,4 +114,87 @@ describe('SecurityScreen', () => {
       expect(onStatus).toHaveBeenCalledWith(off)
     })
   })
+
+  describe('use-PIN switch', () => {
+    const boxes = (label: string) =>
+      screen.getAllByLabelText<HTMLInputElement>(new RegExp(`^${label} \\d/6$`))
+
+    it('shows the switch on, with PIN change, auto-lock and username unlock', async () => {
+      await setup()
+      const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Dùng mã PIN' })
+      expect(box.checked).toBe(true)
+      expect(screen.getByRole('form', { name: 'Đổi mã PIN' })).toBeTruthy()
+      expect(screen.getByLabelText(/Tự khóa/)).toBeTruthy()
+      expect(screen.getByRole('checkbox', { name: /3 tên đăng nhập/ })).toBeTruthy()
+    })
+
+    it('unticking asks for the current PIN, and "Giữ mã PIN" puts it back', async () => {
+      const { user } = await setup()
+      await user.click(screen.getByRole('checkbox', { name: 'Dùng mã PIN' }))
+      expect(screen.getByText(/Tắt mã PIN thì app mở thẳng/)).toBeTruthy()
+      expect(boxes('Nhập mã PIN hiện tại để tắt')).toHaveLength(6)
+      await user.click(screen.getByRole('button', { name: 'Giữ mã PIN' }))
+      expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Dùng mã PIN' }).checked).toBe(
+        true,
+      )
+      expect(screen.queryByText(/Tắt mã PIN thì app mở thẳng/)).toBeNull()
+    })
+
+    it('turns the PIN off with the right PIN', async () => {
+      const off = vaultStatus({ pinEnabled: false })
+      window.api = createMockApi({
+        disablePin: vi.fn().mockResolvedValue({ ok: true, status: off }),
+      })
+      const { user, onStatus } = await setup()
+      await user.click(screen.getByRole('checkbox', { name: 'Dùng mã PIN' }))
+      await user.click(boxes('Nhập mã PIN hiện tại để tắt')[0]!)
+      await user.keyboard('123456')
+      await user.click(screen.getByRole('button', { name: 'Tắt mã PIN' }))
+      expect(window.api.disablePin).toHaveBeenCalledWith('123456')
+      expect(onStatus).toHaveBeenCalledWith(off)
+    })
+
+    it('says when the PIN to turn it off is wrong', async () => {
+      window.api = createMockApi({
+        disablePin: vi.fn().mockResolvedValue({ ok: false, status: vaultStatus() }),
+      })
+      const { user } = await setup()
+      await user.click(screen.getByRole('checkbox', { name: 'Dùng mã PIN' }))
+      await user.click(boxes('Nhập mã PIN hiện tại để tắt')[0]!)
+      await user.keyboard('000000')
+      await user.click(screen.getByRole('button', { name: 'Tắt mã PIN' }))
+      expect(screen.getByRole('alert').textContent).toBe('Mã PIN không đúng.')
+    })
+
+    it('without a PIN hides PIN change, auto-lock and username unlock, and can turn it on', async () => {
+      const on = vaultStatus()
+      window.api = createMockApi({ enablePin: vi.fn().mockResolvedValue(on) })
+      const { user, onStatus } = await setup(vaultStatus({ pinEnabled: false }))
+      expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Dùng mã PIN' }).checked).toBe(
+        false,
+      )
+      expect(screen.queryByRole('form', { name: 'Đổi mã PIN' })).toBeNull()
+      expect(screen.queryByLabelText(/Tự khóa/)).toBeNull()
+      expect(screen.queryByRole('checkbox', { name: /3 tên đăng nhập/ })).toBeNull()
+      expect(screen.getByText(/Đang không dùng mã PIN/)).toBeTruthy()
+
+      await user.click(screen.getByRole('button', { name: 'Bật mã PIN' }))
+      await user.click(boxes('Nhập mã PIN mới')[0]!)
+      await user.keyboard('246810')
+      await user.click(screen.getByRole('button', { name: 'Tiếp tục' }))
+      await user.click(boxes('Nhập lại mã PIN mới')[0]!)
+      await user.keyboard('246810')
+      await user.click(screen.getByRole('button', { name: 'Bật mã PIN' }))
+      expect(window.api.enablePin).toHaveBeenCalledWith('246810')
+      expect(onStatus).toHaveBeenCalledWith(on)
+    })
+
+    it('cannot untick when Windows cannot keep the key', async () => {
+      await setup(vaultStatus({ canDisablePin: false }))
+      expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'Dùng mã PIN' }).disabled).toBe(
+        true,
+      )
+      expect(screen.getByText(/không cho Windows giữ khóa/)).toBeTruthy()
+    })
+  })
 })

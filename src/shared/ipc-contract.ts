@@ -126,6 +126,10 @@ export const IPC = {
   /** Ảnh nền mờ của màn khóa tạm (null khi đã mở hoặc không chụp được). */
   vaultLockSnapshot: 'vault:lockSnapshot',
   vaultSetUsernameUnlock: 'vault:setUsernameUnlock',
+  vaultDisablePin: 'vault:disablePin',
+  vaultEnablePin: 'vault:enablePin',
+  /** Chỉ khi `osFailed`: xóa bí mật không mở được và tạo kho mới. */
+  vaultReset: 'vault:reset',
   accountsSetSecrets: 'accounts:setSecrets',
   accountsCopy: 'accounts:copy',
   accountsTotp: 'accounts:totp',
@@ -163,6 +167,7 @@ export const IPC_WHEN_LOCKED: ReadonlySet<string> = new Set([
   IPC.vaultLock,
   IPC.vaultUnlockUsernames,
   IPC.vaultLockSnapshot,
+  IPC.vaultReset,
   IPC.updatesState,
   IPC.updatesDownload,
   IPC.updatesInstall,
@@ -405,6 +410,12 @@ export interface VaultApi {
   lockVault: () => Promise<VaultStatus>
   /** Đổi mã PIN. false nếu PIN hiện tại sai. PIN mới đúng 6 chữ số. */
   changePin: (oldPin: string, newPin: string) => Promise<boolean>
+  /** Tắt mã PIN (Windows giữ khóa). `ok` false nếu PIN sai (tính như mở khóa sai). */
+  disablePin: (pin: string) => Promise<{ ok: boolean; status: VaultStatus }>
+  /** Bật mã PIN (đúng 6 chữ số) khi đang không dùng PIN. */
+  enablePin: (pin: string) => Promise<VaultStatus>
+  /** Khi `osFailed`: xóa mật khẩu, 2FA, mật khẩu proxy, token MCP đã lưu và tạo kho mới. */
+  resetVault: () => Promise<VaultStatus>
   /** 0 (tắt) đến 1440 phút. */
   setAutoLockMinutes: (minutes: number) => Promise<VaultStatus>
   /** Lưu/xóa mật khẩu, khóa 2FA. Trả tài khoản sau khi đổi (`hasPassword`, `hasTotp`). */
@@ -467,7 +478,8 @@ export interface ProxiesApi {
   previewProxyImportFile: () => Promise<ProxyImportPreview | null>
   commitProxyImport: (token: string, decisions: ProxyImportDecisions) => Promise<ProxyImportResult>
   /** Main kiểm tra PIN, mở hộp lưu file rồi ghi mọi proxy (có mật khẩu). */
-  exportProxiesFile: (pin: string) => Promise<ProxyExportResult>
+  /** `pin` null chỉ khi không dùng mã PIN (giao diện đã hỏi xác nhận). */
+  exportProxiesFile: (pin: string | null) => Promise<ProxyExportResult>
   /** Trả hàm hủy đăng ký. */
   onProxiesChanged: (listener: () => void) => () => void
 }

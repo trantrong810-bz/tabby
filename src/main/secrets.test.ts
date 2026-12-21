@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { openDatabase } from './db'
 import { Settings } from './mcp/controller'
 import { createRepository } from './repository'
-import { AccountSecrets, secretAad } from './secrets'
+import { AccountSecrets, clearAllSecrets, secretAad } from './secrets'
 import { Vault } from './vault'
 
 async function setup() {
@@ -59,5 +59,23 @@ describe('AccountSecrets', () => {
     expect(() => secrets.set(999, { password: 'x' })).toThrow(/not found/)
     vault.lock()
     expect(() => secrets.set(a.id, { password: 'x' })).toThrow(/locked/)
+  })
+})
+
+describe('clearAllSecrets', () => {
+  it('drops every encrypted secret but keeps accounts and proxies', async () => {
+    const { db, repo, secrets, a } = await setup()
+    secrets.set(a.id, { password: 'pw', totpSecret: 'JBSWY3DPEHPK3PXP' })
+    db.prepare(
+      "INSERT INTO proxies (name, protocol, host, port, username, password_enc, updated_at) VALUES ('P', 'http', 'h', 1, 'u', 'v1.x', '')",
+    ).run()
+    const deleted: string[] = []
+    clearAllSecrets(db, (key) => deleted.push(key))
+    expect(repo.listAccounts().find((x) => x.id === a.id)).toMatchObject({
+      hasPassword: false,
+      hasTotp: false,
+    })
+    expect(db.prepare('SELECT password_enc FROM proxies').get()).toEqual({ password_enc: null })
+    expect(deleted).toEqual(['mcp.tokenEnc'])
   })
 })
