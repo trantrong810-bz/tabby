@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { describe, expect, it, vi } from 'vitest'
@@ -82,5 +82,39 @@ describe('PageStrip', () => {
     const tabs = screen.getAllByRole('tab')
     expect(tabs[1]!.closest('.page-tab')!.classList.contains('loading')).toBe(true)
     expect(tabs[0]!.closest('.page-tab')!.classList.contains('loading')).toBe(false)
+  })
+
+  it('closes a sub-page with the middle mouse button, but never the home page', async () => {
+    const { onClose, onActivate } = await setup(
+      tab([page(1, 'Facebook', true), page(2, 'Bài viết')], 1),
+    )
+    const sub = screen.getByRole('tab', { name: 'Bài viết' })
+    const down = fireEvent.mouseDown(sub, { button: 1 })
+    expect(down).toBe(false)
+    fireEvent(sub, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
+    expect(onClose).toHaveBeenCalledWith(2)
+    fireEvent(
+      screen.getByRole('tab', { name: 'Facebook' }),
+      new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }),
+    )
+    expect(onClose).toHaveBeenCalledTimes(1)
+    fireEvent(sub, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 2 }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onActivate).not.toHaveBeenCalled()
+  })
+
+  it('scrolls the strip sideways with the mouse wheel, with or without Shift, not with Ctrl', async () => {
+    await setup(tab([page(1, 'Facebook', true), page(2, 'A'), page(3, 'B')], 1))
+    const list = screen.getByRole('tablist')
+    list.scrollLeft = 0
+    const down = fireEvent.wheel(list, { deltaY: 120 })
+    expect(down).toBe(false)
+    expect(list.scrollLeft).toBe(120)
+    fireEvent.wheel(list, { deltaY: -40, shiftKey: true })
+    expect(list.scrollLeft).toBe(80)
+    fireEvent.wheel(list, { deltaX: 30, deltaY: 0, shiftKey: true })
+    expect(list.scrollLeft).toBe(110)
+    expect(fireEvent.wheel(list, { deltaY: 100, ctrlKey: true })).toBe(true)
+    expect(list.scrollLeft).toBe(110)
   })
 })
