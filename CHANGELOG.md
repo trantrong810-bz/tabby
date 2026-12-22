@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.42.0 — 2026-12-22
+
+### Developer
+
+- IntroScreen takes backgroundCount and replaces both empty states of the main area; drop intro.ts and the tabby.introSeen key
+- Shrink the intro art below 700 px height; add a layout check for the intro and a background-only step to ui-audit-full.mjs
+
+### Commits
+
+#### Features
+
+- 1325eae feat(ui): show the welcome screen whenever no account is viewed
+
 ## 0.41.0 — 2026-12-22
 
 ### Developer
