@@ -64,6 +64,7 @@ Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (b�
 - **Hộp thoại trống**: hộp cao cố định (Thùng rác, Tải về) khi trống dùng `height: fit-content`, không dùng `auto` (dialog modal có inset 0 nên `auto` giãn kín màn).
 - **Tự kiểm tra**: luôn chụp ảnh cặp **trước/sau** ở 1280×860 **và** 900×600, cả tiếng Anh (chữ dài hơn); kịch bản chụp không được bấm bằng locator vào ô trong cột ghim nếu cần ảnh không cuộn (Playwright tự cuộn).
 - **Trạng thái trống / đang tải / lỗi**: `.empty-state` (+ `.empty-state-title`, một câu nói làm gì tiếp, tối đa một nút), `.spinner`, `.notice-error`.
+- **Vùng chính không có tab đang xem**: luôn là `IntroScreen` (`.main-intro`, nhãn `.main-intro-status`), không làm màn trống khác.
 - **Icon**: SVG nội tuyến 16 px, nét 1.4–1.6, `stroke="currentColor"`; không thêm thư viện icon (file cài phải nhỏ), không dùng emoji/ký tự Unicode làm icon ở màn mới.
 
 ## 4. Chữ hiển thị
