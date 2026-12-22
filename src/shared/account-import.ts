@@ -433,7 +433,7 @@ export function toPreviewRow(row: ParsedImportRow): AccountImportRow {
 // ---------------------------------------------------------------------------------------------
 // File mẫu, chép dòng lỗi
 
-function csvCell(value: string): string {
+export function csvCell(value: string): string {
   return /[",;\r\n\t]/.test(value) || value !== value.trim()
     ? `"${value.replace(/"/g, '""')}"`
     : value

@@ -12,6 +12,8 @@ export interface AccountMenuHandlers {
   onDelete: (accounts: Account[]) => void
   /** Mở proxy của tài khoản ở màn Quản lý proxy (chỉ bảng, chỉ một tài khoản có proxy). */
   onOpenProxy?: (proxyId: number) => void
+  /** Xuất ra CSV (chỉ bảng Quản lý tài khoản). */
+  onExport?: (accounts: Account[]) => void
 }
 
 /**
@@ -33,7 +35,7 @@ export function accountMenuItems(
   const closed = all.filter((a) => !isOpen(a.id))
   const open = all.filter((a) => isOpen(a.id))
   const items: MenuEntry[] = []
-  const { onTurnOn, onCloseTab, onSetAlwaysOn, onOpenProxy } = h
+  const { onTurnOn, onCloseTab, onSetAlwaysOn, onOpenProxy, onExport } = h
   if (closed.length > 0 && onTurnOn)
     items.push({
       label: single ? t('accounts.turnOn') : t('accounts.menu.turnOn', { count: closed.length }),
@@ -59,6 +61,11 @@ export function accountMenuItems(
   const proxyId = first.proxyId
   if (single && proxyId !== null && onOpenProxy)
     items.push({ label: t('accounts.menu.openProxy'), onSelect: () => onOpenProxy(proxyId) })
+  if (onExport)
+    items.push({
+      label: t('accounts.menu.export', { count: all.length }),
+      onSelect: () => onExport(all),
+    })
   items.push({
     label: single ? t('common.delete') : t('accounts.menu.delete', { count: all.length }),
     onSelect: () => h.onDelete(all),

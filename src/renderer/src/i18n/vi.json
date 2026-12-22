@@ -584,6 +584,8 @@
       "closeTab_one": "Đóng 1 tab",
       "closeTab_other": "Đóng {{count}} tab",
       "openProxy": "Mở proxy",
+      "export_one": "Xuất 1 tài khoản ra CSV",
+      "export_other": "Xuất {{count}} tài khoản ra CSV",
       "delete": "Xóa {{count}} tài khoản"
     },
     "saveCellFailed": "Không lưu được. Thử lại.",
@@ -937,5 +939,27 @@
     },
     "shown": "Đang hiện {{shown}}/{{total}} dòng",
     "noMatch": "Không có dòng nào khớp bộ lọc."
+  },
+  "accountExport": {
+    "button": "Xuất tài khoản",
+    "title": "Xuất tài khoản",
+    "scopeSelected_one": "Xuất 1 tài khoản đang chọn ra file CSV.",
+    "scopeSelected_other": "Xuất {{count}} tài khoản đang chọn ra file CSV.",
+    "scopeShown_one": "Xuất 1 tài khoản đang hiện ra file CSV.",
+    "scopeShown_other": "Xuất {{count}} tài khoản đang hiện ra file CSV.",
+    "format": "File cùng khuôn với file nhập (7 cột: Stt, Tên hiển thị, Loại, Tên đăng nhập, Mật khẩu, Ghi chú, Cookies), nhập lại được ngay. Không có mã 2FA.",
+    "warning": "File xuất ra có mật khẩu ở dạng chữ thường và cookie đăng nhập. Ai có file là đăng nhập được các tài khoản này.",
+    "pinHint": "Nhập mã PIN để tiếp tục.",
+    "pinLabel": "Mã PIN",
+    "submit": "Chọn nơi lưu",
+    "wrongPin": "Mã PIN không đúng.",
+    "wrongPinWait": "Mã PIN không đúng. Thử lại sau {{seconds}} giây.",
+    "failed": "Không xuất được file.",
+    "saved_one": "Đã xuất 1 tài khoản.",
+    "saved_other": "Đã xuất {{count}} tài khoản.",
+    "droppedCookies_one": "Bỏ 1 cookie không đúng định dạng.",
+    "droppedCookies_other": "Bỏ {{count}} cookie không đúng định dạng.",
+    "skippedCookieRows_one": "1 tài khoản có quá nhiều cookie nên không kèm cookie.",
+    "skippedCookieRows_other": "{{count}} tài khoản có quá nhiều cookie nên không kèm cookie."
   }
 }

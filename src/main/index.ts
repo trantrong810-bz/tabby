@@ -22,6 +22,7 @@ import { registerIpc } from './ipc'
 import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
 import { createCookieEditor, createCookieReader } from './cookies'
 import { createAccountImporter, type AccountImporter } from './account-import'
+import { createAccountExporter } from './account-export'
 import { MAX_IMPORT_FILE_BYTES } from '../shared/account-import'
 import { randomUUID } from 'node:crypto'
 import { parseCookieImport } from '../shared/cookies'
@@ -546,10 +547,11 @@ void app.whenReady().then(() => {
   })
   // Phiên nhập tài khoản giữ mật khẩu chữ thường: khóa app thì bỏ hết.
   let accountImporter: AccountImporter | null = null
+  const accountSecrets = new AccountSecrets(db, vault)
   const security = new Security({
     vault,
     settings,
-    secrets: new AccountSecrets(db, vault),
+    secrets: accountSecrets,
     repo,
     clipboard: clipboardGuard,
     idleSeconds: () => powerMonitor.getSystemIdleTime(),
@@ -786,6 +788,28 @@ void app.whenReady().then(() => {
       publish: publishProxies,
     }),
     accountImporter,
+    createAccountExporter({
+      listTypes: () => repo.listAccountTypes(),
+      listAccounts: () => repo.listAccounts(),
+      readPassword: (accountId) => accountSecrets.reveal(accountId, 'password'),
+      readCookies: async (uid) => session.fromPartition(partitionFor(uid)).cookies.get({}),
+      verifyPin: (pin) => security.verifyPin(pin),
+      retryAfterMs: () => vault.retryAfterMs(),
+      writeExportFile: async (text) => {
+        const stamp = new Date().toISOString().slice(0, 10)
+        const name =
+          uiLanguage === 'vi' ? `tabby-tai-khoan-${stamp}.csv` : `tabby-accounts-${stamp}.csv`
+        const result = await dialog.showSaveDialog(win, {
+          defaultPath: join(app.getPath('documents'), name),
+          filters: [{ name: 'CSV', extensions: ['csv'] }],
+        })
+        if (result.canceled || !result.filePath) return false
+        // Có mật khẩu chữ thường: chỉ người dùng hiện tại đọc được (như file proxy).
+        await writeFile(result.filePath, text, { encoding: 'utf8', mode: 0o600 })
+        return true
+      },
+      language: () => uiLanguage,
+    }),
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()

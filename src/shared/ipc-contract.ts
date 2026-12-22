@@ -80,6 +80,8 @@ export const IPC = {
   accountImportCopyErrors: 'accountImport:copyErrors',
   accountImportSaveSample: 'accountImport:saveSample',
   accountImportDiscard: 'accountImport:discard',
+  /** Xuất tài khoản ra CSV (2026-12-22): main kiểm tra PIN, dựng file, mở hộp lưu file. */
+  accountsExportFile: 'accounts:exportFile',
   trashList: 'trash:list',
   accountsRestore: 'accounts:restore',
   accountTypesRestore: 'accountTypes:restore',
@@ -334,7 +336,26 @@ export type AccApi = {
   saveAccountImportSample: () => Promise<boolean>
   /** Hộp nhập đóng: main bỏ mật khẩu và cookie của phiên. */
   discardAccountImport: (sessionId: string) => Promise<void>
+  /**
+   * Xuất các tài khoản `ids` (theo đúng thứ tự) ra CSV khuôn file nhập, có mật khẩu chữ thường:
+   * main kiểm tra PIN, rồi mở hộp lưu file. `pin` null chỉ khi không dùng mã PIN (giao diện đã hỏi
+   * xác nhận). Giao diện không nhận mật khẩu hay cookie.
+   */
+  exportAccountsFile: (ids: number[], pin: string | null) => Promise<AccountExportResult>
 }
+
+/** Kết quả xuất tài khoản. */
+export type AccountExportResult =
+  | {
+      status: 'saved'
+      count: number
+      /** Cookie bị bỏ vì file nhập sẽ không nhận. */
+      droppedCookies: number
+      /** Tài khoản để trống ô Cookies vì quá nhiều cookie. */
+      skippedCookieRows: number
+    }
+  | { status: 'canceled' }
+  | { status: 'wrongPin'; retryAfterMs: number }
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */
 export interface TabsApi {

@@ -461,6 +461,7 @@ function UnlockedApp({
             onAddAccount={(typeId) => setModal({ kind: 'account', typeId: typeId ?? undefined })}
             onDataChanged={reload}
             onClose={closeAccountsScreen}
+            pinEnabled={vault.pinEnabled}
           />
         ) : proxyScreen ? (
           <ProxiesScreen

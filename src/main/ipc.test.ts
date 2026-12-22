@@ -164,6 +164,9 @@ function setup() {
     saveSample: vi.fn(() => Promise.resolve(true)),
     discard: vi.fn(),
   }
+  const accountExport = {
+    exportFile: vi.fn(() => Promise.resolve({ status: 'canceled' as const })),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -182,6 +185,7 @@ function setup() {
     address,
     proxies,
     accountImport,
+    accountExport,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -203,6 +207,7 @@ function setup() {
     address,
     proxies,
     accountImport,
+    accountExport,
     call,
   }
 }
@@ -234,6 +239,25 @@ describe('account import channels', () => {
       ValidationError,
     )
     expect(accountImport.importRow).not.toHaveBeenCalled()
+  })
+})
+
+describe('account export channel', () => {
+  it('passes the ids in order and the PIN', async () => {
+    const { call, accountExport } = setup()
+    await call(IPC.accountsExportFile, 'app://ok', [3, 1], '123456')
+    expect(accountExport.exportFile).toHaveBeenCalledWith([3, 1], '123456')
+    await call(IPC.accountsExportFile, 'app://ok', [2], null)
+    expect(accountExport.exportFile).toHaveBeenLastCalledWith([2], null)
+  })
+
+  it('rejects bad ids and PINs before export', () => {
+    const { call, accountExport } = setup()
+    expect(() => call(IPC.accountsExportFile, 'app://ok', [], null)).toThrow(ValidationError)
+    expect(() => call(IPC.accountsExportFile, 'app://ok', [1, 1], null)).toThrow(ValidationError)
+    expect(() => call(IPC.accountsExportFile, 'app://ok', [1], 5)).toThrow(ValidationError)
+    expect(() => call(IPC.accountsExportFile, 'app://bad', [1], null)).toThrow()
+    expect(accountExport.exportFile).not.toHaveBeenCalled()
   })
 })
 
