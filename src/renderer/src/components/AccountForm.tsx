@@ -8,8 +8,10 @@ import type {
   ProxyServer,
   TabLifecycleSettings,
 } from '../../../shared/types'
-import { validateTotpSecret } from '../../../shared/validation'
+import { validateAccountPatch, validateTotpSecret } from '../../../shared/validation'
+import { collectFieldErrors } from '../field-errors'
 import { Dialog } from './Dialog'
+import { Field } from './Field'
 import { fieldFromError, type FormField } from './form-error'
 import { ChevronRightIcon } from './icons'
 
@@ -56,12 +58,12 @@ export function AccountForm({
     account?.closeAfterMinutes == null ? '' : String(account.closeAfterMinutes),
   )
   const [defaults, setDefaults] = useState<TabLifecycleSettings | null>(null)
-  const [error, setError] = useState<{ field: FormField | null } | null>(null)
+  const [error, setError] = useState<{ fields: (FormField | null)[] } | null>(null)
   const [saving, setSaving] = useState(false)
   /** Báo lỗi một ô; ô trong mục Nâng cao thì mở mục đó để thấy lỗi. */
-  const fail = (field: FormField | null): void => {
-    if (field !== null && ADVANCED_FIELDS.includes(field)) setAdvancedOpen(true)
-    setError({ field })
+  const fail = (fields: (FormField | null)[]): void => {
+    if (fields.some((f) => f !== null && ADVANCED_FIELDS.includes(f))) setAdvancedOpen(true)
+    setError({ fields })
   }
   // Mục "Nâng cao" (ghi chú, nhãn, proxy, tab) thu gọn để hộp ngắn; mở sẵn khi tài khoản đã có giá trị ở đó.
   const [advancedOpen, setAdvancedOpen] = useState(
@@ -97,37 +99,49 @@ export function AccountForm({
     return Number.isInteger(n) && n >= min && n <= 129_600 ? n : undefined
   }
 
+  const parseTags = (): string[] =>
+    tagsInput
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter((tag) => tag !== '')
+
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault()
+    // Báo hết các ô sai cùng lúc, không dừng ở ô đầu (rà soát giao diện đợt 3, mục 18).
+    const wrong = collectFieldErrors(
+      validateAccountPatch,
+      { label, username, notes, tags: parseTags() },
+      {
+        label: { label: '' },
+        username: { username: '' },
+        notes: { notes: '' },
+        tags: { tags: [] },
+      },
+    ) as FormField[]
     if (totpSecret.trim() !== '') {
       try {
         validateTotpSecret(totpSecret)
       } catch {
-        fail('totpSecret')
-        return
+        wrong.push('totpSecret')
       }
     }
     const sleepAfterMinutes = minutes(sleepAfter, 1)
-    if (sleepAfterMinutes === undefined) {
-      fail('sleepAfterMinutes')
-      return
-    }
+    if (sleepAfterMinutes === undefined) wrong.push('sleepAfterMinutes')
     const closeAfterMinutes = minutes(closeAfter, 2)
     const effectiveSleep = sleepAfterMinutes ?? defaults?.sleepAfterMinutes ?? 0
     if (
       closeAfterMinutes === undefined ||
       (closeAfterMinutes !== null && closeAfterMinutes <= effectiveSleep)
-    ) {
-      fail('closeAfterMinutes')
+    )
+      wrong.push('closeAfterMinutes')
+    if (wrong.length > 0 || sleepAfterMinutes === undefined || closeAfterMinutes === undefined) {
+      fail(wrong)
       return
     }
     setSaving(true)
     setError(null)
     try {
-      const tags = tagsInput
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter((tag) => tag !== '')
+      const tags = parseTags()
       const data = { label, username, notes, tags }
       let accountId: number
       if (account) {
@@ -155,18 +169,14 @@ export function AccountForm({
         await window.api.updateAccounts([accountId], { proxyId })
       onDone()
     } catch (err) {
-      fail(fieldFromError(err))
+      fail([fieldFromError(err)])
     } finally {
       setSaving(false)
     }
   }
 
-  const fieldError = (field: FormField) =>
-    error?.field === field ? (
-      <p className="field-error" role="alert">
-        {t(`form.errors.${field}`)}
-      </p>
-    ) : null
+  const errorText = (field: FormField): string | null =>
+    error?.fields.includes(field) ? t(`form.errors.${field}`) : null
 
   return (
     <Dialog
@@ -174,30 +184,32 @@ export function AccountForm({
       onClose={onCancel}
       onSubmit={(e) => void submit(e)}
       noValidate
-      bodyClassName="form"
+      bodyClassName="form-fields"
       footer={
         <>
-          <button type="button" onClick={onCancel}>
+          <button type="button" className="btn" onClick={onCancel}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="primary" disabled={saving}>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
             {t('common.save')}
           </button>
         </>
       }
     >
-      <label>
-        {t('form.label')}
+      <Field id="account-label" label={t('form.label')} optional error={errorText('label')}>
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           maxLength={100}
           autoComplete="off"
         />
-      </label>
-      {fieldError('label')}
-      <label>
-        {t('form.username')}
+      </Field>
+      <Field
+        id="account-username"
+        label={t('form.username')}
+        optional
+        error={errorText('username')}
+      >
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
@@ -205,10 +217,14 @@ export function AccountForm({
           autoComplete="off"
           spellCheck={false}
         />
-      </label>
-      {fieldError('username')}
-      <label>
-        {t('form.password')}
+      </Field>
+      <Field
+        id="account-password"
+        label={t('form.password')}
+        optional
+        hint={account?.hasPassword ? t('form.passwordSaved') : undefined}
+        error={errorText('password')}
+      >
         <input
           type="password"
           value={password}
@@ -216,11 +232,9 @@ export function AccountForm({
           autoComplete="new-password"
           maxLength={1000}
         />
-      </label>
-      {fieldError('password')}
-      {account?.hasPassword && <p className="hint">{t('form.passwordSaved')}</p>}
+      </Field>
       {account?.hasPassword && (
-        <label className="inline">
+        <label className="check">
           <input
             type="checkbox"
             checked={clearPassword}
@@ -229,8 +243,13 @@ export function AccountForm({
           {t('form.clearPassword')}
         </label>
       )}
-      <label>
-        {t('form.totpSecret')}
+      <Field
+        id="account-totp"
+        label={t('form.totpSecret')}
+        optional
+        hint={account?.hasTotp ? t('form.totpSaved') : undefined}
+        error={errorText('totpSecret')}
+      >
         <input
           value={totpSecret}
           onChange={(e) => setTotpSecret(e.target.value)}
@@ -238,11 +257,9 @@ export function AccountForm({
           autoComplete="off"
           spellCheck={false}
         />
-      </label>
-      {fieldError('totpSecret')}
-      {account?.hasTotp && <p className="hint">{t('form.totpSaved')}</p>}
+      </Field>
       {account?.hasTotp && (
-        <label className="inline">
+        <label className="check">
           <input
             type="checkbox"
             checked={clearTotp}
@@ -252,8 +269,7 @@ export function AccountForm({
         </label>
       )}
       {!account && (
-        <label>
-          {t('form.type')}
+        <Field id="account-type" label={t('form.type')}>
           <select
             value={selectedTypeId}
             onChange={(e) => setSelectedTypeId(Number(e.target.value))}
@@ -264,7 +280,7 @@ export function AccountForm({
               </option>
             ))}
           </select>
-        </label>
+        </Field>
       )}
       <details
         className="form-advanced"
@@ -275,23 +291,18 @@ export function AccountForm({
           <ChevronRightIcon />
           {t('form.advanced')}
         </summary>
-        <label>
-          {t('form.notes')}
+        <Field id="account-notes" label={t('form.notes')} error={errorText('notes')}>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={5000} />
-        </label>
-        {fieldError('notes')}
-        <label>
-          {t('form.tags')}
+        </Field>
+        <Field id="account-tags" label={t('form.tags')} error={errorText('tags')}>
           <input
             value={tagsInput}
             onChange={(e) => setTagsInput(e.target.value)}
             autoComplete="off"
             spellCheck={false}
           />
-        </label>
-        {fieldError('tags')}
-        <label>
-          {t('form.proxy')}
+        </Field>
+        <Field id="account-proxy" label={t('form.proxy')} hint={t('form.proxyHint')}>
           <select
             value={proxyId ?? ''}
             onChange={(e) => setProxyId(e.target.value === '' ? null : Number(e.target.value))}
@@ -303,11 +314,10 @@ export function AccountForm({
               </option>
             ))}
           </select>
-        </label>
-        <p className="hint">{t('form.proxyHint')}</p>
+        </Field>
         <fieldset className="form-section">
           <legend>{t('form.tabSection')}</legend>
-          <label className="inline">
+          <label className="check">
             <input
               type="checkbox"
               checked={alwaysOn}
@@ -316,8 +326,11 @@ export function AccountForm({
             {t('form.alwaysOn')}
           </label>
           <div className="form-row">
-            <label>
-              {t('form.sleepAfter')}
+            <Field
+              id="account-sleep"
+              label={t('form.sleepAfter')}
+              error={errorText('sleepAfterMinutes')}
+            >
               <input
                 type="number"
                 inputMode="numeric"
@@ -325,12 +338,14 @@ export function AccountForm({
                 max={129_600}
                 value={sleepAfter}
                 placeholder={defaults ? String(defaults.sleepAfterMinutes) : ''}
-                aria-invalid={error?.field === 'sleepAfterMinutes' || undefined}
                 onChange={(e) => setSleepAfter(e.target.value)}
               />
-            </label>
-            <label>
-              {t('form.closeAfter')}
+            </Field>
+            <Field
+              id="account-close"
+              label={t('form.closeAfter')}
+              error={errorText('closeAfterMinutes')}
+            >
               <input
                 type="number"
                 inputMode="numeric"
@@ -338,15 +353,12 @@ export function AccountForm({
                 max={129_600}
                 value={closeAfter}
                 placeholder={defaults ? String(defaults.closeAfterMinutes) : ''}
-                aria-invalid={error?.field === 'closeAfterMinutes' || undefined}
                 onChange={(e) => setCloseAfter(e.target.value)}
               />
-            </label>
+            </Field>
           </div>
-          {fieldError('sleepAfterMinutes')}
-          {fieldError('closeAfterMinutes')}
           {defaults && (
-            <p className="hint">
+            <p className="field-hint">
               {t('form.idleHint', {
                 sleep: defaults.sleepAfterMinutes,
                 close: defaults.closeAfterMinutes,
@@ -355,7 +367,7 @@ export function AccountForm({
           )}
         </fieldset>
       </details>
-      {error && error.field === null && (
+      {error?.fields.includes(null) && (
         <p className="field-error" role="alert">
           {t('form.errorGeneric')}
         </p>

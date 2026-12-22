@@ -89,7 +89,7 @@ describe('account forms', () => {
     await renderApp()
     const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('button', { name: 'Sửa' }))
+    await user.click(within(row).getByRole('menuitem', { name: 'Sửa' }))
     const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
     expect(within(dialog).queryByLabelText('Loại')).toBeNull()
     const label = within(dialog).getByLabelText('Tên hiển thị (không bắt buộc)')
@@ -177,7 +177,7 @@ describe('account forms', () => {
     await renderApp()
     const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('button', { name: 'Sửa' }))
+    await user.click(within(row).getByRole('menuitem', { name: 'Sửa' }))
     const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))
     expect(d.getByText('Đã lưu mật khẩu. Để trống để giữ nguyên.')).toBeTruthy()
     expect(d.getByText('Đã lưu khóa 2FA. Để trống để giữ nguyên.')).toBeTruthy()
@@ -191,7 +191,7 @@ describe('account forms', () => {
     await renderApp()
     const typeRow = screen.getByText('Facebook').closest<HTMLElement>('.type-row')!
     await user.click(within(typeRow).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(typeRow).getByRole('button', { name: 'Xóa' }))
+    await user.click(within(typeRow).getByRole('menuitem', { name: 'Xóa' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(window.api.removeAccountType).toHaveBeenCalledWith(1)
     expect(await screen.findByText('Đã xóa loại “Facebook”.')).toBeTruthy()
@@ -224,7 +224,7 @@ describe('account forms', () => {
     await renderApp()
     const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('button', { name: 'Sửa' }))
+    await user.click(within(row).getByRole('menuitem', { name: 'Sửa' }))
     const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))
     expect(
       await d.findByText('Để trống để theo Cài đặt chung: ngủ sau 20 phút, đóng sau 60 phút.'),
@@ -263,7 +263,7 @@ describe('account forms', () => {
     await renderApp()
     const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('button', { name: 'Sửa' }))
+    await user.click(within(row).getByRole('menuitem', { name: 'Sửa' }))
     const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
     const proxy = within(dialog).getByRole('combobox', { name: 'Proxy' })
     await within(dialog).findByRole('option', { name: 'VN-01' })

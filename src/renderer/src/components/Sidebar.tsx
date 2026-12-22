@@ -24,6 +24,8 @@ import {
   PlusIcon,
 } from './icons'
 import { FilterPanel } from './FilterPanel'
+import { MenuList, type MenuEntry } from './MenuList'
+import { accountMenuItems } from '../account-menu'
 import { TypeIcon } from './TypeIcon'
 
 /** Chiều cao một hàng (= --row-height). Danh sách chỉ vẽ các hàng đang nhìn thấy. */
@@ -39,6 +41,10 @@ interface SidebarProps {
   tabStatusFor?: (accountId: number) => TabStatus | null
   /** Đóng tab của tài khoản (menu ⋯ của hàng, chỉ khi đang mở). */
   onCloseTab?: (account: Account) => void
+  /** "Bật": mở tab chạy nền, không chuyển sang (menu tài khoản). */
+  onTurnOnAccount?: (account: Account) => void
+  /** Bật/tắt "Luôn chạy" (menu tài khoản). */
+  onToggleAlwaysOn?: (account: Account) => void
   /** Phần đặt giữa đầu thanh bên và cây tài khoản (ô tìm nhanh, tab đang mở). */
   children?: ReactNode
   /** Chữ lọc danh sách (theo ID, tên, tên đăng nhập, ghi chú, nhãn). */
@@ -106,6 +112,8 @@ export function Sidebar(props: SidebarProps) {
     selectedAccountId,
     tabStatusFor,
     onCloseTab,
+    onTurnOnAccount,
+    onToggleAlwaysOn,
     children,
     filter = '',
     onFilterChange,
@@ -129,6 +137,7 @@ export function Sidebar(props: SidebarProps) {
   // Tài khoản đang được chọn bằng một cú bấm (chỉ tô sáng, chưa mở): rà soát UI 2026-12-21, mục 6.
   const [focusedId, setFocusedId] = useState<number | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const anchorRef = useRef<number | null>(null)
   const dragRef = useRef<Drag | null>(null)
@@ -224,9 +233,9 @@ export function Sidebar(props: SidebarProps) {
     [rows],
   )
 
-  // Chỉ vẽ các hàng trong vùng nhìn thấy của thanh bên (phần tử cuộn là .sidebar-content).
+  // Chỉ vẽ các hàng trong vùng nhìn thấy của thanh bên (phần tử cuộn là .sidebar-scroll).
   useLayoutEffect(() => {
-    const scroller = rootRef.current
+    const scroller = scrollRef.current
     const list = listRef.current
     if (!scroller || !list) return
     const update = (): void => {
@@ -423,10 +432,7 @@ export function Sidebar(props: SidebarProps) {
 
   const renderMenu = (
     key: string,
-    onEdit: () => void,
-    onDelete: () => void,
-    onCloseTabItem?: () => void,
-    onManage?: () => void,
+    items: MenuEntry[],
     onOpen?: () => void,
     hideOpenButton = false,
   ) => (
@@ -441,70 +447,14 @@ export function Sidebar(props: SidebarProps) {
         className="btn btn-icon btn-sm more-actions"
         aria-label={t('sidebar.moreActions')}
         title={t('sidebar.moreActions')}
+        aria-haspopup="menu"
         aria-expanded={openMenu === key}
         onClick={() => toggleMenu(key)}
       >
         <MoreIcon />
       </button>
       {openMenu === key && (
-        <div className="menu menu-list">
-          {onOpen && (
-            <button
-              type="button"
-              className="menu-item"
-              onClick={() => {
-                onOpen()
-                setOpenMenu(null)
-              }}
-            >
-              {t('sidebar.open')}
-            </button>
-          )}
-          {onManage && (
-            <button
-              type="button"
-              className="menu-item"
-              onClick={() => {
-                onManage()
-                setOpenMenu(null)
-              }}
-            >
-              {t('sidebar.manageType')}
-            </button>
-          )}
-          {onCloseTabItem && (
-            <button
-              type="button"
-              className="menu-item"
-              onClick={() => {
-                onCloseTabItem()
-                setOpenMenu(null)
-              }}
-            >
-              {t('sidebar.closeTab')}
-            </button>
-          )}
-          <button
-            type="button"
-            className="menu-item"
-            onClick={() => {
-              onEdit()
-              setOpenMenu(null)
-            }}
-          >
-            {t('common.edit')}
-          </button>
-          <button
-            type="button"
-            className="menu-item menu-item-danger"
-            onClick={() => {
-              onDelete()
-              setOpenMenu(null)
-            }}
-          >
-            {t('common.delete')}
-          </button>
-        </div>
+        <MenuList className="menu" items={items} onClose={() => setOpenMenu(null)} />
       )}
     </div>
   )
@@ -544,13 +494,13 @@ export function Sidebar(props: SidebarProps) {
           >
             <PlusIcon />
           </button>
-          {renderMenu(
-            `type:${type.id}`,
-            () => onEditType(type),
-            () => onDeleteType(type),
-            undefined,
-            onManageType ? () => onManageType(type) : undefined,
-          )}
+          {renderMenu(`type:${type.id}`, [
+            ...(onManageType
+              ? [{ label: t('sidebar.manageType'), onSelect: () => onManageType(type) }]
+              : []),
+            { label: t('common.edit'), onSelect: () => onEditType(type) },
+            { label: t('common.delete'), onSelect: () => onDeleteType(type), danger: true },
+          ])}
         </li>
       )
     }
@@ -629,10 +579,15 @@ export function Sidebar(props: SidebarProps) {
         </button>
         {renderMenu(
           menuKey,
-          () => onEditAccount(account),
-          () => onDeleteAccount(account),
-          status !== null && onCloseTab ? () => onCloseTab(account) : undefined,
-          undefined,
+          // Cùng mục, cùng thứ tự với nút ⋯ trong bảng Quản lý tài khoản (rà soát giao diện đợt 3).
+          accountMenuItems(t, account, status !== null, {
+            onOpen: openAccount,
+            onTurnOn: onTurnOnAccount,
+            onEdit: onEditAccount,
+            onCloseTab,
+            onToggleAlwaysOn,
+            onDelete: onDeleteAccount,
+          }),
           () => openAccount(account),
           // Tài khoản đang mở và đang xem thì không cần nút "Mở" (rà soát giao diện đợt 2, mục 9A).
           viewing,
@@ -661,167 +616,171 @@ export function Sidebar(props: SidebarProps) {
         {children}
       </div>
 
-      <section className="account-tree" aria-labelledby="all-accounts-heading">
-        <h2 className="nav-heading" id="all-accounts-heading">
-          {t('sidebar.allAccounts')}
-        </h2>
-        {types.length === 0 ? (
-          <div className="sidebar-empty-wrap">
-            <p className="sidebar-empty">{t('sidebar.empty')}</p>
-            <button type="button" className="btn btn-primary add-type-empty" onClick={onAddType}>
-              {t('sidebar.addType')}
-            </button>
-          </div>
-        ) : (
-          <>
-            {onFilterChange && (
-              <div className="tree-filter">
-                <input
-                  type="search"
-                  className="tree-filter-input"
-                  aria-label={t('sidebar.filter')}
-                  placeholder={t('sidebar.filterPlaceholder')}
-                  spellCheck={false}
-                  autoComplete="off"
-                  value={filter}
-                  onChange={(event) => onFilterChange(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape' && filter !== '') {
-                      event.preventDefault()
-                      onFilterChange('')
-                    }
-                  }}
-                />
-                {filter.trim() !== '' && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-icon btn-sm"
-                    aria-label={t('sidebar.clearFilter')}
-                    title={t('sidebar.clearFilter')}
-                    onClick={() => onFilterChange('')}
-                  >
-                    <CloseIcon />
-                  </button>
-                )}
-                <div
-                  className="filter-menu"
-                  data-open-menu={openMenu === 'filter' ? '' : undefined}
-                >
-                  <button
-                    type="button"
-                    className={`btn btn-ghost btn-icon btn-sm filter-button${hasChips ? ' active' : ''}`}
-                    aria-label={t('sidebar.filterMenu')}
-                    title={t('sidebar.filterMenu')}
-                    aria-expanded={openMenu === 'filter'}
-                    onClick={() => toggleMenu('filter')}
-                  >
-                    <FilterIcon />
-                  </button>
-                  {openMenu === 'filter' && (
-                    <FilterPanel
-                      label={t('sidebar.filterMenu')}
-                      onClearAll={hasChips ? clearChips : undefined}
-                      groups={[
-                        {
-                          id: 'status',
-                          label: t('filters.status'),
-                          options: STATUS_FILTERS.map((f) => ({
-                            key: f,
-                            label: t(STATUS_LABEL[f]),
-                            selected: statusFilters.has(f),
-                          })),
-                          onToggle: (key) => toggleStatusFilter(key as StatusFilter),
-                        },
-                        {
-                          id: 'type',
-                          label: t('filters.accountType'),
-                          options: types.map((type) => ({
-                            key: String(type.id),
-                            label: type.name,
-                            selected: typeFilters.has(type.id),
-                            icon: <TypeIcon type={type} />,
-                          })),
-                          onToggle: (key) => toggleTypeFilter(Number(key)),
-                        },
-                      ]}
-                    />
+      {/* Chỉ danh sách cuộn, phần đầu đứng yên, nên thanh cuộn không chạy đè lên tên app và ô tìm
+          (rà soát giao diện đợt 3, mục 13). */}
+      <div className="sidebar-scroll" ref={scrollRef}>
+        <section className="account-tree" aria-labelledby="all-accounts-heading">
+          <h2 className="nav-heading" id="all-accounts-heading">
+            {t('sidebar.allAccounts')}
+          </h2>
+          {types.length === 0 ? (
+            <div className="sidebar-empty-wrap">
+              <p className="sidebar-empty">{t('sidebar.empty')}</p>
+              <button type="button" className="btn btn-primary add-type-empty" onClick={onAddType}>
+                {t('sidebar.addType')}
+              </button>
+            </div>
+          ) : (
+            <>
+              {onFilterChange && (
+                <div className="tree-filter">
+                  <input
+                    type="search"
+                    className="tree-filter-input"
+                    aria-label={t('sidebar.filter')}
+                    placeholder={t('sidebar.filterPlaceholder')}
+                    spellCheck={false}
+                    autoComplete="off"
+                    value={filter}
+                    onChange={(event) => onFilterChange(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape' && filter !== '') {
+                        event.preventDefault()
+                        onFilterChange('')
+                      }
+                    }}
+                  />
+                  {filter.trim() !== '' && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-icon btn-sm"
+                      aria-label={t('sidebar.clearFilter')}
+                      title={t('sidebar.clearFilter')}
+                      onClick={() => onFilterChange('')}
+                    >
+                      <CloseIcon />
+                    </button>
                   )}
+                  <div
+                    className="filter-menu"
+                    data-open-menu={openMenu === 'filter' ? '' : undefined}
+                  >
+                    <button
+                      type="button"
+                      className={`btn btn-ghost btn-icon btn-sm filter-button${hasChips ? ' active' : ''}`}
+                      aria-label={t('sidebar.filterMenu')}
+                      title={t('sidebar.filterMenu')}
+                      aria-expanded={openMenu === 'filter'}
+                      onClick={() => toggleMenu('filter')}
+                    >
+                      <FilterIcon />
+                    </button>
+                    {openMenu === 'filter' && (
+                      <FilterPanel
+                        label={t('sidebar.filterMenu')}
+                        onClearAll={hasChips ? clearChips : undefined}
+                        groups={[
+                          {
+                            id: 'status',
+                            label: t('filters.status'),
+                            options: STATUS_FILTERS.map((f) => ({
+                              key: f,
+                              label: t(STATUS_LABEL[f]),
+                              selected: statusFilters.has(f),
+                            })),
+                            onToggle: (key) => toggleStatusFilter(key as StatusFilter),
+                          },
+                          {
+                            id: 'type',
+                            label: t('filters.accountType'),
+                            options: types.map((type) => ({
+                              key: String(type.id),
+                              label: type.name,
+                              selected: typeFilters.has(type.id),
+                              icon: <TypeIcon type={type} />,
+                            })),
+                            onToggle: (key) => toggleTypeFilter(Number(key)),
+                          },
+                        ]}
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-            {hasChips && (
-              <div className="filter-chips-row">
-                <ul className="filter-chips" aria-label={t('sidebar.activeFilters')}>
-                  {[...statusFilters].map((f) => (
-                    <li key={f} className="chip">
-                      {t(STATUS_LABEL[f])}
-                      <button
-                        type="button"
-                        className="chip-remove"
-                        aria-label={t('sidebar.removeFilter', { name: t(STATUS_LABEL[f]) })}
-                        title={t('sidebar.removeFilter', { name: t(STATUS_LABEL[f]) })}
-                        onClick={() => toggleStatusFilter(f)}
-                      >
-                        <CloseIcon />
-                      </button>
-                    </li>
-                  ))}
-                  {types
-                    .filter((type) => typeFilters.has(type.id))
-                    .map((type) => (
-                      <li key={`t${type.id}`} className="chip chip-with-icon">
-                        <TypeIcon type={type} />
-                        {type.name}
+              )}
+              {hasChips && (
+                <div className="filter-chips-row">
+                  <ul className="filter-chips" aria-label={t('sidebar.activeFilters')}>
+                    {[...statusFilters].map((f) => (
+                      <li key={f} className="chip">
+                        {t(STATUS_LABEL[f])}
                         <button
                           type="button"
                           className="chip-remove"
-                          aria-label={t('sidebar.removeFilter', { name: type.name })}
-                          title={t('sidebar.removeFilter', { name: type.name })}
-                          onClick={() => toggleTypeFilter(type.id)}
+                          aria-label={t('sidebar.removeFilter', { name: t(STATUS_LABEL[f]) })}
+                          title={t('sidebar.removeFilter', { name: t(STATUS_LABEL[f]) })}
+                          onClick={() => toggleStatusFilter(f)}
                         >
                           <CloseIcon />
                         </button>
                       </li>
                     ))}
-                </ul>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm chips-clear"
-                  onClick={clearChips}
-                >
-                  {t('filters.clearAll')}
-                </button>
-              </div>
-            )}
-            {filtering && (
-              <div className="tree-filter-status">
-                <span role="status">{t('sidebar.matches', { count: matchingIds.length })}</span>
-                {matchingIds.length > 0 && onSelectionChange && (
+                    {types
+                      .filter((type) => typeFilters.has(type.id))
+                      .map((type) => (
+                        <li key={`t${type.id}`} className="chip chip-with-icon">
+                          <TypeIcon type={type} />
+                          {type.name}
+                          <button
+                            type="button"
+                            className="chip-remove"
+                            aria-label={t('sidebar.removeFilter', { name: type.name })}
+                            title={t('sidebar.removeFilter', { name: type.name })}
+                            onClick={() => toggleTypeFilter(type.id)}
+                          >
+                            <CloseIcon />
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => select(matchingIds)}
+                    className="btn btn-ghost btn-sm chips-clear"
+                    onClick={clearChips}
                   >
-                    {t('sidebar.selectAllMatches')}
+                    {t('filters.clearAll')}
                   </button>
-                )}
-              </div>
-            )}
-            <ul
-              ref={listRef}
-              className="tree-rows"
-              aria-labelledby="all-accounts-heading"
-              style={{
-                paddingTop: start * ROW_HEIGHT,
-                paddingBottom: (rows.length - end) * ROW_HEIGHT,
-              }}
-              onKeyDown={onListKeyDown}
-            >
-              {rows.slice(start, end).map(renderRow)}
-            </ul>
-          </>
-        )}
-      </section>
+                </div>
+              )}
+              {filtering && (
+                <div className="tree-filter-status">
+                  <span role="status">{t('sidebar.matches', { count: matchingIds.length })}</span>
+                  {matchingIds.length > 0 && onSelectionChange && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => select(matchingIds)}
+                    >
+                      {t('sidebar.selectAllMatches')}
+                    </button>
+                  )}
+                </div>
+              )}
+              <ul
+                ref={listRef}
+                className="tree-rows"
+                aria-labelledby="all-accounts-heading"
+                style={{
+                  paddingTop: start * ROW_HEIGHT,
+                  paddingBottom: (rows.length - end) * ROW_HEIGHT,
+                }}
+                onKeyDown={onListKeyDown}
+              >
+                {rows.slice(start, end).map(renderRow)}
+              </ul>
+            </>
+          )}
+        </section>
+      </div>
     </div>
   )
 }

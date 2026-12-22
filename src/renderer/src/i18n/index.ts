@@ -30,6 +30,7 @@ export async function initI18n(): Promise<typeof i18next> {
   })
 
   currentI18n = instance
+  reportLanguage(lng)
   return instance
 }
 
@@ -38,4 +39,11 @@ export async function setLanguage(lang: Language): Promise<void> {
     await currentI18n.changeLanguage(lang)
   }
   localStorage.setItem(LANGUAGE_STORAGE_KEY, lang)
+  reportLanguage(lang)
+}
+
+/** Báo main ngôn ngữ giao diện (trang lỗi proxy do main tạo). Test không có window.api thì bỏ qua. */
+function reportLanguage(lang: Language): void {
+  const api = (globalThis as { api?: { setUiLanguage?: (l: Language) => Promise<void> } }).api
+  void api?.setUiLanguage?.(lang).catch(() => undefined)
 }

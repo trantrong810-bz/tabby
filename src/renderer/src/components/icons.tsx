@@ -170,3 +170,11 @@ export const GlobeIcon = () => (
     <path d="M2.5 8h11M8 2.5c1.6 1.6 2.4 3.4 2.4 5.5S9.6 11.9 8 13.5M8 2.5C6.4 4.1 5.6 5.9 5.6 8s.8 3.9 2.4 5.5" />
   </Icon>
 )
+
+/** Chìa khóa: thông tin đăng nhập. */
+export const KeyIcon = () => (
+  <Icon>
+    <circle cx="5" cy="11" r="2.5" />
+    <path d="M6.8 9.2 13 3M11 5l1.5 1.5M9.5 6.5 11 8" />
+  </Icon>
+)

@@ -116,19 +116,30 @@ export function MetricsPanel({
         </>
       )}
       <div className="metrics-actions">
-        <label htmlFor={countId}>{t('metrics.testCount')}</label>
-        <input
-          id={countId}
-          type="number"
-          min={1}
-          max={60}
-          value={countText}
-          onChange={(event) => setCountText(event.target.value)}
-        />
-        <button type="button" disabled={!countValid} onClick={() => void openTest()}>
+        {/* Nhãn trên, ô dưới như mọi ô khác (rà soát giao diện đợt 3, mục 11). */}
+        <div className="field">
+          <label className="field-label" htmlFor={countId}>
+            {t('metrics.testCount')}
+          </label>
+          <input
+            id={countId}
+            className="input"
+            type="number"
+            min={1}
+            max={60}
+            value={countText}
+            onChange={(event) => setCountText(event.target.value)}
+          />
+        </div>
+        <button
+          type="button"
+          className="btn"
+          disabled={!countValid}
+          onClick={() => void openTest()}
+        >
           {t('metrics.openTest', { n: countValid ? parsed : '…' })}
         </button>
-        <button type="button" onClick={() => void handleExport()}>
+        <button type="button" className="btn" onClick={() => void handleExport()}>
           {t('metrics.export')}
         </button>
       </div>

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AccountType } from '../../../shared/types'
+import { validateNewAccountType } from '../../../shared/validation'
+import { collectFieldErrors } from '../field-errors'
 import { Dialog } from './Dialog'
+import { Field } from './Field'
 import { IconPicker } from './IconPicker'
 import { fieldFromError, type FormField } from './form-error'
 
@@ -28,7 +31,7 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
   const [iconBg, setIconBg] = useState<string | null>(type?.iconBg ?? null)
   const [iconBusy, setIconBusy] = useState(false)
   const [iconError, setIconError] = useState<IconError | null>(null)
-  const [error, setError] = useState<{ field: FormField | null } | null>(null)
+  const [error, setError] = useState<{ fields: (FormField | null)[] } | null>(null)
   const [saving, setSaving] = useState(false)
 
   const applyType = (next: AccountType): void => {
@@ -100,26 +103,31 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
 
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault()
+    const data = { name, homeUrl }
+    // Báo hết các ô sai cùng lúc (rà soát giao diện đợt 3, mục 18).
+    const wrong = collectFieldErrors(validateNewAccountType, data, {
+      name: { name: 'x' },
+      homeUrl: { homeUrl: 'https://x.vn/' },
+    }) as FormField[]
+    if (wrong.length > 0) {
+      setError({ fields: wrong })
+      return
+    }
     setSaving(true)
     setError(null)
-    const data = { name, homeUrl }
     try {
       if (type) await window.api.updateAccountType(type.id, data)
       else await window.api.createAccountType(data)
       onDone()
     } catch (err) {
-      setError({ field: fieldFromError(err) })
+      setError({ fields: [fieldFromError(err)] })
     } finally {
       setSaving(false)
     }
   }
 
-  const fieldError = (field: FormField) =>
-    error?.field === field ? (
-      <p className="field-error" role="alert">
-        {t(`form.errors.${field}`)}
-      </p>
-    ) : null
+  const errorText = (field: FormField): string | null =>
+    error?.fields.includes(field) ? t(`form.errors.${field}`) : null
 
   return (
     <Dialog
@@ -127,20 +135,19 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
       onClose={onCancel}
       onSubmit={(e) => void submit(e)}
       noValidate
-      bodyClassName="form"
+      bodyClassName="form-fields"
       footer={
         <>
-          <button type="button" onClick={onCancel}>
+          <button type="button" className="btn" onClick={onCancel}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className="primary" disabled={saving}>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
             {t('common.save')}
           </button>
         </>
       }
     >
-      <label>
-        {t('form.typeName')}
+      <Field id="type-name" label={t('form.typeName')} error={errorText('name')}>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -148,10 +155,8 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
           maxLength={100}
           autoComplete="off"
         />
-      </label>
-      {fieldError('name')}
-      <label>
-        {t('form.homeUrl')}
+      </Field>
+      <Field id="type-home" label={t('form.homeUrl')} error={errorText('homeUrl')}>
         <input
           type="url"
           value={homeUrl}
@@ -160,8 +165,7 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
           autoComplete="off"
           spellCheck={false}
         />
-      </label>
-      {fieldError('homeUrl')}
+      </Field>
       {type ? (
         <IconPicker
           name={name}
@@ -182,7 +186,7 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
           {t(`typeIcon.${iconError}`)}
         </p>
       )}
-      {error && error.field === null && (
+      {error?.fields.includes(null) && (
         <p className="field-error" role="alert">
           {t('form.errorGeneric')}
         </p>

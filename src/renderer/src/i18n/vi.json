@@ -58,7 +58,8 @@
     "delete": "Xóa",
     "cancel": "Hủy",
     "save": "Lưu",
-    "close": "Đóng"
+    "close": "Đóng",
+    "optional": "(không bắt buộc)"
   },
   "type": {
     "addTitle": "Thêm loại tài khoản",
@@ -73,8 +74,8 @@
     "homeUrl": "Trang chủ",
     "useColor": "Dùng màu",
     "color": "Màu",
-    "label": "Tên hiển thị (không bắt buộc)",
-    "username": "Tên đăng nhập (không bắt buộc)",
+    "label": "Tên hiển thị",
+    "username": "Tên đăng nhập",
     "type": "Loại",
     "errorGeneric": "Không lưu được. Vui lòng thử lại.",
     "errors": {
@@ -92,10 +93,10 @@
     },
     "notes": "Ghi chú",
     "tags": "Nhãn (cách nhau bằng dấu phẩy)",
-    "password": "Mật khẩu (không bắt buộc)",
+    "password": "Mật khẩu",
     "passwordSaved": "Đã lưu mật khẩu. Để trống để giữ nguyên.",
     "clearPassword": "Xóa mật khẩu đã lưu",
-    "totpSecret": "Khóa 2FA (không bắt buộc)",
+    "totpSecret": "Khóa 2FA",
     "totpSaved": "Đã lưu khóa 2FA. Để trống để giữ nguyên.",
     "clearTotp": "Xóa khóa 2FA đã lưu",
     "tabSection": "Tab của tài khoản",
@@ -219,7 +220,8 @@
       "grok": "Chạy một lần trong PowerShell (Grok Build của xAI)."
     },
     "webNote": "ChatGPT và Grok bản web không nối được: chúng chỉ nhận MCP có địa chỉ công khai trên Internet, còn Tabby chỉ mở trên máy này.",
-    "portInvalid": "Cổng là số từ 1024 đến 65535."
+    "portInvalid": "Cổng là số từ 1024 đến 65535.",
+    "auditEmptyHint": "Khi AI agent gọi lệnh qua MCP, mỗi lệnh hiện ở đây."
   },
   "update": {
     "title": "Có bản cập nhật {{version}}",
@@ -285,8 +287,9 @@
     "copyUsername": "Chép tên đăng nhập",
     "copyPassword": "Chép mật khẩu",
     "copyTotp": "Chép mã 2FA",
-    "totpLeft": "còn {{seconds}} giây",
-    "copied": "Đã chép, tự xóa sau 30 giây"
+    "copied": "Đã chép, tự xóa sau 30 giây",
+    "menu": "Đăng nhập",
+    "copyTotpWithCode": "Chép mã 2FA: {{code}} (còn {{seconds}} giây)"
   },
   "security": {
     "open": "Bảo mật",
@@ -340,7 +343,8 @@
     "hintClose": "Esc đóng",
     "tabOpen": "đang mở",
     "selectAll_other": "Chọn tất cả {{count}} kết quả trong thanh bên",
-    "selectAll_one": "Chọn kết quả này trong thanh bên"
+    "selectAll_one": "Chọn kết quả này trong thanh bên",
+    "trigger": "Tìm nhanh…"
   },
   "settings": {
     "title": "Cài đặt",
@@ -524,7 +528,6 @@
     "bulk": {
       "title_one": "Sửa 1 tài khoản",
       "title_other": "Sửa {{count}} tài khoản",
-      "change": "Đổi mục này",
       "tags": "Nhãn",
       "addTags": "Thêm nhãn",
       "removeTags": "Bớt nhãn",
@@ -645,7 +648,9 @@
     "fileNetscape": "Lưu file cookies.txt…",
     "copied": "Đã chép {{count}} cookie.",
     "savedFile": "Đã lưu {{count}} cookie ra file.",
-    "exportFailed": "Không xuất được cookie. Thử lại."
+    "exportFailed": "Không xuất được cookie. Thử lại.",
+    "emptyTitle": "Chưa có cookie nào",
+    "emptyHint": "Cookie xuất hiện khi trang web lưu đăng nhập. Bấm “Thêm cookie” hoặc “Nhập” để thêm bằng tay."
   },
   "proxies": {
     "title": "Quản lý proxy",
@@ -778,7 +783,8 @@
       "saved_one": "Đã xuất 1 proxy.",
       "saved_other": "Đã xuất {{count}} proxy."
     },
-    "importExport": "Nhập/Xuất"
+    "importExport": "Nhập/Xuất",
+    "rowActions": "Thao tác với {{name}}"
   },
   "undo": {
     "action": "Hoàn tác",

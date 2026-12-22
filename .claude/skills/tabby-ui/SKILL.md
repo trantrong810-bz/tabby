@@ -44,6 +44,14 @@ Vùng tối: đặt class `.theme-sidebar` lên phần tử; nó gán lại toke
 Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (bảng đầy đủ ở `DESIGN.md` › Components). Class cũ phía trên được thay dần ở UI-4; khi sửa một màn, chuyển nó sang class dùng chung.
 
 - **Nút**: `.btn` (phụ), `.btn-primary`, `.btn-danger` (chỉ cho xóa), `.btn-ghost`, `.btn-icon`, `.btn-sm`. Mỗi màn tối đa một nút chính. Đang lưu: `aria-busy="true"` (tự hiện vòng xoay). Nút chỉ có icon phải có `aria-label` và `title`.
+- **Component dùng chung (đợt 3, bắt buộc, test `scripts/checks/ui-patterns.test.ts` chặn mẫu cũ)**:
+  - Ô nhập trong form: `<Field id label optional hint error>` (`components/Field.tsx`) bọc một `input`/`select`/`textarea`. Thân form trong hộp thoại: `bodyClassName="form-fields"`. Không viết `<label>chữ<input/></label>` và không dùng `.form` cũ trong hộp thoại (nhãn đậm làm chữ trong ô đậm theo, ô chọn mất mũi tên).
+  - Báo lỗi: hiện **mọi** ô sai cùng lúc. Hàm kiểm tra dừng ở lỗi đầu thì dùng `collectFieldErrors` (`field-errors.ts`).
+  - Menu lệnh: `<MenuList>` (`components/MenuList.tsx`): mở là focus mục đầu, ↑/↓/Home/End, Esc đóng và trả focus về nút mở. Nút ⋯ cuối hàng bảng: `<RowActionsMenu>`. Menu tài khoản ở thanh bên và bảng lấy cùng danh sách mục từ `account-menu.ts`. Không tự vẽ `role="menu"`.
+  - Trống: `<EmptyState title hint action>` ở giữa vùng trống, không để chữ nhỏ ở góc.
+  - Menu/khối nổi đè lên vùng trang web phải báo để ẩn trang (WebContentsView vẽ trên HTML), như `onPopupChange` của `AddressBar`, `CredentialBar`.
+  - CSS cho form của một màn (`.xxx-screen form`) phải loại form của hộp thoại: `form:not(.dialog-form)`.
+  - Phần tử nổi (`position: absolute`) không dùng `transform` để căn giữa nếu bên trong có menu: `transform` tạo lớp xếp chồng riêng, menu bị các hàng sau đè.
 - **Ô nhập**: `.field` > `label.field-label` + `.input` (cả `select`, `textarea`) + `.field-hint` hoặc `.field-error` (`role="alert"`, ô có `aria-invalid="true"` và `aria-describedby`). "(không bắt buộc)" đặt trong `span.optional`. Viền ô nhập dùng `--color-border-strong` (≥ 3:1). Ô tên đăng nhập, mã 2FA, URL, nhãn: `spellCheck={false}`; ô không phải mật khẩu của chính Tabby: `autoComplete="off"`. Thông báo thành công dùng `.notice-success` với `role="status"`. Không dùng `alert()`/`confirm()`: dùng `ConfirmDialog`.
 - **Hộp thoại**: dùng `Dialog.tsx` (thẻ `<dialog>` modal: tiêu đề, focus vào ô đầu tiên, Esc để đóng). Khi hộp thoại mở, trang web của tab bị ẩn (main làm sẵn).
 - **Cài đặt**: hộp modal `SettingsScreen.tsx` (`<dialog class="settings-dialog">`, 880×620, co lại ở 900×600): đầu hộp có tiêu đề và nút X (`settings.close`), menu mục bên trái (`.settings-nav`, mục đang xem `aria-current="page"`), nội dung cuộn bên phải. Đóng bằng X, Esc hoặc bấm ra nền mờ. Màn cài đặt mới thêm thành một mục ở đây, không làm trang riêng.
@@ -90,6 +98,7 @@ Bốn skill ngoài nằm cạnh skill này (nguồn và quy tắc ở `.claude/s
 ## 8. Tự kiểm tra
 
 1. `npm run lint && npm run typecheck && npm test && npm run build` xanh.
-2. Chụp ảnh màn hình đã sửa: chạy app bằng Playwright `_electron` dưới `xvfb-run -a` như `scripts/e2e/*.mjs` (cài tạm `npm i --no-save playwright-core`), chụp ở 1280×860 và 900×600, xem ảnh và so với mục 1–5. Ảnh cho chủ dự án xem dùng `deviceScaleFactor: 2`.
-3. Xem cả hai ngôn ngữ (chữ tiếng Anh thường dài hơn) và trạng thái trống/lỗi.
-4. Nếu e2e ghi đè `docs/screenshots/`, chạy `git checkout docs/screenshots` trừ khi cố ý cập nhật ảnh.
+2. **Rà soát cả app trước và sau khi sửa** bằng `scripts/e2e/ui-audit-full.mjs` (đi qua mọi màn chính ở 1280×860 và 900×600, `LANG_UI=en` cho tiếng Anh; chạy cùng kịch bản trên bản cũ để có ảnh trước). Kịch bản chạy `layout-checks.mjs` ở mỗi ảnh: thanh địa chỉ bị bóp, phần tử đè nhau, cuộn ngang, tab trang quá hẹp, tên bị cắt khi còn chỗ, ô nhập chữ đậm, khoảng trống lạ trong hộp thoại, menu bị đè. Có lỗi thì thoát mã 1. Mỗi lỗi giao diện mới sửa xong: thêm một kiểm tra vào `layout-checks.mjs` hoặc `ui-patterns.test.ts` để lỗi đó không quay lại.
+3. Chụp ảnh màn hình đã sửa: chạy app bằng Playwright `_electron` dưới `xvfb-run -a` như `scripts/e2e/*.mjs` (cài tạm `npm i --no-save playwright-core`), chụp ở 1280×860 và 900×600, xem ảnh và so với mục 1–5. Ảnh cho chủ dự án xem dùng `deviceScaleFactor: 2`.
+4. Xem cả hai ngôn ngữ (chữ tiếng Anh thường dài hơn) và trạng thái trống/lỗi.
+5. Nếu e2e ghi đè `docs/screenshots/`, chạy `git checkout docs/screenshots` trừ khi cố ý cập nhật ảnh.

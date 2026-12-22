@@ -201,7 +201,7 @@ describe('Sidebar account rows', () => {
     const { onCloseTab, user } = await setup()
     const row = screen.getByText('Shop A', { exact: false }).closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('button', { name: 'Đóng tab' }))
+    await user.click(within(row).getByRole('menuitem', { name: 'Đóng tab' }))
     expect(onCloseTab).toHaveBeenCalledWith(accounts[0])
     const closed = screen.getByText('Kênh D', { exact: false }).closest('li')!
     await user.click(within(closed).getByRole('button', { name: 'Thao tác khác' }))
