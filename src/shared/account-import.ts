@@ -482,3 +482,34 @@ export function buildErrorRowsTsv(
     lines.push([...row.cells, reasons[row.index] ?? ''].map(tsvCell).join('\t'))
   return `${lines.join('\r\n')}\r\n`
 }
+
+// ---------------------------------------------------------------------------------------------
+// Kiểm tra dữ liệu giao diện gửi sang main
+
+const SESSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+const MAX_REASON = 500
+
+/** Mã phiên nhập do main cấp (UUID). */
+export function validateImportSessionId(v: unknown): string {
+  if (typeof v !== 'string' || !SESSION_ID_RE.test(v))
+    throw new ValidationError('sessionId', 'is not an import session')
+  return v
+}
+
+/** Lý do lỗi đã dịch, theo thứ tự dòng: mỗi lý do ≤ 500 ký tự, ≤ 5000 dòng. */
+export function validateImportReasons(v: unknown): Record<number, string> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v))
+    throw new ValidationError('reasons', 'must be an object')
+  const entries = Object.entries(v as Record<string, unknown>)
+  if (entries.length > MAX_IMPORT_ROWS) throw new ValidationError('reasons', 'has too many rows')
+  const out: Record<number, string> = {}
+  for (const [key, value] of entries) {
+    const index = Number(key)
+    if (!Number.isInteger(index) || index < 1 || index > MAX_IMPORT_ROWS)
+      throw new ValidationError('reasons', 'has a bad row number')
+    if (typeof value !== 'string' || value.length > MAX_REASON)
+      throw new ValidationError('reasons', `each reason must be text of at most ${MAX_REASON}`)
+    out[index] = value
+  }
+  return out
+}

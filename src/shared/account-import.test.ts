@@ -274,3 +274,21 @@ describe('sample and error rows', () => {
     expect(readImportTable(tsv)).toEqual([['1', '', 'Zalo', 'u', 'p', 'a\nb', '']])
   })
 })
+
+describe('IPC input checks', () => {
+  it('accepts only UUID session ids', async () => {
+    const { validateImportSessionId } = await import('./account-import')
+    expect(validateImportSessionId('123e4567-e89b-12d3-a456-426614174000')).toBe(
+      '123e4567-e89b-12d3-a456-426614174000',
+    )
+    for (const bad of ['', 'x', 1, null, '../etc'])
+      expect(() => validateImportSessionId(bad)).toThrow(ValidationError)
+  })
+
+  it('accepts reasons keyed by row number', async () => {
+    const { validateImportReasons } = await import('./account-import')
+    expect(validateImportReasons({ '2': 'Loại chưa có' })).toEqual({ 2: 'Loại chưa có' })
+    for (const bad of [null, [], { x: 'a' }, { 0: 'a' }, { 1: 5 }, { 1: 'x'.repeat(501) }])
+      expect(() => validateImportReasons(bad)).toThrow(ValidationError)
+  })
+})

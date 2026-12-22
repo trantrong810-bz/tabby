@@ -35,6 +35,16 @@ const api: AppApi = {
     ipcRenderer.invoke(IPC.cookiesExportText, id, sites, format),
   exportCookiesFile: (id, sites, format) =>
     ipcRenderer.invoke(IPC.cookiesExportFile, id, sites, format),
+  previewAccountImportText: (text) => ipcRenderer.invoke(IPC.accountImportPreviewText, text),
+  previewAccountImportFile: () => ipcRenderer.invoke(IPC.accountImportPreviewFile),
+  getAccountImportCookies: (sessionId, index) =>
+    ipcRenderer.invoke(IPC.accountImportCookies, sessionId, index),
+  importAccountRow: (sessionId, index) =>
+    ipcRenderer.invoke(IPC.accountImportRow, sessionId, index),
+  copyAccountImportErrors: (sessionId, reasons) =>
+    ipcRenderer.invoke(IPC.accountImportCopyErrors, sessionId, reasons),
+  saveAccountImportSample: () => ipcRenderer.invoke(IPC.accountImportSaveSample),
+  discardAccountImport: (sessionId) => ipcRenderer.invoke(IPC.accountImportDiscard, sessionId),
   listTrash: () => ipcRenderer.invoke(IPC.trashList),
   restoreAccounts: (ids) => ipcRenderer.invoke(IPC.accountsRestore, ids),
   restoreAccountType: (id) => ipcRenderer.invoke(IPC.accountTypesRestore, id),

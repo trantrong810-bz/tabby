@@ -2,6 +2,9 @@
 import type {
   Account,
   AccountColumnKey,
+  AccountImportCookie,
+  AccountImportPreview,
+  AccountImportRowResult,
   AccountLifecyclePatch,
   AccountPatch,
   AccountSecretsPatch,
@@ -66,6 +69,17 @@ export const IPC = {
   cookiesImportFile: 'cookies:importFile',
   cookiesExportText: 'cookies:exportText',
   cookiesExportFile: 'cookies:exportFile',
+  /**
+   * Nhập tài khoản từ CSV / bảng dán từ Excel (2026-12-22). Main đọc file, giữ mật khẩu; giao diện
+   * nhận bản xem trước không có mật khẩu, giá trị cookie chỉ khi mở hộp xem cookie của một dòng.
+   */
+  accountImportPreviewText: 'accountImport:previewText',
+  accountImportPreviewFile: 'accountImport:previewFile',
+  accountImportCookies: 'accountImport:cookies',
+  accountImportRow: 'accountImport:row',
+  accountImportCopyErrors: 'accountImport:copyErrors',
+  accountImportSaveSample: 'accountImport:saveSample',
+  accountImportDiscard: 'accountImport:discard',
   trashList: 'trash:list',
   accountsRestore: 'accounts:restore',
   accountTypesRestore: 'accountTypes:restore',
@@ -306,6 +320,20 @@ export type AccApi = {
     sites: string[] | null,
     format: CookieExportFormat,
   ) => Promise<number | null>
+  /** Hộp nhập tài khoản: đọc chữ dán vào (CSV hoặc bảng Excel), so trùng, mở phiên nhập mới. */
+  previewAccountImportText: (text: string) => Promise<AccountImportPreview>
+  /** Main mở hộp chọn file (.csv, .tsv, .txt ≤ 20 MB) rồi đọc như trên; null nếu hủy. */
+  previewAccountImportFile: () => Promise<AccountImportPreview | null>
+  /** Cookie của một dòng (có giá trị) cho hộp xem cookie; chỉ xem. */
+  getAccountImportCookies: (sessionId: string, index: number) => Promise<AccountImportCookie[]>
+  /** Nhập một dòng hợp lệ: tạo tài khoản, lưu mật khẩu mã hóa, nạp cookie. Không mở tab. */
+  importAccountRow: (sessionId: string, index: number) => Promise<AccountImportRowResult>
+  /** Main chép các dòng lỗi (ô gốc, kể cả mật khẩu) + lý do vào clipboard; trả số dòng. */
+  copyAccountImportErrors: (sessionId: string, reasons: Record<number, string>) => Promise<number>
+  /** Main tạo file mẫu (mỗi loại một dòng) và mở hộp lưu file; false nếu hủy. */
+  saveAccountImportSample: () => Promise<boolean>
+  /** Hộp nhập đóng: main bỏ mật khẩu và cookie của phiên. */
+  discardAccountImport: (sessionId: string) => Promise<void>
 }
 
 /** Điều khiển tab từ giao diện. Mọi id là accountId. */
