@@ -51,7 +51,7 @@ describe('BulkEditDialog', () => {
 
   it('adds tags', async () => {
     const { user, onSubmit } = await setup()
-    await user.click(within(group('Nhãn')).getByRole('checkbox', { name: 'Đổi mục này' }))
+    await user.click(within(group('Nhãn')).getByRole('checkbox', { name: 'Nhãn' }))
     await user.type(screen.getByLabelText('Thêm nhãn'), 'vip, mới')
     await user.click(save())
     expect(onSubmit).toHaveBeenCalledWith({ addTags: ['vip', 'mới'] })
@@ -61,7 +61,7 @@ describe('BulkEditDialog', () => {
   it('checks that close minutes are greater than sleep minutes', async () => {
     const { user, onSubmit } = await setup()
     await user.click(
-      within(group('Ngủ và đóng tab')).getByRole('checkbox', { name: 'Đổi mục này' }),
+      within(group('Ngủ và đóng tab')).getByRole('checkbox', { name: 'Ngủ và đóng tab' }),
     )
     await user.click(screen.getByRole('radio', { name: 'Riêng' }))
     await user.clear(screen.getByLabelText('Ngủ sau (phút)'))
@@ -76,7 +76,7 @@ describe('BulkEditDialog', () => {
   it('sends idle null for general settings', async () => {
     const { user, onSubmit } = await setup()
     await user.click(
-      within(group('Ngủ và đóng tab')).getByRole('checkbox', { name: 'Đổi mục này' }),
+      within(group('Ngủ và đóng tab')).getByRole('checkbox', { name: 'Ngủ và đóng tab' }),
     )
     await user.click(save())
     expect(onSubmit).toHaveBeenCalledWith({ idle: null })
@@ -85,7 +85,7 @@ describe('BulkEditDialog', () => {
   it('offers only other types to move to', async () => {
     const { user, onSubmit } = await setup()
     await user.click(
-      within(group('Chuyển sang loại')).getByRole('checkbox', { name: 'Đổi mục này' }),
+      within(group('Chuyển sang loại')).getByRole('checkbox', { name: 'Chuyển sang loại' }),
     )
     const select = screen.getByRole('combobox', { name: 'Chuyển sang loại' })
     expect(
@@ -99,7 +99,7 @@ describe('BulkEditDialog', () => {
 
   it('keeps the dialog open and shows an error when saving fails', async () => {
     const { user } = await setup(vi.fn(() => Promise.reject(new Error('x'))))
-    await user.click(within(group('Luôn chạy')).getByRole('checkbox', { name: 'Đổi mục này' }))
+    await user.click(within(group('Luôn chạy')).getByRole('checkbox', { name: 'Luôn chạy' }))
     await user.click(save())
     expect((await screen.findByRole('alert')).textContent).toBe('Không lưu được. Thử lại.')
     expect(save()).toBeTruthy()

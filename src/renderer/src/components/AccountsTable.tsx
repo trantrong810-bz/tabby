@@ -12,7 +12,9 @@ import { accountDisplayName } from '../../../shared/account-name'
 import type { RowContext, SortState } from '../accounts-table'
 import { formatMemory } from '../format'
 import { clampColumnWidth, type ColumnWidths } from '../accounts-view-state'
-import { CopyIcon, MoreIcon } from './icons'
+import { CopyIcon } from './icons'
+import { MenuList, RowActionsMenu } from './MenuList'
+import { accountMenuItems } from '../account-menu'
 import { TypeIcon } from './TypeIcon'
 
 export const TABLE_ROW_HEIGHT = 36
@@ -297,22 +299,14 @@ export function AccountsTable({
                   <CopyIcon />
                 </button>
                 {openMenu === key && (
-                  <span className="menu menu-list" role="menu">
-                    {(['json', 'header'] as const).map((format) => (
-                      <button
-                        key={format}
-                        type="button"
-                        role="menuitem"
-                        className="menu-item"
-                        onClick={() => {
-                          setOpenMenu(null)
-                          onCopyCookies(account, format)
-                        }}
-                      >
-                        {t(format === 'json' ? 'accounts.copyJson' : 'accounts.copyHeader')}
-                      </button>
-                    ))}
-                  </span>
+                  <MenuList
+                    className="menu"
+                    onClose={() => setOpenMenu(null)}
+                    items={(['json', 'header'] as const).map((format) => ({
+                      label: t(format === 'json' ? 'accounts.copyJson' : 'accounts.copyHeader'),
+                      onSelect: () => onCopyCookies(account, format),
+                    }))}
+                  />
                 )}
               </span>
             )}
@@ -336,27 +330,13 @@ export function AccountsTable({
   }
 
   const numeric = (key: AccountColumnKey): boolean => key === 'id' || key === 'memory'
-  const cellClass = (key: AccountColumnKey): string | undefined => {
+  // Mỗi cột có class col-<khóa> để đặt độ rộng mặc định trong styles.css (9A, rà soát giao diện đợt 3).
+  const cellClass = (key: AccountColumnKey): string => {
     if (key === 'id') return 'num col-id'
-    if (key === 'memory') return 'num'
-    if (key === 'cookies') return 'col-cookies'
-    if (key === 'alwaysOn') return 'col-check'
-    return undefined
+    if (key === 'memory') return 'num col-memory'
+    if (key === 'alwaysOn') return 'col-check col-alwaysOn'
+    return `col-${key}`
   }
-
-  const menuItem = (label: string, run: () => void, danger = false) => (
-    <button
-      type="button"
-      role="menuitem"
-      className={`menu-item${danger ? ' menu-item-danger' : ''}`}
-      onClick={() => {
-        setOpenMenu(null)
-        run()
-      }}
-    >
-      {label}
-    </button>
-  )
 
   const onRowCheck = (id: number) => (event: MouseEvent<HTMLInputElement>) => {
     event.stopPropagation()
@@ -456,34 +436,18 @@ export function AccountsTable({
                 ))}
                 <td className="col-actions">
                   {/* Chỉ còn nút ⋯; mọi thao tác nằm trong menu (chủ dự án, rà soát giao diện đợt 2). */}
-                  <div className="row-menu">
-                    <button
-                      type="button"
-                      className="btn btn-icon btn-sm"
-                      aria-label={t('accounts.rowActions', { name })}
-                      title={t('sidebar.moreActions')}
-                      aria-haspopup="menu"
-                      aria-expanded={openMenu === `row:${account.id}`}
-                      onClick={() =>
-                        setOpenMenu(openMenu === `row:${account.id}` ? null : `row:${account.id}`)
-                      }
-                    >
-                      <MoreIcon />
-                    </button>
-                    {openMenu === `row:${account.id}` && (
-                      <div className="menu menu-list" role="menu">
-                        {menuItem(t('accounts.turnOn'), () => onTurnOn(account))}
-                        {menuItem(t('accounts.goTo'), () => onOpen(account))}
-                        {menuItem(t('common.edit'), () => onEdit(account))}
-                        {isOpen && menuItem(t('sidebar.closeTab'), () => onCloseTab(account))}
-                        {menuItem(
-                          account.alwaysOn ? t('accounts.alwaysOnOff') : t('accounts.alwaysOnOn'),
-                          () => onToggleAlwaysOn(account),
-                        )}
-                        {menuItem(t('common.delete'), () => onDelete(account), true)}
-                      </div>
-                    )}
-                  </div>
+                  <RowActionsMenu
+                    label={t('accounts.rowActions', { name })}
+                    title={t('sidebar.moreActions')}
+                    items={accountMenuItems(t, account, isOpen, {
+                      onOpen,
+                      onTurnOn,
+                      onEdit,
+                      onCloseTab,
+                      onToggleAlwaysOn,
+                      onDelete,
+                    })}
+                  />
                 </td>
               </tr>
             )

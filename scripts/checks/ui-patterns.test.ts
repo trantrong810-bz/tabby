@@ -1,0 +1,80 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+// Chặn các mẫu giao diện cũ đã gây lỗi (rà soát giao diện đợt 3: "làm sao để không lặp lỗi").
+// Thêm quy tắc mới ở đây mỗi khi một lỗi giao diện được sửa, để lỗi đó không quay lại.
+
+const root = join(import.meta.dirname, '../../src/renderer/src')
+const css = readFileSync(join(root, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const components = readdirSync(join(root, 'components'))
+  .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'))
+  .map((f) => ({ file: f, src: readFileSync(join(root, 'components', f), 'utf8') }))
+
+/** Menu chọn nhiều mục (giữ menu mở khi bấm), không phải menu lệnh: được tự vẽ. */
+const CHECKBOX_MENUS = new Set(['CookieDialog.tsx'])
+
+describe('UI patterns (đợt 3)', () => {
+  it('every <select> uses the shared .input look (or sits in <Field>, which adds it)', () => {
+    const bad: string[] = []
+    for (const { file, src } of components) {
+      for (const m of src.matchAll(/<select\b([\s\S]*?)>/g)) {
+        const before = src.slice(Math.max(0, m.index - 400), m.index)
+        const inField = before.lastIndexOf('<Field') > before.lastIndexOf('</Field>')
+        if (!/className=\{?["'`][^"'`]*\binput\b/.test(m[1] ?? '') && !inField) bad.push(file)
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('command menus use MenuList (focus, arrow keys, Esc) instead of hand-made role="menu"', () => {
+    const bad = components
+      .filter(({ file }) => file !== 'MenuList.tsx' && !CHECKBOX_MENUS.has(file))
+      .filter(({ src }) => /role="menu"|className="menu-item/.test(src))
+      .map(({ file }) => file)
+    expect(bad).toEqual([])
+  })
+
+  it('no legacy "<label>text<input/></label>" fields in dialogs: use <Field>', () => {
+    const bad: string[] = []
+    for (const { file, src } of components) {
+      if (!/<Dialog\b/.test(src)) continue
+      if (/bodyClassName="form[ "]/.test(src)) bad.push(`${file}: bodyClassName="form"`)
+      for (const m of src.matchAll(/<label(?:\s[^>]*)?>([\s\S]*?)<\/label>/g)) {
+        const inner = m[1] ?? ''
+        const textControl =
+          /<(select|textarea)\b/.test(inner) ||
+          [...inner.matchAll(/<input\b([^>]*)/g)].some(
+            (i) => !/type="(checkbox|radio)"/.test(i[1] ?? ''),
+          )
+        if (textControl) bad.push(`${file}: ${inner.trim().split('\n')[0]}`)
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('the actions column of tables is never sticky (only ⋯, unpinned; pin checkbox + ID instead)', () => {
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    const bad = rules
+      .filter(
+        ([, sel, body]) => /col-actions/.test(sel ?? '') && /position:\s*sticky/.test(body ?? ''),
+      )
+      .map(([, sel]) => sel?.trim())
+    expect(bad).toEqual([])
+  })
+
+  it('screen-level "form" selectors do not leak into dialogs opened from that screen', () => {
+    const bad = [...css.matchAll(/\.[a-z-]+-screen form(?!:not\(\.dialog-form\))/g)].map(
+      (m) => m[0],
+    )
+    expect(bad).toEqual([])
+  })
+
+  it('table row menus use RowActionsMenu, not a hand-made ⋯ button', () => {
+    const bad = components
+      .filter(({ file }) => file !== 'MenuList.tsx' && file !== 'Sidebar.tsx')
+      .filter(({ src }) => /<MoreIcon\s*\/>/.test(src))
+      .map(({ file }) => file)
+    expect(bad).toEqual([])
+  })
+})

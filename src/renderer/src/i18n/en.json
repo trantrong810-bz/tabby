@@ -58,7 +58,8 @@
     "delete": "Delete",
     "cancel": "Cancel",
     "save": "Save",
-    "close": "Close"
+    "close": "Close",
+    "optional": "(optional)"
   },
   "type": {
     "addTitle": "Add account type",
@@ -73,8 +74,8 @@
     "homeUrl": "Home page",
     "useColor": "Use a color",
     "color": "Color",
-    "label": "Display name (optional)",
-    "username": "Username (optional)",
+    "label": "Display name",
+    "username": "Username",
     "type": "Type",
     "errorGeneric": "Could not save. Please try again.",
     "errors": {
@@ -92,10 +93,10 @@
     },
     "notes": "Notes",
     "tags": "Tags (comma separated)",
-    "password": "Password (optional)",
+    "password": "Password",
     "passwordSaved": "A password is saved. Leave blank to keep it.",
     "clearPassword": "Remove the saved password",
-    "totpSecret": "2FA key (optional)",
+    "totpSecret": "2FA key",
     "totpSaved": "A 2FA key is saved. Leave blank to keep it.",
     "clearTotp": "Remove the saved 2FA key",
     "tabSection": "Account tab",
@@ -219,7 +220,8 @@
       "grok": "Run once in PowerShell (xAI's Grok Build)."
     },
     "webNote": "ChatGPT and Grok on the web can't connect: they only accept MCP servers with a public Internet address, and Tabby only listens on this computer.",
-    "portInvalid": "The port must be a number from 1024 to 65535."
+    "portInvalid": "The port must be a number from 1024 to 65535.",
+    "auditEmptyHint": "When an AI agent calls a command through MCP, each call shows up here."
   },
   "update": {
     "title": "Update {{version}} available",
@@ -285,8 +287,9 @@
     "copyUsername": "Copy username",
     "copyPassword": "Copy password",
     "copyTotp": "Copy 2FA code",
-    "totpLeft": "{{seconds}} s left",
-    "copied": "Copied, cleared in 30 seconds"
+    "copied": "Copied, cleared in 30 seconds",
+    "menu": "Sign-in",
+    "copyTotpWithCode": "Copy 2FA code: {{code}} ({{seconds}}s left)"
   },
   "security": {
     "open": "Security",
@@ -340,7 +343,8 @@
     "hintClose": "Esc close",
     "tabOpen": "open",
     "selectAll_other": "Select all {{count}} results in the sidebar",
-    "selectAll_one": "Select this result in the sidebar"
+    "selectAll_one": "Select this result in the sidebar",
+    "trigger": "Quick search…"
   },
   "settings": {
     "title": "Settings",
@@ -524,7 +528,6 @@
     "bulk": {
       "title_one": "Edit 1 account",
       "title_other": "Edit {{count}} accounts",
-      "change": "Change this",
       "tags": "Tags",
       "addTags": "Add tags",
       "removeTags": "Remove tags",
@@ -645,7 +648,9 @@
     "fileNetscape": "Save cookies.txt file…",
     "copied": "Copied {{count}} cookies.",
     "savedFile": "Saved {{count}} cookies to a file.",
-    "exportFailed": "Couldn't export cookies. Try again."
+    "exportFailed": "Couldn't export cookies. Try again.",
+    "emptyTitle": "No cookies yet",
+    "emptyHint": "Cookies appear when the site saves your sign-in. Click “Add cookie” or “Import” to add them by hand."
   },
   "proxies": {
     "title": "Proxy manager",
@@ -778,7 +783,8 @@
       "saved_one": "Exported 1 proxy.",
       "saved_other": "Exported {{count}} proxies."
     },
-    "importExport": "Import/Export"
+    "importExport": "Import/Export",
+    "rowActions": "Actions for {{name}}"
   },
   "undo": {
     "action": "Undo",

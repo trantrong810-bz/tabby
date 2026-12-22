@@ -513,6 +513,11 @@ select.input {
   font-weight: var(--font-weight-semibold);
 }
 
+.empty-state-hint {
+  margin: 0;
+  max-width: 420px;
+}
+
 .spinner {
   display: inline-block;
   width: 16px;
@@ -700,24 +705,37 @@ select.input {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+/* Chỉ danh sách tài khoản cuộn; thanh cuộn bắt đầu dưới ô tìm (rà soát giao diện đợt 3, mục 13). */
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-2) var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
 /* Phần đầu thanh bên dính trên cùng khi cuộn; không co lại khi cửa sổ thấp (rà soát giao diện đợt 2, mục 2). */
-.sidebar-content > * {
+.sidebar-content > *,
+.sidebar-scroll > * {
   flex-shrink: 0;
 }
 
+.sidebar-content > .sidebar-scroll {
+  flex-shrink: 1;
+}
+
 .sidebar-top {
-  position: sticky;
-  top: calc(-1 * var(--space-3));
+  position: relative;
   z-index: 3;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-2)) 0;
   padding: var(--space-3) var(--space-2) var(--space-1);
   background: var(--sidebar-bg);
 }
@@ -850,6 +868,54 @@ select.input {
 .type-row .add-account,
 .row-menu .more-actions {
   opacity: 0;
+}
+
+/* Hàng loại: nút + và ⋯ nổi trên mép phải (không chiếm chỗ khi ẩn), số đếm sát lề phải. Rê chuột hoặc
+   focus vào hàng thì số đếm nhường chỗ cho hai nút; tên loại chỉ bị cắt lúc đó (rà soát giao diện
+   đợt 3, mục 7: trước đây tên luôn bị cắt dù bên phải còn trống). */
+.type-row > .add-account,
+.type-row > .row-menu {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+  height: var(--control-height-sm);
+  pointer-events: none;
+}
+
+/* Menu đang mở nổi trên các hàng bên dưới (không dùng transform: nó tạo lớp xếp chồng riêng, menu bị
+   các hàng sau đè lên). */
+.type-row > .row-menu[data-open-menu] {
+  z-index: 20;
+}
+
+.type-row > .row-menu {
+  right: 2px;
+}
+
+.type-row > .add-account {
+  right: calc(2px + var(--control-height-sm));
+}
+
+.type-row:is(:hover, :focus-within) > :is(.add-account, .row-menu),
+.type-row > .row-menu[data-open-menu] {
+  pointer-events: auto;
+}
+
+.type-row:is(:hover, :focus-within) .more-actions {
+  opacity: 1;
+}
+
+.type-row .type-count {
+  margin-left: auto;
+}
+
+.type-row:is(:hover, :focus-within) > .type-toggle {
+  padding-right: calc(2 * var(--control-height-sm) + var(--space-2));
+}
+
+.type-row:is(:hover, :focus-within) .type-count {
+  display: none;
 }
 
 .type-row:hover .add-account,
@@ -1173,15 +1239,41 @@ select.input {
 }
 
 .credential-bar {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
   flex-shrink: 0;
 }
 
+.credential-button {
+  gap: var(--space-1);
+}
+
+.credential-menu {
+  top: calc(100% + var(--space-1));
+  z-index: 32;
+  min-width: 260px;
+}
+
+/* "Đã chép" nổi dưới nút, không chiếm chỗ của thanh địa chỉ (rà soát giao diện đợt 3, mục 15A). */
 .credential-copied {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 32;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-menu);
   color: var(--color-success);
   font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+/* Thanh địa chỉ luôn đủ rộng để đọc được địa chỉ (trước đây bị bóp còn ~25px). */
+.address-bar {
+  min-width: 240px;
 }
 
 .totp-code {
@@ -1213,10 +1305,6 @@ select.input {
   flex: 1;
   width: auto;
   min-width: 0;
-}
-
-.sidebar-content {
-  overflow-x: hidden;
 }
 
 .palette-search input:focus-visible {
@@ -1456,6 +1544,14 @@ h3 {
 }
 
 .form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Thân form trong hộp thoại dùng <Field> (rà soát giao diện đợt 3). Không như .form cũ, không đổi kiểu
+   của mọi <label> con: nhãn ô là .field-label, ô đánh dấu là .check. */
+.form-fields {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -1730,7 +1826,9 @@ h3 {
 }
 
 /* Bảo mật */
-.security-screen form {
+/* Chỉ form của trang (không gồm form trong hộp thoại đổi PIN: trước đây lề 24px trên/dưới lọt vào hộp
+   thoại, tạo khoảng trống lớn, rà soát giao diện đợt 3 mục 19). */
+.security-screen form:not(.dialog-form) {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -1738,14 +1836,14 @@ h3 {
   margin: var(--space-5) 0;
 }
 
-.security-screen form > label:not(.inline) {
+.security-screen form:not(.dialog-form) > label:not(.inline) {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   font-weight: var(--font-weight-semibold);
 }
 
-.security-screen form > button {
+.security-screen form:not(.dialog-form) > button {
   align-self: flex-start;
   margin-top: var(--space-1);
 }
@@ -1778,7 +1876,10 @@ h3 {
   font-family: var(--font-mono);
   font-size: var(--font-size-sm);
   line-height: var(--line-height);
-  white-space: pre;
+  /* Lệnh dài xuống dòng để thấy hết, không cuộn ngang và không chui dưới nút chép (rà soát giao
+     diện đợt 3, mục 10). Ký tự xuống dòng thật trong JSON vẫn giữ. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   scrollbar-width: thin;
 }
 
@@ -2001,6 +2102,7 @@ h3 {
 
 .mcp-note,
 .metrics-note {
+  margin-top: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
@@ -2081,19 +2183,13 @@ h3 {
 
 .metrics-actions {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.metrics-actions label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .metrics-actions input {
-  width: 80px;
+  width: 96px;
 }
 
 @media (max-width: 1000px) {
@@ -2107,7 +2203,7 @@ h3 {
 }
 
 .settings-content .metrics-actions input:not([type='checkbox']) {
-  width: 80px;
+  width: 96px;
 }
 
 .settings-content .mcp-settings input[type='number']:not([type='checkbox']) {
@@ -2734,8 +2830,11 @@ h3 {
 .page-tab {
   display: flex;
   align-items: center;
+  /* width (không chỉ flex-basis) để .page-tabs tính đúng bề rộng tự nhiên: trước đây tab co về
+     "Trang …" dù thanh còn trống (rà soát giao diện đợt 3, mục 17). Chỉ co khi thật sự hết chỗ. */
   flex: 0 1 200px;
-  min-width: 96px;
+  width: 200px;
+  min-width: 120px;
   height: 30px;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   color: var(--color-text-muted);
@@ -3171,6 +3270,36 @@ h3 {
   white-space: nowrap;
 }
 
+/* 9A (rà soát giao diện đợt 3): cột chữ hẹp hơn và lề ô 8px, để ở cửa sổ 1280 thấy được tới cột
+   Trạng thái và Luôn chạy mà không cuộn ngang. Kéo mép cột vẫn đổi được độ rộng (lưu riêng). */
+.accounts-table:not(.proxies-table) :is(th, td) {
+  padding: 0 var(--space-2);
+}
+
+.accounts-table td.col-label {
+  max-width: 140px;
+}
+
+.accounts-table td.col-type {
+  max-width: 120px;
+}
+
+.accounts-table td.col-username {
+  max-width: 160px;
+}
+
+.accounts-table td.col-notes {
+  max-width: 120px;
+}
+
+.accounts-table td.col-proxy {
+  max-width: 150px;
+}
+
+.accounts-table td.col-tags {
+  max-width: 90px;
+}
+
 .accounts-table tbody tr.selected {
   background: var(--color-selected);
 }
@@ -3193,57 +3322,36 @@ h3 {
   text-align: right;
 }
 
-/* Bảng proxy: cột Thao tác ghim ở mép phải, bảng rộng hơn cửa sổ vẫn bấm được nút. */
-.proxies-table th.col-actions,
-.proxies-table td.col-actions {
-  position: sticky;
-  right: 0;
-  background: var(--color-surface);
-  box-shadow: inset var(--border-width) 0 0 var(--color-border-subtle);
-}
-
-.proxies-table th.col-actions {
-  z-index: 2;
-}
-
-.proxies-table tbody tr:hover td.col-actions {
-  background: var(--color-surface-muted);
-}
-
-.proxies-table tbody tr.selected td.col-actions {
-  background: var(--color-selected);
-}
-
-/* Bảng tài khoản: ô chọn và cột ID ghim bên trái khi cuộn ngang; cột Thao tác không ghim, chỉ có
-   nút ⋯ (chủ dự án, rà soát giao diện đợt 2). */
-.accounts-table:not(.proxies-table) .col-select,
-.accounts-table:not(.proxies-table) .col-id {
+/* Mọi bảng quản lý (tài khoản, proxy): ô chọn và cột ID ghim bên trái khi cuộn ngang; cột Thao tác
+   không ghim, chỉ có nút ⋯ (chủ dự án, rà soát giao diện đợt 2; bảng proxy theo ở đợt 3). */
+.accounts-table .col-select,
+.accounts-table .col-id {
   position: sticky;
   z-index: 1;
   background: var(--color-surface);
 }
 
-.accounts-table:not(.proxies-table) .col-select {
+.accounts-table .col-select {
   left: 0;
   width: var(--col-select-width);
   min-width: var(--col-select-width);
   max-width: var(--col-select-width);
 }
 
-.accounts-table:not(.proxies-table) .col-id {
+.accounts-table .col-id {
   left: var(--col-select-width);
   box-shadow: inset calc(-1 * var(--border-width)) 0 0 var(--color-border-subtle);
 }
 
-.accounts-table:not(.proxies-table) th:is(.col-select, .col-id) {
+.accounts-table th:is(.col-select, .col-id) {
   z-index: 3;
 }
 
-.accounts-table:not(.proxies-table) tbody tr:hover td:is(.col-select, .col-id) {
+.accounts-table tbody tr:hover td:is(.col-select, .col-id) {
   background: var(--color-surface-muted);
 }
 
-.accounts-table:not(.proxies-table) tbody tr.selected td:is(.col-select, .col-id) {
+.accounts-table tbody tr.selected td:is(.col-select, .col-id) {
   background: var(--color-selected);
 }
 
@@ -3251,7 +3359,7 @@ h3 {
   text-align: center;
 }
 
-.accounts-table:not(.proxies-table) .col-actions {
+.accounts-table .col-actions {
   text-align: center;
 }
 
@@ -3261,10 +3369,6 @@ h3 {
   margin: 0;
   vertical-align: middle;
   cursor: pointer;
-}
-
-.proxies-table tbody tr.highlighted td.col-actions {
-  background: var(--color-accent-soft);
 }
 
 .accounts-table td.col-actions > * {
@@ -3367,34 +3471,28 @@ h3 {
 .bulk-form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0;
 }
 
 .bulk-section {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
 }
 
-.bulk-section legend {
-  padding: 0 var(--space-1);
-  font-weight: var(--font-weight-semibold);
+.bulk-section:last-of-type {
+  border-bottom: 0;
 }
 
 .bulk-change {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 .bulk-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-2);
+  margin: var(--space-2) 0 var(--space-1);
+  padding-left: calc(16px + var(--space-2));
 }
 
 .radio-row {
@@ -3629,9 +3727,22 @@ html.lock-overlay #root {
 }
 
 .table-proxy {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Cột Proxy hẹp (9A): tên proxy co lại có "…", chữ "lỗi" luôn hiện đủ (rà soát giao diện đợt 3). */
+.table-proxy > .link-button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table-proxy > .table-proxy-bad {
+  flex-shrink: 0;
 }
 
 .table-proxy-bad,
@@ -3753,11 +3864,8 @@ html.lock-overlay #root {
   flex: 1;
 }
 
-.proxies-table td.col-actions {
-  white-space: nowrap;
-}
-
-.proxies-table tbody tr.highlighted td {
+.proxies-table tbody tr.highlighted td,
+.proxies-table tbody tr.highlighted td:is(.col-select, .col-id) {
   background: var(--color-accent-soft);
 }
 
@@ -3769,11 +3877,48 @@ html.lock-overlay #root {
 .proxy-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
+}
+
+/* Khoảng cách dọc giữa các ô đặt bằng lề dưới (không dùng row-gap: các ô đôi dùng subgrid 3 hàng,
+   row-gap của lưới cha sẽ chèn thêm khoảng giữa nhãn và ô). */
+.proxy-form-grid > * {
+  margin-bottom: var(--space-3);
+}
+
+.proxy-form-grid > :last-child {
+  margin-bottom: 0;
 }
 
 .proxy-form-grid .span-2 {
   grid-column: 1 / -1;
+}
+
+/* Hai ô cạnh nhau: nhãn, ô, phần dưới ô nằm trên cùng hàng của lưới (subgrid), nên nhãn dài xuống
+   dòng ở cỡ 900 không làm hai ô lệch nhau (rà soát giao diện đợt 3, mục 4). */
+.proxy-form-grid > .field:not(.span-2) {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: var(--space-1);
+}
+
+.proxy-form-grid > .proxy-form-spacer {
+  grid-row: span 3;
+}
+
+.proxy-form-grid > .field:not(.span-2) > .field-label {
+  align-self: end;
+}
+
+.field-extra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field-extra:empty {
+  display: none;
 }
 
 .proxy-account-list {

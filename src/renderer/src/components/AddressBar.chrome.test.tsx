@@ -128,6 +128,17 @@ describe('AddressBar như Chrome', () => {
     expect(onPasteAndGo).toHaveBeenCalledOnce()
   })
 
+  it('right-click menu works by keyboard: first item focused, arrows move, Esc closes (UI đợt 3, mục 16)', async () => {
+    const { input, user } = await setup()
+    await user.pointer({ keys: '[MouseRight]', target: input })
+    expect(document.activeElement?.textContent).toBe('Chép')
+    await user.keyboard('{ArrowDown}')
+    expect(document.activeElement?.textContent).toBe('Dán và đi tới')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(input)
+  })
+
   it('home page: no suggestions, no paste and go, but padlock and select-all stay', async () => {
     const { input, user, suggest } = await setup({ readOnly: true })
     await user.click(input)

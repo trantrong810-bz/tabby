@@ -111,7 +111,12 @@ describe('ProxiesScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Thêm proxy' }))
     const dialog = screen.getByRole('dialog', { name: 'Thêm proxy' })
     await user.click(within(dialog).getByRole('button', { name: 'Thêm' }))
-    expect(within(dialog).getByRole('alert').textContent).toMatch(/tên máy hoặc địa chỉ IP/)
+    // Báo mọi ô sai cùng lúc (rà soát giao diện đợt 3, mục 18): Host và Cổng.
+    const alerts = within(dialog)
+      .getAllByRole('alert')
+      .map((a) => a.textContent)
+    expect(alerts.some((a) => /tên máy hoặc địa chỉ IP/.test(a ?? ''))).toBe(true)
+    expect(alerts.some((a) => /Cổng/.test(a ?? ''))).toBe(true)
     expect(createProxy).not.toHaveBeenCalled()
     await user.type(within(dialog).getByLabelText('Host'), 'new.test')
     await user.type(within(dialog).getByLabelText('Cổng'), '99999')
@@ -153,7 +158,9 @@ describe('ProxiesScreen', () => {
   it('warns and lists the accounts, one per line, before deleting a used proxy', async () => {
     const removeProxies = vi.fn().mockResolvedValue(1)
     const { user, onAccountsChanged } = await setup({ api: { removeProxies } })
-    await user.click(within(row('VN-01')).getByRole('button', { name: 'Xóa' }))
+    // Cột Thao tác chỉ có nút ⋯ (rà soát giao diện đợt 3, mục 1); Xóa nằm trong menu.
+    await user.click(within(row('VN-01')).getByRole('button', { name: 'Thao tác với VN-01' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Xóa' }))
     const dialog = screen.getByRole('dialog', { name: 'Xóa proxy “VN-01”?' })
     expect(within(dialog).getByText('Có 2 tài khoản đang dùng proxy này:')).toBeTruthy()
     expect(

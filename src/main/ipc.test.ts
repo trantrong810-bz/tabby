@@ -78,6 +78,7 @@ function setup() {
     dismissWhatsNew: vi.fn(),
     check: vi.fn(() => Promise.resolve({ status: 'idle' })),
     version: vi.fn(() => '1.2.3'),
+    setLanguage: vi.fn(),
   }
   const unlocked = { value: true }
   const security = {
@@ -463,6 +464,15 @@ describe('update channels', () => {
     expect(await call(IPC.appVersion, 'app://ok')).toBe('1.2.3')
     expect(() => call(IPC.updatesCheck, 'https://evil.example')).toThrow(/untrusted/)
     expect(updates.check).toHaveBeenCalledOnce()
+  })
+
+  it('accepts only vi or en as the UI language', () => {
+    const { call, updates } = setup()
+    call(IPC.appSetLanguage, 'app://ok', 'en')
+    expect(updates.setLanguage).toHaveBeenCalledWith('en')
+    expect(() => call(IPC.appSetLanguage, 'app://ok', 'fr')).toThrow()
+    expect(() => call(IPC.appSetLanguage, 'https://evil.example', 'vi')).toThrow(/untrusted/)
+    expect(updates.setLanguage).toHaveBeenCalledOnce()
   })
 
   it('refuse every data channel while locked, but allow unlocking and updates', async () => {

@@ -9,6 +9,7 @@ import { ProxyDialog } from './ProxyDialog'
 import { ProxyExportDialog } from './ProxyExportDialog'
 import { ProxyImportDialog } from './ProxyImportDialog'
 import { ChevronDownIcon, CloseIcon } from './icons'
+import { MenuList, RowActionsMenu } from './MenuList'
 
 export interface ProxiesScreenProps {
   proxies: ProxyServer[]
@@ -297,42 +298,21 @@ export function ProxiesScreen({
             <ChevronDownIcon />
           </button>
           {ioMenu && (
-            <div className="menu menu-list proxies-io-menu" role="menu">
-              <button
-                type="button"
-                role="menuitem"
-                className="menu-item"
-                onClick={() => {
-                  setIoMenu(false)
-                  setModal({ kind: 'import', mode: 'paste' })
-                }}
-              >
-                {t('proxies.paste')}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="menu-item"
-                onClick={() => {
-                  setIoMenu(false)
-                  setModal({ kind: 'import', mode: 'file' })
-                }}
-              >
-                {t('proxies.importFile')}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="menu-item"
-                disabled={proxies.length === 0}
-                onClick={() => {
-                  setIoMenu(false)
-                  setModal({ kind: 'export' })
-                }}
-              >
-                {t('proxies.exportFile')}
-              </button>
-            </div>
+            <MenuList
+              className="menu proxies-io-menu"
+              onClose={() => setIoMenu(false)}
+              items={[
+                {
+                  label: t('proxies.paste'),
+                  onSelect: () => setModal({ kind: 'import', mode: 'paste' }),
+                },
+                {
+                  label: t('proxies.importFile'),
+                  onSelect: () => setModal({ kind: 'import', mode: 'file' }),
+                },
+                { label: t('proxies.exportFile'), onSelect: () => setModal({ kind: 'export' }) },
+              ]}
+            />
           )}
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setModal({ kind: 'add' })}>
@@ -396,7 +376,7 @@ export function ProxiesScreen({
                 <th
                   key={key}
                   scope="col"
-                  className={`col-head${numeric ? ' num' : ''}`}
+                  className={`col-head${numeric ? ' num' : ''}${key === 'id' ? ' col-id' : ''}`}
                   aria-sort={
                     sort?.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'
                   }
@@ -438,7 +418,7 @@ export function ProxiesScreen({
                     }
                   />
                 </td>
-                <td className="num">#{p.id}</td>
+                <td className="num col-id">#{p.id}</td>
                 <td title={p.notes || undefined}>{p.name}</td>
                 <td>{PROTOCOL_LABEL[p.protocol]}</td>
                 <td className="proxy-address">{proxyAddress(p)}</td>
@@ -467,28 +447,26 @@ export function ProxiesScreen({
                 </td>
                 <td>{time(p.checkedAt)}</td>
                 <td className="col-actions">
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    disabled={checking.has(p.id)}
-                    onClick={() => check([p.id])}
-                  >
-                    {t('proxies.check')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost"
-                    onClick={() => setModal({ kind: 'edit', id: p.id })}
-                  >
-                    {t('common.edit')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost"
-                    onClick={() => setModal({ kind: 'delete', ids: [p.id] })}
-                  >
-                    {t('common.delete')}
-                  </button>
+                  <RowActionsMenu
+                    label={t('proxies.rowActions', { name: p.name })}
+                    title={t('sidebar.moreActions')}
+                    items={[
+                      {
+                        label: t('proxies.check'),
+                        onSelect: () => check([p.id]),
+                        disabled: checking.has(p.id),
+                      },
+                      {
+                        label: t('common.edit'),
+                        onSelect: () => setModal({ kind: 'edit', id: p.id }),
+                      },
+                      {
+                        label: t('common.delete'),
+                        onSelect: () => setModal({ kind: 'delete', ids: [p.id] }),
+                        danger: true,
+                      },
+                    ]}
+                  />
                 </td>
               </tr>
             ))}

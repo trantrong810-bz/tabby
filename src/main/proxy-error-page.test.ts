@@ -14,4 +14,19 @@ describe('proxyErrorPage', () => {
     )
     expect(js).not.toContain('javascript:')
   })
+
+  it('follows the app language', () => {
+    const read = (lang: 'vi' | 'en') =>
+      decodeURIComponent(
+        proxyErrorPage('https://x.vn/', 'P', lang).slice(PROXY_ERROR_PREFIX.length),
+      )
+    const en = read('en')
+    expect(en).toContain('<html lang="en">')
+    expect(en).toContain('Proxy connection failed')
+    expect(en).toContain('Try again')
+    expect(en).not.toContain('Thử lại')
+    const vi = read('vi')
+    expect(vi).toContain('Proxy không kết nối được')
+    expect(vi).not.toContain('Try again')
+  })
 })

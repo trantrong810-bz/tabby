@@ -236,7 +236,7 @@ describe('App', () => {
     expect(window.api.navigateTab).toHaveBeenCalledWith(10, 'muse.ai')
     const row = screen.getByRole('img', { name: 'đang mở' }).closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('button', { name: 'Đóng tab' }))
+    await user.click(within(row).getByRole('menuitem', { name: 'Đóng tab' }))
     expect(window.api.closeTab).toHaveBeenCalledWith(10)
   })
 

@@ -110,15 +110,20 @@ check(
 await page.getByText('Tài khoản A').click()
 const bar = page.getByRole('group', { name: 'Thông tin đăng nhập' })
 await bar.waitFor()
-const code = await bar.locator('.totp-code').innerText()
-check('2FA code shown under the address bar', /^\d{6}$/.test(code), code)
-await bar.getByRole('button', { name: 'Chép mật khẩu' }).click()
+// Một nút "Đăng nhập ▾"; mã 2FA nằm trong menu (rà soát giao diện đợt 3, mục 15A).
+await bar.getByRole('button', { name: /Đăng nhập/ }).click()
+const totpItem = page.getByRole('menuitem', { name: /^Chép mã 2FA: \d{6}/ })
+await totpItem.waitFor()
+const code = (await totpItem.innerText()).match(/\d{6}/)?.[0] ?? ''
+check('2FA code shown in the sign-in menu', /^\d{6}$/.test(code), code)
+await page.getByRole('menuitem', { name: 'Chép mật khẩu' }).click()
 await page.getByText('Đã chép, tự xóa sau 30 giây').waitFor()
 check(
   'password copied by main',
   (await app.evaluate(({ clipboard }) => clipboard.readText())) === PASSWORD,
 )
-await bar.getByRole('button', { name: 'Chép mã 2FA' }).click()
+await bar.getByRole('button', { name: /Đăng nhập/ }).click()
+await page.getByRole('menuitem', { name: /^Chép mã 2FA/ }).click()
 const copied = await app.evaluate(({ clipboard }) => clipboard.readText())
 check('2FA code copied', /^\d{6}$/.test(copied), copied)
 

@@ -574,25 +574,31 @@ export function AccountsScreen({
           <span className="selection-bar-count" role="status">
             {t('selection.count', { count: pickedIds.length })}
           </span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => {
-              for (const a of pickedAccounts()) void window.api.openTabInBackground(a.id)
-            }}
-          >
-            {t('accounts.openTabs')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => {
-              for (const a of pickedAccounts())
-                if (statusFor(a.id) !== null) void window.api.closeTab(a.id)
-            }}
-          >
-            {t('accounts.closeTabs')}
-          </button>
+          {/* Chỉ hiện nút có việc để làm: "Bật" khi còn tài khoản chưa mở, "Đóng tab" khi có tab
+              đang mở (rà soát giao diện đợt 3, mục 12). */}
+          {pickedAccounts().some((a) => statusFor(a.id) === null) && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                for (const a of pickedAccounts()) void window.api.openTabInBackground(a.id)
+              }}
+            >
+              {t('accounts.openTabs')}
+            </button>
+          )}
+          {pickedAccounts().some((a) => statusFor(a.id) !== null) && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                for (const a of pickedAccounts())
+                  if (statusFor(a.id) !== null) void window.api.closeTab(a.id)
+              }}
+            >
+              {t('accounts.closeTabs')}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-sm"

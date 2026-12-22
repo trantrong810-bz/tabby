@@ -56,7 +56,7 @@ assert.ok(rendered < 120, 'list should be virtualized')
 
 // Cuộn hết danh sách: đo thời gian khung hình.
 const frames = await page.evaluate(async () => {
-  const el = document.querySelector('.sidebar-content')
+  const el = document.querySelector('.sidebar-scroll')
   const times = []
   let last = performance.now()
   for (let y = 0; y < el.scrollHeight; y += 300) {
@@ -70,7 +70,7 @@ const frames = await page.evaluate(async () => {
   return { n: times.length, p50: times[times.length >> 1], max: times[times.length - 1] }
 })
 console.log('scroll frames (ms):', frames)
-await page.evaluate(() => (document.querySelector('.sidebar-content').scrollTop = 0))
+await page.evaluate(() => (document.querySelector('.sidebar-scroll').scrollTop = 0))
 await shot('01-danh-sach-1000')
 
 // Mở tab một tài khoản sẽ bị xóa vĩnh viễn để có thư mục dữ liệu trang.

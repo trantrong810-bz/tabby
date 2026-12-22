@@ -115,6 +115,8 @@ export const IPC = {
   updatesCheck: 'updates:check',
   /** Số phiên bản app đang chạy. */
   appVersion: 'app:version',
+  /** Ngôn ngữ giao diện (renderer báo lúc mở và khi đổi), để trang do main tạo theo đúng ngôn ngữ. */
+  appSetLanguage: 'app:setLanguage',
   whatsNewGet: 'whatsNew:get',
   whatsNewDismiss: 'whatsNew:dismiss',
   vaultStatus: 'vault:status',
@@ -174,6 +176,7 @@ export const IPC_WHEN_LOCKED: ReadonlySet<string> = new Set([
   IPC.updatesInstall,
   IPC.whatsNewGet,
   IPC.whatsNewDismiss,
+  IPC.appSetLanguage,
 ])
 
 /** Kênh main → renderer (không phải invoke). */
@@ -388,6 +391,8 @@ export interface UpdatesApi {
   checkForUpdates: () => Promise<UpdateState>
   /** Số phiên bản app đang chạy, ví dụ "0.15.0". */
   getAppVersion: () => Promise<string>
+  /** Báo main ngôn ngữ giao diện ('vi' | 'en'), dùng cho trang lỗi proxy (rà soát giao diện đợt 3). */
+  setUiLanguage: (lang: 'vi' | 'en') => Promise<void>
   /** Mục "Có gì mới" cần hiện cho version đang chạy, hoặc null (đã xem, cài mới, hay không có mục). */
   getWhatsNew: () => Promise<WhatsNew | null>
   /** Ghi nhận đã xem "Có gì mới" của version đang chạy. */

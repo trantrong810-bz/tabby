@@ -195,6 +195,7 @@ function UnlockedApp({
   const [addressFocus, setAddressFocus] = useState(0)
   // Gợi ý hoặc menu chuột phải của ô địa chỉ đang mở: ẩn trang web để nó không che.
   const [addressPopup, setAddressPopup] = useState(false)
+  const [credentialPopup, setCredentialPopup] = useState(false)
 
   // Ctrl+K: trong giao diện bắt bằng keydown, trong trang web thì main chuyển qua onShortcut.
   useEffect(() => {
@@ -319,6 +320,7 @@ function UnlockedApp({
     trashOpen ||
     downloadsOpen ||
     addressPopup ||
+    credentialPopup ||
     cookieOpen
 
   return (
@@ -337,6 +339,13 @@ function UnlockedApp({
           tabStatusFor={tabStatusFor}
           onCloseTab={(account) => {
             void window.api.closeTab(account.id)
+          }}
+          onTurnOnAccount={(account) => void window.api.openTabInBackground(account.id)}
+          onToggleAlwaysOn={(account) => {
+            void window.api
+              .setAccountLifecycle(account.id, { alwaysOn: !account.alwaysOn })
+              .then(() => reload())
+              .catch(() => undefined)
           }}
           onSelectAccount={(account) => {
             // = "Bật" + "Đi tới": mở và chuyển sang; rời màn Quản lý tài khoản/proxy nếu đang mở.
@@ -372,7 +381,7 @@ function UnlockedApp({
             onClick={() => setPaletteOpen(true)}
           >
             <SearchIcon />
-            <span className="palette-trigger-label">{t('palette.open')}</span>
+            <span className="palette-trigger-label">{t('palette.trigger')}</span>
             <kbd className="kbd">Ctrl K</kbd>
           </button>
         </Sidebar>
@@ -520,7 +529,9 @@ function UnlockedApp({
                 >
                   <CookieIcon />
                 </button>
-                {activeAccount && <CredentialBar account={activeAccount} />}
+                {activeAccount && (
+                  <CredentialBar account={activeAccount} onPopupChange={setCredentialPopup} />
+                )}
               </div>
             )}
             {activeTab ? (

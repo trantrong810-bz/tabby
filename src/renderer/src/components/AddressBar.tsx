@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import type { AccountType, AddressSuggestions, TabState } from '../../../shared/types'
 import { BackIcon, ForwardIcon, LockIcon, ReloadIcon, SearchIcon } from './icons'
 import { TypeIcon } from './TypeIcon'
+import { MenuList } from './MenuList'
 
 export interface AddressBarProps {
   tab: TabState
@@ -370,53 +371,34 @@ export function AddressBar({
             setMenu(null)
           }}
         >
-          <div
-            className="menu-list address-menu"
-            role="menu"
+          {/* MenuList: focus vào mục đầu, ↑/↓ để chọn, Esc đóng và trả focus về ô địa chỉ (rà soát giao
+              diện đợt 3, mục 16: trước đây focus ở lại ô nhập nên Esc không đóng được menu). */}
+          <MenuList
+            className="address-menu"
             style={{ left: menu.x, top: menu.y }}
-            onMouseDown={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') setMenu(null)
+            onClose={() => {
+              setMenu(null)
+              inputRef.current?.focus({ preventScroll: true })
             }}
-          >
-            <button
-              type="button"
-              role="menuitem"
-              className="menu-item"
-              onClick={() => {
-                copyText()
-                setMenu(null)
-              }}
-            >
-              {t('address.copy')}
-            </button>
-            {!readOnly && onPasteAndGo && (
-              <button
-                type="button"
-                role="menuitem"
-                className="menu-item"
-                onClick={() => {
-                  setMenu(null)
-                  setTyped(null)
-                  onPasteAndGo()
-                }}
-              >
-                {t('address.pasteAndGo')}
-              </button>
-            )}
-            <button
-              type="button"
-              role="menuitem"
-              className="menu-item"
-              onClick={() => {
-                setMenu(null)
-                inputRef.current?.focus()
-                inputRef.current?.select()
-              }}
-            >
-              {t('address.selectAll')}
-            </button>
-          </div>
+            items={[
+              { label: t('address.copy'), onSelect: copyText },
+              ...(!readOnly && onPasteAndGo
+                ? [
+                    {
+                      label: t('address.pasteAndGo'),
+                      onSelect: () => {
+                        setTyped(null)
+                        onPasteAndGo()
+                      },
+                    },
+                  ]
+                : []),
+              {
+                label: t('address.selectAll'),
+                onSelect: () => inputRef.current?.select(),
+              },
+            ]}
+          />
         </div>
       )}
     </form>

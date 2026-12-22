@@ -96,15 +96,16 @@ export function BulkEditDialog({
     }
   }
 
+  // 5A (rà soát giao diện đợt 3): mỗi mục là một ô tick mang tên mục; tick thì hiện ô nhập ngay
+  // bên dưới. Không còn khung viền kiểu cũ và 6 ô "Đổi mục này" giống nhau.
   const section = (key: Section, legend: string, body: ReactNode) => (
-    <fieldset className="bulk-section">
-      <legend>{legend}</legend>
-      <label className="bulk-change">
+    <div className={`bulk-section${on.has(key) ? ' on' : ''}`} role="group" aria-label={legend}>
+      <label className="check bulk-change">
         <input type="checkbox" checked={on.has(key)} onChange={() => toggle(key)} />
-        {t('accounts.bulk.change')}
+        {legend}
       </label>
       {on.has(key) && <div className="bulk-body">{body}</div>}
-    </fieldset>
+    </div>
   )
 
   if (done !== null)

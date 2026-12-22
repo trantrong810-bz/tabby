@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { McpAuditEntry } from '../../../shared/types'
+import { EmptyState } from './EmptyState'
 import { SortableTh, useTableSort } from './SortableTh'
 
 export interface McpAuditLogProps {
@@ -42,7 +43,7 @@ export function McpAuditLog({ entries, onRefresh }: McpAuditLogProps) {
         </button>
       </div>
       {entries.length === 0 ? (
-        <p className="mcp-audit-empty">{t('mcp.auditEmpty')}</p>
+        <EmptyState title={t('mcp.auditEmpty')} hint={t('mcp.auditEmptyHint')} />
       ) : (
         <table>
           <thead>

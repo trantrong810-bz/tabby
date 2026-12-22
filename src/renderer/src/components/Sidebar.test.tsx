@@ -130,7 +130,7 @@ describe('Sidebar', () => {
     expect(screen.getByText('#10 (acc1) - user1')).toBeTruthy()
   })
 
-  it('a click only selects an account; double click, Enter, the Open button or right-click › Mở opens it', async () => {
+  it('a click only selects an account; double click, Enter, the Open button or right-click › Đi tới opens it', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
     const onSelectAccount = vi.fn()
@@ -156,7 +156,7 @@ describe('Sidebar', () => {
 
     await user.pointer({ keys: '[MouseRight]', target: label })
     const menuOpen = document.querySelector<HTMLElement>('.menu .menu-item')!
-    expect(menuOpen.textContent).toBe('Mở')
+    expect(menuOpen.textContent).toBe('Đi tới')
     await user.click(menuOpen)
     expect(onSelectAccount).toHaveBeenCalledTimes(4)
     expect(onSelectAccount).toHaveBeenLastCalledWith(account)
@@ -215,11 +215,11 @@ describe('Sidebar', () => {
     expect(onAddAccount).toHaveBeenCalledWith(type)
 
     await user.click(screen.getAllByRole('button', { name: 'Thao tác khác' })[0]!)
-    await user.click(screen.getByRole('button', { name: 'Sửa' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Sửa' }))
     expect(onEditType).toHaveBeenCalledWith(type)
 
     await user.click(screen.getAllByRole('button', { name: 'Thao tác khác' })[0]!)
-    await user.click(screen.getByRole('button', { name: 'Xóa' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Xóa' }))
     expect(onDeleteType).toHaveBeenCalledWith(type)
   })
 
@@ -230,7 +230,7 @@ describe('Sidebar', () => {
     await renderSidebar({ types: [type], onManageType })
     const row = screen.getByText('Facebook').closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(screen.getByRole('button', { name: 'Quản lý tài khoản' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Quản lý tài khoản' }))
     expect(onManageType).toHaveBeenCalledWith(type)
   })
 })

@@ -220,6 +220,8 @@ void app.whenReady().then(() => {
   const publishProxies = (): void => {
     if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.proxiesChanged)
   }
+  /** Ngôn ngữ giao diện do renderer báo (app:setLanguage); trang lỗi proxy dùng nó. */
+  let uiLanguage: 'vi' | 'en' = 'vi'
   const tabs = new TabManager({
     zoom: zoomStore,
     prepareLoad: (partition, wc) =>
@@ -231,7 +233,7 @@ void app.whenReady().then(() => {
       if (!proxy) return null
       proxyManager?.failed(partition)
       publishProxies()
-      return proxyErrorPage(url, proxy.name)
+      return proxyErrorPage(url, proxy.name, uiLanguage)
     },
     host: {
       addView: (view) => {
@@ -605,6 +607,9 @@ void app.whenReady().then(() => {
         return updates.state()
       },
       version: () => app.getVersion(),
+      setLanguage: (lang) => {
+        uiLanguage = lang
+      },
     },
     security,
     createPartitionCleaner({

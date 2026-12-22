@@ -8,6 +8,7 @@ import type {
 } from '../../../shared/types'
 import { validateProxyInput } from '../../../shared/proxies'
 import { ValidationError } from '../../../shared/validation'
+import { collectFieldErrors } from '../field-errors'
 import { Dialog } from './Dialog'
 
 export interface ProxyDialogProps {
@@ -55,7 +56,7 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
   const [password, setPassword] = useState('')
   const [clearPassword, setClearPassword] = useState(false)
   const [notes, setNotes] = useState(proxy?.notes ?? '')
-  const [problem, setProblem] = useState<Problem | null>(null)
+  const [problems, setProblems] = useState<Problem[]>([])
   const [busy, setBusy] = useState<'save' | 'test' | null>(null)
   const [check, setCheck] = useState<ProxyCheckResult | null>(null)
 
@@ -74,7 +75,20 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
     try {
       return validateProxyInput(raw)
     } catch (err) {
-      setProblem(problemFrom(err))
+      // Báo hết các ô sai cùng lúc, không chỉ ô đầu (rà soát giao diện đợt 3, mục 18).
+      const fields = collectFieldErrors(validateProxyInput, raw, {
+        name: { name: '' },
+        host: { host: 'proxy.vn' },
+        port: { port: 8080 },
+        username: { username: '', password: null },
+        password: { username: '', password: null },
+        notes: { notes: '' },
+      })
+      setProblems(
+        fields.length > 0
+          ? fields.map((field) => problemFrom(new ValidationError(field, 'invalid')))
+          : [problemFrom(err)],
+      )
       return null
     }
   }
@@ -85,14 +99,14 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
     const input = build()
     if (!input) return
     setBusy('save')
-    setProblem(null)
+    setProblems([])
     try {
       const saved = proxy
         ? await window.api.updateProxy(proxy.id, input)
         : await window.api.createProxy(input)
       onSaved(saved)
     } catch (err) {
-      setProblem(problemFrom(err))
+      setProblems([problemFrom(err)])
       setBusy(null)
     }
   }
@@ -102,27 +116,28 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
     const input = build()
     if (!input) return
     setBusy('test')
-    setProblem(null)
+    setProblems([])
     setCheck(null)
     try {
       setCheck(await window.api.testProxy(input, proxy?.id ?? null))
     } catch (err) {
-      setProblem(problemFrom(err))
+      setProblems([problemFrom(err)])
     } finally {
       setBusy(null)
     }
   }
 
-  const errorFor = (field: Field) =>
-    problem?.field === field ? (
+  const problemFor = (field: Field): Problem | undefined => problems.find((p) => p.field === field)
+  const errorFor = (field: Field) => {
+    const problem = problemFor(field)
+    return problem ? (
       <p className="field-error" id={`proxy-${field}-error`} role="alert">
         {t(problem.key)}
       </p>
     ) : null
+  }
   const invalid = (field: Field) =>
-    problem?.field === field
-      ? { 'aria-invalid': true, 'aria-describedby': `proxy-${field}-error` }
-      : {}
+    problemFor(field) ? { 'aria-invalid': true, 'aria-describedby': `proxy-${field}-error` } : {}
 
   return (
     <Dialog
@@ -190,7 +205,7 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
             ))}
           </select>
         </div>
-        <div aria-hidden="true" />
+        <div className="proxy-form-spacer" aria-hidden="true" />
         <div className="field">
           <label className="field-label" htmlFor="proxy-host">
             {t('proxies.form.host')}
@@ -204,7 +219,7 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
             {...invalid('host')}
             onChange={(e) => setHost(e.target.value)}
           />
-          {errorFor('host')}
+          <div className="field-extra">{errorFor('host')}</div>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="proxy-port">
@@ -219,7 +234,7 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
             {...invalid('port')}
             onChange={(e) => setPort(e.target.value)}
           />
-          {errorFor('port')}
+          <div className="field-extra">{errorFor('port')}</div>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="proxy-username">
@@ -235,7 +250,7 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
             {...invalid('username')}
             onChange={(e) => setUsername(e.target.value)}
           />
-          {errorFor('username')}
+          <div className="field-extra">{errorFor('username')}</div>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="proxy-password">
@@ -252,17 +267,19 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
             {...invalid('password')}
             onChange={(e) => setPassword(e.target.value)}
           />
-          {errorFor('password')}
-          {proxy?.hasPassword && password === '' && (
-            <label className="proxy-check-row">
-              <input
-                type="checkbox"
-                checked={clearPassword}
-                onChange={(e) => setClearPassword(e.target.checked)}
-              />
-              {t('proxies.form.clearPassword')}
-            </label>
-          )}
+          <div className="field-extra">
+            {errorFor('password')}
+            {proxy?.hasPassword && password === '' && (
+              <label className="proxy-check-row">
+                <input
+                  type="checkbox"
+                  checked={clearPassword}
+                  onChange={(e) => setClearPassword(e.target.checked)}
+                />
+                {t('proxies.form.clearPassword')}
+              </label>
+            )}
+          </div>
         </div>
         <div className="field span-2">
           <label className="field-label" htmlFor="proxy-notes">
@@ -292,11 +309,13 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
               : ''}
           </p>
         )}
-        {problem && problem.field === null && (
-          <p className="notice notice-error span-2" role="alert">
-            {t(problem.key)}
-          </p>
-        )}
+        {problems
+          .filter((p) => p.field === null)
+          .map((p) => (
+            <p key={p.key} className="notice notice-error span-2" role="alert">
+              {t(p.key)}
+            </p>
+          ))}
       </div>
     </Dialog>
   )

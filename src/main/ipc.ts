@@ -114,6 +114,8 @@ export interface UpdatesController {
   check(): Promise<unknown>
   /** Số phiên bản app đang chạy. */
   version(): string
+  /** Ngôn ngữ giao diện, cho trang lỗi proxy. */
+  setLanguage(lang: 'vi' | 'en'): void
 }
 
 /** Xóa dữ liệu trang web (cookie, cache…) của tài khoản bị xóa vĩnh viễn (main/partitions.ts). */
@@ -460,6 +462,10 @@ export function registerIpc(
   handle(IPC.updatesInstall, () => updates.install())
   handle(IPC.updatesCheck, () => updates.check())
   handle(IPC.appVersion, () => updates.version())
+  handle(IPC.appSetLanguage, (lang) => {
+    if (lang !== 'vi' && lang !== 'en') throw new ValidationError('lang', "must be 'vi' or 'en'")
+    updates.setLanguage(lang)
+  })
   handle(IPC.whatsNewGet, () => updates.whatsNew())
   handle(IPC.whatsNewDismiss, () => updates.dismissWhatsNew())
 

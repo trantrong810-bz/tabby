@@ -8,7 +8,10 @@ import type {
 } from '../../../shared/types'
 import { filterCookiesBySites, siteOfPageUrl } from '../../../shared/cookies'
 import { Dialog } from './Dialog'
+import { EmptyState } from './EmptyState'
+import { Field } from './Field'
 import { ChevronDownIcon } from './icons'
+import { MenuList } from './MenuList'
 import { SortableTh, useTableSort } from './SortableTh'
 
 export interface CookieDialogProps {
@@ -300,7 +303,7 @@ export function CookieDialog({
         onClose={onClose}
         onSubmit={save}
         noValidate
-        bodyClassName="form cookie-form"
+        bodyClassName="form-fields cookie-form"
         footer={
           <>
             <button type="button" className="btn" onClick={() => setView({ kind: 'list' })}>
@@ -313,8 +316,7 @@ export function CookieDialog({
         }
       >
         {noticeEl}
-        <label>
-          {t('cookies.name')}
+        <Field id="cookie-name" label={t('cookies.name')}>
           <input
             className="input"
             value={d.name}
@@ -322,9 +324,8 @@ export function CookieDialog({
             autoComplete="off"
             onChange={(e) => patch({ name: e.target.value })}
           />
-        </label>
-        <label>
-          {t('cookies.value')}
+        </Field>
+        <Field id="cookie-value" label={t('cookies.value')}>
           <textarea
             className="input cookie-value-input"
             value={d.value}
@@ -332,9 +333,8 @@ export function CookieDialog({
             rows={3}
             onChange={(e) => patch({ value: e.target.value })}
           />
-        </label>
-        <label>
-          {t('cookies.domain')}
+        </Field>
+        <Field id="cookie-domain" label={t('cookies.domain')}>
           <input
             className="input"
             value={d.domain}
@@ -342,8 +342,8 @@ export function CookieDialog({
             autoComplete="off"
             onChange={(e) => patch({ domain: e.target.value })}
           />
-        </label>
-        <label className="inline">
+        </Field>
+        <label className="check">
           <input
             type="checkbox"
             checked={d.subdomains}
@@ -351,8 +351,7 @@ export function CookieDialog({
           />
           {t('cookies.subdomains')}
         </label>
-        <label>
-          {t('cookies.path')}
+        <Field id="cookie-path" label={t('cookies.path')}>
           <input
             className="input"
             value={d.path}
@@ -360,8 +359,8 @@ export function CookieDialog({
             autoComplete="off"
             onChange={(e) => patch({ path: e.target.value })}
           />
-        </label>
-        <label className="inline">
+        </Field>
+        <label className="check">
           <input
             type="checkbox"
             checked={d.session}
@@ -378,18 +377,16 @@ export function CookieDialog({
           {t('cookies.session')}
         </label>
         {!d.session && (
-          <label>
-            {t('cookies.expires')}
+          <Field id="cookie-expires" label={t('cookies.expires')}>
             <input
               className="input"
               type="datetime-local"
               value={d.expires}
               onChange={(e) => patch({ expires: e.target.value })}
             />
-          </label>
+          </Field>
         )}
-        <label>
-          {t('cookies.sameSite')}
+        <Field id="cookie-sameSite" label={t('cookies.sameSite')}>
           <select
             className="input"
             value={d.sameSite}
@@ -401,8 +398,8 @@ export function CookieDialog({
               </option>
             ))}
           </select>
-        </label>
-        <label className="inline">
+        </Field>
+        <label className="check">
           <input
             type="checkbox"
             checked={d.secure}
@@ -410,7 +407,7 @@ export function CookieDialog({
           />
           {t('cookies.secure')}
         </label>
-        <label className="inline">
+        <label className="check">
           <input
             type="checkbox"
             checked={d.httpOnly}
@@ -427,7 +424,7 @@ export function CookieDialog({
       <Dialog
         title={t('cookies.importTitle')}
         onClose={onClose}
-        bodyClassName="form"
+        bodyClassName="form-fields"
         footer={
           <>
             <button type="button" className="btn" onClick={() => setView({ kind: 'list' })}>
@@ -448,8 +445,7 @@ export function CookieDialog({
         }
       >
         {noticeEl}
-        <label>
-          {t('cookies.paste')}
+        <Field id="cookie-paste" label={t('cookies.paste')} hint={t('cookies.importHint')}>
           <textarea
             className="input cookie-paste"
             value={pasted}
@@ -457,8 +453,7 @@ export function CookieDialog({
             spellCheck={false}
             onChange={(e) => setPasted(e.target.value)}
           />
-        </label>
-        <p className="hint">{t('cookies.importHint')}</p>
+        </Field>
       </Dialog>
     )
 
@@ -513,22 +508,18 @@ export function CookieDialog({
               {t('cookies.export')}
             </button>
             {exportOpen && (
-              <div className="menu menu-list cookie-export-menu" role="menu">
-                {exportItems.map((item) => (
-                  <button
-                    key={`${item.target}-${item.format}`}
-                    type="button"
-                    role="menuitem"
-                    className="menu-item"
-                    onClick={() => exportTo(item.target, item.format)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+              <MenuList
+                className="menu cookie-export-menu"
+                onClose={() => setExportOpen(false)}
+                items={exportItems.map((item) => ({
+                  label: item.label,
+                  onSelect: () => exportTo(item.target, item.format),
+                }))}
+              />
             )}
           </div>
-          <button type="button" className="btn btn-primary" onClick={onClose}>
+          {/* Đóng là nút phụ: hộp này để xem, không có thao tác chính (6A, rà soát giao diện đợt 3). */}
+          <button type="button" className="btn" onClick={onClose}>
             {t('cookies.close')}
           </button>
         </>
@@ -610,7 +601,13 @@ export function CookieDialog({
         </span>
       </div>
       {noticeEl}
-      {cookies !== null && shown.length === 0 && <p className="hint">{t('cookies.none')}</p>}
+      {cookies !== null &&
+        shown.length === 0 &&
+        (cookies.length === 0 ? (
+          <EmptyState title={t('cookies.emptyTitle')} hint={t('cookies.emptyHint')} />
+        ) : (
+          <EmptyState title={t('cookies.none')} />
+        ))}
       {shown.length > 0 && (
         <div className="cookie-table-wrap">
           <table className="table cookie-table">
