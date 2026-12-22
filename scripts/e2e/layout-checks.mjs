@@ -176,6 +176,19 @@ function collect(limits) {
     if (s.justifyContent === 'center' || parseFloat(s.borderTopWidth) > 0)
       problems.push(`mục menu trông như nút: ${name(el)}`)
   }
+  // 16. Màn chào nằm trọn trong vùng chính, không phải cuộn (gộp màn chào vào màn trống).
+  const intro = document.querySelector('.main-intro')
+  if (visible(intro)) {
+    const r = intro.getBoundingClientRect()
+    const m = intro.closest('main').getBoundingClientRect()
+    if (
+      r.top < m.top - 1 ||
+      r.bottom > m.bottom + 1 ||
+      r.left < m.left - 1 ||
+      r.right > m.right + 1
+    )
+      problems.push(`màn chào tràn vùng chính (${Math.round(r.height)}/${Math.round(m.height)}px)`)
+  }
   return problems
 }
 

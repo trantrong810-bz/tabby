@@ -37,9 +37,7 @@
     "open": "Mở"
   },
   "main": {
-    "placeholder": "Bấm đúp vào một tài khoản ở thanh bên để mở.",
     "emptyTitle": "Chưa mở tài khoản nào",
-    "paletteHint": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh.",
     "backgroundTitle_one": "Có 1 tài khoản đang chạy nền",
     "backgroundTitle_other": "Có {{count}} tài khoản đang chạy nền"
   },

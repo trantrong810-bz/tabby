@@ -193,6 +193,20 @@ await page.reload()
 await page.waitForSelector('.sidebar-content')
 await wait(800)
 await shot('02-thanh-ben')
+await step('chỉ có tài khoản chạy nền', async () => {
+  const id = await page.evaluate(async () => {
+    const acc = (await window.api.listAccounts()).find((a) => a.label === 'Thư 3')
+    await window.api.setAccountLifecycle(acc.id, { alwaysOn: true })
+    return acc.id
+  })
+  await page.getByText(T('main.backgroundTitle_one'), { exact: true }).waitFor({ timeout: 5000 })
+  await shot('02b-chay-nen')
+  await page.evaluate(async (id) => {
+    await window.api.setAccountLifecycle(id, { alwaysOn: false })
+    await window.api.closeTab(id)
+  }, id)
+  await wait()
+})
 
 await step('menu loại', async () => {
   const head = page.locator('.type-row').first()

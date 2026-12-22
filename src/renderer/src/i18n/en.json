@@ -37,9 +37,7 @@
     "open": "Open"
   },
   "main": {
-    "placeholder": "Double-click an account in the sidebar to open it.",
     "emptyTitle": "No account open yet",
-    "paletteHint": "Press Ctrl+K to quickly find an account or command.",
     "backgroundTitle_one": "1 account is running in the background",
     "backgroundTitle_other": "{{count}} accounts are running in the background"
   },

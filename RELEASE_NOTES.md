@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.42.0 — 2026-12-22
+
+- Khi không mở tài khoản nào, Tabby luôn hiện màn chào với hình minh họa và 3 bước bắt đầu, không chỉ ở lần mở app đầu tiên
+- Màn chào cho biết chưa mở tài khoản nào, hoặc đang có bao nhiêu tài khoản chạy nền
+
 ## 0.41.0 — 2026-12-22
 
 - Màn Quản lý tài khoản và Quản lý proxy: bấm chuột phải vào hàng để xem mọi thao tác, không còn cột Thao tác

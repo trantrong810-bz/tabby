@@ -5,7 +5,6 @@ import { createMockApi, vaultStatus } from './test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { initI18n } from './i18n'
-import { INTRO_SEEN_KEY } from './intro'
 import type { Account, AccountType, VaultStatus } from '../../shared/types'
 
 function makeType(overrides: Partial<AccountType> = {}): AccountType {
@@ -50,8 +49,6 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
 
 describe('App', () => {
   beforeEach(() => {
-    // Màn chào lần đầu có test riêng bên dưới; các test khác xem màn trống thường.
-    localStorage.setItem(INTRO_SEEN_KEY, '1')
     window.api = createMockApi({
       listAccountTypes: vi.fn(),
       listAccounts: vi.fn(),
@@ -70,11 +67,10 @@ describe('App', () => {
     )
     expect(await screen.findByRole('heading', { name: 'Tabby', level: 1 })).toBeTruthy()
     expect(await screen.findByText('Chưa có loại tài khoản nào.')).toBeTruthy()
-    expect(screen.getByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeTruthy()
+    expect(screen.getByText('Chưa mở tài khoản nào')).toBeTruthy()
   })
 
-  it('shows the welcome screen only on the first launch', async () => {
-    localStorage.removeItem(INTRO_SEEN_KEY)
+  it('shows the welcome screen on every launch while no account is open', async () => {
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([])
     vi.mocked(window.api.listAccounts).mockResolvedValue([])
     const i18n = await initI18n()
@@ -91,7 +87,7 @@ describe('App', () => {
         'Mở hơn 100 tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.',
       ),
     ).toBeTruthy()
-    expect(screen.queryByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeNull()
+    expect(screen.getByText('Chưa mở tài khoản nào')).toBeTruthy()
     first.unmount()
 
     render(
@@ -99,8 +95,7 @@ describe('App', () => {
         <App />
       </I18nextProvider>,
     )
-    expect(await screen.findByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeTruthy()
-    expect(screen.queryByText('Chào mừng đến với Tabby')).toBeNull()
+    expect(await screen.findByText('Chào mừng đến với Tabby')).toBeTruthy()
   })
 
   it('switches to english', async () => {
@@ -187,7 +182,7 @@ describe('App', () => {
       </I18nextProvider>,
     )
     expect(await screen.findByText('Có 1 tài khoản đang chạy nền')).toBeTruthy()
-    expect(screen.getByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeTruthy()
+    expect(screen.getByText('Chào mừng đến với Tabby')).toBeTruthy()
     expect(screen.queryByTestId('tab-area')).toBeNull()
   })
 
@@ -223,7 +218,7 @@ describe('App', () => {
     const main = await screen.findByRole('main')
     await waitFor(() => expect(screen.getByRole('img', { name: 'đang mở' })).toBeTruthy())
     expect(screen.queryByRole('tablist', { name: 'Tab đang mở' })).toBeNull()
-    expect(screen.queryByText('Bấm đúp vào một tài khoản ở thanh bên để mở.')).toBeNull()
+    expect(screen.queryByText('Chào mừng đến với Tabby')).toBeNull()
     expect(within(main).getByTestId('tab-area')).toBeTruthy()
 
     await user.click(within(main).getByRole('button', { name: 'Lùi' }))
