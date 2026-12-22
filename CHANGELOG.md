@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.42.1 — 2026-12-22
+
+### Developer
+
+- Change the welcome screen lead text in vi.json and en.json and update the App test
+
+### Commits
+
+#### Fixes
+
+- d055672 fix(i18n): say the welcome screen opens unlimited accounts
+
 ## 0.42.0 — 2026-12-22
 
 ### Developer
