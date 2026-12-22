@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.45.0 — 2026-12-23
+
+- Bộ lọc ở màn Quản lý tài khoản có thêm 3 nhóm Cookie, Tên đăng nhập, Ghi chú, mỗi nhóm chọn được Có hoặc Không có. Chọn nhiều nhóm thì chỉ hiện tài khoản khớp tất cả.
+- Hộp Cookie có ô tìm ở đầu hộp: gõ tới đâu lọc tới đó, tìm theo tên cookie, tên miền và giá trị.
+- Xuất cookie theo đúng danh sách đang lọc.
+
 ## 0.44.0 — 2026-12-23
 
 - Thêm nút "Xuất tài khoản" ở màn Quản lý tài khoản và mục "Xuất ra CSV" khi bấm chuột phải vào tài khoản. File CSV có cùng 7 cột với file nhập, nên nhập lại được ngay.
