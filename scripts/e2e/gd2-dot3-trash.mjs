@@ -93,10 +93,9 @@ assert.match(await page.locator('.selection-bar-count').innerText(), /20/)
 
 // Xóa hàng loạt.
 await page.locator('.selection-bar .btn-delete').click()
-await page.waitForTimeout(200)
-await shot('04-xac-nhan-xoa-nhieu')
-await page.locator('dialog[open] .btn-danger').click()
-await page.waitForTimeout(500)
+// Từ 0.38.0 xóa hàng loạt không hỏi, có thanh Hoàn tác.
+await page.waitForTimeout(700)
+await shot('04-xoa-nhieu')
 const left = await page.evaluate(async () => (await window.api.listAccounts()).length)
 assert.equal(left, 980)
 await page.locator('.tree-filter-input').fill('')

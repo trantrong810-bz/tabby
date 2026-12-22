@@ -226,10 +226,11 @@ check('filter by a picked proxy', vnRows === 2, `rows=${vnRows}`)
 await page.keyboard.press('Escape')
 await page.getByRole('button', { name: 'Bỏ lọc theo proxy' }).click()
 
-// Bấm tên proxy: sang màn Quản lý proxy, mở sẵn hộp sửa.
-await page.locator('.accounts-table').getByRole('button', { name: 'US-gate-03' }).click()
+// Chuột phải › Mở proxy (đợt 4, trước đây bấm tên proxy): sang màn Quản lý proxy, mở sẵn hộp sửa.
+await page.locator('.accounts-table').getByText('US-gate-03').first().click({ button: 'right' })
+await page.getByRole('menuitem', { name: 'Mở proxy' }).click()
 await page.getByRole('dialog', { name: 'Sửa proxy “US-gate-03”' }).waitFor()
-check('proxy name opens the proxy screen with its edit dialog', true)
+check('the row menu opens the proxy screen with its edit dialog', true)
 await sleep(200)
 await page.screenshot({ path: join(shots, '05-sua-proxy.png') })
 await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()

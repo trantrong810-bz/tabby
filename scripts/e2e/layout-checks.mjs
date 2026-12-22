@@ -97,7 +97,7 @@ function collect(limits) {
 
   // 8. Nút trong hộp thoại/màn chính không đè lên nhau (cùng cha).
   for (const group of document.querySelectorAll(
-    '.form-actions, .dialog-footer, .toolbar-actions, .selection-bar',
+    '.form-actions, .dialog-footer, .toolbar-actions, .selection-bar, .table-status-bar',
   )) {
     const kids = [...group.children].filter(visible)
     for (let i = 0; i < kids.length; i++)
@@ -125,6 +125,56 @@ function collect(limits) {
       if (hit && !menu.contains(hit))
         problems.push(`menu bị đè: ${name(item)} nằm dưới ${name(hit)}`)
     }
+  }
+  // 11. Menu, bảng lọc đang mở nằm trọn trong cửa sổ và không bị vùng cuộn cắt (đợt 4, mục 1–2).
+  for (const el of document.querySelectorAll('[role="menu"], .filter-panel, .cell-error')) {
+    if (!visible(el)) continue
+    const r = el.getBoundingClientRect()
+    if (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight)
+      problems.push(`nổi ra ngoài cửa sổ: ${name(el)}`)
+    for (const [x, y] of [
+      [r.left + 3, r.top + r.height / 2],
+      [r.right - 3, r.top + r.height / 2],
+      [r.left + r.width / 2, r.bottom - 3],
+    ]) {
+      const hit = document.elementFromPoint(x, y)
+      if (hit && !el.contains(hit)) {
+        problems.push(`bị cắt hoặc bị đè: ${name(el)} dưới ${name(hit)}`)
+        break
+      }
+    }
+  }
+  // 12. Ô sai phải có viền đỏ (đợt 4, mục 10): viền đỏ nhiều hơn xanh lá và xanh dương.
+  for (const el of document.querySelectorAll(':is(input, select, textarea)[aria-invalid="true"]')) {
+    if (!visible(el)) continue
+    const [r, g, b] = (getComputedStyle(el).borderTopColor.match(/[\d.]+/g) ?? []).map(Number)
+    if (!(r > g + 40 && r > b + 40)) problems.push(`ô sai không có viền đỏ: ${name(el)}`)
+  }
+  // 13. Chữ không dính viền: ô nhiều dòng có lề trong, câu lỗi cách ô phía trên (đợt 4, mục 15).
+  for (const el of document.querySelectorAll('textarea')) {
+    if (visible(el) && parseFloat(getComputedStyle(el).paddingTop) < 4)
+      problems.push(`chữ dính viền trên: ${name(el)}`)
+  }
+  for (const el of document.querySelectorAll('.field-error, .metrics-note')) {
+    const prev = el.previousElementSibling
+    if (!visible(el) || !visible(prev)) continue
+    const gap = el.getBoundingClientRect().top - prev.getBoundingClientRect().bottom
+    if (gap >= 0 && gap < 3) problems.push(`chữ dính phần trên (${Math.round(gap)}px): ${name(el)}`)
+  }
+  // 14. Hộp đổi PIN: 6 ô nằm giữa hộp (đợt 4, mục 11).
+  for (const pin of document.querySelectorAll('dialog[open] .pin-input')) {
+    if (!visible(pin)) continue
+    const boxes = [...pin.children].map((c) => c.getBoundingClientRect())
+    const d = pin.closest('dialog').getBoundingClientRect()
+    const off = (boxes[0].left + boxes.at(-1).right) / 2 - (d.left + d.right) / 2
+    if (Math.abs(off) > 3) problems.push(`ô PIN lệch giữa hộp ${Math.round(off)}px`)
+  }
+  // 15. Mục menu căn trái, không viền từng nút (đợt 4, mục 12).
+  for (const el of document.querySelectorAll('.menu-item')) {
+    if (!visible(el)) continue
+    const s = getComputedStyle(el)
+    if (s.justifyContent === 'center' || parseFloat(s.borderTopWidth) > 0)
+      problems.push(`mục menu trông như nút: ${name(el)}`)
   }
   return problems
 }

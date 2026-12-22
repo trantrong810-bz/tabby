@@ -1390,10 +1390,6 @@ select.input {
   font: inherit;
 }
 
-:is(.dialog, .lock-form, .settings-content) :is(input, select, textarea)[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
 /* :not([type]) chỉ để đủ độ ưu tiên hơn luật chung phía trên; thiếu nó thì chữ dính sát viền. */
 :is(.dialog, .lock-form, .settings-content) textarea:not([type], [type='x']) {
   height: auto;
@@ -1407,6 +1403,25 @@ select.input {
   outline: none;
   border-color: var(--color-accent);
   box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+/* Ô sai: viền đỏ cả khi con trỏ đang ở trong ô (bấm Lưu là con trỏ nhảy vào ô sai đầu tiên). */
+:is(.dialog, .lock-form, .settings-content)
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='color']),
+    select,
+    textarea
+  )[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+:is(.dialog, .lock-form, .settings-content)
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='color']),
+    select,
+    textarea
+  )[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 1px var(--color-danger);
 }
 
 :is(.dialog, .lock-form, .settings-content) input[type='checkbox'] {
@@ -2130,7 +2145,7 @@ h3 {
 }
 
 .mcp-note,
-.metrics-note {
+.metrics-panel .metrics-note {
   margin-top: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
