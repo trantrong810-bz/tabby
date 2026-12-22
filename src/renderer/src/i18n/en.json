@@ -840,7 +840,6 @@
     "back": "Paste again",
     "readFailed": "Could not read the data: {{reason}}",
     "summary": "{{valid}} valid · {{error}} errors · {{duplicate}} duplicates",
-    "onlyErrors": "Only rows with errors",
     "importButton_one": "Import 1 valid row",
     "importButton_other": "Import {{count}} valid rows",
     "copyErrors": "Copy rows with errors",
@@ -916,6 +915,27 @@
       "flags": "Flags",
       "session": "Ends with the session",
       "error": "Error: {{reason}}"
-    }
+    },
+    "searchLabel": "Filter rows",
+    "searchPlaceholder": "Filter by No., name, type, username, notes, status…",
+    "filterMenu": "Row filters",
+    "filterCookies": "Cookies",
+    "filterPasswords": "Password",
+    "filterNotes": "Notes",
+    "filter": {
+      "valid": "Valid",
+      "error": "Error",
+      "duplicate": "Duplicate",
+      "imported": "Imported",
+      "failed": "Not imported",
+      "cookiesYes": "Has cookies",
+      "cookiesNo": "No cookies",
+      "passwordsYes": "Has password",
+      "passwordsNo": "No password",
+      "notesYes": "Has notes",
+      "notesNo": "No notes"
+    },
+    "shown": "Showing {{shown}} of {{total}} rows",
+    "noMatch": "No rows match the filters."
   }
 }

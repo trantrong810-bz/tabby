@@ -26,6 +26,8 @@ Stt · Tên hiển thị (không bắt buộc) · Loại · Tên đăng nhập �
 | Claude | Kế hoạch; kiểu, hợp đồng IPC, preload (`src/shared/*`, `src/preload/index.ts`); đọc file, kiểm tra dòng, bắt trùng, file mẫu, chép dòng lỗi (`src/shared/account-import.ts`); phần main giữ mật khẩu (`src/main/account-import.ts`, chủ dự án cho `skip owner`); kiểm tra đầu vào IPC (`src/main/ipc.ts`); migration 17 và repository (nhỏ); nối dây `src/main/index.ts`; i18n; nhấp đúp/Enter ở bảng; nút "Tải lại tab" và nút số cookie (nhỏ); khung props của hai hộp mới; mọi test; review; tài liệu; phát hành |
 | DeepSeek | Task 1: ô cookie nhận dạng trong `AccountTypeForm.tsx`. Task 2: `AccountImportCookiesDialog.tsx`. Task 3a: `AccountImportTable.tsx`. Task 3b: `AccountImportSummary.tsx`. Task 3c: `AccountImportDialog.tsx`. Task 4: nối dây trong `AccountsScreen.tsx` |
 
+**Thực tế (2026-12-22):** DeepSeek viết task 1, 2, 3a, 3b. Task 3c, 4 và phần tìm/lọc, màu trạng thái, icon loại trong hộp nhập do Claude viết trong channel, theo lời chủ dự án: "tao muốn mày làm tiếp ở trong channel này. Hoàn toàn. Không qua deepseek" (commit ghi `DeepSeek: skip owner`).
+
 Lệnh chạy từng task (trên máy chủ dự án, `D:\dev\tabby`, nhánh `feat/nhap-tai-khoan`), chạy `--dry-run` trước:
 
 ```powershell

@@ -7,6 +7,13 @@ import { accountImportReason } from '../account-import-reason'
 import { initI18n } from '../i18n'
 import { AccountImportTable } from './AccountImportTable'
 
+/** Chữ của ô, bỏ icon loại (chữ cái đầu chỉ để nhìn, trình đọc màn hình bỏ qua). */
+const visibleText = (el: Element): string => {
+  const copy = el.cloneNode(true) as Element
+  copy.querySelectorAll('.type-icon').forEach((icon) => icon.remove())
+  return copy.textContent ?? ''
+}
+
 // Task 3a của docs/plans/nhap-tai-khoan.md: bảng các dòng trong file nhập.
 function row(index: number, patch: Partial<AccountImportRow>): AccountImportRow {
   return {
@@ -58,7 +65,7 @@ describe('AccountImportTable', () => {
       'Cookie',
       'Trạng thái',
     ])
-    expect(cellsOf(1).map((c) => c.textContent)).toEqual([
+    expect(cellsOf(1).map(visibleText)).toEqual([
       '1',
       '',
       'An',
@@ -132,5 +139,46 @@ describe('AccountImportTable', () => {
       accountImportReason(t, row(1, { status: 'error', error: 'badField', errorDetail: 'label' })),
     ).toBe('Tên hiển thị quá dài')
     expect(accountImportReason(t, row(1, {}))).toBe('')
+  })
+})
+
+describe('AccountImportTable: type cell', () => {
+  it('always puts an icon before the type, with the app name when the type exists', async () => {
+    const i18n = await initI18n()
+    const fb = {
+      id: 1,
+      name: 'Facebook',
+      homeUrl: 'https://facebook.com/',
+      color: null,
+      icon: null,
+      autoIcon: null,
+      iconBg: null,
+      sortOrder: 1,
+      mcpEnabled: false,
+      mcpPageControl: false,
+      aiNotes: '',
+      identityCookie: 'c_user',
+      updatedAt: '2026-12-22T00:00:00.000Z',
+    }
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AccountImportTable
+          rows={[
+            row(1, { typeName: 'facebook' }),
+            row(2, { typeName: 'Zalo', typeId: null, status: 'error', error: 'unknownType' }),
+          ]}
+          results={new Map()}
+          types={[fb]}
+          onOpenAccount={vi.fn()}
+          onViewCookies={vi.fn()}
+        />
+      </I18nextProvider>,
+    )
+    const typeCells = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => within(r).getAllByRole('cell')[3]!)
+    expect(typeCells.map(visibleText)).toEqual(['Facebook', 'Zalo'])
+    expect(typeCells.every((c) => c.querySelector('.type-icon'))).toBe(true)
   })
 })

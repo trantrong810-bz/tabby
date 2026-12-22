@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AccountImportRowResult } from '../../../shared/types'
-import type { AccountImportTableProps } from './AccountImportTable'
+import { ImportTypeCell, type AccountImportTableProps } from './AccountImportTable'
 
 type RowResult = AccountImportRowResult | 'importing' | undefined
 
 interface SummaryRow {
   key: string
   name: string
+  typeId: number | null
   ok: number
   failed: number
 }
@@ -25,7 +26,8 @@ function groupKey(typeId: number | null | undefined, typeName: string): string {
 export function AccountImportSummary({
   rows,
   results,
-}: Pick<AccountImportTableProps, 'rows' | 'results'>) {
+  types,
+}: Pick<AccountImportTableProps, 'rows' | 'results' | 'types'>) {
   const { t } = useTranslation()
 
   const summary = useMemo(() => {
@@ -34,7 +36,7 @@ export function AccountImportSummary({
       const key = groupKey(row.typeId, row.typeName)
       let entry = byKey.get(key)
       if (!entry) {
-        entry = { key, name: row.typeName, ok: 0, failed: 0 }
+        entry = { key, name: row.typeName, typeId: row.typeId, ok: 0, failed: 0 }
         byKey.set(key, entry)
       }
       if (isOk(results.get(row.index))) entry.ok += 1
@@ -58,7 +60,9 @@ export function AccountImportSummary({
       <tbody>
         {summary.map((row) => (
           <tr key={row.key}>
-            <td>{row.name}</td>
+            <td>
+              <ImportTypeCell typeId={row.typeId} typeName={row.name} types={types} />
+            </td>
             <td>{row.ok}</td>
             <td>{row.failed}</td>
           </tr>

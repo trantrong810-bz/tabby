@@ -34,6 +34,7 @@ export function AccountImportCookiesDialog({
     <Dialog
       title={t('accountImport.cookiesTitle', { stt })}
       onClose={onClose}
+      bodyClassName="account-import-cookies"
       footer={
         <button type="button" className="btn" onClick={onClose}>
           {t('accountImport.close')}

@@ -5,6 +5,13 @@ import type { AccountImportRow, AccountImportRowResult } from '../../../shared/t
 import { initI18n } from '../i18n'
 import { AccountImportSummary } from './AccountImportSummary'
 
+/** Chữ của ô, bỏ icon loại (chữ cái đầu chỉ để nhìn, trình đọc màn hình bỏ qua). */
+const visibleText = (el: Element): string => {
+  const copy = el.cloneNode(true) as Element
+  copy.querySelectorAll('.type-icon').forEach((icon) => icon.remove())
+  return copy.textContent ?? ''
+}
+
 // Task 3b của docs/plans/nhap-tai-khoan.md: bảng tổng kết theo loại.
 const row = (index: number, typeName: string, typeId: number | null): AccountImportRow => ({
   index,
@@ -41,7 +48,7 @@ it('counts imported and other rows per type, in file order, with a total', async
   )
   const cells = screen
     .getAllByRole('row')
-    .map((r) => Array.from(r.querySelectorAll('th, td')).map((c) => c.textContent))
+    .map((r) => Array.from(r.querySelectorAll('th, td')).map(visibleText))
   expect(cells).toEqual([
     ['Loại', 'Thành công', 'Lỗi'],
     ['Muse', '2', '0'],

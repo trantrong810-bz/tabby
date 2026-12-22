@@ -11,6 +11,13 @@ import { initI18n } from '../i18n'
 import { createMockApi } from '../test-api'
 import { AccountImportDialog } from './AccountImportDialog'
 
+/** Chữ của ô, bỏ icon loại (chữ cái đầu chỉ để nhìn, trình đọc màn hình bỏ qua). */
+const visibleText = (el: Element): string => {
+  const copy = el.cloneNode(true) as Element
+  copy.querySelectorAll('.type-icon').forEach((icon) => icon.remove())
+  return copy.textContent ?? ''
+}
+
 // Task 3 của docs/plans/nhap-tai-khoan.md: hộp nhập tài khoản (dán/chọn file → danh sách → nhập).
 const SESSION = '123e4567-e89b-12d3-a456-426614174000'
 
@@ -131,17 +138,85 @@ describe('AccountImportDialog', () => {
     expect(rowOf('3').textContent).toContain('Không kiểm tra được trùng')
     expect(rowOf('4').textContent).toContain('Trùng với #7')
     expect(rowOf('5').textContent).toContain('Trùng dòng 1')
+    // Ô Loại luôn có icon đằng trước, cả loại chưa có trong app (chủ dự án 2026-12-22).
+    for (const stt of ['1', '2', '3']) expect(rowOf(stt).querySelector('.type-icon')).toBeTruthy()
+    // Mỗi nhóm trạng thái một màu (chủ dự án 2026-12-22).
+    const kind = (stt: string): string =>
+      rowOf(stt).querySelector('.import-status')!.className.replace('import-status ', '')
+    expect([kind('1'), kind('2'), kind('4')]).toEqual([
+      'import-status-valid',
+      'import-status-error',
+      'import-status-duplicate',
+    ])
     expect(screen.getByText('2 hợp lệ · 1 lỗi · 2 trùng')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Nhập 2 dòng hợp lệ' })).toBeTruthy()
   })
 
-  it('filters to rows with errors with a chip', async () => {
+  it('searches outside the table and filters by status, type, cookies and password', async () => {
     const { user } = await setup()
     await check(user)
-    await user.click(screen.getByRole('button', { name: 'Chỉ xem dòng lỗi' }))
-    const body = within(screen.getByRole('table')).getAllByRole('row').slice(1)
-    expect(body).toHaveLength(1)
-    expect(body[0]!.textContent).toContain('Zalo')
+    const bodyRows = (): string[] =>
+      within(screen.getAllByRole('table')[0]!)
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => within(r).getAllByRole('cell')[0]!.textContent ?? '')
+    // Ô tìm nằm ngoài bảng; tìm cả chữ ở cột Trạng thái (1B).
+    const search = screen.getByRole('searchbox', { name: 'Lọc danh sách dòng' })
+    expect(search.closest('table')).toBeNull()
+    await user.type(search, 'trùng')
+    expect(bodyRows()).toEqual(['3', '4', '5'])
+    await user.type(search, ' dòng')
+    expect(bodyRows()).toEqual(['5'])
+    expect(screen.getByText(/Đang hiện 1\/5 dòng/)).toBeTruthy()
+    await user.clear(search)
+    // Trong một nhóm là "hoặc", giữa các nhóm là "và".
+    await user.click(screen.getByRole('button', { name: 'Bộ lọc danh sách dòng' }))
+    await user.click(screen.getByRole('button', { name: 'Lỗi', pressed: false }))
+    expect(bodyRows()).toEqual(['2'])
+    await user.click(screen.getByRole('button', { name: 'Hợp lệ', pressed: false }))
+    expect(bodyRows()).toEqual(['1', '2', '3'])
+    await user.click(screen.getByRole('button', { name: 'Có cookie', pressed: false }))
+    expect(bodyRows()).toEqual(['1', '3'])
+    await user.click(screen.getByRole('button', { name: 'Có mật khẩu', pressed: false }))
+    expect(bodyRows()).toEqual(['1'])
+    await user.click(screen.getByRole('button', { name: 'Có ghi chú', pressed: false }))
+    expect(bodyRows()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Có ghi chú', pressed: true }))
+    expect(bodyRows()).toEqual(['1'])
+    // Chip Trạng thái cùng màu với nhãn trạng thái (chủ dự án 2026-12-22).
+    expect(screen.getByRole('button', { name: 'Lỗi', pressed: true }).className).toContain(
+      'import-status-error',
+    )
+    expect(screen.getByRole('button', { name: 'Hợp lệ', pressed: true }).className).toContain(
+      'import-status-valid',
+    )
+    // Lọc chỉ để xem (4A): nút nhập vẫn tính cả file.
+    expect(screen.getByRole('button', { name: 'Nhập 2 dòng hợp lệ' })).toBeTruthy()
+    // Chip đang lọc hiện dưới ô tìm, có "Xóa bộ lọc".
+    const chips = screen.getByRole('list', { name: 'Bộ lọc đang dùng' })
+    expect(within(chips).getAllByRole('listitem')).toHaveLength(4)
+    expect(within(chips).getByText('Lỗi').closest('li')!.className).toContain('import-status-error')
+    await user.click(screen.getAllByRole('button', { name: 'Xóa bộ lọc' }).at(-1)!)
+    expect(bodyRows()).toEqual(['1', '2', '3', '4', '5'])
+  })
+
+  it('filters by account type, with the type icon on the chip', async () => {
+    const { user } = await setup()
+    await check(user)
+    await user.click(screen.getByRole('button', { name: 'Bộ lọc danh sách dòng' }))
+    const muse = screen.getByRole('button', { name: /Muse/, pressed: false })
+    expect(muse.querySelector('.type-icon')).toBeTruthy()
+    await user.click(muse)
+    expect(
+      within(screen.getAllByRole('table')[0]!)
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => within(r).getAllByRole('cell')[0]!.textContent),
+    ).toEqual(['3'])
+    await user.keyboard('{Escape}')
+    // Esc đóng bảng lọc, hộp nhập vẫn mở.
+    expect(screen.queryByRole('group', { name: 'Bộ lọc danh sách dòng' })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Nhập tài khoản' })).toBeTruthy()
   })
 
   it('opens the read-only cookie viewer from the cookie count', async () => {
@@ -176,16 +251,24 @@ describe('AccountImportDialog', () => {
     ])
     expect(rowOf('1').textContent).toContain('Đã nhập')
     expect(rowOf('3').textContent).toContain('Đã nhập (1 cookie không nạp được)')
+    expect(rowOf('1').querySelector('.import-status-imported')).toBeTruthy()
+    expect(rowOf('3').querySelector('.import-status-partial')).toBeTruthy()
     expect(within(rowOf('2')).queryByRole('button', { name: /Mở tài khoản/ })).toBeNull()
     const summary = screen.getAllByRole('table').at(-1)!
     const cells = within(summary)
       .getAllByRole('row')
-      .map((r) => Array.from(r.querySelectorAll('th, td')).map((c) => c.textContent))
+      .map((r) => Array.from(r.querySelectorAll('th, td')).map(visibleText))
     expect(cells[0]).toEqual(['Loại', 'Thành công', 'Lỗi'])
     expect(cells).toContainEqual(['Facebook', '1', '2'])
     expect(cells).toContainEqual(['Muse', '1', '0'])
     expect(cells).toContainEqual(['Zalo', '0', '1'])
     expect(cells.at(-1)).toEqual(['Tổng', '2', '3'])
+    expect(
+      within(summary)
+        .getAllByRole('row')
+        .slice(1, -1)
+        .every((r) => r.querySelector('.type-icon')),
+    ).toBe(true)
     expect(screen.getByText(/Nên xóa file sau khi nhập/)).toBeTruthy()
     await user.click(within(rowOf('1')).getByRole('button', { name: 'Mở tài khoản #100 ở bảng' }))
     expect(onOpenAccount).toHaveBeenCalledWith(100)

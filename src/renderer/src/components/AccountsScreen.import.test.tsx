@@ -121,8 +121,13 @@ describe('AccountsScreen: account import and cookie column', () => {
     const user = await setup()
     await user.click(screen.getByRole('button', { name: 'Nhập tài khoản' }))
     expect(screen.getByRole('dialog', { name: 'Nhập tài khoản' })).toBeTruthy()
+    const before = vi.mocked(window.api.getCookieCounts).mock.calls.length
     await user.click(screen.getByRole('button', { name: 'fake-close' }))
     expect(screen.queryByRole('dialog', { name: 'Nhập tài khoản' })).toBeNull()
+    // Tài khoản vừa nhập có cookie: đếm lại mọi loại để cột Cookie có số.
+    await waitFor(() =>
+      expect(vi.mocked(window.api.getCookieCounts).mock.calls.length).toBe(before + 2),
+    )
   })
 
   it('"Xem tài khoản vừa nhập" shows only those accounts until the chip is cleared', async () => {

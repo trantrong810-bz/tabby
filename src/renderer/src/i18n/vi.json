@@ -840,7 +840,6 @@
     "back": "Dán lại",
     "readFailed": "Không đọc được dữ liệu: {{reason}}",
     "summary": "{{valid}} hợp lệ · {{error}} lỗi · {{duplicate}} trùng",
-    "onlyErrors": "Chỉ xem dòng lỗi",
     "importButton_one": "Nhập 1 dòng hợp lệ",
     "importButton_other": "Nhập {{count}} dòng hợp lệ",
     "copyErrors": "Chép dòng lỗi",
@@ -916,6 +915,27 @@
       "flags": "Cờ",
       "session": "Hết khi đóng phiên",
       "error": "Lỗi: {{reason}}"
-    }
+    },
+    "searchLabel": "Lọc danh sách dòng",
+    "searchPlaceholder": "Lọc theo Stt, tên, loại, tên đăng nhập, ghi chú, trạng thái…",
+    "filterMenu": "Bộ lọc danh sách dòng",
+    "filterCookies": "Cookie",
+    "filterPasswords": "Mật khẩu",
+    "filterNotes": "Ghi chú",
+    "filter": {
+      "valid": "Hợp lệ",
+      "error": "Lỗi",
+      "duplicate": "Trùng",
+      "imported": "Đã nhập",
+      "failed": "Nhập không được",
+      "cookiesYes": "Có cookie",
+      "cookiesNo": "Không có cookie",
+      "passwordsYes": "Có mật khẩu",
+      "passwordsNo": "Không có mật khẩu",
+      "notesYes": "Có ghi chú",
+      "notesNo": "Không có ghi chú"
+    },
+    "shown": "Đang hiện {{shown}}/{{total}} dòng",
+    "noMatch": "Không có dòng nào khớp bộ lọc."
   }
 }

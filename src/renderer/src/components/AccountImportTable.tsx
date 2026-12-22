@@ -1,7 +1,8 @@
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import type { AccountImportRow, AccountImportRowResult } from '../../../shared/types'
+import type { AccountImportRow, AccountImportRowResult, AccountType } from '../../../shared/types'
+import { TypeIcon } from './TypeIcon'
 import { accountImportReason } from '../account-import-reason'
 
 export interface AccountImportTableProps {
@@ -9,11 +10,42 @@ export interface AccountImportTableProps {
   results: ReadonlyMap<number, AccountImportRowResult | 'importing'>
   onOpenAccount: (accountId: number) => void
   onViewCookies: (row: AccountImportRow) => void
+  /** Loại trong app, để ô Loại có icon và tên đúng như trong app. */
+  types?: readonly AccountType[]
+}
+
+/**
+ * Ô Loại: luôn có icon đằng trước (chủ dự án 2026-12-22). Loại có trong app thì dùng icon và tên của
+ * app; loại chưa có thì icon chữ cái đầu và tên như trong file.
+ */
+export function ImportTypeCell({
+  typeId,
+  typeName,
+  types = [],
+  iconOnly = false,
+}: {
+  typeId: number | null
+  typeName: string
+  types?: readonly AccountType[]
+  /** Chỉ icon (chip lọc có chữ riêng). */
+  iconOnly?: boolean
+}) {
+  const type = typeId === null ? undefined : types.find((x) => x.id === typeId)
+  const name = type?.name ?? typeName
+  const icon = <TypeIcon type={type ?? { name, icon: null, autoIcon: null }} />
+  if (iconOnly) return icon
+  return (
+    <span className="table-type">
+      {icon}
+      <span>{name}</span>
+    </span>
+  )
 }
 
 type RowResult = AccountImportRowResult | 'importing' | undefined
 
-function statusText(t: TFunction, row: AccountImportRow, result: RowResult): string {
+/** Chữ ở cột Trạng thái (cũng dùng cho ô tìm của hộp nhập). */
+export function importStatusText(t: TFunction, row: AccountImportRow, result: RowResult): string {
   if (result === 'importing') return t('accountImport.status.importing')
   if (result) {
     if (result.ok) {
@@ -40,14 +72,29 @@ function statusText(t: TFunction, row: AccountImportRow, result: RowResult): str
   return row.noDuplicateCheck ? `${valid} · ${t('accountImport.status.noCheck')}` : valid
 }
 
+/** Nhóm màu của ô Trạng thái (chủ dự án 2026-12-22: "cần có màu để phân biệt các trạng thái"). */
+type StatusKind = 'valid' | 'error' | 'duplicate' | 'importing' | 'imported' | 'partial'
+
+function statusKind(row: AccountImportRow, result: RowResult): StatusKind {
+  if (result === 'importing') return 'importing'
+  if (result) {
+    if (result.ok) return result.cookiesFailed > 0 ? 'partial' : 'imported'
+    return result.reason === 'duplicate' ? 'duplicate' : 'error'
+  }
+  if (row.status === 'error') return 'error'
+  if (row.status === 'duplicate') return 'duplicate'
+  return 'valid'
+}
+
 interface RowProps {
   row: AccountImportRow
   result: RowResult
   onOpenAccount: (accountId: number) => void
   onViewCookies: (row: AccountImportRow) => void
+  types?: readonly AccountType[]
 }
 
-const Row = memo(function Row({ row, result, onOpenAccount, onViewCookies }: RowProps) {
+const Row = memo(function Row({ row, result, onOpenAccount, onViewCookies, types }: RowProps) {
   const { t } = useTranslation()
   const accountId = result && result !== 'importing' && result.ok ? result.accountId : null
   return (
@@ -65,11 +112,19 @@ const Row = memo(function Row({ row, result, onOpenAccount, onViewCookies }: Row
           </button>
         )}
       </td>
-      <td>{row.label}</td>
-      <td>{row.typeName}</td>
-      <td>{row.username}</td>
+      <td className="account-import-cut" title={row.label}>
+        {row.label}
+      </td>
+      <td>
+        <ImportTypeCell typeId={row.typeId} typeName={row.typeName} types={types} />
+      </td>
+      <td className="account-import-cut" title={row.username}>
+        {row.username}
+      </td>
       <td>{row.hasPassword ? t('accountImport.yes') : t('accountImport.no')}</td>
-      <td title={row.notes}>{row.notes}</td>
+      <td className="account-import-cut" title={row.notes}>
+        {row.notes}
+      </td>
       <td>
         {row.cookieCount > 0 && (
           <button
@@ -82,7 +137,11 @@ const Row = memo(function Row({ row, result, onOpenAccount, onViewCookies }: Row
           </button>
         )}
       </td>
-      <td>{statusText(t, row, result)}</td>
+      <td className="account-import-status">
+        <span className={`import-status import-status-${statusKind(row, result)}`}>
+          {importStatusText(t, row, result)}
+        </span>
+      </td>
     </tr>
   )
 })
@@ -92,34 +151,38 @@ export function AccountImportTable({
   results,
   onOpenAccount,
   onViewCookies,
+  types,
 }: AccountImportTableProps) {
   const { t } = useTranslation()
   return (
-    <table className="table">
-      <thead>
-        <tr>
-          <th scope="col">{t('accountImport.col.stt')}</th>
-          <th scope="col">{t('accountImport.col.id')}</th>
-          <th scope="col">{t('accountImport.col.label')}</th>
-          <th scope="col">{t('accountImport.col.type')}</th>
-          <th scope="col">{t('accountImport.col.username')}</th>
-          <th scope="col">{t('accountImport.col.password')}</th>
-          <th scope="col">{t('accountImport.col.notes')}</th>
-          <th scope="col">{t('accountImport.col.cookies')}</th>
-          <th scope="col">{t('accountImport.col.status')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <Row
-            key={row.index}
-            row={row}
-            result={results.get(row.index)}
-            onOpenAccount={onOpenAccount}
-            onViewCookies={onViewCookies}
-          />
-        ))}
-      </tbody>
-    </table>
+    <div className="account-import-table-wrap">
+      <table className="table account-import-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('accountImport.col.stt')}</th>
+            <th scope="col">{t('accountImport.col.id')}</th>
+            <th scope="col">{t('accountImport.col.label')}</th>
+            <th scope="col">{t('accountImport.col.type')}</th>
+            <th scope="col">{t('accountImport.col.username')}</th>
+            <th scope="col">{t('accountImport.col.password')}</th>
+            <th scope="col">{t('accountImport.col.notes')}</th>
+            <th scope="col">{t('accountImport.col.cookies')}</th>
+            <th scope="col">{t('accountImport.col.status')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <Row
+              key={row.index}
+              row={row}
+              result={results.get(row.index)}
+              onOpenAccount={onOpenAccount}
+              onViewCookies={onViewCookies}
+              types={types}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

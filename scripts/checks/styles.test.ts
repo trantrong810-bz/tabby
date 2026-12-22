@@ -32,3 +32,16 @@ describe('styles.css tokens', () => {
     expect(missing).toEqual([])
   })
 })
+
+// Kiểu nút chung của hộp thoại không được đè lên chip lọc và nút X của chip (lỗi đợt nhập tài khoản
+// 2026-12-22: chip trong hộp nhập hiện một ô trắng to thay cho dấu X).
+describe('dialog button reset', () => {
+  it('leaves the chip remove button alone', () => {
+    const generic = css.match(/button:not\([^)]*\)/g) ?? []
+    expect(generic.length).toBeGreaterThan(0)
+    for (const selector of generic) {
+      expect(selector).toContain('.chip-remove')
+      expect(selector).toContain('.chip-toggle')
+    }
+  })
+})
