@@ -53,7 +53,8 @@ import {
   validateCookieRecord,
 } from '../shared/cookies'
 import type { TabManager } from './tabs'
-import type { ProxyExportResult } from '../shared/ipc-contract'
+import type { AccountExportResult, ProxyExportResult } from '../shared/ipc-contract'
+import { validateExportIds } from '../shared/account-export'
 import type {
   ProxyCheckResult,
   ProxyImportDecisions,
@@ -207,6 +208,11 @@ export interface AccountImportController {
   discard(sessionId: string): void
 }
 
+/** Xuất tài khoản ra CSV (main/account-export.ts). */
+export interface AccountExportController {
+  exportFile(ids: number[], pin: string | null): Promise<AccountExportResult>
+}
+
 /** Proxy riêng từng tài khoản (main/proxy-service.ts). */
 export interface ProxiesController {
   list(): ProxyServer[]
@@ -270,6 +276,7 @@ export function registerIpc(
   address: AddressController,
   proxies: ProxiesController,
   accountImport: AccountImportController,
+  accountExport: AccountExportController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -388,6 +395,9 @@ export function registerIpc(
   handle(IPC.accountImportSaveSample, () => accountImport.saveSample())
   handle(IPC.accountImportDiscard, (sessionId) =>
     accountImport.discard(validateImportSessionId(sessionId)),
+  )
+  handle(IPC.accountsExportFile, (ids, pin) =>
+    accountExport.exportFile(validateExportIds(ids), pin === null ? null : validatePinAttempt(pin)),
   )
   handle(IPC.trashList, () => repo.listTrash())
   handle(IPC.accountsRestore, (ids) => repo.restoreAccounts(validateIdList(ids)))

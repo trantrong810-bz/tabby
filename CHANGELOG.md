@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.44.0 — 2026-12-23
+
+### Developer
+
+- Add `accounts:exportFile` IPC: main verifies the PIN, builds the CSV with `buildAccountExportCsv` (`src/shared/account-export.ts`, import layout) and writes it via a save dialog with mode 0600
+- Add `src/main/account-export.ts`; cookies are the home-site cookies, filtered through `validateCookieRecord` so the file re-imports cleanly
+- Add `AccountExportDialog`, the toolbar button and the table context-menu item (`onExport` in `accountMenuItems`)
+- Round-trip tests: exported files parse back with `parseImportRows`
+
+### Commits
+
+#### Features
+
+- 944df34 feat(ui): export accounts to a CSV that re-imports as is
+
 ## 0.43.0 — 2026-12-23
 
 ### Developer

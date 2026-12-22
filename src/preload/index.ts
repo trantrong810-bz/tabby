@@ -45,6 +45,7 @@ const api: AppApi = {
     ipcRenderer.invoke(IPC.accountImportCopyErrors, sessionId, reasons),
   saveAccountImportSample: () => ipcRenderer.invoke(IPC.accountImportSaveSample),
   discardAccountImport: (sessionId) => ipcRenderer.invoke(IPC.accountImportDiscard, sessionId),
+  exportAccountsFile: (ids, pin) => ipcRenderer.invoke(IPC.accountsExportFile, ids, pin),
   listTrash: () => ipcRenderer.invoke(IPC.trashList),
   restoreAccounts: (ids) => ipcRenderer.invoke(IPC.accountsRestore, ids),
   restoreAccountType: (id) => ipcRenderer.invoke(IPC.accountTypesRestore, id),

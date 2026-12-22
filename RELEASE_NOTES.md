@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.44.0 — 2026-12-23
+
+- Thêm nút "Xuất tài khoản" ở màn Quản lý tài khoản và mục "Xuất ra CSV" khi bấm chuột phải vào tài khoản. File CSV có cùng 7 cột với file nhập, nên nhập lại được ngay.
+- Xuất các tài khoản đang chọn, hoặc mọi tài khoản đang hiện khi chưa chọn tài khoản nào. File có mật khẩu và cookie đăng nhập, nên app hỏi mã PIN trước khi lưu (không dùng PIN thì chỉ hỏi xác nhận).
+
 ## 0.43.0 — 2026-12-23
 
 - Thêm nút "Nhập tài khoản" ở màn Quản lý tài khoản: dán từ Excel hoặc chọn file CSV để tạo nhiều tài khoản một lần, kèm tên đăng nhập, mật khẩu, ghi chú và cookie

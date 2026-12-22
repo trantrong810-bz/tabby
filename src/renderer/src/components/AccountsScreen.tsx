@@ -34,6 +34,7 @@ import { saveAccountCell } from '../account-cells'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { accountDisplayName } from '../../../shared/account-name'
 import { AccountImportDialog } from './AccountImportDialog'
+import { AccountExportDialog } from './AccountExportDialog'
 import { AccountsTable } from './AccountsTable'
 import { CookieDialog } from './CookieDialog'
 import { TableStatusBar } from './TableStatusBar'
@@ -71,6 +72,8 @@ export interface AccountsScreenProps {
   /** Dữ liệu đã đổi (sửa/xóa hàng loạt): App tải lại danh sách. */
   onDataChanged: () => void | Promise<void>
   onClose: () => void
+  /** false khi không dùng mã PIN: xuất tài khoản chỉ hỏi xác nhận. */
+  pinEnabled?: boolean
 }
 
 const STATUS_FILTERS: StatusFilter[] = ['open', 'sleeping', 'alwaysOn']
@@ -110,6 +113,7 @@ export function AccountsScreen({
   onAddAccount,
   onDataChanged,
   onClose,
+  pinEnabled = true,
 }: AccountsScreenProps) {
   const { t } = useTranslation()
   const [saved] = useState(() => loadAccountsView(window.localStorage))
@@ -146,6 +150,11 @@ export function AccountsScreen({
   const [cookieCounts, setCookieCounts] = useState<Record<number, number>>({})
   /** Hộp nhập tài khoản đang mở. */
   const [importOpen, setImportOpen] = useState(false)
+  /** Hộp xuất: ID theo thứ tự bảng; 'selected' = hàng đang chọn, 'shown' = mọi hàng đang hiện. */
+  const [exportFor, setExportFor] = useState<{
+    ids: number[]
+    scope: 'selected' | 'shown'
+  } | null>(null)
   /** "Xem tài khoản vừa nhập": chỉ hiện các tài khoản này (không nhớ khi đóng màn). */
   const [recentIds, setRecentIds] = useState<ReadonlySet<number> | null>(null)
   /** Hộp Cookie đầy đủ mở từ cột Cookie. */
@@ -326,14 +335,21 @@ export function AccountsScreen({
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       // Hộp nhập và hộp Cookie tự xử lý Esc của chúng.
-      if (event.key !== 'Escape' || pending !== null || importOpen || cookieFor !== null) return
+      if (
+        event.key !== 'Escape' ||
+        pending !== null ||
+        importOpen ||
+        cookieFor !== null ||
+        exportFor !== null
+      )
+        return
       if (menu !== null) setMenu(null)
       else if (pickedCount > 0) setSelection(EMPTY_SELECTION)
       else onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [menu, pending, pickedCount, onClose, importOpen, cookieFor])
+  }, [menu, pending, pickedCount, onClose, importOpen, cookieFor, exportFor])
 
   const saveColumns = (keys: AccountColumnKey[]): void => {
     setColumns(keys)
@@ -376,6 +392,31 @@ export function AccountsScreen({
     })
 
   const picked = rows.filter((a) => selection.ids.has(a.id))
+  /** Xuất: hàng đang chọn (đang hiện); chưa chọn hàng nào thì mọi hàng đang hiện (chủ dự án chọn 2A). */
+  const openExport = (): void =>
+    setExportFor(
+      pickedIds.length > 0
+        ? { ids: pickedIds, scope: 'selected' }
+        : { ids: rowIds, scope: 'shown' },
+    )
+  /** Menu chuột phải: các hàng của menu, theo thứ tự đang hiện trên bảng. */
+  const exportAccounts = (list: Account[]): void => {
+    const wanted = new Set(list.map((a) => a.id))
+    setExportFor({ ids: rowIds.filter((id) => wanted.has(id)), scope: 'selected' })
+  }
+  const exportSaved = (result: {
+    count: number
+    droppedCookies: number
+    skippedCookieRows: number
+  }): void => {
+    setExportFor(null)
+    const parts = [t('accountExport.saved', { count: result.count })]
+    if (result.droppedCookies > 0)
+      parts.push(t('accountExport.droppedCookies', { count: result.droppedCookies }))
+    if (result.skippedCookieRows > 0)
+      parts.push(t('accountExport.skippedCookieRows', { count: result.skippedCookieRows }))
+    showNotice('success', parts.join(' '))
+  }
   const pickedProxies = proxies.filter((p) => activeProxyIds.has(p.id))
   const hasChips =
     statuses.size > 0 || activeTypeIds.size > 0 || proxyFlags.size > 0 || pickedProxies.length > 0
@@ -513,6 +554,14 @@ export function AccountsScreen({
         )}
         <button type="button" className="btn accounts-columns" onClick={() => setImportOpen(true)}>
           {t('accountImport.button')}
+        </button>
+        <button
+          type="button"
+          className="btn accounts-columns"
+          disabled={rows.length === 0}
+          onClick={openExport}
+        >
+          {t('accountExport.button')}
         </button>
         <div className="accounts-popover accounts-columns">
           <button
@@ -663,6 +712,7 @@ export function AccountsScreen({
             onSetAlwaysOn: setAlwaysOn,
             onDelete: trash,
             onOpenProxy,
+            onExport: exportAccounts,
           })
         }
         onSaveCell={async (account, key, value) => {
@@ -737,6 +787,15 @@ export function AccountsScreen({
             closeImport()
             setRecentIds(new Set(ids))
           }}
+        />
+      )}
+      {exportFor && (
+        <AccountExportDialog
+          ids={exportFor.ids}
+          scope={exportFor.scope}
+          pinEnabled={pinEnabled}
+          onClose={() => setExportFor(null)}
+          onSaved={exportSaved}
         />
       )}
       {cookieFor && (

@@ -584,6 +584,8 @@
       "closeTab_one": "Close 1 tab",
       "closeTab_other": "Close {{count}} tabs",
       "openProxy": "Open proxy",
+      "export_one": "Export 1 account to CSV",
+      "export_other": "Export {{count}} accounts to CSV",
       "delete": "Delete {{count}} accounts"
     },
     "saveCellFailed": "Could not save. Try again.",
@@ -937,5 +939,27 @@
     },
     "shown": "Showing {{shown}} of {{total}} rows",
     "noMatch": "No rows match the filters."
+  },
+  "accountExport": {
+    "button": "Export accounts",
+    "title": "Export accounts",
+    "scopeSelected_one": "Export the 1 selected account to a CSV file.",
+    "scopeSelected_other": "Export the {{count}} selected accounts to a CSV file.",
+    "scopeShown_one": "Export the 1 account shown to a CSV file.",
+    "scopeShown_other": "Export the {{count}} accounts shown to a CSV file.",
+    "format": "The file uses the import layout (7 columns: No., Display name, Type, Username, Password, Notes, Cookies), so you can import it again as is. 2FA keys are not included.",
+    "warning": "The file contains passwords in plain text and sign-in cookies. Anyone with the file can sign in to these accounts.",
+    "pinHint": "Enter your PIN to continue.",
+    "pinLabel": "PIN",
+    "submit": "Choose where to save",
+    "wrongPin": "Wrong PIN.",
+    "wrongPinWait": "Wrong PIN. Try again in {{seconds}} seconds.",
+    "failed": "Could not export the file.",
+    "saved_one": "Exported 1 account.",
+    "saved_other": "Exported {{count}} accounts.",
+    "droppedCookies_one": "Left out 1 cookie in the wrong format.",
+    "droppedCookies_other": "Left out {{count}} cookies in the wrong format.",
+    "skippedCookieRows_one": "1 account has too many cookies, so its cookies were left out.",
+    "skippedCookieRows_other": "{{count}} accounts have too many cookies, so their cookies were left out."
   }
 }
