@@ -51,6 +51,8 @@ export interface AccountsTableProps {
   empty?: { title: string; hint?: string }
   /** Chép cookie của tài khoản (cột Cookie). */
   onCopyCookies?: (account: Account, format: CookieFormat) => void
+  /** Bấm số cookie: mở hộp Cookie đầy đủ của tài khoản (xem, sửa, nhập, xuất). */
+  onOpenCookies?: (account: Account) => void
   /** Vị trí cuộn lúc mở (khôi phục trạng thái làm việc). */
   initialScrollTop?: number
   /** Báo vị trí cuộn mỗi khi cuộn. */
@@ -78,6 +80,7 @@ export function AccountsTable({
   onSaveCell,
   empty,
   onCopyCookies,
+  onOpenCookies,
   initialScrollTop,
   onScrollChange,
   widths = {},
@@ -278,13 +281,25 @@ export function AccountsTable({
         const name = accountDisplayName(account)
         return (
           <span className="table-cookies">
-            <span>
-              {n === null
-                ? ''
-                : n > 0
-                  ? t('accounts.cookieCount', { count: n })
-                  : t('accounts.noCookies')}
-            </span>
+            {onOpenCookies && n !== null ? (
+              <button
+                type="button"
+                className="link-button"
+                aria-label={t('accounts.openCookies', { name })}
+                title={t('accounts.openCookies', { name })}
+                onClick={() => onOpenCookies(account)}
+              >
+                {n > 0 ? t('accounts.cookieCount', { count: n }) : t('accounts.noCookies')}
+              </button>
+            ) : (
+              <span>
+                {n === null
+                  ? ''
+                  : n > 0
+                    ? t('accounts.cookieCount', { count: n })
+                    : t('accounts.noCookies')}
+              </span>
+            )}
             {onCopyCookies && (
               <span className="row-menu">
                 <button
