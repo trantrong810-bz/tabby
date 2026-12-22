@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.43.0 — 2026-12-23
+
+### Developer
+
+- Add src/shared/account-import.ts (CSV/TSV parser, row checks, offline duplicate keys, sample CSV, error rows TSV, IPC input checks) and src/main/account-import.ts (in-memory import session holding passwords, dropped on close, lock or after 30 min)
+- New IPC channels accountImport:previewText|previewFile|cookies|row|copyErrors|saveSample|discard; preview never carries passwords, cookie values only on request
+- Migration 17: account_types.identity_cookie (c_user for Facebook); AccountType.identityCookie, accepted by type create/update
+- AccountImportDialog, AccountImportCookiesDialog, identity cookie section in AccountTypeForm, recently imported filter and full CookieDialog from the accounts table (pages=[], onReloadTab)
+- useRowTable gains doubleClick 'edit' and optional onOpen; the accounts table no longer opens on Enter or double click
+- Import dialog search and filters (src/renderer/src/account-import-filter.ts): status, type, cookies, password, notes; view only, import and copy still use the whole file
+- Status column badges and status filter chips share colours (import-status-*); type cells always show the type icon; FilterOption gains className
+- "Copy rows with errors" goes through ClipboardGuard (cleared after 30 s); header row only dropped when it looks like a header
+- Dialog generic button reset now skips .chip-remove and .chip-toggle (checked in scripts/checks/styles.test.ts)
+- scripts/e2e/nhap-tai-khoan-shots.mjs: before/after screenshots of the import flow, importing for real through main
+
+### Commits
+
+#### Features
+
+- 87e93c3 feat(ui): edit the cell on double click in the accounts table
+- 506d352 feat(ui): stop Enter from going to an account in the accounts table
+- 660bf2d feat(db): read account import files and store the identity cookie
+- e3ca15f feat(ipc): add the account import channels with input checks
+- 5de6076 feat(import): keep the account import session in main
+- 29915da feat(import): wire the account importer into the app
+- cf47b64 feat(ui): open the cookie dialog from the cookie count in the table
+- 41d485a feat(ui): offer to reload the tab from the cookie dialog
+- 20fbfbe feat(ui): add the props contract of the import cookie viewer
+- 8c05a3f feat(ui): add the props contract of the account import dialog
+- b113e40 feat(ui): show the cookies of an import row read-only
+- 37fe8ea feat(ui): add the identity cookie field to the account type form
+- 11feb3c feat(ui): add the row table of the account import dialog
+- 3419a07 feat(ui): add the per-type summary of the account import dialog
+- 8ee42a2 feat(ui): finish the account import dialog with search and filters
+
+#### Fixes
+
+- 034fe01 fix(ipc): clear copied import rows and keep rows without a header
+
 ## 0.42.1 — 2026-12-22
 
 ### Developer

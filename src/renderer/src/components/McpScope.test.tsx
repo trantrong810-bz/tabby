@@ -23,6 +23,7 @@ const type = (
   mcpEnabled,
   mcpPageControl,
   aiNotes: '',
+  identityCookie: '',
   updatedAt: '',
 })
 const account = (id: number, typeId: number, label: string, mcpEnabled = true): Account => ({

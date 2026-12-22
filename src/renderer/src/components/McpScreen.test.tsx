@@ -28,6 +28,7 @@ const fb: AccountType = {
   mcpEnabled: false,
   mcpPageControl: false,
   aiNotes: '',
+  identityCookie: '',
   updatedAt: '',
 }
 

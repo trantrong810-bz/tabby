@@ -8,6 +8,8 @@ export interface FilterOption {
   selected: boolean
   /** Icon trước chữ (vd icon loại tài khoản, như ở thanh bên). */
   icon?: ReactNode
+  /** Lớp CSS thêm cho chip (vd màu của trạng thái trong hộp nhập tài khoản). */
+  className?: string
 }
 
 export interface FilterGroup {
@@ -75,7 +77,7 @@ export function FilterPanel({
                   <button
                     key={option.key}
                     type="button"
-                    className={`chip-toggle${option.selected ? ' selected' : ''}`}
+                    className={`chip-toggle${option.selected ? ' selected' : ''}${option.className ? ` ${option.className}` : ''}`}
                     aria-pressed={option.selected}
                     onClick={() => group.onToggle(option.key)}
                   >

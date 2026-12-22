@@ -61,7 +61,10 @@
   },
   "type": {
     "addTitle": "Thêm loại tài khoản",
-    "editTitle": "Sửa loại tài khoản"
+    "editTitle": "Sửa loại tài khoản",
+    "identityTitle": "Nâng cao: cookie nhận dạng",
+    "identityCookie": "Cookie nhận dạng",
+    "identityHint": "Tên cookie chứa mã người dùng của trang, ví dụ c_user của Facebook. Hộp nhập tài khoản dùng để bắt tài khoản trùng. Để trống nếu không biết."
   },
   "account": {
     "addTitle": "Thêm tài khoản",
@@ -87,7 +90,8 @@
       "password": "Mật khẩu tối đa 1000 ký tự.",
       "totpSecret": "Khóa 2FA phải là chuỗi base32 (A–Z, 2–7) từ 16 ký tự, hoặc link otpauth://totp.",
       "sleepAfterMinutes": "Số phút ngủ phải là số nguyên từ 1 đến 129600 (3 tháng).",
-      "closeAfterMinutes": "Số phút đóng phải lớn hơn số phút ngủ, tối đa 129600 (3 tháng)."
+      "closeAfterMinutes": "Số phút đóng phải lớn hơn số phút ngủ, tối đa 129600 (3 tháng).",
+      "identityCookie": "Cookie nhận dạng chỉ gồm chữ, số và các dấu như _ - . (không khoảng trắng, không ; , =)."
     },
     "notes": "Ghi chú",
     "tags": "Nhãn (cách nhau bằng dấu phẩy)",
@@ -586,7 +590,13 @@
     "rowCount_one": "1 tài khoản",
     "rowCount_other": "{{count}} tài khoản",
     "noAccounts": "Chưa có tài khoản nào",
-    "noAccountsHint": "Bấm “Thêm tài khoản” để thêm tài khoản đầu tiên."
+    "noAccountsHint": "Bấm “Thêm tài khoản” để thêm tài khoản đầu tiên.",
+    "openCookies": "Xem và sửa cookie của {{name}}",
+    "reloadTab": "Tải lại tab",
+    "reloadTabHint": "Trang đang mở cần tải lại để nhận cookie mới.",
+    "recentFilter_one": "Vừa nhập: 1 tài khoản",
+    "recentFilter_other": "Vừa nhập: {{count}} tài khoản",
+    "recentFilterClear": "Bỏ lọc tài khoản vừa nhập"
   },
   "activity": {
     "label": "Tính năng",
@@ -815,5 +825,117 @@
     "many_one": "Đã xóa 1 tài khoản.",
     "many_other": "Đã xóa {{count}} tài khoản.",
     "hint": "Mục đã xóa nằm trong Thùng rác."
+  },
+  "accountImport": {
+    "button": "Nhập tài khoản",
+    "title": "Nhập tài khoản",
+    "pasteLabel": "Dán từ Excel hoặc nội dung file CSV",
+    "pastePlaceholder": "Stt, Tên hiển thị, Loại, Tên đăng nhập, Mật khẩu, Ghi chú, Cookies (JSON)",
+    "columnsHint": "Cột đọc theo thứ tự: Stt · Tên hiển thị (không bắt buộc) · Loại · Tên đăng nhập · Mật khẩu · Ghi chú · Cookies (JSON). Bắt buộc: Stt, Loại, và Cookies hoặc Tên đăng nhập + Mật khẩu.",
+    "pickFile": "Chọn file",
+    "sample": "Tải file mẫu",
+    "sampleHint": "File mẫu có một dòng cho mỗi loại đang có. Cookie trong file mẫu là cookie giả, không đăng nhập được gì.",
+    "sampleSaved": "Đã lưu file mẫu.",
+    "check": "Kiểm tra",
+    "back": "Dán lại",
+    "readFailed": "Không đọc được dữ liệu: {{reason}}",
+    "summary": "{{valid}} hợp lệ · {{error}} lỗi · {{duplicate}} trùng",
+    "importButton_one": "Nhập 1 dòng hợp lệ",
+    "importButton_other": "Nhập {{count}} dòng hợp lệ",
+    "copyErrors": "Chép dòng lỗi",
+    "copiedErrors_one": "Đã chép 1 dòng lỗi.",
+    "copiedErrors_other": "Đã chép {{count}} dòng lỗi.",
+    "progress": "Đang nhập {{done}}/{{total}}",
+    "col": {
+      "stt": "Stt",
+      "id": "ID",
+      "label": "Tên hiển thị",
+      "type": "Loại",
+      "username": "Tên đăng nhập",
+      "password": "Mật khẩu",
+      "notes": "Ghi chú",
+      "cookies": "Cookie",
+      "status": "Trạng thái"
+    },
+    "yes": "Có",
+    "no": "Không",
+    "openAccount": "Mở tài khoản #{{id}} ở bảng",
+    "viewCookies": "Xem cookie dòng {{stt}}",
+    "status": {
+      "valid": "Hợp lệ",
+      "error": "Lỗi: {{reason}}",
+      "duplicateAccount": "Trùng với #{{id}}",
+      "duplicateRow": "Trùng dòng {{stt}}",
+      "noCheck": "Không kiểm tra được trùng",
+      "importing": "Đang nhập",
+      "imported": "Đã nhập",
+      "importedCookiesFailed": "Đã nhập ({{count}} cookie không nạp được)",
+      "failed": "Lỗi"
+    },
+    "error": {
+      "missingStt": "thiếu Stt",
+      "missingType": "thiếu Loại",
+      "unknownType": "loại chưa có trong app",
+      "missingLogin": "cần Cookies hoặc Tên đăng nhập + Mật khẩu",
+      "badField": "{{field}} quá dài",
+      "cookiesTooLong": "Cookies quá 2 MB",
+      "badCookieJson": "Cookies không phải JSON",
+      "noCookies": "Cookies rỗng",
+      "tooManyCookies": "quá 5000 cookie",
+      "badCookies": "{{count}} cookie sai"
+    },
+    "field": {
+      "stt": "Stt",
+      "label": "Tên hiển thị",
+      "username": "Tên đăng nhập",
+      "password": "Mật khẩu",
+      "notes": "Ghi chú"
+    },
+    "doneTitle": "Đã nhập xong",
+    "summaryCol": {
+      "type": "Loại",
+      "ok": "Thành công",
+      "failed": "Lỗi",
+      "total": "Tổng"
+    },
+    "viewImported": "Xem tài khoản vừa nhập",
+    "deleteFileReminder": "File CSV có mật khẩu dạng chữ thường. Nên xóa file sau khi nhập.",
+    "confirmCloseTitle": "Dừng nhập?",
+    "confirmCloseBody": "Các dòng đã nhập vẫn giữ. Các dòng chưa nhập sẽ không được nhập.",
+    "confirmCloseOk": "Dừng và đóng",
+    "close": "Đóng",
+    "cookiesTitle": "Cookie dòng {{stt}}",
+    "cookiesEmpty": "Dòng này không có cookie.",
+    "cookie": {
+      "name": "Tên",
+      "value": "Giá trị",
+      "domain": "Tên miền",
+      "path": "Đường dẫn",
+      "expires": "Hết hạn",
+      "flags": "Cờ",
+      "session": "Hết khi đóng phiên",
+      "error": "Lỗi: {{reason}}"
+    },
+    "searchLabel": "Lọc danh sách dòng",
+    "searchPlaceholder": "Lọc theo Stt, tên, loại, tên đăng nhập, ghi chú, trạng thái…",
+    "filterMenu": "Bộ lọc danh sách dòng",
+    "filterCookies": "Cookie",
+    "filterPasswords": "Mật khẩu",
+    "filterNotes": "Ghi chú",
+    "filter": {
+      "valid": "Hợp lệ",
+      "error": "Lỗi",
+      "duplicate": "Trùng",
+      "imported": "Đã nhập",
+      "failed": "Nhập không được",
+      "cookiesYes": "Có cookie",
+      "cookiesNo": "Không có cookie",
+      "passwordsYes": "Có mật khẩu",
+      "passwordsNo": "Không có mật khẩu",
+      "notesYes": "Có ghi chú",
+      "notesNo": "Không có ghi chú"
+    },
+    "shown": "Đang hiện {{shown}}/{{total}} dòng",
+    "noMatch": "Không có dòng nào khớp bộ lọc."
   }
 }

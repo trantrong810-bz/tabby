@@ -117,6 +117,21 @@ describe('createRepository', () => {
     expect(updated.updatedAt).not.toBe('2020-01-01T00:00:00.000Z')
   })
 
+  it('creates and updates the identity cookie of a type', () => {
+    const created = repo.createAccountType({ name: 'Z', homeUrl: 'https://z.example' })
+    expect(created.identityCookie).toBe('')
+    const withCookie = repo.createAccountType({
+      name: 'Y',
+      homeUrl: 'https://y.example',
+      identityCookie: 'uid',
+    })
+    expect(withCookie.identityCookie).toBe('uid')
+    expect(repo.updateAccountType(created.id, { identityCookie: 'c_user' }).identityCookie).toBe(
+      'c_user',
+    )
+    expect(repo.updateAccountType(created.id, { name: 'Z2' }).identityCookie).toBe('c_user')
+  })
+
   it('throws NotFoundError when updating a missing or soft-deleted type', () => {
     expect(() => repo.updateAccountType(999, { name: 'X' })).toThrow(NotFoundError)
 

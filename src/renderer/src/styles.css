@@ -1460,7 +1460,7 @@ select.input {
 }
 
 :is(.dialog, .lock-form, .settings-content)
-  button:not(.btn, .nav-row, .tabs-item, .menu-item, .link-button) {
+  button:not(.btn, .nav-row, .tabs-item, .menu-item, .link-button, .chip-remove, .chip-toggle) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1477,12 +1477,28 @@ select.input {
 }
 
 :is(.dialog, .lock-form, .settings-content)
-  button:not(.btn, .nav-row, .tabs-item, .menu-item, .link-button):hover:not(:disabled) {
+  button:not(
+    .btn,
+    .nav-row,
+    .tabs-item,
+    .menu-item,
+    .link-button,
+    .chip-remove,
+    .chip-toggle
+  ):hover:not(:disabled) {
   background: var(--color-surface-hover);
 }
 
 :is(.dialog, .lock-form, .settings-content)
-  button:not(.btn, .nav-row, .tabs-item, .menu-item, .link-button):disabled {
+  button:not(
+    .btn,
+    .nav-row,
+    .tabs-item,
+    .menu-item,
+    .link-button,
+    .chip-remove,
+    .chip-toggle
+  ):disabled {
   color: var(--color-text-disabled);
   cursor: default;
 }
@@ -4348,4 +4364,136 @@ summary.disclosure > svg {
 
 details[open] > summary.disclosure > svg {
   transform: rotate(90deg);
+}
+
+/* Hộp nhập tài khoản (docs/plans/nhap-tai-khoan.md): rộng như hộp Cookie để đủ 9 cột. */
+.dialog:has(.account-import-body),
+.dialog:has(.account-import-cookies) {
+  width: min(960px, 94vw);
+}
+
+.account-import-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.account-import-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.account-import-search {
+  flex: 1;
+  min-width: 200px;
+  max-width: 420px;
+}
+
+.account-import-counts {
+  color: var(--color-text-muted);
+}
+
+.account-import-table-wrap,
+.account-import-cookies {
+  overflow-x: auto;
+}
+
+/* Không co theo thân hộp (flex): cả thân cuộn dọc, bảng dòng giữ đủ chiều cao. */
+.account-import-table-wrap {
+  flex: none;
+}
+
+/* Ghi chú và giá trị cookie dài: cắt về một dòng, rê chuột xem đủ (title). Trạng thái thì không cắt:
+   lý do lỗi là điều người dùng cần đọc. */
+.account-import-table td.account-import-cut,
+.account-import-cookies td {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-import-table td {
+  white-space: nowrap;
+}
+
+.account-import-table td.account-import-cut {
+  max-width: 150px;
+}
+
+.account-import-table td.account-import-status {
+  min-width: 180px;
+  white-space: normal;
+}
+
+/* Cửa sổ hẹp (tới 900 px): cắt ngắn hơn để cột Trạng thái vẫn nằm trong khung. */
+@media (max-width: 1000px) {
+  .account-import-table td.account-import-cut {
+    max-width: 96px;
+  }
+
+  .account-import-table td.account-import-status {
+    min-width: 150px;
+  }
+}
+
+/* Trạng thái từng dòng của hộp nhập: nhãn màu nhạt + chữ (màu không phải cách duy nhất để báo).
+   Chip lọc Trạng thái dùng đúng cặp màu này (chủ dự án 2026-12-22). */
+.import-status-valid {
+  --status-bg: var(--color-surface-muted);
+  --status-fg: var(--color-text);
+}
+
+.import-status-error {
+  --status-bg: var(--color-danger-soft);
+  --status-fg: var(--color-danger);
+}
+
+.import-status-duplicate,
+.import-status-partial {
+  --status-bg: var(--color-warning-soft);
+  --status-fg: var(--color-warning);
+}
+
+.import-status-imported {
+  --status-bg: var(--color-success-soft);
+  --status-fg: var(--color-success);
+}
+
+.import-status-importing {
+  --status-bg: var(--color-accent-soft);
+  --status-fg: var(--color-accent);
+}
+
+.import-status {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--status-bg);
+  color: var(--status-fg);
+  line-height: var(--line-height-tight);
+}
+
+/* Chip lọc Trạng thái: cùng màu nền và màu chữ với nhãn trạng thái; được chọn thì có viền cùng màu. */
+.chip.import-status-chip,
+.chip-toggle.import-status-chip,
+.chip-toggle.import-status-chip:hover {
+  border-color: transparent;
+  background: var(--status-bg);
+  color: var(--status-fg);
+}
+
+.chip.import-status-chip .chip-remove {
+  color: var(--status-fg);
+}
+
+.chip-toggle.import-status-chip.selected,
+.chip-toggle.import-status-chip.selected:hover {
+  border-color: var(--status-fg);
+  background: var(--status-bg);
+  color: var(--status-fg);
+  box-shadow: inset 0 0 0 1px var(--status-fg);
+  font-weight: var(--font-weight-semibold);
 }

@@ -32,7 +32,10 @@ import {
 import { accountMenuItems } from '../account-menu'
 import { saveAccountCell } from '../account-cells'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
+import { accountDisplayName } from '../../../shared/account-name'
+import { AccountImportDialog } from './AccountImportDialog'
 import { AccountsTable } from './AccountsTable'
+import { CookieDialog } from './CookieDialog'
 import { TableStatusBar } from './TableStatusBar'
 import { BulkEditDialog } from './BulkEditDialog'
 import { ColumnPicker, withFixedColumn } from './ColumnPicker'
@@ -141,6 +144,12 @@ export function AccountsScreen({
   const [pending, setPending] = useState<Pending>(null)
   const rootRef = useRef<HTMLElement>(null)
   const [cookieCounts, setCookieCounts] = useState<Record<number, number>>({})
+  /** Hộp nhập tài khoản đang mở. */
+  const [importOpen, setImportOpen] = useState(false)
+  /** "Xem tài khoản vừa nhập": chỉ hiện các tài khoản này (không nhớ khi đóng màn). */
+  const [recentIds, setRecentIds] = useState<ReadonlySet<number> | null>(null)
+  /** Hộp Cookie đầy đủ mở từ cột Cookie. */
+  const [cookieFor, setCookieFor] = useState<Account | null>(null)
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const scrollTop = useRef(saved.scrollTop)
@@ -197,7 +206,10 @@ export function AccountsScreen({
 
   const loadCookies = useCallback((ids: number[]): void => {
     void Promise.all(ids.map((id) => window.api.getCookieCounts(id).catch(() => ({}))))
-      .then((parts) => setCookieCounts(Object.assign({}, ...parts) as Record<number, number>))
+      // Gộp vào số đã có: đếm lại một loại không làm mất số của loại khác.
+      .then((parts) =>
+        setCookieCounts((prev) => Object.assign({}, prev, ...parts) as Record<number, number>),
+      )
       .catch(() => undefined)
   }, [])
 
@@ -266,8 +278,21 @@ export function AccountsScreen({
   const rows = useMemo(() => {
     const known = accounts.filter((a) => typeNames.has(a.typeId))
     const proxy = { flags: proxyFlags, ids: activeProxyIds }
-    return sortAccounts(filterAccounts(known, text, statuses, ctx, activeTypeIds, proxy), sort, ctx)
-  }, [accounts, typeNames, text, statuses, ctx, activeTypeIds, proxyFlags, activeProxyIds, sort])
+    const shown = filterAccounts(known, text, statuses, ctx, activeTypeIds, proxy)
+    const recent = recentIds === null ? shown : shown.filter((a) => recentIds.has(a.id))
+    return sortAccounts(recent, sort, ctx)
+  }, [
+    accounts,
+    typeNames,
+    text,
+    statuses,
+    ctx,
+    activeTypeIds,
+    proxyFlags,
+    activeProxyIds,
+    sort,
+    recentIds,
+  ])
   const rowIds = useMemo(() => rows.map((a) => a.id), [rows])
   // Chỉ tính hàng đang hiện: tài khoản bị bộ lọc ẩn không bị sửa hay xóa theo.
   const pickedIds = rowIds.filter((id) => selection.ids.has(id))
@@ -300,14 +325,15 @@ export function AccountsScreen({
   // Esc: đóng bảng lọc/cột, rồi bỏ chọn, rồi mới đóng màn (ô đang sửa và menu tự xử lý trước).
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || pending !== null) return
+      // Hộp nhập và hộp Cookie tự xử lý Esc của chúng.
+      if (event.key !== 'Escape' || pending !== null || importOpen || cookieFor !== null) return
       if (menu !== null) setMenu(null)
       else if (pickedCount > 0) setSelection(EMPTY_SELECTION)
       else onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [menu, pending, pickedCount, onClose])
+  }, [menu, pending, pickedCount, onClose, importOpen, cookieFor])
 
   const saveColumns = (keys: AccountColumnKey[]): void => {
     setColumns(keys)
@@ -359,6 +385,13 @@ export function AccountsScreen({
     setTypeIds(new Set())
     setProxyFlags(new Set())
     setProxyIds(new Set())
+    setRecentIds(null)
+  }
+  const showChipRow = hasChips || recentIds !== null
+  /** Đóng hộp nhập: tài khoản vừa nhập có cookie mới, đếm lại để cột Cookie có số. */
+  const closeImport = (): void => {
+    setImportOpen(false)
+    loadCookies(types.map((type) => type.id))
   }
 
   if (types.length === 0)
@@ -478,6 +511,9 @@ export function AccountsScreen({
             <ReloadIcon />
           </button>
         )}
+        <button type="button" className="btn accounts-columns" onClick={() => setImportOpen(true)}>
+          {t('accountImport.button')}
+        </button>
         <div className="accounts-popover accounts-columns">
           <button
             type="button"
@@ -507,7 +543,7 @@ export function AccountsScreen({
         </button>
       </div>
 
-      {hasChips && (
+      {showChipRow && (
         <div className="filter-chips-row accounts-chips">
           <ul className="filter-chips" aria-label={t('sidebar.activeFilters')}>
             {[...statuses].map((f) => (
@@ -555,6 +591,20 @@ export function AccountsScreen({
                 </button>
               </li>
             ))}
+            {recentIds !== null && (
+              <li className="chip">
+                {t('accounts.recentFilter', { count: recentIds.size })}
+                <button
+                  type="button"
+                  className="chip-remove"
+                  aria-label={t('accounts.recentFilterClear')}
+                  title={t('accounts.recentFilterClear')}
+                  onClick={() => setRecentIds(null)}
+                >
+                  <CloseIcon />
+                </button>
+              </li>
+            )}
             {pickedProxies.length > 0 && (
               <li className="chip">
                 {t('proxies.chip', { names: pickedProxies.map((p) => p.name).join(', ') })}
@@ -597,7 +647,6 @@ export function AccountsScreen({
             return next
           })
         }}
-        onOpen={onOpenAccount}
         onToggleAlwaysOn={(a) => {
           void window.api
             .setAccountLifecycle(a.id, { alwaysOn: !a.alwaysOn })
@@ -626,6 +675,7 @@ export function AccountsScreen({
             : { title: t('accounts.noRows') }
         }
         onCopyCookies={copyCookies}
+        onOpenCookies={setCookieFor}
       />
 
       {notice && (
@@ -674,6 +724,40 @@ export function AccountsScreen({
         </button>
       </TableStatusBar>
 
+      {importOpen && (
+        <AccountImportDialog
+          types={types}
+          onClose={closeImport}
+          onOpenAccount={(id) => {
+            closeImport()
+            setRecentIds((prev) => (prev !== null && !prev.has(id) ? null : prev))
+            setSelection({ ...EMPTY_SELECTION, ids: new Set([id]), anchor: id, cursor: id })
+          }}
+          onViewImported={(ids) => {
+            closeImport()
+            setRecentIds(new Set(ids))
+          }}
+        />
+      )}
+      {cookieFor && (
+        <CookieDialog
+          accountId={cookieFor.id}
+          accountName={accountDisplayName(cookieFor)}
+          pageUrl=""
+          pages={[]}
+          activePageId={0}
+          onClose={() => {
+            const typeId = cookieFor.typeId
+            setCookieFor(null)
+            loadCookies([typeId])
+          }}
+          onReloadTab={
+            ['active', 'running', 'sleeping'].includes(statusFor(cookieFor.id) ?? '')
+              ? () => void window.api.reload(cookieFor.id)
+              : undefined
+          }
+        />
+      )}
       {pending?.kind === 'bulk' && (
         <BulkEditDialog
           count={pending.ids.length}

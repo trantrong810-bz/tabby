@@ -10,6 +10,7 @@ const FIELDS = [
   'totpSecret',
   'sleepAfterMinutes',
   'closeAfterMinutes',
+  'identityCookie',
 ] as const
 export type FormField = (typeof FIELDS)[number]
 

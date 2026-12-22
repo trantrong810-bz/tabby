@@ -341,6 +341,31 @@ describe('migration 16 (refetch favicons)', () => {
   })
 })
 
+describe('identity cookie (migration 17)', () => {
+  it('fills c_user for Facebook only and keeps a value already set', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      db.exec('PRAGMA foreign_keys = ON')
+      for (const m of MIGRATIONS.slice(0, 16)) db.exec(m)
+      db.exec('PRAGMA user_version = 16')
+      db.exec(
+        "INSERT INTO account_types (name, home_url, sort_order, updated_at) VALUES ('FB 2', 'https://facebook.com/', 99, 'x')",
+      )
+      migrate(db)
+      const rows = db.prepare('SELECT name, identity_cookie FROM account_types').all()
+      const byName: Record<string, unknown> = Object.fromEntries(
+        rows.map((r) => [String(r.name), r.identity_cookie]),
+      )
+      expect(byName['Facebook']).toBe('c_user')
+      expect(byName['FB 2']).toBe('c_user')
+      expect(byName['Muse']).toBe('')
+      expect(byName['Gmail']).toBe('')
+    } finally {
+      db.close()
+    }
+  })
+})
+
 describe('ensureColumns (0.32.0 fix)', () => {
   it('adds mcp_page_control when user_version is already 10 from another branch', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tabby-db-'))

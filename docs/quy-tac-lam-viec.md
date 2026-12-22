@@ -21,6 +21,8 @@
 - Tên nhánh theo công việc, không theo mã thread (`docs/quy-dinh-git.md`).
 - Claude tự mở PR và tự merge (merge commit) khi CI xanh, không cần hỏi, trừ khi chủ dự án dặn chờ. **Merge xong xóa nhánh ngay.**
 - commitlint không nhận mô tả bắt đầu bằng chữ hoa (vd "UI-5 ..."), mỗi dòng thân commit tối đa 100 ký tự.
+- Thread của channel chạy trên cloud của Claude Duet: mạng chặn `api.deepseek.com` và không có khóa, thread cũng không tự mở được phiên Remote Control (chỉ channel mở được). Gặp vậy thì đẩy nhánh có kế hoạch + test trước, rồi nhờ channel mở phiên trên máy chủ dự án để chạy `ds-task.mjs` (2026-12-22).
+- `ds-task.mjs` chạy `npm run typecheck` cả dự án: test viết trước của task phải có khung component/props (trả `null`) để typecheck xanh, chỉ test đỏ.
 - Mục `## User` của fragment do ChatGPT soạn trên Chrome của chủ dự án. Không kết nối được Chrome thì Claude viết theo `docs/prompts/fragment-user-chatgpt.md` và nói rõ trong báo cáo.
 
 ## 3. Chạy và kiểm tra app trên cloud

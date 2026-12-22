@@ -155,6 +155,15 @@ function setup() {
     exportFile: vi.fn(() => Promise.resolve({ status: 'canceled' as const })),
     accountsChanged: vi.fn(() => Promise.resolve()),
   }
+  const accountImport = {
+    previewText: vi.fn(() => Promise.resolve({ sessionId: SESSION, rows: [] })),
+    previewFile: vi.fn(() => Promise.resolve(null)),
+    cookies: vi.fn(() => []),
+    importRow: vi.fn(() => Promise.resolve({ ok: true as const, accountId: 9, cookiesFailed: 0 })),
+    copyErrors: vi.fn(() => Promise.resolve(1)),
+    saveSample: vi.fn(() => Promise.resolve(true)),
+    discard: vi.fn(),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -172,6 +181,7 @@ function setup() {
     cookies,
     address,
     proxies,
+    accountImport,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -192,9 +202,40 @@ function setup() {
     cookies,
     address,
     proxies,
+    accountImport,
     call,
   }
 }
+
+const SESSION = '123e4567-e89b-12d3-a456-426614174000'
+
+describe('account import channels', () => {
+  it('passes checked input to the importer', async () => {
+    const { call, accountImport } = setup()
+    await call(IPC.accountImportPreviewText, 'app://ok', 'a,b')
+    expect(accountImport.previewText).toHaveBeenCalledWith('a,b')
+    await call(IPC.accountImportRow, 'app://ok', SESSION, 3)
+    expect(accountImport.importRow).toHaveBeenCalledWith(SESSION, 3)
+    await call(IPC.accountImportCookies, 'app://ok', SESSION, 3)
+    expect(accountImport.cookies).toHaveBeenCalledWith(SESSION, 3)
+    await call(IPC.accountImportCopyErrors, 'app://ok', SESSION, { 2: 'x' })
+    expect(accountImport.copyErrors).toHaveBeenCalledWith(SESSION, { 2: 'x' })
+    await call(IPC.accountImportDiscard, 'app://ok', SESSION)
+    expect(accountImport.discard).toHaveBeenCalledWith(SESSION)
+  })
+
+  it('rejects bad input before it reaches the importer', () => {
+    const { call, accountImport } = setup()
+    expect(() => call(IPC.accountImportPreviewText, 'app://ok', 42)).toThrow(ValidationError)
+    expect(() => call(IPC.accountImportRow, 'app://ok', 'nope', 1)).toThrow(ValidationError)
+    expect(() => call(IPC.accountImportRow, 'app://ok', SESSION, 0)).toThrow(ValidationError)
+    expect(() => call(IPC.accountImportRow, 'app://ok', SESSION, 5001)).toThrow(ValidationError)
+    expect(() => call(IPC.accountImportCopyErrors, 'app://ok', SESSION, [])).toThrow(
+      ValidationError,
+    )
+    expect(accountImport.importRow).not.toHaveBeenCalled()
+  })
+})
 
 describe('registerIpc', () => {
   it('registers every channel in the contract', () => {
@@ -226,6 +267,7 @@ describe('registerIpc', () => {
       name: 'FB',
       homeUrl: 'https://facebook.com/',
       color: null,
+      identityCookie: '',
     })
   })
 })

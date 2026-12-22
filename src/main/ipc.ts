@@ -64,6 +64,16 @@ import type {
 } from '../shared/types'
 import { validateImportDecisions, validateImportToken, validateProxyInput } from '../shared/proxies'
 import type { DownloadManager } from './downloads'
+import type {
+  AccountImportCookie,
+  AccountImportPreview,
+  AccountImportRowResult,
+} from '../shared/types'
+import {
+  MAX_IMPORT_ROWS,
+  validateImportReasons,
+  validateImportSessionId,
+} from '../shared/account-import'
 import { isZoomAction } from './zoom'
 
 /** Phần TabManager mà IPC dùng. */
@@ -179,6 +189,24 @@ export interface CookiesController {
   ): Promise<number | null>
 }
 
+/** Số thứ tự dòng của phiên nhập: 1–5000. */
+function validateImportIndex(v: unknown): number {
+  const index = validateId(v, 'index')
+  if (index > MAX_IMPORT_ROWS) throw new ValidationError('index', 'is out of range')
+  return index
+}
+
+/** Nhập tài khoản từ CSV (main/account-import.ts). */
+export interface AccountImportController {
+  previewText(text: string): Promise<AccountImportPreview>
+  previewFile(): Promise<AccountImportPreview | null>
+  cookies(sessionId: string, index: number): AccountImportCookie[]
+  importRow(sessionId: string, index: number): Promise<AccountImportRowResult>
+  copyErrors(sessionId: string, reasons: Record<number, string>): Promise<number>
+  saveSample(): Promise<boolean>
+  discard(sessionId: string): void
+}
+
 /** Proxy riêng từng tài khoản (main/proxy-service.ts). */
 export interface ProxiesController {
   list(): ProxyServer[]
@@ -241,6 +269,7 @@ export function registerIpc(
   cookies: CookiesController,
   address: AddressController,
   proxies: ProxiesController,
+  accountImport: AccountImportController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -340,6 +369,25 @@ export function registerIpc(
       validateCookieSites(sites),
       validateCookieExportFormat(format),
     ),
+  )
+  // Nhập tài khoản: chữ dán vào kiểm tra cỡ trong parser (≤ 20 MB); dòng là số thứ tự 1–5000.
+  handle(IPC.accountImportPreviewText, (text) => {
+    if (typeof text !== 'string') throw new ValidationError('text', 'must be a string')
+    return accountImport.previewText(text)
+  })
+  handle(IPC.accountImportPreviewFile, () => accountImport.previewFile())
+  handle(IPC.accountImportCookies, (sessionId, index) =>
+    accountImport.cookies(validateImportSessionId(sessionId), validateImportIndex(index)),
+  )
+  handle(IPC.accountImportRow, (sessionId, index) =>
+    accountImport.importRow(validateImportSessionId(sessionId), validateImportIndex(index)),
+  )
+  handle(IPC.accountImportCopyErrors, (sessionId, reasons) =>
+    accountImport.copyErrors(validateImportSessionId(sessionId), validateImportReasons(reasons)),
+  )
+  handle(IPC.accountImportSaveSample, () => accountImport.saveSample())
+  handle(IPC.accountImportDiscard, (sessionId) =>
+    accountImport.discard(validateImportSessionId(sessionId)),
   )
   handle(IPC.trashList, () => repo.listTrash())
   handle(IPC.accountsRestore, (ids) => repo.restoreAccounts(validateIdList(ids)))

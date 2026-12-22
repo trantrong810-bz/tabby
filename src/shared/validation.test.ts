@@ -59,8 +59,14 @@ describe('validateHomeUrl', () => {
 describe('validateNewAccountType', () => {
   it('trims and fills defaults', () => {
     expect(validateNewAccountType({ name: ' Facebook ', homeUrl: 'https://facebook.com' })).toEqual(
-      { name: 'Facebook', homeUrl: 'https://facebook.com/', color: null },
+      { name: 'Facebook', homeUrl: 'https://facebook.com/', color: null, identityCookie: '' },
     )
+  })
+  it('accepts an identity cookie name', () => {
+    expect(
+      validateNewAccountType({ name: 'a', homeUrl: 'https://a.com', identityCookie: ' c_user ' })
+        .identityCookie,
+    ).toBe('c_user')
   })
   it('lowercases color', () => {
     expect(
@@ -74,6 +80,9 @@ describe('validateNewAccountType', () => {
     { name: 'x'.repeat(101), homeUrl: 'https://a.com' },
     { name: 'a', homeUrl: 'https://a.com', color: 'red' },
     { name: 'a', homeUrl: 'https://a.com', extra: 1 },
+    { name: 'a', homeUrl: 'https://a.com', identityCookie: 'c user' },
+    { name: 'a', homeUrl: 'https://a.com', identityCookie: 'a;b' },
+    { name: 'a', homeUrl: 'https://a.com', identityCookie: 1 },
   ])('rejects %j', (v) => expect(() => validateNewAccountType(v)).toThrow(ValidationError))
 })
 
@@ -83,6 +92,12 @@ describe('validateAccountTypePatch', () => {
   })
   it('rejects unknown keys like id or deletedAt', () => {
     expect(() => validateAccountTypePatch({ deletedAt: null })).toThrow(ValidationError)
+  })
+  it('sets or clears the identity cookie', () => {
+    expect(validateAccountTypePatch({ identityCookie: 'c_user' })).toEqual({
+      identityCookie: 'c_user',
+    })
+    expect(validateAccountTypePatch({ identityCookie: '  ' })).toEqual({ identityCookie: '' })
   })
 })
 

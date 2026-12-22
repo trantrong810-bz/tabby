@@ -20,6 +20,7 @@ const fb: AccountType = {
   mcpEnabled: false,
   mcpPageControl: false,
   aiNotes: '',
+  identityCookie: '',
   updatedAt: '2026-12-18T00:00:00.000Z',
 }
 
@@ -80,6 +81,7 @@ describe('account forms', () => {
     expect(window.api.createAccountType).toHaveBeenCalledWith({
       name: 'Muse',
       homeUrl: 'https://muse.ai',
+      identityCookie: '',
     })
     expect(screen.queryByRole('dialog')).toBeNull()
   })

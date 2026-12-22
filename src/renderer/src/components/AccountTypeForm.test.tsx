@@ -19,6 +19,7 @@ const shop: AccountType = {
   mcpEnabled: false,
   mcpPageControl: false,
   aiNotes: '',
+  identityCookie: '',
   updatedAt: '2026-12-19T00:00:00.000Z',
 }
 
@@ -64,6 +65,7 @@ describe('AccountTypeForm', () => {
     expect(window.api.createAccountType).toHaveBeenCalledWith({
       name: 'Muse',
       homeUrl: 'https://muse.ai',
+      identityCookie: '',
     })
     expect(props.onDone).toHaveBeenCalledOnce()
   })
@@ -78,6 +80,7 @@ describe('AccountTypeForm', () => {
     expect(window.api.updateAccountType).toHaveBeenCalledWith(3, {
       name: 'Shop 2',
       homeUrl: 'https://shop.example/',
+      identityCookie: '',
     })
   })
 

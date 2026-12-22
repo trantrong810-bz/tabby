@@ -5,6 +5,7 @@ import { validateNewAccountType } from '../../../shared/validation'
 import { collectFieldErrors } from '../field-errors'
 import { Dialog } from './Dialog'
 import { Field } from './Field'
+import { ChevronRightIcon } from './icons'
 import { IconPicker } from './IconPicker'
 import { fieldFromError, type FormField } from './form-error'
 
@@ -26,6 +27,8 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
   const { t } = useTranslation()
   const [name, setName] = useState(type?.name ?? '')
   const [homeUrl, setHomeUrl] = useState(type?.homeUrl ?? 'https://')
+  const [identityCookie, setIdentityCookie] = useState(type?.identityCookie ?? '')
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const [icon, setIcon] = useState<string | null>(type?.icon ?? null)
   const [autoIcon, setAutoIcon] = useState<string | null>(type?.autoIcon ?? null)
   const [iconBg, setIconBg] = useState<string | null>(type?.iconBg ?? null)
@@ -103,13 +106,15 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
 
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault()
-    const data = { name, homeUrl }
+    const data = { name, homeUrl, identityCookie: identityCookie.trim() }
     // Báo hết các ô sai cùng lúc (rà soát giao diện đợt 3, mục 18).
     const wrong = collectFieldErrors(validateNewAccountType, data, {
       name: { name: 'x' },
       homeUrl: { homeUrl: 'https://x.vn/' },
+      identityCookie: { identityCookie: '' },
     }) as FormField[]
     if (wrong.length > 0) {
+      if (wrong.includes('identityCookie')) setAdvancedOpen(true)
       setError({ fields: wrong })
       return
     }
@@ -120,7 +125,9 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
       else await window.api.createAccountType(data)
       onDone()
     } catch (err) {
-      setError({ fields: [fieldFromError(err)] })
+      const field = fieldFromError(err)
+      if (field === 'identityCookie') setAdvancedOpen(true)
+      setError({ fields: [field] })
     } finally {
       setSaving(false)
     }
@@ -186,6 +193,30 @@ export function AccountTypeForm({ type, onDone, onCancel, onIconChanged }: Accou
           {t(`typeIcon.${iconError}`)}
         </p>
       )}
+      <details
+        className="form-advanced"
+        open={advancedOpen}
+        onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
+      >
+        <summary className="disclosure">
+          <ChevronRightIcon />
+          {t('type.identityTitle')}
+        </summary>
+        <Field
+          id="type-identity"
+          label={t('type.identityCookie')}
+          error={errorText('identityCookie')}
+        >
+          <input
+            value={identityCookie}
+            onChange={(e) => setIdentityCookie(e.target.value)}
+            maxLength={200}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </Field>
+        <p className="field-hint">{t('type.identityHint')}</p>
+      </details>
       {error?.fields.includes(null) && (
         <p className="field-error" role="alert">
           {t('form.errorGeneric')}

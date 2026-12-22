@@ -61,7 +61,10 @@
   },
   "type": {
     "addTitle": "Add account type",
-    "editTitle": "Edit account type"
+    "editTitle": "Edit account type",
+    "identityTitle": "Advanced: identity cookie",
+    "identityCookie": "Identity cookie",
+    "identityHint": "Name of the cookie that holds the site's user ID, for example c_user on Facebook. The account import uses it to spot duplicate accounts. Leave empty if you don't know."
   },
   "account": {
     "addTitle": "Add account",
@@ -87,7 +90,8 @@
       "password": "The password can be at most 1000 characters.",
       "totpSecret": "The 2FA key must be base32 (A–Z, 2–7), at least 16 characters, or an otpauth://totp link.",
       "sleepAfterMinutes": "Sleep minutes must be a whole number from 1 to 129600 (3 months).",
-      "closeAfterMinutes": "Close minutes must be greater than sleep minutes, at most 129600 (3 months)."
+      "closeAfterMinutes": "Close minutes must be greater than sleep minutes, at most 129600 (3 months).",
+      "identityCookie": "The identity cookie may only have letters, digits and signs like _ - . (no spaces, no ; , =)."
     },
     "notes": "Notes",
     "tags": "Tags (comma separated)",
@@ -586,7 +590,13 @@
     "rowCount_one": "1 account",
     "rowCount_other": "{{count}} accounts",
     "noAccounts": "No accounts yet",
-    "noAccountsHint": "Click “Add account” to add the first one."
+    "noAccountsHint": "Click “Add account” to add the first one.",
+    "openCookies": "View and edit cookies of {{name}}",
+    "reloadTab": "Reload tab",
+    "reloadTabHint": "The open page needs a reload to use the new cookies.",
+    "recentFilter_one": "Just imported: 1 account",
+    "recentFilter_other": "Just imported: {{count}} accounts",
+    "recentFilterClear": "Stop showing only just imported accounts"
   },
   "activity": {
     "label": "Features",
@@ -815,5 +825,117 @@
     "many_one": "Deleted 1 account.",
     "many_other": "Deleted {{count}} accounts.",
     "hint": "Deleted items are in the Trash."
+  },
+  "accountImport": {
+    "button": "Import accounts",
+    "title": "Import accounts",
+    "pasteLabel": "Paste from Excel or the content of a CSV file",
+    "pastePlaceholder": "No., Display name, Type, Username, Password, Notes, Cookies (JSON)",
+    "columnsHint": "Columns are read in order: No. · Display name (optional) · Type · Username · Password · Notes · Cookies (JSON). Required: No., Type, and Cookies or Username + Password.",
+    "pickFile": "Choose file",
+    "sample": "Download sample file",
+    "sampleHint": "The sample has one row for each type you have. Its cookies are fake and log into nothing.",
+    "sampleSaved": "Sample file saved.",
+    "check": "Check",
+    "back": "Paste again",
+    "readFailed": "Could not read the data: {{reason}}",
+    "summary": "{{valid}} valid · {{error}} errors · {{duplicate}} duplicates",
+    "importButton_one": "Import 1 valid row",
+    "importButton_other": "Import {{count}} valid rows",
+    "copyErrors": "Copy rows with errors",
+    "copiedErrors_one": "Copied 1 row with errors.",
+    "copiedErrors_other": "Copied {{count}} rows with errors.",
+    "progress": "Importing {{done}}/{{total}}",
+    "col": {
+      "stt": "No.",
+      "id": "ID",
+      "label": "Display name",
+      "type": "Type",
+      "username": "Username",
+      "password": "Password",
+      "notes": "Notes",
+      "cookies": "Cookies",
+      "status": "Status"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "openAccount": "Open account #{{id}} in the table",
+    "viewCookies": "View cookies of row {{stt}}",
+    "status": {
+      "valid": "Valid",
+      "error": "Error: {{reason}}",
+      "duplicateAccount": "Same as #{{id}}",
+      "duplicateRow": "Same as row {{stt}}",
+      "noCheck": "Could not check for duplicates",
+      "importing": "Importing",
+      "imported": "Imported",
+      "importedCookiesFailed": "Imported ({{count}} cookies not set)",
+      "failed": "Error"
+    },
+    "error": {
+      "missingStt": "No. is missing",
+      "missingType": "Type is missing",
+      "unknownType": "type is not in the app",
+      "missingLogin": "needs Cookies or Username + Password",
+      "badField": "{{field}} is too long",
+      "cookiesTooLong": "Cookies over 2 MB",
+      "badCookieJson": "Cookies are not JSON",
+      "noCookies": "Cookies are empty",
+      "tooManyCookies": "more than 5000 cookies",
+      "badCookies": "{{count}} bad cookies"
+    },
+    "field": {
+      "stt": "No.",
+      "label": "Display name",
+      "username": "Username",
+      "password": "Password",
+      "notes": "Notes"
+    },
+    "doneTitle": "Import finished",
+    "summaryCol": {
+      "type": "Type",
+      "ok": "Imported",
+      "failed": "Errors",
+      "total": "Total"
+    },
+    "viewImported": "Show just imported accounts",
+    "deleteFileReminder": "The CSV file holds passwords as plain text. Consider deleting it now.",
+    "confirmCloseTitle": "Stop the import?",
+    "confirmCloseBody": "Rows already imported stay. The other rows will not be imported.",
+    "confirmCloseOk": "Stop and close",
+    "close": "Close",
+    "cookiesTitle": "Cookies of row {{stt}}",
+    "cookiesEmpty": "This row has no cookies.",
+    "cookie": {
+      "name": "Name",
+      "value": "Value",
+      "domain": "Domain",
+      "path": "Path",
+      "expires": "Expires",
+      "flags": "Flags",
+      "session": "Ends with the session",
+      "error": "Error: {{reason}}"
+    },
+    "searchLabel": "Filter rows",
+    "searchPlaceholder": "Filter by No., name, type, username, notes, status…",
+    "filterMenu": "Row filters",
+    "filterCookies": "Cookies",
+    "filterPasswords": "Password",
+    "filterNotes": "Notes",
+    "filter": {
+      "valid": "Valid",
+      "error": "Error",
+      "duplicate": "Duplicate",
+      "imported": "Imported",
+      "failed": "Not imported",
+      "cookiesYes": "Has cookies",
+      "cookiesNo": "No cookies",
+      "passwordsYes": "Has password",
+      "passwordsNo": "No password",
+      "notesYes": "Has notes",
+      "notesNo": "No notes"
+    },
+    "shown": "Showing {{shown}} of {{total}} rows",
+    "noMatch": "No rows match the filters."
   }
 }

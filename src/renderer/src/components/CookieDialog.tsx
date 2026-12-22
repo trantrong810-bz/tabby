@@ -25,6 +25,11 @@ export interface CookieDialogProps {
   /** Trang đang xem: được chọn sẵn. */
   activePageId: number
   onClose: () => void
+  /**
+   * Mở từ bảng tài khoản khi tab của tài khoản đang mở: hiện nút "Tải lại tab" để trang nhận cookie
+   * mới (task 4 của docs/plans/nhap-tai-khoan.md). Không có = không hiện nút.
+   */
+  onReloadTab?: () => void
 }
 
 type View =
@@ -125,6 +130,7 @@ export function CookieDialog({
   pages,
   activePageId,
   onClose,
+  onReloadTab,
 }: CookieDialogProps) {
   const { t, i18n } = useTranslation()
   const [cookies, setCookies] = useState<CookieRecord[] | null>(null)
@@ -527,6 +533,16 @@ export function CookieDialog({
               />
             )}
           </div>
+          {onReloadTab && (
+            <button
+              type="button"
+              className="btn"
+              title={t('accounts.reloadTabHint')}
+              onClick={onReloadTab}
+            >
+              {t('accounts.reloadTab')}
+            </button>
+          )}
           {/* Đóng là nút phụ: hộp này để xem, không có thao tác chính (6A, rà soát giao diện đợt 3). */}
           <button type="button" className="btn" onClick={onClose}>
             {t('cookies.close')}
