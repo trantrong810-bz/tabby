@@ -40,8 +40,6 @@ export interface AccountsTableProps {
   /** Danh sách chọn khi sửa ô Loại, ô Proxy. */
   types?: AccountType[]
   proxies?: ProxyServer[]
-  /** Nhấp đúp, Enter: bật tài khoản và chuyển sang. */
-  onOpen: (account: Account) => void
   onToggleAlwaysOn: (account: Account) => void
   /** Phím Delete. */
   onDelete: (accounts: Account[]) => void
@@ -74,7 +72,6 @@ export function AccountsTable({
   ctx,
   types = [],
   proxies = [],
-  onOpen,
   onToggleAlwaysOn,
   onDelete,
   menuItems,
@@ -90,7 +87,6 @@ export function AccountsTable({
   const scrollRef = useRef<HTMLDivElement>(null)
   const [range, setRange] = useState<{ start: number; end: number } | null>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
-  const byId = new Map(accounts.map((a) => [a.id, a]))
   const pick = (ids: Iterable<number>): Account[] => {
     const set = new Set(ids)
     return accounts.filter((a) => set.has(a.id))
@@ -100,10 +96,7 @@ export function AccountsTable({
     selection,
     onSelection,
     editable: columns.filter(isEditableColumn),
-    onOpen: (id) => {
-      const account = byId.get(id)
-      if (account) onOpen(account)
-    },
+    // Enter và nhấp đúp không mở tài khoản (chủ dự án, 2026-12-22): mở bằng "Đi tới" ở menu.
     onDelete: (ids) => onDelete(pick(ids)),
     doubleClick: 'edit',
   })

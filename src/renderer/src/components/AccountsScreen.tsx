@@ -597,7 +597,6 @@ export function AccountsScreen({
             return next
           })
         }}
-        onOpen={onOpenAccount}
         onToggleAlwaysOn={(a) => {
           void window.api
             .setAccountLifecycle(a.id, { alwaysOn: !a.alwaysOn })

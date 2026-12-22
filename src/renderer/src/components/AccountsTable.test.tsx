@@ -33,7 +33,6 @@ async function setup(
   const handlers = {
     onSort: vi.fn(),
     onSelection: vi.fn(),
-    onOpen: vi.fn(),
     onToggleAlwaysOn: vi.fn(),
     onDelete: vi.fn(),
     onSaveCell: vi.fn().mockResolvedValue(undefined),
@@ -113,7 +112,7 @@ describe('AccountsTable', () => {
   })
 
   it('shows "Luôn chạy" as a box that toggles right in the table', async () => {
-    const { user, onToggleAlwaysOn, onOpen } = await setup({
+    const { user, onToggleAlwaysOn } = await setup({
       columns: ['id', 'alwaysOn'],
       accounts: [makeAccount(12, { alwaysOn: true }), makeAccount(13)],
     })
@@ -124,20 +123,7 @@ describe('AccountsTable', () => {
     await user.click(off)
     expect(onToggleAlwaysOn).toHaveBeenCalledWith(expect.objectContaining({ id: 13 }))
     await user.dblClick(on)
-    expect(onOpen).not.toHaveBeenCalled()
-  })
-
-  it('does not go to an account on double click (2026-12-22)', async () => {
-    const { user, onOpen } = await setup()
-    await user.dblClick(screen.getByText('#12'))
-    expect(onOpen).not.toHaveBeenCalled()
-  })
-
-  it('still goes to the account with Enter', async () => {
-    const { user, onOpen } = await setup()
-    await user.click(screen.getByText('#12'))
-    await user.keyboard('{Enter}')
-    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
 
   it('draws only the rows in view for 1000 accounts', async () => {
@@ -281,7 +267,7 @@ describe('AccountsTable', () => {
   })
 
   it('edits a cell on a second click and saves with Enter; Tab goes to the next cell', async () => {
-    const { user, onSaveCell, onOpen } = await setup({ columns: ['id', 'label', 'username'] })
+    const { user, onSaveCell } = await setup({ columns: ['id', 'label', 'username'] })
     await user.click(cell(12, 'label'))
     await wait()
     expect(screen.queryByRole('textbox')).toBeNull()
@@ -296,7 +282,6 @@ describe('AccountsTable', () => {
     await user.type(next, 'x{Enter}')
     expect(onSaveCell).toHaveBeenLastCalledWith(expect.anything(), 'username', expect.anything())
     await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
-    expect(onOpen).not.toHaveBeenCalled()
   })
 
   it('Esc cancels an edit without saving and without reaching the screen', async () => {
@@ -329,18 +314,16 @@ describe('AccountsTable', () => {
   })
 
   it('double click on an editable cell edits it and never opens the account', async () => {
-    const { user, onOpen } = await setup({ selected: new Set([12]) })
+    const { user } = await setup({ selected: new Set([12]) })
     await user.dblClick(cell(12, 'label'))
     await wait()
-    expect(onOpen).not.toHaveBeenCalled()
     expect(screen.getAllByRole('textbox')).toHaveLength(1)
   })
 
   it('double click on a cell that cannot be edited does nothing', async () => {
-    const { user, onOpen } = await setup({})
+    const { user } = await setup({})
     await user.dblClick(cell(13, 'id'))
     await wait()
-    expect(onOpen).not.toHaveBeenCalled()
     expect(screen.queryByRole('textbox')).toBeNull()
   })
 })

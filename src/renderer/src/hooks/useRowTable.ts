@@ -36,11 +36,14 @@ interface RowTableOptions<K extends string> {
   onSelection: (next: RowSelection) => void
   /** Các cột đang hiện sửa được, từ trái sang phải. */
   editable: readonly K[]
-  /** Enter, và nhấp đúp khi `doubleClick` là `'open'`. */
-  onOpen: (id: number) => void
+  /**
+   * Enter, và nhấp đúp khi `doubleClick` là `'open'`. Không truyền = Enter không mở gì (bảng tài
+   * khoản, chủ dự án 2026-12-22: mở bằng mục "Đi tới" của menu chuột phải).
+   */
+  onOpen?: (id: number) => void
   /**
    * Nhấp đúp vào hàng: `'open'` (mặc định) mở; `'edit'` sửa ô vừa nhấp nếu ô đó sửa được, ô khác thì
-   * không làm gì. Bảng tài khoản dùng `'edit'` (chủ dự án, 2026-12-22); mở bằng Enter hoặc menu.
+   * không làm gì. Bảng tài khoản dùng `'edit'` (chủ dự án, 2026-12-22).
    */
   doubleClick?: 'open' | 'edit'
   /** Phím Delete. */
@@ -76,7 +79,7 @@ const takesText = (target: EventTarget): boolean =>
 
 /**
  * Bảng quản lý hoạt động như danh sách file của Windows (sửa giao diện đợt 4, mục 19–21): bấm / Ctrl /
- * Shift để chọn, ↑ ↓ Home End PageUp PageDown để duyệt, Ctrl+A chọn hết, Enter hoặc nhấp đúp mở, Delete
+ * Shift để chọn, ↑ ↓ Home End PageUp PageDown để duyệt, Ctrl+A chọn hết, Enter hoặc nhấp đúp mở (bảng tài khoản: không), Delete
  * xóa, F2 hoặc bấm lại vào ô để sửa, chuột phải (hoặc phím Menu, Shift+F10) mở menu.
  */
 export function useRowTable<K extends string>({
@@ -181,7 +184,7 @@ export function useRowTable<K extends string>({
     if (event.key === ' ' && cursor !== null) {
       event.preventDefault()
       onSelection(toggleRow(selection, cursor))
-    } else if (event.key === 'Enter' && cursor !== null) {
+    } else if (event.key === 'Enter' && cursor !== null && onOpen) {
       event.preventDefault()
       onOpen(cursor)
     } else if (event.key === 'Delete') {
@@ -253,7 +256,7 @@ export function useRowTable<K extends string>({
         cancelTimer()
         if (isControl(event.target) || event.ctrlKey || event.metaKey || event.shiftKey) return
         if (doubleClick === 'open') {
-          onOpen(id)
+          onOpen?.(id)
           return
         }
         const col = (event.target as Element).closest<HTMLElement>('[data-col]')?.dataset.col
