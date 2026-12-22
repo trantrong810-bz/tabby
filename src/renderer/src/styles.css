@@ -985,15 +985,7 @@ select.input {
   color: var(--color-text);
 }
 
-.main-empty {
-  margin: auto;
-}
-
-.main-empty p {
-  margin: 0;
-}
-
-/* Màn chào lần đầu mở app (chỉ hiện một lần). */
+/* Màn chào: hiện khi vùng chính không có tab đang xem. */
 .main-intro {
   margin: auto;
   display: flex;
@@ -1024,6 +1016,30 @@ select.input {
   margin: 0 0 var(--space-4);
   font-size: var(--font-size-lg);
   color: var(--color-text-muted);
+  text-wrap: balance;
+}
+
+.main-intro-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 2px var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.main-intro-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+}
+
+.main-intro-status.running .main-intro-dot {
+  background: var(--color-running);
 }
 
 .main-intro-steps {
@@ -1057,6 +1073,18 @@ select.input {
   color: var(--color-accent);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+}
+
+/* Cửa sổ thấp (nhỏ nhất 900×600): ảnh nhỏ lại để không phải cuộn. */
+@media (max-height: 700px) {
+  .main-intro {
+    padding: var(--space-4);
+  }
+
+  .main-intro-art {
+    max-width: 400px;
+    margin-bottom: var(--space-3);
+  }
 }
 
 .toolbar {
