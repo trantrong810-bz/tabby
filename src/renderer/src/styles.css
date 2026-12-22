@@ -3719,6 +3719,17 @@ html.lock-overlay #root {
   gap: var(--space-3);
 }
 
+/* Ô tìm chiếm phần còn lại của thanh, ô lọc theo trang giữ độ rộng. */
+.cookie-search {
+  flex: 1;
+  min-width: 160px;
+}
+
+.cookie-toolbar .hint {
+  flex: none;
+  white-space: nowrap;
+}
+
 /* Ô lọc theo trang: danh sách chọn nổi đè lên bảng, không đẩy bảng xuống. */
 .cookie-picker {
   position: relative;

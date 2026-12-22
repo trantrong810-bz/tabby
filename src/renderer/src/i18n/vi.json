@@ -613,12 +613,25 @@
   "filters": {
     "status": "Trạng thái",
     "accountType": "Loại tài khoản",
-    "clearAll": "Xóa bộ lọc"
+    "clearAll": "Xóa bộ lọc",
+    "has": {
+      "cookies": "Cookie",
+      "username": "Tên đăng nhập",
+      "notes": "Ghi chú",
+      "cookiesYes": "Có cookie",
+      "cookiesNo": "Không có cookie",
+      "usernameYes": "Có tên đăng nhập",
+      "usernameNo": "Không có tên đăng nhập",
+      "notesYes": "Có ghi chú",
+      "notesNo": "Không có ghi chú"
+    }
   },
   "cookies": {
     "button": "Cookie của tài khoản",
     "title": "Cookie: {{name}}",
     "filter": "Lọc theo trang",
+    "search": "Tìm cookie",
+    "searchPlaceholder": "Tìm theo tên, tên miền, giá trị…",
     "allCookies": "Tất cả cookie",
     "allPages": "Tất cả trang đang mở",
     "noPage": "Chưa chọn trang nào",

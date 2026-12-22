@@ -6,7 +6,12 @@ import type {
   CookieRecord,
   CookieSameSite,
 } from '../../../shared/types'
-import { filterCookiesBySites, siteOfPageUrl } from '../../../shared/cookies'
+import {
+  MAX_COOKIE_QUERY,
+  filterCookiesBySites,
+  filterCookiesByText,
+  siteOfPageUrl,
+} from '../../../shared/cookies'
 import { Dialog } from './Dialog'
 import { EmptyState } from './EmptyState'
 import { Field } from './Field'
@@ -120,8 +125,9 @@ const cookieSortValue = (c: CookieRecord, key: CookieSortKey): string | number |
 
 /**
  * Hộp Cookie của tài khoản đang mở (chủ dự án duyệt 2026-12-21, K1 N1): xem mọi cookie, lọc theo
- * tên miền (mặc định trang đang xem), thêm/sửa/xóa, nhập JSON hoặc cookies.txt (dán hoặc file),
- * xuất ra clipboard hoặc file. Main kiểm tra lại mọi dữ liệu gửi sang.
+ * tên miền (mặc định trang đang xem), tìm theo chữ trong tên, giá trị và tên miền, thêm/sửa/xóa,
+ * nhập JSON hoặc cookies.txt (dán hoặc file), xuất ra clipboard hoặc file. Main kiểm tra lại mọi dữ
+ * liệu gửi sang.
  */
 export function CookieDialog({
   accountId,
@@ -146,6 +152,7 @@ export function CookieDialog({
   const pickedPages = webPages.filter((p) => picked.has(p.id))
   /** null = mọi cookie. */
   const sites = allCookies ? null : [...new Set(pickedPages.map((p) => p.site))]
+  const [query, setQuery] = useState('')
   const [view, setView] = useState<View>({ kind: 'list' })
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   /** Mở form thêm/sửa/nhập, hoặc quay về danh sách: thông báo của màn trước không còn đúng chỗ. */
@@ -169,7 +176,7 @@ export function CookieDialog({
 
   useEffect(reload, [reload])
 
-  const shown = filterCookiesBySites(cookies ?? [], sites)
+  const shown = filterCookiesByText(filterCookiesBySites(cookies ?? [], sites), query)
   const { sort, toggle: toggleSort, sorted } = useTableSort(shown, cookieSortValue, i18n.language)
   const countFor = (list: string[] | null): number =>
     filterCookiesBySites(cookies ?? [], list).length
@@ -283,8 +290,8 @@ export function CookieDialog({
       try {
         const count =
           target === 'copy'
-            ? await window.api.exportCookiesText(accountId, sites, format, '')
-            : await window.api.exportCookiesFile(accountId, sites, format, '')
+            ? await window.api.exportCookiesText(accountId, sites, format, query)
+            : await window.api.exportCookiesFile(accountId, sites, format, query)
         if (count !== null)
           setNotice({
             kind: 'success',
@@ -517,7 +524,7 @@ export function CookieDialog({
               className="btn"
               aria-haspopup="menu"
               aria-expanded={exportOpen}
-              disabled={busy}
+              disabled={busy || shown.length === 0}
               onClick={() => setExportOpen((o) => !o)}
             >
               {t('cookies.export')}
@@ -551,6 +558,25 @@ export function CookieDialog({
       }
     >
       <div className="cookie-toolbar">
+        <input
+          type="search"
+          className="input cookie-search"
+          aria-label={t('cookies.search')}
+          placeholder={t('cookies.searchPlaceholder')}
+          maxLength={MAX_COOKIE_QUERY}
+          spellCheck={false}
+          autoComplete="off"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(event) => {
+            // Esc xóa chữ trước, chỉ đóng hộp thoại khi ô đã trống.
+            if (event.key === 'Escape' && query !== '') {
+              event.preventDefault()
+              event.stopPropagation()
+              setQuery('')
+            }
+          }}
+        />
         <div
           className="cookie-picker"
           ref={pickerRef}
