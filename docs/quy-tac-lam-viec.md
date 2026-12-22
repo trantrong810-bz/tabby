@@ -1,0 +1,50 @@
+# Quy tắc làm việc và bài học
+
+Đọc đầu mỗi phiên. Đây là nơi thay cho bộ nhớ của Claude (chủ dự án chốt 2026-12-22): có quy tắc hay bài học mới thì sửa file này trong PR đang làm. Quyết định về sản phẩm nằm ở `docs/quyet-dinh.md`, không chép lại ở đây.
+
+## 1. Cách làm với chủ dự án
+
+- Trả lời bằng ngôn ngữ chủ dự án đang dùng (thường là tiếng Việt).
+- Trước mỗi đợt khoảng một ngày việc: tóm tắt ngắn sẽ làm gì, DeepSeek làm phần nào, đã đọc tài liệu nào, rồi chờ xác nhận. Trong đợt thì tự làm hết, kể cả phát hành và PR, không hỏi thêm.
+- Khi đưa lựa chọn: đánh số câu hỏi, đặt mã cho từng phương án bằng chữ cái Latin không dấu (1A, 2B; không dùng Đ), kèm phương án khuyên dùng.
+- Chưa rõ thì hỏi. Không tự thay bằng cách khác (vd được nhờ tạo video qua Tabby/Muse thì không tạo bằng đường khác).
+- Claude tự làm mọi thao tác (git, lệnh trên máy), không giao cho chủ dự án; chủ dự án chỉ xác nhận.
+- Báo tiến độ ngắn gọn, tránh để chờ lâu mà không có tin.
+- Giao diện: cho xem ảnh trước khi ghi quyết định và trước khi phát hành. Ảnh kiểm tra luôn là **cặp trước và sau**.
+- Rà soát kỹ **trước và sau** mọi thay đổi. Lỗi đã gặp thì thêm kiểm tra tự động để không lặp lại.
+
+## 2. Code, git, PR
+
+- DeepSeek: mục "Bắt buộc" ở đầu `CLAUDE.md` và `docs/chien-luoc-ai.md`. Task DeepSeek hỏng thì xem lại test Claude viết trước, có thể test sai.
+- Dùng skill Superpowers khi lập kế hoạch và code (`writing-plans`, `test-driven-development`, `executing-plans`).
+- Sửa giao diện: đọc `.claude/skills/tabby-ui` trước (ưu tiên cao nhất), rồi `frontend-design`, `ui-ux-pro-max`, `impeccable`, `web-design-guidelines`. Thứ tự: rà soát, thiết kế, làm, rà soát lại.
+- Tên nhánh theo công việc, không theo mã thread (`docs/quy-dinh-git.md`).
+- Claude tự mở PR và tự merge (merge commit) khi CI xanh, không cần hỏi, trừ khi chủ dự án dặn chờ. **Merge xong xóa nhánh ngay.**
+- commitlint không nhận mô tả bắt đầu bằng chữ hoa (vd "UI-5 ..."), mỗi dòng thân commit tối đa 100 ký tự.
+- Mục `## User` của fragment do ChatGPT soạn trên Chrome của chủ dự án. Không kết nối được Chrome thì Claude viết theo `docs/prompts/fragment-user-chatgpt.md` và nói rõ trong báo cáo.
+
+## 3. Chạy và kiểm tra app trên cloud
+
+- Cài Electron: `node node_modules/electron/install.js`. Chạy dưới `xvfb-run -a` với `--disable-gpu`, không thì ảnh chụp bị đen.
+- E2E trên Linux cần `TABBY_E2E_PLAIN_OS_KEY=1` và `--password-store=basic`; e2e về PIN dùng `TABBY_E2E_FORCE_PIN=1`.
+- `scripts/e2e/ui-audit-full.mjs` đi qua mọi màn ở 1280 và 900, có `LANG_UI=en`; chạy cả trên bản cũ để có ảnh trước. Kịch bản xanh chưa đủ: thử thêm trạng thái khó (nhiều tài khoản, thùng rác, tải về, cookie thật, màn khóa, dán proxy).
+- Vitest của renderer không đọc được CSS bằng `?raw`; kiểm tra CSS đặt ở `scripts/checks/`.
+- Thử tạo ảnh/video trên Muse thật: không chờ chữ "Assistant is idle"; dò thẳng phần tử ảnh/video và tải về ngay khi có.
+
+## 4. Lịch sử đã chuyển từ bộ nhớ
+
+Phần lớn ghi chú cũ đã có sẵn trong repo, đọc ở:
+
+| Chủ đề | Nơi đọc |
+|---|---|
+| Phạm vi app, kế hoạch gốc | `docs/yeu-cau-goc.md`, `docs/ke-hoach.md` |
+| Phát hành | `docs/conventions/release-conventions.md` |
+| Proxy riêng từng tài khoản | `docs/plans/proxy-dot-1.md` |
+| Có/không dùng mã PIN | `docs/plans/pin-tuy-chon-dot-1.md` |
+| Design system và các đợt UI-1 đến UI-5 | `DESIGN.md`, `docs/plans/ui-ux-ke-hoach.md`, `docs/design/ui-2/`, `docs/design/ui-3/` |
+| Rà soát giao diện lần 2 (0.38.0) | `docs/quyet-dinh.md`, dòng 2026-12-21 |
+| Sửa giao diện đợt 2, 3 | `docs/ra-soat-ui-dot-2.md`, `docs/ra-soat-sua-giao-dien-dot-3.md` |
+| Sửa giao diện đợt 4 và hai bảng quản lý | tài liệu của nhánh `fix/ui-dot-4`, vào `main` cùng PR đó |
+| AI điều khiển trang | `docs/plans/muse-dot-1.md`, `docs/plans/ai-dieu-khien-dot-1.md` |
+
+Còn sót đã biết: bảng tài khoản ở bề rộng 1280 vẫn phải cuộn ngang để thấy cột Cookie, RAM và ⋯ (0.40.0).

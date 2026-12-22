@@ -100,6 +100,14 @@ describe('deepseek-check on a branch', () => {
     expect(run().status).toBe(0)
   })
 
+  it('fails when origin/main is missing instead of checking nothing', () => {
+    start(true)
+    git('update-ref', '-d', 'refs/remotes/origin/main')
+    const r = run()
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('git fetch origin main')
+  })
+
   it('handles file names that are not ASCII', () => {
     start(true)
     put('src/tệp mới.ts', CODE)

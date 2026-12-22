@@ -82,6 +82,8 @@ claude -p "Dùng superpowers:subagent-driven-development thực hiện docs/plan
 - Không in khóa ra log hay ghi vào file nào khác.
 - Hết số dư DeepSeek thì lệnh dừng với `402 Insufficient Balance`; Claude làm tiếp phần còn lại và ghi vào báo cáo.
 
+- Trên cloud, `scripts/ds-task.mjs` chạy thẳng được (kiểm tra 2026-12-22): khóa có trong biến môi trường, `api.deepseek.com` nằm trong danh sách mạng cho phép, script tự bật proxy của môi trường. Bị chặn mạng thì xin mở lại địa chỉ đó hoặc chạy trên máy chủ dự án, không bỏ qua DeepSeek.
+
 ## 5a. Chạy DeepSeek Flash tiết kiệm mà giữ chất lượng (áp dụng từ đợt 3)
 
 Bài học đợt 2: chạy V4-Pro, kiểu "mỗi task một subagent + subagent review", vào giờ cao điểm, làm tiêu hết số dư khi mới xong 4/7 task. Từ đợt 3:

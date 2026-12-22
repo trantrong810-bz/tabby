@@ -14,6 +14,9 @@ Chủ dự án chốt lại 2026-12-22, sau khi các đợt từ 2026-12-21 bỏ
 5. **Đọc lại trước khi làm**: `git log -15 --format='%h %s%n   %(trailers:key=DeepSeek,separator=; )'` cho biết các đợt trước DeepSeek viết gì, tốn bao nhiêu, vì sao bỏ qua.
 6. Báo cáo cuối đợt ghi rõ DeepSeek viết phần nào và số token.
 
+## Bắt buộc: ghi vào repo, không ghi vào bộ nhớ dự án
+Chủ dự án chốt 2026-12-22: **không lưu gì vào bộ nhớ (memory) của Claude**. Điều cần nhớ thì commit vào repo, qua PR vào `main`: quy tắc và bài học vào `docs/quy-tac-lam-viec.md`, quyết định vào `docs/quyet-dinh.md`, việc chờ vào `docs/to-do.md`, trạng thái vào mục dưới. Repo là **công khai**: không ghi khóa, email, dữ liệu cá nhân hay lời riêng tư.
+
 ## Dự án là gì
 App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài khoản web (mỗi loại < 100 tài khoản, tổng < 1000; 20–40 tài khoản chạy cùng lúc để nhận tin nhắn). Ví dụ: 10 tài khoản Facebook và 100 tài khoản muse.ai cùng mở mà không xung đột.
 
@@ -24,6 +27,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-21: **proxy riêng từng tài khoản** (0.34.0, `docs/plans/proxy-dot-1.md`): màn Quản lý proxy, cột/bộ lọc Proxy; proxy chết thì chặn tab, không dùng IP thật.
 - 2026-12-21: **tùy chọn có/không dùng mã PIN** (0.35.0, `docs/plans/pin-tuy-chon-dot-1.md`): ô "Dùng mã PIN" ở Cài đặt › Bảo mật; cài mới mặc định không dùng PIN (Windows giữ khóa qua `safeStorage`), không có khóa app.
 - 2026-12-21: **bật sẵn MCP và AI cho Muse, màn chào lần đầu mở app** (0.37.0).
+- 2026-12-21/22: sửa giao diện đợt 1–3 xong (0.38.0–0.40.0); đợt 4 đang làm ở nhánh `fix/ui-dot-4`.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
@@ -34,6 +38,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 `src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`, `src/main/mcp/controller.ts` (token), `src/main/vault.ts`, `src/main/lock-snapshot.ts`, `src/main/lock-overlay.ts`, `src/main/type-icons.ts`, `src/main/type-icons-setup.ts`, `src/main/secrets.ts`, `src/main/security.ts`, `src/main/clipboard.ts`, `src/main/totp.ts`, `src/main/cookies.ts`, `src/main/google-signin.ts`, `src/main/page-control.ts`, `src/main/debugger-lease.ts`, `src/main/proxies.ts`, `src/main/proxy-store.ts`, `src/main/proxy-service.ts`, `src/main/proxy-check.ts`, `src/main/proxy-error-page.ts`.
 
 ## Đọc gì
+0. `docs/quy-tac-lam-viec.md` — quy tắc chủ dự án đã dặn và bài học kỹ thuật. Đọc đầu mỗi phiên.
 1. `docs/quyet-dinh.md` — quyết định đã chốt. Đây là nguồn đúng nhất; nếu khác với ke-hoach.md thì theo file này.
 2. `docs/ke-hoach.md` — kế hoạch chi tiết.
 3. `docs/yeu-cau-goc.md` — lời của chủ dự án.

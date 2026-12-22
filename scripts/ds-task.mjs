@@ -11,7 +11,7 @@
 // + nội dung đúng các file liên quan. DeepSeek trả về toàn bộ nội dung file cần ghi.
 // Script ghi file, chạy kiểm tra; đỏ thì gửi lỗi (đã cắt ngắn) để sửa, tối đa --max-calls lần.
 // Có trần token cứng cho mỗi task. Không bao giờ in khóa API.
-import { execSync } from 'node:child_process'
+import { execSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
 import { dirname, join, normalize, resolve, sep } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -271,6 +271,13 @@ async function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  // fetch của Node chỉ đi qua proxy (cloud) khi NODE_USE_ENV_PROXY có từ lúc khởi động.
+  if (process.env.HTTPS_PROXY && !process.env.NODE_USE_ENV_PROXY) {
+    const env = { ...process.env, NODE_USE_ENV_PROXY: '1' }
+    process.exit(
+      spawnSync(process.execPath, process.argv.slice(1), { env, stdio: 'inherit' }).status ?? 1,
+    )
+  }
   main().catch((e) => {
     console.error(String(e.message ?? e))
     process.exitCode = 1
