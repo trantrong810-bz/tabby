@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.41.0 — 2026-12-22
+
+### Developer
+
+- Add useRowTable, CellEditor, TableStatusBar and row-selection; drop the actions and checkbox columns and RowActionsMenu
+- Make menus and the sidebar filter panel float with position: fixed and flip near the window edge (floating.ts)
+- Let accountMenuItems act on a list of accounts, shared by the sidebar and the accounts table
+- Show load-error-page.ts for failed main-frame loads that are not proxy errors
+- Add SettingsDirtyContext and useFocusInvalid for settings and dialogs
+- Keep PIN focus on the first empty box and restore it after a failed check
+- Add ui-audit-states.mjs and new layout checks; add regression tests written by DeepSeek
+
+### Commits
+
+#### Features
+
+- 5e494c9 feat(ui): right-click menus, in-cell editing and row selection in tables
+
 ## 0.40.1 — 2026-12-22
 
 ### Developer
