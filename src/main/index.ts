@@ -21,6 +21,9 @@ import { openDatabase } from './db'
 import { registerIpc } from './ipc'
 import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
 import { createCookieEditor, createCookieReader } from './cookies'
+import { createAccountImporter, type AccountImporter } from './account-import'
+import { MAX_IMPORT_FILE_BYTES } from '../shared/account-import'
+import { randomUUID } from 'node:crypto'
 import { parseCookieImport } from '../shared/cookies'
 import { ValidationError } from '../shared/validation'
 import { IPC_EVENTS, NotFoundError } from '../shared/ipc-contract'
@@ -541,6 +544,8 @@ void app.whenReady().then(() => {
       return dataUrl ? { dataUrl, bounds: page.area } : null
     },
   })
+  // Phiên nhập tài khoản giữ mật khẩu chữ thường: khóa app thì bỏ hết.
+  let accountImporter: AccountImporter | null = null
   const security = new Security({
     vault,
     settings,
@@ -563,6 +568,7 @@ void app.whenReady().then(() => {
     // Tab vẫn chạy (nhận tin nhắn) và vẫn hiện; lớp khóa phủ lên trên cùng (chủ dự án, 2026-12-20).
     // BLUR_BEHIND_LOCK (đang tắt): chụp ảnh app trước (tối đa 300 ms) để lớp khóa vẽ ảnh mờ.
     onLocked: () => {
+      accountImporter?.discardAll()
       if (!BLUR_BEHIND_LOCK) {
         lockOverlay.show()
         return
@@ -590,6 +596,51 @@ void app.whenReady().then(() => {
       return existsSync(file) ? readFileSync(file, 'utf8') : null
     },
     settings,
+  })
+  accountImporter = createAccountImporter({
+    listTypes: () => repo.listAccountTypes(),
+    listAccounts: () => repo.listAccounts(),
+    readCookies: async (uid) =>
+      (await session.fromPartition(partitionFor(uid)).cookies.get({})).map((c) => ({
+        name: c.name,
+        value: c.value,
+        domain: c.domain ?? '',
+      })),
+    createAccount: (input) => repo.createAccount(input),
+    setPassword: (accountId, password) => {
+      security.setSecrets(accountId, { password })
+    },
+    discardAccount: (accountId) => {
+      repo.removeAccount(accountId)
+      repo.purgeAccounts([accountId])
+    },
+    importCookies: (uid, records) => cookieEditor.importRecords(uid, records),
+    readImportFile: async () => {
+      const result = await dialog.showOpenDialog(win, {
+        properties: ['openFile'],
+        filters: [{ name: 'CSV, TSV', extensions: ['csv', 'tsv', 'txt'] }],
+      })
+      const path = result.filePaths[0]
+      if (result.canceled || !path) return null
+      if ((await stat(path)).size > MAX_IMPORT_FILE_BYTES)
+        throw new ValidationError('file', 'must be at most 20 MB')
+      return readFile(path, 'utf8')
+    },
+    saveSampleFile: async (text) => {
+      const name =
+        uiLanguage === 'vi' ? 'tabby-mau-nhap-tai-khoan.csv' : 'tabby-account-import-sample.csv'
+      const result = await dialog.showSaveDialog(win, {
+        defaultPath: join(app.getPath('documents'), name),
+        filters: [{ name: 'CSV', extensions: ['csv'] }],
+      })
+      if (result.canceled || !result.filePath) return false
+      await writeFile(result.filePath, text, 'utf8')
+      return true
+    },
+    writeClipboard: (text) => Promise.resolve(clipboard.writeText(text)),
+    language: () => uiLanguage,
+    newSessionId: () => randomUUID(),
+    changed: () => notifyDataChanged(),
   })
   registerIpc(
     ipcMain,
@@ -733,6 +784,7 @@ void app.whenReady().then(() => {
       retryAfterMs: () => vault.retryAfterMs(),
       publish: publishProxies,
     }),
+    accountImporter,
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()
