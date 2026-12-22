@@ -84,7 +84,7 @@ describe('App', () => {
     ).toBeTruthy()
     expect(
       screen.getByText(
-        'Mở hơn 100 tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.',
+        'Mở không giới hạn số tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.',
       ),
     ).toBeTruthy()
     expect(screen.getByText('Chưa mở tài khoản nào')).toBeTruthy()
