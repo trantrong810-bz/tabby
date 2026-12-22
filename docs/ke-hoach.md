@@ -22,7 +22,7 @@ Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là
 | Tổ chức | Mỗi loại có trang chủ mặc định (vd facebook.com, muse.ai), biểu tượng, màu riêng; thêm loại mới chỉ cần nhập tên và địa chỉ | Có |
 | Tổ chức | Mỗi tài khoản có ID số tự nhiên app tự cấp, tăng dần, không bao giờ cấp lại; tên hiển thị không bắt buộc; tên hiện dạng `ID (tên hiển thị) - tên đăng nhập` (bỏ phần trống) | Có |
 | Tổ chức | Tìm kiếm tức thì theo ID, tên, nhãn, ghi chú; danh sách phân trang mượt với 1000 tài khoản | Có |
-| Tổ chức | Màn Quản lý tài khoản (nút ở cột tính năng bên trái): bảng theo loại, chọn cột, lọc, sắp xếp, sửa/xóa hàng loạt (2026-12-20, phần 1); cột Cookie + copy 2 dạng (phần 2); proxy riêng từng tài khoản: màn Quản lý proxy, cột và bộ lọc Proxy (0.34.0, `docs/plans/proxy-dot-1.md`). Sau: số liệu Muse | Có |
+| Tổ chức | Màn Quản lý tài khoản (nút ở cột tính năng bên trái): bảng theo loại, chọn cột, lọc, sắp xếp, sửa/xóa hàng loạt (2026-12-20, phần 1); chọn hàng như file trong Windows, chuột phải mở menu, sửa ngay trong ô, không còn cột Thao tác và cột ô chọn (2026-12-22, cả màn Quản lý proxy); cột Cookie + copy 2 dạng (phần 2); proxy riêng từng tài khoản: màn Quản lý proxy, cột và bộ lọc Proxy (0.34.0, `docs/plans/proxy-dot-1.md`). Sau: số liệu Muse | Có |
 | Duyệt web | Mở tài khoản thành một tab; mỗi tab là trình duyệt Chromium đầy đủ (Electron) | Có |
 | Duyệt web | Cách ly hoàn toàn: cookie, localStorage, cache, lịch sử riêng từng tài khoản | Có |
 | Duyệt web | Phiên đăng nhập được giữ sau khi tắt app | Có |

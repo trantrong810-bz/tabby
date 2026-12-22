@@ -32,6 +32,12 @@ export const CloseIcon = () => (
   </Icon>
 )
 
+export const AlertIcon = () => (
+  <Icon>
+    <path d="M8 2.5 14 13H2L8 2.5zM8 6.5v3M8 11.2v.1" />
+  </Icon>
+)
+
 export const SearchIcon = () => (
   <Icon>
     <circle cx="7" cy="7" r="4.5" />

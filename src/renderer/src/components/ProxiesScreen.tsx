@@ -8,8 +8,21 @@ import { Dialog } from './Dialog'
 import { ProxyDialog } from './ProxyDialog'
 import { ProxyExportDialog } from './ProxyExportDialog'
 import { ProxyImportDialog } from './ProxyImportDialog'
-import { ChevronDownIcon, CloseIcon } from './icons'
-import { MenuList, RowActionsMenu } from './MenuList'
+import { CheckIcon, ChevronDownIcon, CloseIcon } from './icons'
+import { MenuList } from './MenuList'
+import { ProxyRowMenu } from './ProxyRowMenu'
+import { CellEditor } from './CellEditor'
+import { EmptyState } from './EmptyState'
+import { TableStatusBar } from './TableStatusBar'
+import { useRowTable } from '../hooks/useRowTable'
+import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
+import {
+  isEditableProxyColumn,
+  proxyCellError,
+  proxyCellText,
+  proxyInputWith,
+  type EditableProxyColumn,
+} from '../proxy-cells'
 
 export interface ProxiesScreenProps {
   proxies: ProxyServer[]
@@ -124,14 +137,13 @@ export function ProxiesScreen({
   const { t, i18n } = useTranslation()
   const [text, setText] = useState('')
   const [sort, setSort] = useState<Sort>(null)
-  const [selected, setSelected] = useState<ReadonlySet<number>>(() => new Set())
+  const [selection, setSelection] = useState<RowSelection>(EMPTY_SELECTION)
   const [checking, setChecking] = useState<ReadonlySet<number>>(() => new Set())
   const [modal, setModal] = useState<Modal>(
     initialEditId !== null ? { kind: 'edit', id: initialEditId } : null,
   )
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const allRef = useRef<HTMLInputElement>(null)
 
   useEffect(
     () => () => {
@@ -142,16 +154,6 @@ export function ProxiesScreen({
 
   // Menu "Nhập/Xuất" (gom 3 nút để thanh công cụ không xuống dòng ở cửa sổ 900px).
   const [ioMenu, setIoMenu] = useState(false)
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || modal !== null) return
-      if (ioMenu) setIoMenu(false)
-      else onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [modal, ioMenu, onClose])
 
   useEffect(() => {
     if (!ioMenu) return
@@ -184,13 +186,96 @@ export function ProxiesScreen({
     return sortProxies(found, sort)
   }, [proxies, text, sort])
   const rowIds = rows.map((p) => p.id)
-  const pickedIds = rowIds.filter((id) => selected.has(id))
-  const allChecked = rowIds.length > 0 && pickedIds.length === rowIds.length
+  const pickedIds = rowIds.filter((id) => selection.ids.has(id))
+  const pickedCount = pickedIds.length
 
+  // Esc: đóng menu Nhập/Xuất, rồi bỏ chọn, rồi mới đóng màn (ô đang sửa và menu tự xử lý trước).
   useEffect(() => {
-    if (allRef.current)
-      allRef.current.indeterminate = pickedIds.length > 0 && pickedIds.length < rowIds.length
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || modal !== null) return
+      if (ioMenu) setIoMenu(false)
+      else if (pickedCount > 0) setSelection(EMPTY_SELECTION)
+      else onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [modal, ioMenu, pickedCount, onClose])
+
+  const table = useRowTable<EditableProxyColumn>({
+    order: rowIds,
+    selection,
+    onSelection: setSelection,
+    editable: COLUMNS.map((c) => c.key).filter(isEditableProxyColumn),
+    onOpen: (id) => setModal({ kind: 'edit', id }),
+    onDelete: (ids) => setModal({ kind: 'delete', ids }),
   })
+
+  const editor = (p: ProxyServer, key: EditableProxyColumn) => (
+    <CellEditor
+      kind={key === 'protocol' ? 'select' : 'text'}
+      label={`${t(`proxies.col.${key}`)}: ${p.name}`}
+      value={proxyCellText(p, key)}
+      draft={table.draft.current}
+      onDraft={(value) => {
+        table.draft.current = value
+      }}
+      options={Object.entries(PROTOCOL_LABEL).map(([value, label]) => ({ value, label }))}
+      validate={(value) => {
+        const problem = proxyCellError(p, key, value)
+        return problem === null ? null : t(problem)
+      }}
+      onSave={async (value) => {
+        await window.api.updateProxy(p.id, proxyInputWith(p, key, value))
+      }}
+      errorText={(err) =>
+        /already exists/.test(String(err))
+          ? t('proxies.form.duplicate')
+          : t('accounts.saveCellFailed')
+      }
+      onEnd={(step, refocus) => table.endEdit({ id: p.id, key }, step, refocus)}
+    />
+  )
+
+  const cell = (p: ProxyServer, key: SortKey) => {
+    switch (key) {
+      case 'id':
+        return (
+          <>
+            {selection.ids.has(p.id) && <CheckIcon />}
+            {`#${p.id}`}
+          </>
+        )
+      case 'name':
+        return p.name
+      case 'protocol':
+        return PROTOCOL_LABEL[p.protocol]
+      case 'address':
+        return proxyAddress(p)
+      case 'username':
+        return p.username || <span className="table-muted">{t('proxies.noUser')}</span>
+      case 'accounts':
+        return p.accountCount > 0 ? (
+          <button
+            type="button"
+            className="link-button"
+            title={t('proxies.showAccounts', { name: p.name })}
+            onClick={() => onShowAccounts(p.id)}
+          >
+            {p.accountCount}
+          </button>
+        ) : (
+          <span className="table-muted">0</span>
+        )
+      case 'status':
+        return status(p)
+      case 'exitIp':
+        return p.exitIp ?? ''
+      case 'latency':
+        return p.latencyMs === null ? '' : t('proxies.ms', { ms: p.latencyMs })
+      case 'checkedAt':
+        return time(p.checkedAt)
+    }
+  }
 
   const check = (ids: number[]): void => {
     if (ids.length === 0) return
@@ -320,58 +405,19 @@ export function ProxiesScreen({
         </button>
       </div>
 
-      {notice && (
-        <p
-          className={`notice notice-${notice.kind} accounts-notice`}
-          role={notice.kind === 'error' ? 'alert' : 'status'}
+      <div
+        className="accounts-table-scroll"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setSelection(EMPTY_SELECTION)
+        }}
+      >
+        <table
+          {...table.tableProps}
+          className="table accounts-table proxies-table"
+          aria-label={t('proxies.title')}
         >
-          {notice.text}
-        </p>
-      )}
-
-      {pickedIds.length > 0 && (
-        <div
-          className="selection-bar accounts-bulk"
-          role="region"
-          aria-label={t('selection.label')}
-        >
-          <span className="selection-bar-count" role="status">
-            {t('selection.count', { count: pickedIds.length })}
-          </span>
-          <button type="button" className="btn btn-sm" onClick={() => check(pickedIds)}>
-            {t('proxies.check')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm btn-danger"
-            onClick={() => setModal({ kind: 'delete', ids: pickedIds })}
-          >
-            {t('common.delete')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm btn-ghost"
-            onClick={() => setSelected(new Set())}
-          >
-            {t('selection.clear')}
-          </button>
-        </div>
-      )}
-
-      <div className="accounts-table-scroll">
-        <table className="table accounts-table proxies-table">
           <thead>
             <tr>
-              <th className="col-select" scope="col">
-                <input
-                  ref={allRef}
-                  type="checkbox"
-                  aria-label={t('proxies.selectAll')}
-                  checked={allChecked}
-                  disabled={rows.length === 0}
-                  onChange={() => setSelected(allChecked ? new Set() : new Set(rowIds))}
-                />
-              </th>
               {COLUMNS.map(({ key, numeric }) => (
                 <th
                   key={key}
@@ -390,94 +436,86 @@ export function ProxiesScreen({
                   </button>
                 </th>
               ))}
-              <th className="col-actions" scope="col">
-                {t('accounts.actions')}
-              </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((p) => (
-              <tr
-                key={p.id}
-                aria-selected={selected.has(p.id)}
-                className={selected.has(p.id) ? 'selected' : undefined}
-                onDoubleClick={() => setModal({ kind: 'edit', id: p.id })}
-              >
-                <td className="col-select">
-                  <input
-                    type="checkbox"
-                    aria-label={t('proxies.selectRow', { name: p.name })}
-                    checked={selected.has(p.id)}
-                    onChange={() =>
-                      setSelected((prev) => {
-                        const next = new Set(prev)
-                        if (next.has(p.id)) next.delete(p.id)
-                        else next.add(p.id)
-                        return next
-                      })
-                    }
-                  />
-                </td>
-                <td className="num col-id">#{p.id}</td>
-                <td title={p.notes || undefined}>{p.name}</td>
-                <td>{PROTOCOL_LABEL[p.protocol]}</td>
-                <td className="proxy-address">{proxyAddress(p)}</td>
-                <td>{p.username || <span className="table-muted">{t('proxies.noUser')}</span>}</td>
-                <td className="num">
-                  {p.accountCount > 0 ? (
-                    <button
-                      type="button"
-                      className="link-button"
-                      title={t('proxies.showAccounts', { name: p.name })}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onShowAccounts(p.id)
-                      }}
-                    >
-                      {p.accountCount}
-                    </button>
-                  ) : (
-                    <span className="table-muted">0</span>
-                  )}
-                </td>
-                <td>{status(p)}</td>
-                <td>{p.exitIp ?? ''}</td>
-                <td className="num">
-                  {p.latencyMs === null ? '' : t('proxies.ms', { ms: p.latencyMs })}
-                </td>
-                <td>{time(p.checkedAt)}</td>
-                <td className="col-actions">
-                  <RowActionsMenu
-                    label={t('proxies.rowActions', { name: p.name })}
-                    title={t('sidebar.moreActions')}
-                    items={[
-                      {
-                        label: t('proxies.check'),
-                        onSelect: () => check([p.id]),
-                        disabled: checking.has(p.id),
-                      },
-                      {
-                        label: t('common.edit'),
-                        onSelect: () => setModal({ kind: 'edit', id: p.id }),
-                      },
-                      {
-                        label: t('common.delete'),
-                        onSelect: () => setModal({ kind: 'delete', ids: [p.id] }),
-                        danger: true,
-                      },
-                    ]}
-                  />
-                </td>
-              </tr>
-            ))}
+            {rows.map((p) => {
+              const editingKey = table.editing?.id === p.id ? table.editing.key : null
+              return (
+                <tr key={p.id} {...table.rowProps(p.id)}>
+                  {COLUMNS.map(({ key, numeric }) => {
+                    const edit = isEditableProxyColumn(key)
+                    const open = edit && editingKey === key
+                    const names = [
+                      numeric && 'num',
+                      key === 'id' && 'col-id',
+                      key === 'address' && 'proxy-address',
+                      edit && 'editable',
+                      open && 'editing',
+                    ]
+                    return (
+                      <td
+                        key={key}
+                        data-col={key}
+                        className={names.filter(Boolean).join(' ') || undefined}
+                        title={key === 'name' && !open ? p.notes || p.name : undefined}
+                      >
+                        {open ? editor(p, key) : cell(p, key)}
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
         {rows.length === 0 && (
-          <div className="empty-state">
-            <p>{proxies.length === 0 ? t('proxies.empty') : t('proxies.noMatch')}</p>
-          </div>
+          <EmptyState title={proxies.length === 0 ? t('proxies.empty') : t('proxies.noMatch')} />
+        )}
+        {table.menuAt && (
+          <ProxyRowMenu
+            at={table.menuAt}
+            picked={rows.filter((p) => selection.ids.has(p.id))}
+            checking={checking}
+            onClose={table.closeMenu}
+            onCheck={check}
+            onShowAccounts={onShowAccounts}
+            onEdit={(id) => setModal({ kind: 'edit', id })}
+            onDelete={(ids) => setModal({ kind: 'delete', ids })}
+          />
         )}
       </div>
+
+      {notice && (
+        <p
+          className={`notice notice-${notice.kind} accounts-notice`}
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+        >
+          {notice.text}
+        </p>
+      )}
+
+      <TableStatusBar
+        total={t('proxies.rowCount', { count: rows.length })}
+        selected={pickedIds.length}
+        onSelectAll={
+          rows.length > 0
+            ? () => setSelection({ ...EMPTY_SELECTION, ids: new Set(rowIds) })
+            : undefined
+        }
+        onClear={() => setSelection(EMPTY_SELECTION)}
+      >
+        <button type="button" className="btn btn-sm" onClick={() => check(pickedIds)}>
+          {t('proxies.check')}
+        </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-danger"
+          onClick={() => setModal({ kind: 'delete', ids: pickedIds })}
+        >
+          {t('common.delete')}
+        </button>
+      </TableStatusBar>
 
       {(modal?.kind === 'add' || editing) && (
         <ProxyDialog
@@ -505,7 +543,7 @@ export function ProxiesScreen({
             const ids = deleting.map((p) => p.id)
             await window.api.removeProxies(ids)
             onAccountsChanged()
-            setSelected((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
+            setSelection(EMPTY_SELECTION)
             setModal(null)
           }}
         />

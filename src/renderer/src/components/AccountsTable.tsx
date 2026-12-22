@@ -1,49 +1,58 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type PointerEvent,
-} from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountColumnKey, CookieFormat } from '../../../shared/types'
+import type {
+  Account,
+  AccountColumnKey,
+  AccountType,
+  CookieFormat,
+  ProxyServer,
+} from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import type { RowContext, SortState } from '../accounts-table'
 import { formatMemory } from '../format'
 import { clampColumnWidth, type ColumnWidths } from '../accounts-view-state'
-import { CopyIcon } from './icons'
-import { MenuList, RowActionsMenu } from './MenuList'
-import { accountMenuItems } from '../account-menu'
+import {
+  accountCellText,
+  checkAccountCell,
+  isEditableColumn,
+  type EditableColumn,
+} from '../account-cells'
+import { TABLE_ROW_HEIGHT, useRowTable } from '../hooks/useRowTable'
+import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
+import { CellEditor } from './CellEditor'
+import { EmptyState } from './EmptyState'
+import { CheckIcon, CopyIcon } from './icons'
+import { MenuList, type MenuEntry } from './MenuList'
 import { TypeIcon } from './TypeIcon'
 
-export const TABLE_ROW_HEIGHT = 36
 const OVERSCAN = 8
 
 export interface AccountsTableProps {
   /** Đã lọc và sắp. */
   accounts: Account[]
-  /** Cột đang hiện, đúng thứ tự; cột ID luôn đứng đầu (cột chọn và Thao tác luôn có). */
+  /** Cột đang hiện, đúng thứ tự; cột ID luôn đứng đầu (có dấu ✓ khi hàng được chọn). */
   columns: AccountColumnKey[]
   sort: SortState
   onSort: (key: AccountColumnKey) => void
-  selected: ReadonlySet<number>
-  onToggle: (id: number, shift: boolean) => void
-  /** Chọn/bỏ mọi dòng đang hiện. */
-  onToggleAll: () => void
+  selection: RowSelection
+  onSelection: (next: RowSelection) => void
   ctx: RowContext
-  /** "Đi tới" (và nhấp đúp): bật tài khoản và chuyển sang. */
+  /** Danh sách chọn khi sửa ô Loại, ô Proxy. */
+  types?: AccountType[]
+  proxies?: ProxyServer[]
+  /** Nhấp đúp, Enter: bật tài khoản và chuyển sang. */
   onOpen: (account: Account) => void
-  /** "Bật": chạy tài khoản ở nền, vẫn ở lại màn này. */
-  onTurnOn: (account: Account) => void
-  onEdit: (account: Account) => void
-  onCloseTab: (account: Account) => void
   onToggleAlwaysOn: (account: Account) => void
-  onDelete: (account: Account) => void
+  /** Phím Delete. */
+  onDelete: (accounts: Account[]) => void
+  /** Menu chuột phải cho các tài khoản đang chọn. */
+  menuItems: (accounts: Account[]) => MenuEntry[]
+  /** Lưu một ô; xong khi danh sách đã tải lại. */
+  onSaveCell: (account: Account, key: EditableColumn, value: string) => Promise<void>
+  /** Bảng không có hàng nào: chưa có tài khoản, hay bộ lọc không khớp. */
+  empty?: { title: string; hint?: string }
   /** Chép cookie của tài khoản (cột Cookie). */
   onCopyCookies?: (account: Account, format: CookieFormat) => void
-  /** Bấm tên proxy (cột Proxy): mở proxy đó ở màn Quản lý proxy. */
-  onOpenProxy?: (proxyId: number) => void
   /** Vị trí cuộn lúc mở (khôi phục trạng thái làm việc). */
   initialScrollTop?: number
   /** Báo vị trí cuộn mỗi khi cuộn. */
@@ -60,18 +69,18 @@ export function AccountsTable({
   columns,
   sort,
   onSort,
-  selected,
-  onToggle,
-  onToggleAll,
+  selection,
+  onSelection,
   ctx,
+  types = [],
+  proxies = [],
   onOpen,
-  onTurnOn,
-  onEdit,
-  onCloseTab,
   onToggleAlwaysOn,
   onDelete,
+  menuItems,
+  onSaveCell,
+  empty,
   onCopyCookies,
-  onOpenProxy,
   initialScrollTop,
   onScrollChange,
   widths = {},
@@ -79,9 +88,24 @@ export function AccountsTable({
 }: AccountsTableProps) {
   const { t, i18n } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
-  const allRef = useRef<HTMLInputElement>(null)
   const [range, setRange] = useState<{ start: number; end: number } | null>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const byId = new Map(accounts.map((a) => [a.id, a]))
+  const pick = (ids: Iterable<number>): Account[] => {
+    const set = new Set(ids)
+    return accounts.filter((a) => set.has(a.id))
+  }
+  const table = useRowTable<EditableColumn>({
+    order: accounts.map((a) => a.id),
+    selection,
+    onSelection,
+    editable: columns.filter(isEditableColumn),
+    onOpen: (id) => {
+      const account = byId.get(id)
+      if (account) onOpen(account)
+    },
+    onDelete: (ids) => onDelete(pick(ids)),
+  })
   /** Độ rộng đang kéo (chưa lưu). */
   const [dragging, setDragging] = useState<{ key: AccountColumnKey; width: number } | null>(null)
   const widthOf = (key: AccountColumnKey): number | undefined =>
@@ -133,14 +157,6 @@ export function AccountsTable({
     scroller.addEventListener('scroll', report, { passive: true })
     return () => scroller.removeEventListener('scroll', report)
   }, [])
-
-  const chosen = accounts.filter((a) => selected.has(a.id)).length
-  const allChecked = accounts.length > 0 && chosen === accounts.length
-  const someChecked = chosen > 0 && !allChecked
-
-  useEffect(() => {
-    if (allRef.current) allRef.current.indeterminate = someChecked
-  }, [someChecked])
 
   useLayoutEffect(() => {
     const scroller = scrollRef.current
@@ -199,7 +215,12 @@ export function AccountsTable({
       return <span className="table-na">{t('accounts.notApplicable')}</span>
     switch (key) {
       case 'id':
-        return `#${account.id}`
+        return (
+          <>
+            {selection.ids.has(account.id) && <CheckIcon />}
+            {`#${account.id}`}
+          </>
+        )
       case 'label':
         return account.label
       case 'type': {
@@ -221,21 +242,7 @@ export function AccountsTable({
         if (!proxy) return ''
         return (
           <span className="table-proxy">
-            {onOpenProxy ? (
-              <button
-                type="button"
-                className="link-button"
-                title={t('accounts.openProxy', { name: proxy.name })}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onOpenProxy(proxy.id)
-                }}
-              >
-                {proxy.name}
-              </button>
-            ) : (
-              proxy.name
-            )}
+            <span className="table-proxy-name">{proxy.name}</span>
             {proxy.status === 'bad' && (
               <span className="table-proxy-bad">
                 <span className="table-status-dot" aria-hidden="true" />
@@ -301,6 +308,7 @@ export function AccountsTable({
                 {openMenu === key && (
                   <MenuList
                     className="menu"
+                    floating
                     onClose={() => setOpenMenu(null)}
                     items={(['json', 'header'] as const).map((format) => ({
                       label: t(format === 'json' ? 'accounts.copyJson' : 'accounts.copyHeader'),
@@ -338,26 +346,59 @@ export function AccountsTable({
     return `col-${key}`
   }
 
-  const onRowCheck = (id: number) => (event: MouseEvent<HTMLInputElement>) => {
-    event.stopPropagation()
-    onToggle(id, event.shiftKey)
+  /** Rê chuột thấy đủ chữ của ô bị cắt "…". */
+  const cellTitle = (account: Account, key: AccountColumnKey): string | undefined => {
+    if (key === 'notes') return account.notes || undefined
+    if (key === 'tags') return account.tags.join(', ') || undefined
+    if (key === 'label') return account.label || undefined
+    if (key === 'username') return account.username ?? undefined
+    return undefined
+  }
+
+  const editor = (account: Account, key: EditableColumn) => {
+    const at = { id: account.id, key }
+    return (
+      <CellEditor
+        kind={key === 'notes' ? 'notes' : key === 'type' || key === 'proxy' ? 'select' : 'text'}
+        label={`${t(`accounts.col.${key}`)}: ${accountDisplayName(account)}`}
+        value={accountCellText(account, key)}
+        draft={table.draft.current}
+        onDraft={(value) => {
+          table.draft.current = value
+        }}
+        options={
+          key === 'type'
+            ? types.map((type) => ({ value: String(type.id), label: type.name }))
+            : [
+                { value: '', label: t('proxies.none') },
+                ...proxies.map((p) => ({ value: String(p.id), label: p.name })),
+              ]
+        }
+        validate={(value) => (checkAccountCell(key, value) ? null : t(`form.errors.${key}`))}
+        onSave={(value) => onSaveCell(account, key, value)}
+        errorText={() => t('accounts.saveCellFailed')}
+        onEnd={(step, refocus) => table.endEdit(at, step, refocus)}
+      />
+    )
   }
 
   return (
-    <div className="accounts-table-scroll" ref={scrollRef}>
-      <table className="table accounts-table" role="grid" aria-rowcount={accounts.length + 1}>
+    <div
+      className="accounts-table-scroll"
+      ref={scrollRef}
+      onClick={(event) => {
+        // Bấm vào khoảng trống dưới các hàng: bỏ chọn, như Windows.
+        if (event.target === event.currentTarget) onSelection(EMPTY_SELECTION)
+      }}
+    >
+      <table
+        {...table.tableProps}
+        className="table accounts-table"
+        aria-label={t('accounts.title')}
+        aria-rowcount={accounts.length + 1}
+      >
         <thead>
           <tr>
-            <th className="col-select" scope="col">
-              <input
-                ref={allRef}
-                type="checkbox"
-                aria-label={t('accounts.selectAll')}
-                checked={allChecked}
-                disabled={accounts.length === 0}
-                onChange={onToggleAll}
-              />
-            </th>
             {columns.map((key) => (
               <th
                 key={key}
@@ -391,64 +432,29 @@ export function AccountsTable({
                 )}
               </th>
             ))}
-            <th className="col-actions" scope="col">
-              {t('accounts.actions')}
-            </th>
           </tr>
         </thead>
         <tbody>
           {start > 0 && <tr aria-hidden="true" style={{ height: start * TABLE_ROW_HEIGHT }} />}
           {visible.map((account, i) => {
-            const name = accountDisplayName(account)
-            const isOpen = ctx.statusFor(account.id) !== null
+            const editing = table.editing?.id === account.id ? table.editing.key : null
             return (
-              <tr
-                key={account.id}
-                aria-rowindex={start + i + 2}
-                aria-selected={selected.has(account.id)}
-                className={selected.has(account.id) ? 'selected' : undefined}
-                onDoubleClick={() => onOpen(account)}
-              >
-                <td className="col-select">
-                  <input
-                    type="checkbox"
-                    aria-label={t('accounts.selectRow', { name })}
-                    checked={selected.has(account.id)}
-                    onClick={onRowCheck(account.id)}
-                    onChange={() => undefined}
-                  />
-                </td>
-                {columns.map((key) => (
-                  <td
-                    key={key}
-                    className={cellClass(key)}
-                    style={sizeStyle(key)}
-                    title={
-                      key === 'notes'
-                        ? account.notes
-                        : key === 'tags'
-                          ? account.tags.join(', ')
-                          : undefined
-                    }
-                  >
-                    {cell(account, key)}
-                  </td>
-                ))}
-                <td className="col-actions">
-                  {/* Chỉ còn nút ⋯; mọi thao tác nằm trong menu (chủ dự án, rà soát giao diện đợt 2). */}
-                  <RowActionsMenu
-                    label={t('accounts.rowActions', { name })}
-                    title={t('sidebar.moreActions')}
-                    items={accountMenuItems(t, account, isOpen, {
-                      onOpen,
-                      onTurnOn,
-                      onEdit,
-                      onCloseTab,
-                      onToggleAlwaysOn,
-                      onDelete,
-                    })}
-                  />
-                </td>
+              <tr key={account.id} aria-rowindex={start + i + 2} {...table.rowProps(account.id)}>
+                {columns.map((key) => {
+                  const edit = isEditableColumn(key)
+                  const open = edit && editing === key
+                  return (
+                    <td
+                      key={key}
+                      data-col={key}
+                      className={`${cellClass(key)}${edit ? ' editable' : ''}${open ? ' editing' : ''}`}
+                      style={sizeStyle(key)}
+                      title={open ? undefined : cellTitle(account, key)}
+                    >
+                      {open ? editor(account, key) : cell(account, key)}
+                    </td>
+                  )
+                })}
               </tr>
             )
           })}
@@ -457,10 +463,14 @@ export function AccountsTable({
           )}
         </tbody>
       </table>
-      {accounts.length === 0 && (
-        <div className="empty-state">
-          <p>{t('accounts.noRows')}</p>
-        </div>
+      {accounts.length === 0 && empty && <EmptyState title={empty.title} hint={empty.hint} />}
+      {table.menuAt && (
+        <MenuList
+          className="menu"
+          at={table.menuAt}
+          onClose={table.closeMenu}
+          items={menuItems(pick(selection.ids))}
+        />
       )}
     </div>
   )

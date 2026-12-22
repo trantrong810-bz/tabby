@@ -9,6 +9,8 @@ interface ConfirmDialogProps {
   onCancel: () => void
   /** Chữ nút xác nhận (mặc định "Xóa"). */
   confirmLabel?: string
+  /** Chữ nút không làm (mặc định "Hủy"). */
+  cancelLabel?: string
 }
 
 export function ConfirmDialog({
@@ -17,6 +19,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   confirmLabel,
+  cancelLabel,
 }: ConfirmDialogProps) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
@@ -40,7 +43,7 @@ export function ConfirmDialog({
       footer={
         <>
           <button type="button" className="btn" onClick={onCancel}>
-            {t('common.cancel')}
+            {cancelLabel ?? t('common.cancel')}
           </button>
           <button
             type="button"

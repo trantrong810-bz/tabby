@@ -1,10 +1,11 @@
+import { makeAccount } from './test-accounts'
 import { describe, expect, it } from 'vitest'
 import type { Account, TabStatus } from '../../shared/types'
 import {
   filterAccounts,
   nextSort,
   sortAccounts,
-  toggleRange,
+  commonTypeId,
   type RowContext,
 } from './accounts-table'
 
@@ -114,17 +115,15 @@ describe('nextSort', () => {
   })
 })
 
-describe('toggleRange', () => {
-  const order = [5, 6, 7, 8]
-  it('toggles one row without shift', () => {
-    expect([...toggleRange(new Set([5]), order, null, 6, false)].sort()).toEqual([5, 6])
-    expect([...toggleRange(new Set([5, 6]), order, 5, 6, false)]).toEqual([5])
-  })
-  it('selects the range between anchor and clicked row with shift', () => {
-    expect([...toggleRange(new Set([8]), order, 8, 6, true)].sort()).toEqual([6, 7, 8])
-  })
-  it('falls back to a single toggle when the anchor is gone', () => {
-    expect([...toggleRange(new Set(), order, 99, 7, true)]).toEqual([7])
+describe('commonTypeId', () => {
+  it('gives the type only when every account shares it', () => {
+    const list = [
+      makeAccount(1, { typeId: 1 }),
+      makeAccount(2, { typeId: 1 }),
+      makeAccount(3, { typeId: 2 }),
+    ]
+    expect(commonTypeId(list, [1, 2])).toBe(1)
+    expect(commonTypeId(list, [1, 3])).toBeNull()
   })
 })
 

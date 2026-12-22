@@ -27,7 +27,8 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-21: **proxy riêng từng tài khoản** (0.34.0, `docs/plans/proxy-dot-1.md`): màn Quản lý proxy, cột/bộ lọc Proxy; proxy chết thì chặn tab, không dùng IP thật.
 - 2026-12-21: **tùy chọn có/không dùng mã PIN** (0.35.0, `docs/plans/pin-tuy-chon-dot-1.md`): ô "Dùng mã PIN" ở Cài đặt › Bảo mật; cài mới mặc định không dùng PIN (Windows giữ khóa qua `safeStorage`), không có khóa app.
 - 2026-12-21: **bật sẵn MCP và AI cho Muse, màn chào lần đầu mở app** (0.37.0).
-- 2026-12-21/22: sửa giao diện đợt 1–3 xong (0.38.0–0.40.0); đợt 4 đang làm ở nhánh `fix/ui-dot-4`.
+- 2026-12-21/22: sửa giao diện đợt 1–3 xong (0.38.0–0.40.0).
+- 2026-12-22: **sửa giao diện đợt 4** (`docs/plans/sua-giao-dien-dot-4.md`): hai bảng quản lý không còn cột Thao tác và ô chọn; chuột phải mở menu, chọn hàng như file trong Windows, sửa ngay trong ô.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn

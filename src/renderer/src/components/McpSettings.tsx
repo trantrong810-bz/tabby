@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { McpStatus } from '../../../shared/types'
 import { MASKED_TOKEN, MCP_AGENTS, mcpSnippets, type McpAgent } from '../mcp-snippets'
 import { CodeBlock } from './CodeBlock'
+import { useFocusInvalid } from '../hooks/useFocusInvalid'
+import { useSettingsDirty } from './SettingsDirty'
 import { SettingsFooter } from './SettingsFooter'
 import { Tabs } from './Tabs'
 import { ChevronRightIcon } from './icons'
@@ -43,11 +45,16 @@ export function McpSettings({
   const [showToken, setShowToken] = useState(false)
   const [agent, setAgent] = useState<McpAgent>('claudeCode')
 
+  const formRef = useRef<HTMLFormElement>(null)
+  const armFocusInvalid = useFocusInvalid(formRef)
+  useSettingsDirty(enabled !== status.enabled || portText.trim() !== String(status.port))
+
   const save = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     const port = parsePort(portText)
     if (port === null) {
       setPortError(true)
+      armFocusInvalid()
       return
     }
     setPortError(false)
@@ -65,7 +72,13 @@ export function McpSettings({
 
   return (
     <section className="mcp-settings">
-      <form id="mcp-settings-form" className="mcp-settings-form" noValidate onSubmit={save}>
+      <form
+        ref={formRef}
+        id="mcp-settings-form"
+        className="mcp-settings-form"
+        noValidate
+        onSubmit={save}
+      >
         <label>
           <input
             type="checkbox"
@@ -91,12 +104,12 @@ export function McpSettings({
             aria-describedby={portError ? 'mcp-port-error' : undefined}
             onChange={(event) => setPortText(event.target.value)}
           />
+          {portError && (
+            <p id="mcp-port-error" className="field-error" role="alert">
+              {t('mcp.portInvalid')}
+            </p>
+          )}
         </div>
-        {portError && (
-          <p id="mcp-port-error" className="field-error" role="alert">
-            {t('mcp.portInvalid')}
-          </p>
-        )}
       </form>
       <SettingsFooter>
         <button type="submit" form="mcp-settings-form" className="btn btn-primary">

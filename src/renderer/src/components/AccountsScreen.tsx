@@ -14,11 +14,11 @@ import {
   filterAccounts,
   nextSort,
   sortAccounts,
-  toggleRange,
   type ProxyFlag,
   type RowContext,
   type SortState,
   type StatusFilter,
+  commonTypeId,
 } from '../accounts-table'
 import {
   loadColumnWidths,
@@ -29,7 +29,11 @@ import {
   saveAccountsView,
   writeSessionSelection,
 } from '../accounts-view-state'
+import { accountMenuItems } from '../account-menu'
+import { saveAccountCell } from '../account-cells'
+import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { AccountsTable } from './AccountsTable'
+import { TableStatusBar } from './TableStatusBar'
 import { BulkEditDialog } from './BulkEditDialog'
 import { ColumnPicker, withFixedColumn } from './ColumnPicker'
 import { FilterPanel } from './FilterPanel'
@@ -49,7 +53,7 @@ export interface AccountsScreenProps {
    * null = giữ bộ lọc đã nhớ.
    */
   initialProxyId?: number | null
-  /** Bấm tên proxy ở cột Proxy: mở màn Quản lý proxy với hộp sửa proxy đó. */
+  /** "Mở proxy" ở menu chuột phải: mở màn Quản lý proxy với hộp sửa proxy đó. */
   onOpenProxy?: (proxyId: number) => void
   statusFor: (id: number) => TabStatus | null
   memoryFor: (id: number) => number | null
@@ -62,7 +66,7 @@ export interface AccountsScreenProps {
   /** "Thêm tài khoản": mở hộp thêm, chọn sẵn loại nếu bộ lọc đang chỉ một loại (null = loại đầu). */
   onAddAccount: (typeId: number | null) => void
   /** Dữ liệu đã đổi (sửa/xóa hàng loạt): App tải lại danh sách. */
-  onDataChanged: () => void
+  onDataChanged: () => void | Promise<void>
   onClose: () => void
 }
 
@@ -129,10 +133,10 @@ export function AccountsScreen({
     () => new Set(fromProxy ? [initialProxyId] : saved.proxyIds),
   )
   const [sort, setSort] = useState<SortState>(saved.sort)
-  const [selected, setSelected] = useState<ReadonlySet<number>>(
-    () => new Set(readSessionSelection().ids),
-  )
-  const [anchor, setAnchor] = useState<number | null>(() => readSessionSelection().anchor)
+  const [selection, setSelection] = useState<RowSelection>(() => {
+    const kept = readSessionSelection()
+    return { ids: new Set(kept.ids), anchor: kept.anchor, cursor: null }
+  })
   const [menu, setMenu] = useState<'filter' | 'columns' | null>(null)
   const [pending, setPending] = useState<Pending>(null)
   const rootRef = useRef<HTMLElement>(null)
@@ -173,7 +177,10 @@ export function AccountsScreen({
   }, [])
 
   useEffect(persist, [text, statuses, typeIds, proxyFlags, proxyIds, sort, persist])
-  useEffect(() => writeSessionSelection({ ids: [...selected], anchor }), [selected, anchor])
+  useEffect(
+    () => writeSessionSelection({ ids: [...selection.ids], anchor: selection.anchor }),
+    [selection],
+  )
   useEffect(
     () => () => {
       if (scrollTimer.current) clearTimeout(scrollTimer.current)
@@ -232,16 +239,6 @@ export function AccountsScreen({
   }, [])
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || pending !== null) return
-      if (menu !== null) setMenu(null)
-      else onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [menu, pending, onClose])
-
-  useEffect(() => {
     if (menu === null) return
     const close = (event: Event): void => {
       if (!(event.target as Element | null)?.closest?.('.accounts-popover')) setMenu(null)
@@ -272,13 +269,45 @@ export function AccountsScreen({
     return sortAccounts(filterAccounts(known, text, statuses, ctx, activeTypeIds, proxy), sort, ctx)
   }, [accounts, typeNames, text, statuses, ctx, activeTypeIds, proxyFlags, activeProxyIds, sort])
   const rowIds = useMemo(() => rows.map((a) => a.id), [rows])
-  const pickedIds = rowIds.filter((id) => selected.has(id))
-  const trash = (ids: number[]): void => {
-    const byId = new Map(accounts.map((a) => [a.id, a]))
-    const list = ids.map((id) => byId.get(id)).filter((a): a is Account => a !== undefined)
-    setSelected((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
+  // Chỉ tính hàng đang hiện: tài khoản bị bộ lọc ẩn không bị sửa hay xóa theo.
+  const pickedIds = rowIds.filter((id) => selection.ids.has(id))
+  const pickedCount = pickedIds.length
+  const trash = (list: Account[]): void => {
+    const gone = new Set(list.map((a) => a.id))
+    setSelection((prev) => ({ ...prev, ids: new Set([...prev.ids].filter((id) => !gone.has(id))) }))
     void onTrashAccounts(list)
   }
+  const turnOn = (list: Account[]): void => {
+    for (const a of list) void window.api.openTabInBackground(a.id)
+  }
+  const closeTabs = (list: Account[]): void => {
+    for (const a of list) void window.api.closeTab(a.id)
+  }
+  const edit = (list: Account[]): void => {
+    if (list.length === 1) onEditAccount(list[0]!)
+    else setPending({ kind: 'bulk', ids: list.map((a) => a.id) })
+  }
+  const setAlwaysOn = (list: Account[], alwaysOn: boolean): void => {
+    void window.api
+      .updateAccounts(
+        list.map((a) => a.id),
+        { alwaysOn },
+      )
+      .then(onDataChanged)
+      .catch(() => showNotice('error', t('accounts.bulk.failed')))
+  }
+
+  // Esc: đóng bảng lọc/cột, rồi bỏ chọn, rồi mới đóng màn (ô đang sửa và menu tự xử lý trước).
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || pending !== null) return
+      if (menu !== null) setMenu(null)
+      else if (pickedCount > 0) setSelection(EMPTY_SELECTION)
+      else onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menu, pending, pickedCount, onClose])
 
   const saveColumns = (keys: AccountColumnKey[]): void => {
     setColumns(keys)
@@ -320,17 +349,7 @@ export function AccountsScreen({
       return next
     })
 
-  const toggleAll = (): void => {
-    if (rowIds.length === 0) return
-    const all = rowIds.every((id) => selected.has(id))
-    setSelected(all ? new Set() : new Set(rowIds))
-  }
-
-  const pickedAccounts = (): Account[] => rows.filter((a) => selected.has(a.id))
-  const pickedTypeId = (ids: number[]): number | null => {
-    const set = new Set(accounts.filter((a) => ids.includes(a.id)).map((a) => a.typeId))
-    return set.size === 1 ? [...set][0]! : null
-  }
+  const picked = rows.filter((a) => selection.ids.has(a.id))
   const pickedProxies = proxies.filter((p) => activeProxyIds.has(p.id))
   const hasChips =
     statuses.size > 0 || activeTypeIds.size > 0 || proxyFlags.size > 0 || pickedProxies.length > 0
@@ -556,80 +575,15 @@ export function AccountsScreen({
           </button>
         </div>
       )}
-      {notice && (
-        <p
-          className={`notice notice-${notice.kind} accounts-notice`}
-          role={notice.kind === 'error' ? 'alert' : 'status'}
-        >
-          {notice.text}
-        </p>
-      )}
-
-      {pickedIds.length > 0 && (
-        <div
-          className="selection-bar accounts-bulk"
-          role="region"
-          aria-label={t('selection.label')}
-        >
-          <span className="selection-bar-count" role="status">
-            {t('selection.count', { count: pickedIds.length })}
-          </span>
-          {/* Chỉ hiện nút có việc để làm: "Bật" khi còn tài khoản chưa mở, "Đóng tab" khi có tab
-              đang mở (rà soát giao diện đợt 3, mục 12). */}
-          {pickedAccounts().some((a) => statusFor(a.id) === null) && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                for (const a of pickedAccounts()) void window.api.openTabInBackground(a.id)
-              }}
-            >
-              {t('accounts.openTabs')}
-            </button>
-          )}
-          {pickedAccounts().some((a) => statusFor(a.id) !== null) && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                for (const a of pickedAccounts())
-                  if (statusFor(a.id) !== null) void window.api.closeTab(a.id)
-              }}
-            >
-              {t('accounts.closeTabs')}
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => setPending({ kind: 'bulk', ids: pickedIds })}
-          >
-            {t('common.edit')}
-          </button>
-          <button type="button" className="btn btn-sm btn-danger" onClick={() => trash(pickedIds)}>
-            {t('common.delete')}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm btn-ghost"
-            onClick={() => setSelected(new Set())}
-          >
-            {t('selection.clear')}
-          </button>
-        </div>
-      )}
-
       <AccountsTable
         accounts={rows}
         columns={columns}
         sort={sort}
         onSort={(key) => setSort((prev) => nextSort(prev, key))}
-        selected={selected}
-        onToggle={(id, shift) => {
-          setSelected((prev) => toggleRange(prev, rowIds, anchor, id, shift))
-          setAnchor(id)
-        }}
-        onToggleAll={toggleAll}
+        selection={selection}
+        onSelection={setSelection}
+        types={types}
+        proxies={proxies}
         ctx={ctx}
         initialScrollTop={saved.scrollTop}
         onScrollChange={onScrollChange}
@@ -644,29 +598,91 @@ export function AccountsScreen({
           })
         }}
         onOpen={onOpenAccount}
-        onTurnOn={(a) => void window.api.openTabInBackground(a.id)}
-        onEdit={onEditAccount}
-        onCloseTab={(a) => void window.api.closeTab(a.id)}
         onToggleAlwaysOn={(a) => {
           void window.api
             .setAccountLifecycle(a.id, { alwaysOn: !a.alwaysOn })
             .then(onDataChanged)
             .catch(() => undefined)
         }}
-        onDelete={(a) => trash([a.id])}
+        onDelete={trash}
+        menuItems={(list) =>
+          accountMenuItems(t, list, (id) => statusFor(id) !== null, {
+            onOpen: onOpenAccount,
+            onTurnOn: turnOn,
+            onEdit: edit,
+            onCloseTab: closeTabs,
+            onSetAlwaysOn: setAlwaysOn,
+            onDelete: trash,
+            onOpenProxy,
+          })
+        }
+        onSaveCell={async (account, key, value) => {
+          await saveAccountCell(account, key, value)
+          await onDataChanged()
+        }}
+        empty={
+          accounts.length === 0
+            ? { title: t('accounts.noAccounts'), hint: t('accounts.noAccountsHint') }
+            : { title: t('accounts.noRows') }
+        }
         onCopyCookies={copyCookies}
-        onOpenProxy={onOpenProxy}
       />
+
+      {notice && (
+        <p
+          className={`notice notice-${notice.kind} accounts-notice`}
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+        >
+          {notice.text}
+        </p>
+      )}
+
+      <TableStatusBar
+        total={t('accounts.rowCount', { count: rows.length })}
+        selected={pickedIds.length}
+        onSelectAll={
+          rows.length > 0
+            ? () => setSelection({ ...EMPTY_SELECTION, ids: new Set(rowIds) })
+            : undefined
+        }
+        onClear={() => setSelection(EMPTY_SELECTION)}
+      >
+        {/* Chỉ hiện nút có việc để làm (rà soát giao diện đợt 3, mục 12). */}
+        {picked.some((a) => statusFor(a.id) === null) && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => turnOn(picked.filter((a) => statusFor(a.id) === null))}
+          >
+            {t('accounts.openTabs')}
+          </button>
+        )}
+        {picked.some((a) => statusFor(a.id) !== null) && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => closeTabs(picked.filter((a) => statusFor(a.id) !== null))}
+          >
+            {t('accounts.closeTabs')}
+          </button>
+        )}
+        <button type="button" className="btn btn-sm" onClick={() => edit(picked)}>
+          {t('common.edit')}
+        </button>
+        <button type="button" className="btn btn-sm btn-danger" onClick={() => trash(picked)}>
+          {t('common.delete')}
+        </button>
+      </TableStatusBar>
 
       {pending?.kind === 'bulk' && (
         <BulkEditDialog
           count={pending.ids.length}
           types={types}
           proxies={proxies}
-          currentTypeId={pickedTypeId(pending.ids)}
+          currentTypeId={commonTypeId(accounts, pending.ids)}
           onSubmit={async (patch: BulkAccountPatch) => {
             const n = await window.api.updateAccounts(pending.ids, patch)
-            onDataChanged()
+            void onDataChanged()
             return n
           }}
           onClose={() => setPending(null)}

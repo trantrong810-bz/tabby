@@ -27,6 +27,8 @@ import { FilterPanel } from './FilterPanel'
 import { MenuList, type MenuEntry } from './MenuList'
 import { accountMenuItems } from '../account-menu'
 import { TypeIcon } from './TypeIcon'
+import type { Point } from '../floating'
+import { isMoveKey, moveRow } from '../row-selection'
 
 /** Chiều cao một hàng (= --row-height). Danh sách chỉ vẽ các hàng đang nhìn thấy. */
 export const ROW_HEIGHT = 30
@@ -39,12 +41,11 @@ interface SidebarProps {
   selectedAccountId: number | null
   /** Trạng thái tab của tài khoản (chấm ở cuối hàng, bộ lọc); null nếu chưa mở. */
   tabStatusFor?: (accountId: number) => TabStatus | null
-  /** Đóng tab của tài khoản (menu ⋯ của hàng, chỉ khi đang mở). */
-  onCloseTab?: (account: Account) => void
-  /** "Bật": mở tab chạy nền, không chuyển sang (menu tài khoản). */
-  onTurnOnAccount?: (account: Account) => void
-  /** Bật/tắt "Luôn chạy" (menu tài khoản). */
-  onToggleAlwaysOn?: (account: Account) => void
+  /** Các việc của menu tài khoản: đang chọn nhiều thì nhận cả nhóm (đợt 4, mục 7A). */
+  onCloseTab?: (accounts: Account[]) => void
+  /** "Bật": mở tab chạy nền, không chuyển sang. */
+  onTurnOnAccount?: (accounts: Account[]) => void
+  onSetAlwaysOn?: (accounts: Account[], alwaysOn: boolean) => void
   /** Phần đặt giữa đầu thanh bên và cây tài khoản (ô tìm nhanh, tab đang mở). */
   children?: ReactNode
   /** Chữ lọc danh sách (theo ID, tên, tên đăng nhập, ghi chú, nhãn). */
@@ -53,6 +54,8 @@ interface SidebarProps {
   /** Tài khoản đang được chọn nhiều (Ctrl/Shift + bấm, Ctrl+A). */
   selectedIds?: ReadonlySet<number>
   onSelectionChange?: (ids: Set<number>) => void
+  /** Báo các tài khoản đang khớp bộ lọc: App chỉ đếm và xóa trong số này (đợt 4, mục 6A). */
+  onMatchingChange?: (ids: ReadonlySet<number>) => void
   onSelectAccount: (account: Account) => void
   onAddType: () => void
   onAddAccount: (type: AccountType) => void
@@ -60,8 +63,8 @@ interface SidebarProps {
   onDeleteType: (type: AccountType) => void
   /** Mở màn Quản lý tài khoản ở loại này (menu ⋯ của loại). */
   onManageType?: (type: AccountType) => void
-  onEditAccount: (account: Account) => void
-  onDeleteAccount: (account: Account) => void
+  onEditAccount: (accounts: Account[]) => void
+  onDeleteAccount: (accounts: Account[]) => void
   /** Thứ tự mới của mọi tài khoản trong một loại (kéo thả, Alt+↑/↓). */
   onReorderAccounts?: (typeId: number, ids: number[]) => void
   /** Thứ tự mới của mọi loại. */
@@ -103,7 +106,8 @@ function sameOrder(a: number[], b: number[]): boolean {
  * Thanh bên tối: tên app + nút thêm loại, phần giữa (children), rồi "Tất cả tài khoản" nhóm theo loại.
  * Danh sách phẳng (hàng loại + hàng tài khoản) chỉ vẽ phần đang nhìn thấy để mượt với 1000 tài khoản.
  * Bấm: mở tab. Ctrl+bấm: chọn/bỏ chọn. Shift+bấm: chọn một dải. Ctrl+A: chọn mọi tài khoản đang hiện
- * (đang lọc thì chọn hết kết quả lọc). Esc: bỏ chọn. Kéo thả hoặc Alt+↑/↓ để sắp xếp (khi không lọc).
+ * (đang lọc thì chọn hết kết quả lọc). Esc: bỏ chọn.
+ * ↑/↓: duyệt, Shift+↑/↓: chọn thêm, Enter: mở, Delete: xóa. Kéo thả hoặc Alt+↑/↓ để sắp xếp (khi không lọc).
  */
 export function Sidebar(props: SidebarProps) {
   const {
@@ -113,12 +117,13 @@ export function Sidebar(props: SidebarProps) {
     tabStatusFor,
     onCloseTab,
     onTurnOnAccount,
-    onToggleAlwaysOn,
+    onSetAlwaysOn,
     children,
     filter = '',
     onFilterChange,
     selectedIds = EMPTY_SET,
     onSelectionChange,
+    onMatchingChange,
     onSelectAccount,
     onAddType,
     onAddAccount,
@@ -134,6 +139,8 @@ export function Sidebar(props: SidebarProps) {
   const { t } = useTranslation()
   const [collapsedTypes, setCollapsedTypes] = useState<Set<number>>(() => new Set())
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  /** Điểm bấm chuột phải của menu tài khoản đang mở; null = mở bằng nút ⋯. */
+  const [menuAt, setMenuAt] = useState<Point | null>(null)
   // Tài khoản đang được chọn bằng một cú bấm (chỉ tô sáng, chưa mở): rà soát UI 2026-12-21, mục 6.
   const [focusedId, setFocusedId] = useState<number | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -233,6 +240,10 @@ export function Sidebar(props: SidebarProps) {
     [rows],
   )
 
+  useEffect(() => {
+    onMatchingChange?.(new Set(matchingIds))
+  }, [matchingIds, onMatchingChange])
+
   // Chỉ vẽ các hàng trong vùng nhìn thấy của thanh bên (phần tử cuộn là .sidebar-scroll).
   useLayoutEffect(() => {
     const scroller = scrollRef.current
@@ -262,7 +273,7 @@ export function Sidebar(props: SidebarProps) {
     }
   }, [rows.length])
 
-  // Sau khi sắp xếp bằng Alt+↑/↓: đưa focus về đúng hàng vừa di chuyển.
+  // Sau Alt+↑/↓ (sắp xếp) hoặc ↑/↓ (duyệt): đưa focus tới đúng hàng, kể cả khi hàng vừa được vẽ.
   useEffect(() => {
     const key = focusKeyRef.current
     if (key === null) return
@@ -271,7 +282,7 @@ export function Sidebar(props: SidebarProps) {
       button.focus()
       focusKeyRef.current = null
     }
-  }, [rows])
+  }, [rows, range])
 
   const start = range === null ? 0 : Math.min(range.start, rows.length)
   const end = range === null ? rows.length : Math.min(range.end, rows.length)
@@ -289,6 +300,7 @@ export function Sidebar(props: SidebarProps) {
   }
 
   const toggleMenu = (key: string): void => {
+    setMenuAt(null)
     setOpenMenu((prev) => (prev === key ? null : key))
   }
 
@@ -342,8 +354,69 @@ export function Sidebar(props: SidebarProps) {
     if (!sameOrder(ids, next)) onReorderTypes?.(next)
   }
 
+  /** Đưa bàn phím tới hàng của tài khoản, cuộn vừa đủ để thấy. */
+  const focusAccount = (id: number): void => {
+    const key = `a${id}`
+    const index = rows.findIndex((row) => row.key === key)
+    const scroller = scrollRef.current
+    const list = listRef.current
+    if (index < 0 || !scroller || !list) return
+    const box = scroller.getBoundingClientRect()
+    const top = list.getBoundingClientRect().top + index * ROW_HEIGHT
+    if (top < box.top) scroller.scrollTop -= box.top - top
+    else if (top + ROW_HEIGHT > box.bottom) scroller.scrollTop += top + ROW_HEIGHT - box.bottom
+    const button = list.querySelector<HTMLElement>(`[data-row-key="${key}"] .nav-row`)
+    if (button) button.focus({ preventScroll: true })
+    else focusKeyRef.current = key
+  }
+
   const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>): void => {
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'a') {
+    if (openMenu !== null) return
+    const ctrl = event.ctrlKey || event.metaKey
+    const onRow = (event.target as Element).closest('.nav-row') !== null
+    if (onRow && isMoveKey(event.key) && !event.altKey && !ctrl) {
+      // ↑ ↓ duyệt, Shift+↑ ↓ chọn thêm: giống hai bảng quản lý (đợt 4, mục 21).
+      event.preventDefault()
+      const rowKey = (event.target as Element).closest<HTMLElement>('[data-row-key]')?.dataset
+        .rowKey
+      const at = rows.findIndex((row) => row.key === rowKey)
+      let cursor = rowKey?.startsWith('a') ? Number(rowKey.slice(1)) : null
+      if (cursor === null && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+        // Đang đứng ở hàng loại: ↑/↓ tới tài khoản gần nhất phía đó.
+        const near = (
+          event.key === 'ArrowDown' ? rows.slice(at + 1) : rows.slice(0, at).reverse()
+        ).find((row) => row.kind === 'account')
+        if (near?.kind !== 'account') return
+        cursor = near.account.id
+        select([])
+        anchorRef.current = cursor
+        setFocusedId(cursor)
+        focusAccount(cursor)
+        return
+      }
+      const next = moveRow(
+        { ids: selectedIds, anchor: anchorRef.current ?? cursor, cursor },
+        visibleAccountIds,
+        event.key,
+        event.shiftKey,
+      )
+      if (next.cursor === null) return
+      anchorRef.current = next.anchor
+      select(event.shiftKey ? next.ids : [])
+      setFocusedId(next.cursor)
+      focusAccount(next.cursor)
+    } else if (onRow && event.key === 'Delete') {
+      const list = accounts.filter((a) =>
+        selectedIds.size > 0 ? selectedIds.has(a.id) : a.id === focusedId,
+      )
+      if (list.length === 0) return
+      event.preventDefault()
+      onDeleteAccount(list)
+    } else if (
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      event.key.toLowerCase() === 'a'
+    ) {
       event.preventDefault()
       select(matchingIds)
     } else if (event.key === 'Escape' && selectedIds.size > 0 && openMenu === null) {
@@ -454,7 +527,13 @@ export function Sidebar(props: SidebarProps) {
         <MoreIcon />
       </button>
       {openMenu === key && (
-        <MenuList className="menu" items={items} onClose={() => setOpenMenu(null)} />
+        <MenuList
+          className="menu"
+          floating
+          at={menuAt}
+          items={items}
+          onClose={() => setOpenMenu(null)}
+        />
       )}
     </div>
   )
@@ -530,12 +609,14 @@ export function Sidebar(props: SidebarProps) {
             if (selectedIds.size > 0) select([])
             setFocusedId(account.id)
           }
+          setMenuAt({ x: event.clientX, y: event.clientY })
           setOpenMenu(menuKey)
         }}
       >
         <button
           type="button"
           className="nav-row account-row"
+          title={accountDisplayName(account)}
           aria-current={current ? 'true' : undefined}
           aria-pressed={focused || undefined}
           onClick={(event) => onAccountClick(event, account)}
@@ -579,15 +660,20 @@ export function Sidebar(props: SidebarProps) {
         </button>
         {renderMenu(
           menuKey,
-          // Cùng mục, cùng thứ tự với nút ⋯ trong bảng Quản lý tài khoản (rà soát giao diện đợt 3).
-          accountMenuItems(t, account, status !== null, {
-            onOpen: openAccount,
-            onTurnOn: onTurnOnAccount,
-            onEdit: onEditAccount,
-            onCloseTab,
-            onToggleAlwaysOn,
-            onDelete: onDeleteAccount,
-          }),
+          // Cùng mục, cùng thứ tự với chuột phải trong bảng Quản lý tài khoản.
+          accountMenuItems(
+            t,
+            picked ? accounts.filter((a) => selectedIds.has(a.id)) : [account],
+            (id) => (tabStatusFor?.(id) ?? null) !== null,
+            {
+              onOpen: openAccount,
+              onTurnOn: onTurnOnAccount,
+              onEdit: onEditAccount,
+              onCloseTab,
+              onSetAlwaysOn,
+              onDelete: onDeleteAccount,
+            },
+          ),
           () => openAccount(account),
           // Tài khoản đang mở và đang xem thì không cần nút "Mở" (rà soát giao diện đợt 2, mục 9A).
           viewing,
@@ -677,6 +763,7 @@ export function Sidebar(props: SidebarProps) {
                     </button>
                     {openMenu === 'filter' && (
                       <FilterPanel
+                        floating
                         label={t('sidebar.filterMenu')}
                         onClearAll={hasChips ? clearChips : undefined}
                         groups={[

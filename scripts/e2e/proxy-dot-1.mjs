@@ -226,10 +226,11 @@ check('filter by a picked proxy', vnRows === 2, `rows=${vnRows}`)
 await page.keyboard.press('Escape')
 await page.getByRole('button', { name: 'Bỏ lọc theo proxy' }).click()
 
-// Bấm tên proxy: sang màn Quản lý proxy, mở sẵn hộp sửa.
-await page.locator('.accounts-table').getByRole('button', { name: 'US-gate-03' }).click()
+// Chuột phải › Mở proxy (đợt 4, trước đây bấm tên proxy): sang màn Quản lý proxy, mở sẵn hộp sửa.
+await page.locator('.accounts-table').getByText('US-gate-03').first().click({ button: 'right' })
+await page.getByRole('menuitem', { name: 'Mở proxy' }).click()
 await page.getByRole('dialog', { name: 'Sửa proxy “US-gate-03”' }).waitFor()
-check('proxy name opens the proxy screen with its edit dialog', true)
+check('the row menu opens the proxy screen with its edit dialog', true)
 await sleep(200)
 await page.screenshot({ path: join(shots, '05-sua-proxy.png') })
 await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()
@@ -259,8 +260,8 @@ await page.screenshot({ path: join(shots, '07-them-proxy.png') })
 await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()
 await page
   .locator('.proxies-table tr', { hasText: 'Proxy thử' })
-  .getByRole('button', { name: 'Xóa' })
-  .click()
+  .click({ button: 'right', position: { x: 200, y: 10 } })
+await page.getByRole('menuitem', { name: 'Xóa' }).click()
 await sleep(200)
 await page.screenshot({ path: join(shots, '08-xoa-proxy.png') })
 await page.getByRole('dialog').getByRole('button', { name: 'Xóa' }).click()
@@ -276,7 +277,8 @@ check(
   JSON.stringify(after),
 )
 
-await page.getByRole('button', { name: 'Dán nhiều dòng' }).click()
+await page.getByRole('button', { name: 'Nhập/Xuất' }).click()
+await page.getByRole('menuitem', { name: 'Dán nhiều dòng' }).click()
 await page
   .getByLabel('Mỗi dòng một proxy')
   .fill(
@@ -297,7 +299,8 @@ check(
 )
 await page.getByRole('dialog').getByRole('button', { name: 'Đóng' }).last().click()
 
-await page.getByRole('button', { name: 'Xuất file' }).click()
+await page.getByRole('button', { name: 'Nhập/Xuất' }).click()
+await page.getByRole('menuitem', { name: 'Xuất file' }).click()
 const exportDialog = page.getByRole('dialog', { name: 'Xuất danh sách proxy' })
 await exportDialog.waitFor()
 await sleep(200)

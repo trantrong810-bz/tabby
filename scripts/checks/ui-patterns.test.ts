@@ -70,11 +70,27 @@ describe('UI patterns (đợt 3)', () => {
     expect(bad).toEqual([])
   })
 
-  it('table row menus use RowActionsMenu, not a hand-made ⋯ button', () => {
+  it('management tables have no ⋯ button, actions column or select column', () => {
     const bad = components
       .filter(({ file }) => file !== 'MenuList.tsx' && file !== 'Sidebar.tsx')
       .filter(({ src }) => /<MoreIcon\s*\/>/.test(src))
       .map(({ file }) => file)
     expect(bad).toEqual([])
+    // Chủ dự án 2026-12-22: chuột phải để mở menu, chọn hàng như thanh bên.
+    for (const file of ['AccountsTable.tsx', 'ProxiesScreen.tsx']) {
+      const src = components.find((c) => c.file === file)?.src ?? ''
+      expect(src).not.toMatch(/col-actions|col-select/)
+      expect(src).toContain('useRowTable')
+    }
+  })
+
+  it('menus inside scrolling areas float, so they are never cut off', () => {
+    for (const file of ['Sidebar.tsx', 'AccountsTable.tsx']) {
+      const src = components.find((c) => c.file === file)?.src ?? ''
+      const menus =
+        src.match(/<(MenuList|FilterPanel)\b[^>]*?(?=\n\s+(items|label|groups)=)/g) ?? []
+      expect(menus.length).toBeGreaterThan(0)
+      for (const menu of menus) expect(menu).toMatch(/floating|at=\{/)
+    }
   })
 })

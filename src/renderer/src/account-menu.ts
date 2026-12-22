@@ -4,43 +4,65 @@ import type { MenuEntry } from './components/MenuList'
 
 export interface AccountMenuHandlers {
   onOpen: (account: Account) => void
-  onTurnOn?: (account: Account) => void
-  onEdit: (account: Account) => void
-  onCloseTab?: (account: Account) => void
-  onToggleAlwaysOn?: (account: Account) => void
-  onDelete: (account: Account) => void
+  onTurnOn?: (accounts: Account[]) => void
+  /** Một tài khoản: hộp Sửa; nhiều: hộp sửa hàng loạt. */
+  onEdit: (accounts: Account[]) => void
+  onCloseTab?: (accounts: Account[]) => void
+  onSetAlwaysOn?: (accounts: Account[], alwaysOn: boolean) => void
+  onDelete: (accounts: Account[]) => void
+  /** Mở proxy của tài khoản ở màn Quản lý proxy (chỉ bảng, chỉ một tài khoản có proxy). */
+  onOpenProxy?: (proxyId: number) => void
 }
 
 /**
- * Menu thao tác với một tài khoản, dùng chung cho menu chuột phải/⋯ ở thanh bên và nút ⋯ trong bảng
- * Quản lý tài khoản, để hai nơi luôn có cùng mục, cùng thứ tự, cùng chữ (rà soát giao diện đợt 3,
- * mục 8). "Bật" (mở chạy nền) chỉ có khi tài khoản chưa mở; "Đi tới" mở và chuyển sang; "Đóng tab" chỉ
- * có khi đang mở. Giữ nguyên chữ Bật/Đi tới/Sửa (chủ dự án chốt 2026-12-21: khác nghĩa, không gộp).
+ * Menu chuột phải của tài khoản, dùng chung cho thanh bên và bảng Quản lý tài khoản, để hai nơi luôn có
+ * cùng mục, cùng thứ tự, cùng chữ. Đang chọn nhiều thì menu tác dụng lên cả nhóm và ghi rõ số lượng
+ * (sửa giao diện đợt 4, mục 7A). "Bật" (chạy nền) chỉ có khi còn tài khoản chưa mở; "Đi tới" chỉ có khi
+ * chọn một; "Đóng tab" chỉ có khi có tab đang mở.
  */
 export function accountMenuItems(
   t: TFunction,
-  account: Account,
-  isOpen: boolean,
+  accounts: readonly Account[],
+  isOpen: (id: number) => boolean,
   h: AccountMenuHandlers,
 ): MenuEntry[] {
+  const first = accounts[0]
+  if (!first) return []
+  const single = accounts.length === 1
+  const all = [...accounts]
+  const closed = all.filter((a) => !isOpen(a.id))
+  const open = all.filter((a) => isOpen(a.id))
   const items: MenuEntry[] = []
-  if (!isOpen && h.onTurnOn) {
-    const turnOn = h.onTurnOn
-    items.push({ label: t('accounts.turnOn'), onSelect: () => turnOn(account) })
-  }
-  items.push({ label: t('accounts.goTo'), onSelect: () => h.onOpen(account) })
-  items.push({ label: t('common.edit'), onSelect: () => h.onEdit(account) })
-  if (isOpen && h.onCloseTab) {
-    const closeTab = h.onCloseTab
-    items.push({ label: t('sidebar.closeTab'), onSelect: () => closeTab(account) })
-  }
-  if (h.onToggleAlwaysOn) {
-    const toggle = h.onToggleAlwaysOn
+  const { onTurnOn, onCloseTab, onSetAlwaysOn, onOpenProxy } = h
+  if (closed.length > 0 && onTurnOn)
     items.push({
-      label: account.alwaysOn ? t('accounts.alwaysOnOff') : t('accounts.alwaysOnOn'),
-      onSelect: () => toggle(account),
+      label: single ? t('accounts.turnOn') : t('accounts.menu.turnOn', { count: closed.length }),
+      onSelect: () => onTurnOn(closed),
+    })
+  if (single) items.push({ label: t('accounts.goTo'), onSelect: () => h.onOpen(first) })
+  items.push({
+    label: single ? t('common.edit') : t('accounts.menu.edit', { count: all.length }),
+    onSelect: () => h.onEdit(all),
+  })
+  if (open.length > 0 && onCloseTab)
+    items.push({
+      label: single ? t('sidebar.closeTab') : t('accounts.menu.closeTab', { count: open.length }),
+      onSelect: () => onCloseTab(open),
+    })
+  if (onSetAlwaysOn) {
+    const on = all.every((a) => a.alwaysOn)
+    items.push({
+      label: on ? t('accounts.alwaysOnOff') : t('accounts.alwaysOnOn'),
+      onSelect: () => onSetAlwaysOn(all, !on),
     })
   }
-  items.push({ label: t('common.delete'), onSelect: () => h.onDelete(account), danger: true })
+  const proxyId = first.proxyId
+  if (single && proxyId !== null && onOpenProxy)
+    items.push({ label: t('accounts.menu.openProxy'), onSelect: () => onOpenProxy(proxyId) })
+  items.push({
+    label: single ? t('common.delete') : t('accounts.menu.delete', { count: all.length }),
+    onSelect: () => h.onDelete(all),
+    danger: true,
+  })
   return items
 }

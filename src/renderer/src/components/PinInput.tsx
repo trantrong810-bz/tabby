@@ -1,4 +1,4 @@
-import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
 
 export const PIN_LENGTH = 6
 
@@ -20,6 +20,7 @@ export interface PinInputProps {
 
 /**
  * Ô nhập mã PIN 6 số dùng chung (đặt, nhập, đổi PIN): 6 ô một chữ số, che số đã gõ.
+ * Con trỏ không đứng sau ô trống: bấm ô nào thì cũng về ô trống đầu tiên (chủ dự án 2026-12-22).
  * Gõ số thì sang ô kế, Backspace ở ô trống thì về ô trước, dán chuỗi 6 số thì điền hết.
  */
 export function PinInput({
@@ -34,7 +35,26 @@ export function PinInput({
   describedBy,
 }: PinInputProps) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
+  /** Số chữ số đã gõ, đúng ngay cả trước khi vẽ lại (gõ xong là nhảy ô liền). */
+  const filled = useRef(value.length)
   const digits = Array.from({ length: PIN_LENGTH }, (_, i) => value[i] ?? '')
+
+  useEffect(() => {
+    filled.current = value.length
+  }, [value])
+
+  // Ô bị khóa trong lúc kiểm tra PIN thì mất con trỏ; mở lại thì trả về để gõ tiếp được ngay.
+  const wasDisabled = useRef(disabled)
+  useEffect(() => {
+    if (wasDisabled.current && !disabled && autoFocus)
+      refs.current[Math.min(filled.current, PIN_LENGTH - 1)]?.focus()
+    wasDisabled.current = disabled
+  }, [disabled, autoFocus])
+
+  function change(next: string) {
+    filled.current = next.length
+    onChange(next)
+  }
 
   function focusBox(index: number) {
     refs.current[Math.max(0, Math.min(PIN_LENGTH - 1, index))]?.focus()
@@ -53,7 +73,7 @@ export function PinInput({
     }
     const start = Math.min(index, value.length)
     const next = (value.slice(0, start) + typed + value.slice(start + 1)).slice(0, PIN_LENGTH)
-    onChange(next)
+    change(next)
     if (next.length === PIN_LENGTH) onComplete?.(next)
     else focusBox(start + 1)
   }
@@ -61,7 +81,7 @@ export function PinInput({
   function fill(text: string) {
     const next = text.replace(/\D/g, '').slice(0, PIN_LENGTH)
     if (next === '') return
-    onChange(next)
+    change(next)
     focusBox(next.length === PIN_LENGTH ? PIN_LENGTH - 1 : next.length)
     if (next.length === PIN_LENGTH) onComplete?.(next)
   }
@@ -70,11 +90,11 @@ export function PinInput({
     if (event.key === 'Backspace') {
       event.preventDefault()
       if (digits[index] !== '') {
-        onChange(value.slice(0, index) + value.slice(index + 1))
+        change(value.slice(0, index) + value.slice(index + 1))
         return
       }
       if (index > 0) {
-        onChange(value.slice(0, index - 1) + value.slice(index))
+        change(value.slice(0, index - 1) + value.slice(index))
         focusBox(index - 1)
       }
     } else if (event.key === 'ArrowLeft') {
@@ -111,6 +131,9 @@ export function PinInput({
           disabled={disabled}
           value={digit}
           onChange={(event) => handleInput(index, event.target.value)}
+          onFocus={() => {
+            if (index > filled.current) focusBox(filled.current)
+          }}
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
         />

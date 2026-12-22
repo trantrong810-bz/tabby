@@ -147,23 +147,8 @@ export function nextSort(current: SortState, key: AccountColumnKey): SortState {
   return current.dir === 'asc' ? { key, dir: 'desc' } : null
 }
 
-/** Bấm ô chọn: không Shift thì bật/tắt một dòng; Shift thì chọn đoạn từ dòng neo tới dòng bấm. */
-export function toggleRange(
-  selected: ReadonlySet<number>,
-  orderedIds: number[],
-  anchorId: number | null,
-  clickedId: number,
-  shift: boolean,
-): Set<number> {
-  const next = new Set(selected)
-  const from = anchorId === null ? -1 : orderedIds.indexOf(anchorId)
-  const to = orderedIds.indexOf(clickedId)
-  if (shift && from >= 0 && to >= 0) {
-    const [lo, hi] = from < to ? [from, to] : [to, from]
-    for (let i = lo; i <= hi; i++) next.add(orderedIds[i]!)
-    return next
-  }
-  if (next.has(clickedId)) next.delete(clickedId)
-  else next.add(clickedId)
-  return next
+/** Loại chung của các tài khoản, hoặc null nếu khác loại. */
+export function commonTypeId(accounts: readonly Account[], ids: readonly number[]): number | null {
+  const set = new Set(accounts.filter((a) => ids.includes(a.id)).map((a) => a.typeId))
+  return set.size === 1 ? [...set][0]! : null
 }

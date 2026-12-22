@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { MoreIcon } from './icons'
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react'
+import { useFloating, type Point } from '../floating'
 
 export interface MenuEntry {
   label: string
@@ -15,6 +15,10 @@ interface MenuListProps {
   style?: CSSProperties
   /** Đưa focus vào mục đầu khi mở (mặc định có): dùng được bằng phím ngay. */
   autoFocus?: boolean
+  /** Nổi trên vùng cuộn, neo vào phần tử cha, tự lật lên trên khi sát đáy. */
+  floating?: boolean
+  /** Mở tại điểm bấm chuột phải (cũng nổi); bấm ra ngoài hoặc cuộn thì đóng. */
+  at?: Point | null
 }
 
 /**
@@ -22,12 +26,38 @@ interface MenuListProps {
  * Esc hoặc Tab đóng. Esc không lan ra ngoài (không đóng luôn màn đang mở). Mọi menu mới dùng
  * component này, không tự viết lại.
  */
-export function MenuList({ items, onClose, className, style, autoFocus = true }: MenuListProps) {
+export function MenuList({
+  items,
+  onClose,
+  className,
+  style,
+  autoFocus = true,
+  floating = false,
+  at = null,
+}: MenuListProps) {
   const ref = useRef<HTMLDivElement>(null)
+  useFloating(ref, floating || at !== null, { at, onClose })
 
   useEffect(() => {
-    if (autoFocus) ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+    if (autoFocus)
+      ref.current
+        ?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+        ?.focus({ preventScroll: true })
   }, [autoFocus])
+
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  })
+  const atPoint = at !== null
+  useEffect(() => {
+    if (!atPoint) return
+    const close = (event: Event): void => {
+      if (!ref.current?.contains(event.target as Node)) closeRef.current()
+    }
+    document.addEventListener('mousedown', close, true)
+    return () => document.removeEventListener('mousedown', close, true)
+  }, [atPoint])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const buttons = [
@@ -74,54 +104,6 @@ export function MenuList({ items, onClose, className, style, autoFocus = true }:
           {item.label}
         </button>
       ))}
-    </div>
-  )
-}
-
-interface RowActionsMenuProps {
-  /** Nhãn đọc màn hình của nút ⋯, ví dụ "Thao tác với #3 (Thư)". */
-  label: string
-  title: string
-  items: MenuEntry[]
-}
-
-/**
- * Nút ⋯ cuối hàng của mọi bảng quản lý (tài khoản, proxy): cột Thao tác không ghim, chỉ có nút
- * này, mọi thao tác nằm trong menu (chủ dự án, rà soát giao diện đợt 2 và 3).
- */
-export function RowActionsMenu({ label, title, items }: RowActionsMenuProps) {
-  const [open, setOpen] = useState(false)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const close = (event: Event): void => {
-      if (!(event.target as Element | null)?.closest?.('.row-menu')) setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [open])
-
-  const close = (): void => {
-    setOpen(false)
-    buttonRef.current?.focus()
-  }
-
-  return (
-    <div className="row-menu">
-      <button
-        ref={buttonRef}
-        type="button"
-        className="btn btn-icon btn-sm"
-        aria-label={label}
-        title={title}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <MoreIcon />
-      </button>
-      {open && <MenuList className="menu" items={items} onClose={close} />}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -85,7 +85,14 @@ async function setup(
   }
 }
 
-const rowBox = (name: string) => screen.getByRole('checkbox', { name: `Chọn ${name}` })
+const tableRow = (id: number) => screen.getByText(`#${id}`).closest('tr')!
+const pick = async (user: ReturnType<typeof userEvent.setup>, id: number) => {
+  await user.keyboard('{Control>}')
+  await user.click(screen.getByText(`#${id}`))
+  await user.keyboard('{/Control}')
+}
+const rightClick = (user: ReturnType<typeof userEvent.setup>, id: number) =>
+  user.pointer({ keys: '[MouseRight]', target: screen.getByText(`#${id}`) })
 const openFilters = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
   return screen.getByRole('group', { name: 'Bộ lọc' })
@@ -141,7 +148,7 @@ describe('AccountsScreen', () => {
     expect(
       within(screen.getByRole('list', { name: 'Bộ lọc đang dùng' })).getAllByRole('listitem'),
     ).toHaveLength(2)
-    await user.click(within(panel).getByRole('button', { name: 'Bỏ chọn tất cả' }))
+    await user.click(within(panel).getByRole('button', { name: 'Xóa bộ lọc' }))
     expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
     expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Lọc tài khoản' }).value).toBe(
       'u',
@@ -168,9 +175,8 @@ describe('AccountsScreen', () => {
       expect(
         screen
           .getAllByRole('columnheader')
-          .slice(1)
           .map((h) => h.querySelector('.table-sort')?.textContent ?? h.textContent),
-      ).toEqual(['ID', 'Tên', 'Loại', 'Thao tác']),
+      ).toEqual(['ID', 'Tên', 'Loại']),
     )
   })
 
@@ -192,7 +198,7 @@ describe('AccountsScreen', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Lọc tài khoản' }), 'n')
     const panel = await openFilters(user)
     await user.click(within(panel).getByRole('button', { name: 'Facebook' }))
-    await user.click(rowBox('#2 (Minh) - user2'))
+    await pick(user, 2)
     unmount()
     expect(JSON.parse(localStorage.getItem(ACCOUNTS_VIEW_KEY) ?? '{}')).toMatchObject({
       text: 'n',
@@ -203,7 +209,7 @@ describe('AccountsScreen', () => {
       'n',
     )
     expect(screen.queryByText('Muse 1')).toBeNull()
-    expect((rowBox('#2 (Minh) - user2') as HTMLInputElement).checked).toBe(true)
+    expect(tableRow(2).getAttribute('aria-selected')).toBe('true')
   })
 
   it('drops a remembered type chip whose type no longer exists', async () => {
@@ -215,10 +221,10 @@ describe('AccountsScreen', () => {
 
   it('moves the selected rows to the Trash at once, without asking', async () => {
     const { user, onTrashAccounts } = await setup()
-    await user.click(rowBox('#1 (Lan) - user1'))
-    await user.click(rowBox('#2 (Minh) - user2'))
-    const bar = screen.getByRole('region', { name: 'Tài khoản đang chọn' })
-    expect(within(bar).getByRole('status').textContent).toBe('Đã chọn 2')
+    await pick(user, 1)
+    await pick(user, 2)
+    const bar = screen.getByRole('region', { name: 'Hàng đang chọn' })
+    expect(within(bar).getByText('Đã chọn 2')).toBeTruthy()
     await user.click(within(bar).getByRole('button', { name: 'Xóa' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(onTrashAccounts).toHaveBeenCalledWith([
@@ -229,9 +235,9 @@ describe('AccountsScreen', () => {
 
   it('edits the selected rows in bulk', async () => {
     const { user } = await setup()
-    await user.click(screen.getByRole('checkbox', { name: 'Chọn mọi dòng đang hiện' }))
+    await user.click(screen.getByRole('button', { name: 'Chọn tất cả' }))
     await user.click(
-      within(screen.getByRole('region', { name: 'Tài khoản đang chọn' })).getByRole('button', {
+      within(screen.getByRole('region', { name: 'Hàng đang chọn' })).getByRole('button', {
         name: 'Sửa',
       }),
     )
@@ -245,6 +251,41 @@ describe('AccountsScreen', () => {
     )
   })
 
+  it('never acts on a selected account hidden by the filter', async () => {
+    const { user, onTrashAccounts } = await setup()
+    await user.click(screen.getByRole('button', { name: 'Chọn tất cả' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Lọc tài khoản' }), 'minh')
+    expect(screen.getByText('Đã chọn 1')).toBeTruthy()
+    await rightClick(user, 2)
+    await user.click(screen.getByRole('menuitem', { name: 'Xóa' }))
+    expect(onTrashAccounts).toHaveBeenCalledWith([expect.objectContaining({ id: 2 })])
+  })
+
+  it('tells an empty app apart from a filter with no match', async () => {
+    const { user } = await setup()
+    await user.type(screen.getByRole('searchbox', { name: 'Lọc tài khoản' }), 'zzz')
+    expect(screen.getByText('Không có tài khoản nào khớp bộ lọc.')).toBeTruthy()
+    cleanup()
+    localStorage.clear()
+    await setup({ accounts: [] })
+    expect(screen.getByText('Chưa có tài khoản nào')).toBeTruthy()
+  })
+
+  it('saves a cell through the API, then reloads the list', async () => {
+    const { user, onDataChanged } = await setup()
+    window.api.updateAccount = vi.fn().mockResolvedValue(accounts[0])
+    await user.click(screen.getByText('#1'))
+    await user.keyboard('{F2}')
+    const box = screen.getByRole('textbox', { name: /^Tên: #1/ })
+    await user.clear(box)
+    await user.type(box, 'Hoa{Enter}')
+    expect(window.api.updateAccount).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ label: 'Hoa' }),
+    )
+    await waitFor(() => expect(onDataChanged).toHaveBeenCalled())
+  })
+
   it('saves one shared set of columns', async () => {
     const { user } = await setup()
     await user.click(screen.getByRole('button', { name: 'Cột' }))
@@ -254,8 +295,8 @@ describe('AccountsScreen', () => {
 
   it('"Bật" runs the selected accounts in the background and stays on the screen', async () => {
     const { user, onOpenAccount, onClose } = await setup()
-    await user.click(screen.getByRole('checkbox', { name: 'Chọn mọi dòng đang hiện' }))
-    const bar = screen.getByRole('region', { name: 'Tài khoản đang chọn' })
+    await user.click(screen.getByRole('button', { name: 'Chọn tất cả' }))
+    const bar = screen.getByRole('region', { name: 'Hàng đang chọn' })
     await user.click(within(bar).getByRole('button', { name: 'Bật' }))
     expect(window.api.openTabInBackground).toHaveBeenCalledWith(1)
     expect(window.api.openTabInBackground).toHaveBeenCalledWith(3)
@@ -266,7 +307,7 @@ describe('AccountsScreen', () => {
 
   it('"Bật" on a row runs that account in the background', async () => {
     const { user, onOpenAccount } = await setup()
-    await user.click(screen.getAllByRole('button', { name: /^Thao tác với #/ })[0]!)
+    await rightClick(user, 1)
     await user.click(screen.getByRole('menuitem', { name: 'Bật' }))
     expect(window.api.openTabInBackground).toHaveBeenCalledWith(1)
     expect(onOpenAccount).not.toHaveBeenCalled()
@@ -274,10 +315,14 @@ describe('AccountsScreen', () => {
 
   it('Escape on an open row menu closes only the menu, not the screen', async () => {
     const { user, onClose } = await setup()
-    await user.click(screen.getAllByRole('button', { name: /^Thao tác với #/ })[0]!)
+    await rightClick(user, 1)
     expect(screen.getByRole('menu')).toBeTruthy()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('menu')).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    // Lần kế bỏ chọn hàng, lần nữa mới đóng màn.
+    await user.keyboard('{Escape}')
+    expect(screen.queryByText('Đã chọn 1')).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
     await user.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalled()
@@ -391,10 +436,11 @@ describe('AccountsScreen', () => {
       )
     })
 
-    it('shows the proxy name as a link that opens the proxy', async () => {
+    it('opens the proxy of an account from the right-click menu', async () => {
       const { user, onOpenProxy } = await setup({ proxies, accounts: proxied })
-      const link = await screen.findByRole('button', { name: 'VN-01' })
-      await user.click(link)
+      await screen.findByText('VN-01')
+      await rightClick(user, 1)
+      await user.click(screen.getByRole('menuitem', { name: 'Mở proxy' }))
       expect(onOpenProxy).toHaveBeenCalledWith(1)
       expect(screen.getByText('lỗi')).toBeTruthy()
       expect(screen.getByText('Không dùng')).toBeTruthy()

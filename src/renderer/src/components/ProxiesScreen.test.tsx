@@ -55,7 +55,7 @@ describe('ProxiesScreen', () => {
   it('lists proxies with an ID column, status, outgoing IP and latency', async () => {
     await setup()
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
-    expect(headers.slice(1, 4)).toEqual(['ID', 'Tên', 'Giao thức'])
+    expect(headers.slice(0, 3)).toEqual(['ID', 'Tên', 'Giao thức'])
     const vn = within(row('VN-01'))
     expect(vn.getByText('#1')).toBeTruthy()
     expect(vn.getByText('vn1.proxy.test:8080')).toBeTruthy()
@@ -158,8 +158,7 @@ describe('ProxiesScreen', () => {
   it('warns and lists the accounts, one per line, before deleting a used proxy', async () => {
     const removeProxies = vi.fn().mockResolvedValue(1)
     const { user, onAccountsChanged } = await setup({ api: { removeProxies } })
-    // Cột Thao tác chỉ có nút ⋯ (rà soát giao diện đợt 3, mục 1); Xóa nằm trong menu.
-    await user.click(within(row('VN-01')).getByRole('button', { name: 'Thao tác với VN-01' }))
+    await user.pointer({ keys: '[MouseRight]', target: screen.getByText('VN-01') })
     await user.click(screen.getByRole('menuitem', { name: 'Xóa' }))
     const dialog = screen.getByRole('dialog', { name: 'Xóa proxy “VN-01”?' })
     expect(within(dialog).getByText('Có 2 tài khoản đang dùng proxy này:')).toBeTruthy()
@@ -171,6 +170,43 @@ describe('ProxiesScreen', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Xóa' }))
     expect(removeProxies).toHaveBeenCalledWith([1])
     await waitFor(() => expect(onAccountsChanged).toHaveBeenCalled())
+  })
+
+  it('edits a cell in place, keeping the password and the other values', async () => {
+    const updateProxy = vi.fn().mockResolvedValue(proxies[0])
+    const { user } = await setup({ api: { updateProxy } })
+    await user.click(screen.getByText('#1'))
+    await user.keyboard('{F2}')
+    await user.keyboard('{Tab}')
+    // Giao thức: danh sách chọn; Tab sang Địa chỉ.
+    expect(screen.getByRole('combobox', { name: 'Giao thức: VN-01' })).toBeTruthy()
+    await user.keyboard('{Tab}')
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Địa chỉ: VN-01' })
+    expect(box.value).toBe('vn1.proxy.test:8080')
+    await user.clear(box)
+    await user.type(box, 'vn2.proxy.test{Enter}')
+    expect(screen.getByRole('alert').textContent).toMatch(/host:cổng/)
+    expect(updateProxy).not.toHaveBeenCalled()
+    await user.type(box, ':3128{Enter}')
+    expect(updateProxy).toHaveBeenCalledWith(1, {
+      name: 'VN-01',
+      protocol: 'http',
+      host: 'vn2.proxy.test',
+      port: 3128,
+      username: 'u1',
+      notes: '',
+    })
+  })
+
+  it('right-click acts on every selected proxy; Delete asks first', async () => {
+    const checkProxies = vi.fn().mockResolvedValue(proxies)
+    const { user } = await setup({ api: { checkProxies } })
+    await user.click(screen.getByRole('button', { name: 'Chọn tất cả' }))
+    await user.pointer({ keys: '[MouseRight]', target: screen.getByText('VN-01') })
+    await user.click(screen.getByRole('menuitem', { name: 'Kiểm tra 2 proxy' }))
+    expect(checkProxies).toHaveBeenCalledWith([1, 2])
+    await user.keyboard('{Delete}')
+    expect(screen.getByRole('dialog', { name: 'Xóa 2 proxy?' })).toBeTruthy()
   })
 
   it('checks every proxy and reports the ones that are down', async () => {

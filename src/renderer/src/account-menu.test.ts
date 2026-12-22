@@ -4,19 +4,19 @@ import type { Account } from '../../shared/types'
 import { accountMenuItems } from './account-menu'
 
 const t = ((key: string) => key) as unknown as TFunction
-const account = { id: 7, alwaysOn: false } as Account
+const account = { id: 7, alwaysOn: false, proxyId: null } as Account
 const handlers = {
   onOpen: vi.fn(),
   onTurnOn: vi.fn(),
   onEdit: vi.fn(),
   onCloseTab: vi.fn(),
-  onToggleAlwaysOn: vi.fn(),
+  onSetAlwaysOn: vi.fn(),
   onDelete: vi.fn(),
 }
 
 describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
   it('offers Turn on but not Close tab for a closed account', () => {
-    const labels = accountMenuItems(t, account, false, handlers).map((i) => i.label)
+    const labels = accountMenuItems(t, [account], () => false, handlers).map((i) => i.label)
     expect(labels).toEqual([
       'accounts.turnOn',
       'accounts.goTo',
@@ -27,7 +27,7 @@ describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
   })
 
   it('offers Close tab but not Turn on for an open always-on account', () => {
-    const items = accountMenuItems(t, { ...account, alwaysOn: true }, true, handlers)
+    const items = accountMenuItems(t, [{ ...account, alwaysOn: true }], () => true, handlers)
     expect(items.map((i) => i.label)).toEqual([
       'accounts.goTo',
       'common.edit',
@@ -37,6 +37,36 @@ describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
     ])
     expect(items.at(-1)?.danger).toBe(true)
     items[2]?.onSelect()
-    expect(handlers.onCloseTab).toHaveBeenCalledWith({ ...account, alwaysOn: true })
+    expect(handlers.onCloseTab).toHaveBeenCalledWith([{ ...account, alwaysOn: true }])
+  })
+
+  it('applies to every selected account, each action only to the ones it fits', () => {
+    const list = [account, { ...account, id: 8, alwaysOn: true }, { ...account, id: 9 }]
+    const items = accountMenuItems(t, list, (id) => id === 9, {
+      ...handlers,
+      onOpenProxy: vi.fn(),
+    })
+    expect(items.map((i) => i.label)).toEqual([
+      'accounts.menu.turnOn',
+      'accounts.menu.edit',
+      'accounts.menu.closeTab',
+      'accounts.alwaysOnOn',
+      'accounts.menu.delete',
+    ])
+    for (const item of items) item.onSelect()
+    expect(handlers.onTurnOn).toHaveBeenLastCalledWith([list[0], list[1]])
+    expect(handlers.onCloseTab).toHaveBeenLastCalledWith([list[2]])
+    expect(handlers.onSetAlwaysOn).toHaveBeenLastCalledWith(list, true)
+    expect(handlers.onDelete).toHaveBeenLastCalledWith(list)
+  })
+
+  it('offers "Mở proxy" for one account that has a proxy', () => {
+    const onOpenProxy = vi.fn()
+    const items = accountMenuItems(t, [{ ...account, proxyId: 4 }], () => false, {
+      ...handlers,
+      onOpenProxy,
+    })
+    items.find((i) => i.label === 'accounts.menu.openProxy')?.onSelect()
+    expect(onOpenProxy).toHaveBeenCalledWith(4)
   })
 })

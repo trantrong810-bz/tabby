@@ -285,15 +285,20 @@ await step('quản lý tài khoản', async () => {
   await btn('activity.accounts').click()
   await wait(700)
   await shot('14-quan-ly-tai-khoan')
-  const boxes = page.getByRole('checkbox', {
-    name: new RegExp(T('accounts.selectRow').replace('{{name}}', '')),
-  })
-  await boxes.nth(3).check()
-  await boxes.nth(4).check()
+  // Bản mới: bấm, Ctrl+bấm vào hàng. Bản cũ (tới 0.40.0): cột ô chọn.
+  const old = page.locator('.accounts-table td.col-select input')
+  if (await old.count()) {
+    await old.nth(3).check()
+    await old.nth(4).check()
+  } else {
+    const ids = page.locator('.accounts-table td.col-id')
+    await ids.nth(3).click()
+    await ids.nth(4).click({ modifiers: ['Control'] })
+  }
   await wait(300)
   await shot('15-chon-nhieu')
   await page
-    .locator('.accounts-bulk')
+    .locator('.table-status-bar, .accounts-bulk')
     .getByRole('button', { name: T('common.edit'), exact: true })
     .click()
   await wait(400)

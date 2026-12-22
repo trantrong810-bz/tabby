@@ -46,7 +46,7 @@ describe('TabSettings', () => {
       ramCapPercent: 50,
       rotationMinutes: 5,
     })
-    expect((await screen.findByRole('status')).textContent).toBe('Đã lưu cài đặt tab.')
+    expect((await screen.findByRole('status')).textContent).toBe('Đã lưu')
   })
 
   it('refuses close minutes not greater than sleep minutes, and an out-of-range RAM limit', async () => {

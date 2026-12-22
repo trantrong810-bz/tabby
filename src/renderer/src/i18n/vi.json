@@ -183,7 +183,7 @@
     "hideToken": "Ẩn mã",
     "regenerate": "Tạo mã mới",
     "advanced": "Nâng cao",
-    "tokenHint": "Mã này chỉ dùng nội bộ: lệnh kết nối ở trên tự lấy mã, anh không cần chép. Chỉ tạo mã mới khi nghi mã bị lộ; agent đã kết nối vẫn chạy bình thường.",
+    "tokenHint": "Mã này chỉ dùng nội bộ: lệnh kết nối ở trên tự lấy mã, bạn không cần chép. Chỉ tạo mã mới khi nghi mã bị lộ; agent đã kết nối vẫn chạy bình thường.",
     "connect": "Kết nối từ AI agent",
     "copy": "Sao chép",
     "copied": "Đã sao chép",
@@ -204,7 +204,7 @@
     "tool": "Lệnh",
     "args": "Tham số",
     "result": "Kết quả",
-    "note": "Agent không đọc được cookie hay mật khẩu. Xóa phải được anh cho phép trên app (hết 60 giây thì từ chối). Chữ đọc từ trang web có thể chứa câu lừa AI.",
+    "note": "Agent không đọc được cookie hay mật khẩu. Xóa phải được bạn cho phép trên app (hết 60 giây thì từ chối). Chữ đọc từ trang web có thể chứa câu lừa AI.",
     "tabsLabel": "Các mục MCP",
     "tabSettings": "Cài đặt MCP cho Claude và AI agent",
     "agents": {
@@ -350,13 +350,22 @@
     "title": "Cài đặt",
     "general": "Chung",
     "nav": "Mục cài đặt",
-    "close": "Đóng cài đặt"
+    "close": "Đóng cài đặt",
+    "unsavedTitle": "Có thay đổi chưa lưu",
+    "unsavedMessage": "Bạn đã sửa cài đặt ở mục này nhưng chưa bấm Lưu. Bỏ các thay đổi đó?",
+    "discard": "Bỏ thay đổi",
+    "stay": "Ở lại"
   },
   "selection": {
     "label": "Tài khoản đang chọn",
     "count_one": "Đã chọn 1",
     "count_other": "Đã chọn {{count}}",
-    "clear": "Bỏ chọn"
+    "clear": "Bỏ chọn",
+    "tableLabel": "Hàng đang chọn",
+    "all": "Chọn tất cả",
+    "hintNone": "Bấm để chọn hàng, chuột phải để xem thao tác",
+    "hintOne": "Chuột phải để xem thao tác, bấm lại vào ô hoặc F2 để sửa",
+    "hintMany": "Chuột phải để xem thao tác cho các hàng đang chọn"
   },
   "trash": {
     "title": "Thùng rác",
@@ -402,7 +411,7 @@
     "rotation": "Luân phiên mỗi (phút)",
     "rotationHint": "Từ 1 đến 60. Khi riêng các tài khoản luôn chạy đã vượt trần RAM, app lần lượt mở từng tài khoản đang chờ để nhận tin, rồi đóng tài khoản đã chạy lâu nhất.",
     "save": "Lưu",
-    "saved": "Đã lưu cài đặt tab.",
+    "saved": "Đã lưu",
     "loading": "Đang tải…",
     "errors": {
       "sleepAfterMinutes": "Số phút ngủ phải là số nguyên từ 1 đến 129600.",
@@ -490,8 +499,6 @@
     "columnsReset": "Mặc định",
     "moveUp": "Đưa {{name}} lên",
     "moveDown": "Đưa {{name}} xuống",
-    "selectRow": "Chọn {{name}}",
-    "selectAll": "Chọn mọi dòng đang hiện",
     "actions": "Thao tác",
     "openTabs": "Bật",
     "closeTabs": "Đóng tab",
@@ -522,9 +529,6 @@
     "yes": "Có",
     "password": "Mật khẩu",
     "totp": "2FA",
-    "deleteTitle": "Xóa tài khoản đã chọn",
-    "deleteMessage_one": "Chuyển 1 tài khoản vào Thùng rác?",
-    "deleteMessage_other": "Chuyển {{count}} tài khoản vào Thùng rác?",
     "bulk": {
       "title_one": "Sửa 1 tài khoản",
       "title_other": "Sửa {{count}} tài khoản",
@@ -570,8 +574,21 @@
     "proxyBad": "lỗi",
     "add": "Thêm tài khoản",
     "alwaysOnToggle": "Luôn chạy: {{name}}",
-    "rowActions": "Thao tác với {{name}}",
-    "columnFixed": "Luôn hiện"
+    "columnFixed": "Luôn hiện",
+    "menu": {
+      "turnOn_one": "Bật 1 tài khoản",
+      "turnOn_other": "Bật {{count}} tài khoản",
+      "edit": "Sửa {{count}} tài khoản",
+      "closeTab_one": "Đóng 1 tab",
+      "closeTab_other": "Đóng {{count}} tab",
+      "openProxy": "Mở proxy",
+      "delete": "Xóa {{count}} tài khoản"
+    },
+    "saveCellFailed": "Không lưu được. Thử lại.",
+    "rowCount_one": "1 tài khoản",
+    "rowCount_other": "{{count}} tài khoản",
+    "noAccounts": "Chưa có tài khoản nào",
+    "noAccountsHint": "Bấm “Thêm tài khoản” để thêm tài khoản đầu tiên."
   },
   "activity": {
     "label": "Tính năng",
@@ -586,7 +603,7 @@
   "filters": {
     "status": "Trạng thái",
     "accountType": "Loại tài khoản",
-    "clearAll": "Bỏ chọn tất cả"
+    "clearAll": "Xóa bộ lọc"
   },
   "cookies": {
     "button": "Cookie của tài khoản",
@@ -676,8 +693,6 @@
     "statusUnknown": "Chưa kiểm tra",
     "noUser": "Không có",
     "ms": "{{ms}} ms",
-    "selectAll": "Chọn mọi proxy đang hiện",
-    "selectRow": "Chọn {{name}}",
     "showAccounts": "Xem các tài khoản dùng {{name}}",
     "empty": "Chưa có proxy nào. Bấm “Thêm proxy” hoặc “Dán nhiều dòng”.",
     "noMatch": "Không có proxy nào khớp.",
@@ -731,7 +746,8 @@
         "port": "Cổng là số từ 1 đến 65535.",
         "name": "Tên tối đa 100 ký tự.",
         "notes": "Ghi chú quá dài.",
-        "credentials": "Tên đăng nhập hoặc mật khẩu quá dài hoặc có xuống dòng."
+        "credentials": "Tên đăng nhập hoặc mật khẩu quá dài hoặc có xuống dòng.",
+        "address": "Địa chỉ có dạng host:cổng, ví dụ proxy.vn:8080 hoặc 203.0.113.5:1080."
       }
     },
     "delete": {
@@ -784,7 +800,13 @@
       "saved_other": "Đã xuất {{count}} proxy."
     },
     "importExport": "Nhập/Xuất",
-    "rowActions": "Thao tác với {{name}}"
+    "menu": {
+      "check": "Kiểm tra {{count}} proxy",
+      "accounts": "Xem tài khoản đang dùng",
+      "delete": "Xóa {{count}} proxy"
+    },
+    "rowCount_one": "1 proxy",
+    "rowCount_other": "{{count}} proxy"
   },
   "undo": {
     "action": "Hoàn tác",
