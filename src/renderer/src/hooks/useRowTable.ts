@@ -36,8 +36,13 @@ interface RowTableOptions<K extends string> {
   onSelection: (next: RowSelection) => void
   /** Các cột đang hiện sửa được, từ trái sang phải. */
   editable: readonly K[]
-  /** Nhấp đúp hoặc Enter. */
+  /** Enter, và nhấp đúp khi `doubleClick` là `'open'`. */
   onOpen: (id: number) => void
+  /**
+   * Nhấp đúp vào hàng: `'open'` (mặc định) mở; `'edit'` sửa ô vừa nhấp nếu ô đó sửa được, ô khác thì
+   * không làm gì. Bảng tài khoản dùng `'edit'` (chủ dự án, 2026-12-22); mở bằng Enter hoặc menu.
+   */
+  doubleClick?: 'open' | 'edit'
   /** Phím Delete. */
   onDelete: (ids: number[]) => void
 }
@@ -81,6 +86,7 @@ export function useRowTable<K extends string>({
   editable,
   onOpen,
   onDelete,
+  doubleClick = 'open',
 }: RowTableOptions<K>): RowTable<K> {
   const base = useId()
   const tableRef = useRef<HTMLTableElement>(null)
@@ -246,7 +252,15 @@ export function useRowTable<K extends string>({
       onDoubleClick: (event) => {
         cancelTimer()
         if (isControl(event.target) || event.ctrlKey || event.metaKey || event.shiftKey) return
-        onOpen(id)
+        if (doubleClick === 'open') {
+          onOpen(id)
+          return
+        }
+        const col = (event.target as Element).closest<HTMLElement>('[data-col]')?.dataset.col
+        const key = editable.find((k) => k === col)
+        if (key === undefined) return
+        onSelection(clickRow(selection, order, id, { ctrl: false, shift: false }))
+        beginEdit(id, key)
       },
       onContextMenu: (event) => {
         if (takesText(event.target)) return

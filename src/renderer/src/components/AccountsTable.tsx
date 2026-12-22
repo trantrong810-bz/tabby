@@ -105,6 +105,7 @@ export function AccountsTable({
       if (account) onOpen(account)
     },
     onDelete: (ids) => onDelete(pick(ids)),
+    doubleClick: 'edit',
   })
   /** Độ rộng đang kéo (chưa lưu). */
   const [dragging, setDragging] = useState<{ key: AccountColumnKey; width: number } | null>(null)

@@ -127,9 +127,16 @@ describe('AccountsTable', () => {
     expect(onOpen).not.toHaveBeenCalled()
   })
 
-  it('goes to an account on double click', async () => {
+  it('does not go to an account on double click (2026-12-22)', async () => {
     const { user, onOpen } = await setup()
     await user.dblClick(screen.getByText('#12'))
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('still goes to the account with Enter', async () => {
+    const { user, onOpen } = await setup()
+    await user.click(screen.getByText('#12'))
+    await user.keyboard('{Enter}')
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
   })
 
@@ -321,11 +328,19 @@ describe('AccountsTable', () => {
     expect(onSaveCell).not.toHaveBeenCalled()
   })
 
-  it('double click opens the account and never starts editing', async () => {
+  it('double click on an editable cell edits it and never opens the account', async () => {
     const { user, onOpen } = await setup({ selected: new Set([12]) })
     await user.dblClick(cell(12, 'label'))
     await wait()
-    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(onOpen).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+  })
+
+  it('double click on a cell that cannot be edited does nothing', async () => {
+    const { user, onOpen } = await setup({})
+    await user.dblClick(cell(13, 'id'))
+    await wait()
+    expect(onOpen).not.toHaveBeenCalled()
     expect(screen.queryByRole('textbox')).toBeNull()
   })
 })
