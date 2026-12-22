@@ -1,1 +1,2 @@
 npx --no -- commitlint --edit "$1"
+node scripts/checks/deepseek-check.mjs --message "$1"

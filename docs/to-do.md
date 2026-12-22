@@ -12,11 +12,15 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 - [ ] Chủ dự án gửi số đo RAM thật (10/20/40 tab) để chỉnh mặc định trần RAM và chu kỳ luân phiên (đợt 4 đã làm với giá trị mặc định).
 - [ ] Chủ dự án thử Claude tạo ảnh/video trên muse.ai thật theo `docs/huong-dan-muse-ai.md` (0.32.0), báo chỗ nào AI bấm sai.
 
+## Chờ chủ dự án trả lời
+
+- [ ] **HTTPS cho Tabby** (hỏi 2026-12-21, chưa trả lời): dùng để làm gì? H1 chỉ trong máy; H2 cho ChatGPT web gọi vào qua đường hầm công khai; H3 trong mạng nội bộ.
+
 ## Để xem xét sau
 
 - [ ] **Proxy, phần chưa làm** (proxy-dot-1): kiểm tra proxy tự động định kỳ; báo khi proxy chết lúc đang dùng (ngoài chấm "lỗi"); MCP chưa có tool proxy (AI không thấy, không đổi được proxy).
 
-- [ ] **PR #54 (hạn mức muse.ai) phải đổi số migration**: nhánh `feat/ql-tai-khoan-4` dùng migration 10 cho `muse_usage`, trùng số với `mcp_page_control` trên main (0.32.0); số 11 đã dùng cho `ai_notes` (0.33.0). Khi làm tiếp: chuyển thành migration 12 với `CREATE TABLE IF NOT EXISTS` (máy chủ dự án đã có bảng này do chạy bản thử).
+- [ ] **PR #54 (hạn mức muse.ai) phải đổi số migration**: nhánh `feat/ql-tai-khoan-4` dùng migration 10 cho `muse_usage`, trùng số với `mcp_page_control` trên main (0.32.0); số 11 đã dùng cho `ai_notes` (0.33.0). Số 12 (proxy) và 13 (loại có sẵn) cũng đã dùng. Khi làm tiếp: chuyển thành migration 14 (hoặc số trống kế tiếp) với `CREATE TABLE IF NOT EXISTS` (máy chủ dự án đã có bảng này do chạy bản thử).
 
 - [ ] **Thao tác trên trang, phần còn lại** (Muse đợt 1 chưa làm): dấu hiệu "AI đang thao tác" trên tab, thao tác trong iframe, kéo thả.
 - [ ] **AI điều khiển trang, đợt B** (học theo Claude in Chrome, chờ chủ dự án duyệt sau khi thử 0.33.0): đọc lỗi console và yêu cầu mạng của tab (không lộ cookie/header đăng nhập); mỗi loại chọn "hỏi trước mỗi lần" hoặc "tự duyệt", nút có chữ như Xóa/Gửi/Thanh toán/Đăng luôn hỏi; giới hạn trang được vào theo loại; dấu "AI đang thao tác" trên tab.

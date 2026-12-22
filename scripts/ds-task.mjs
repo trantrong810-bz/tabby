@@ -11,7 +11,7 @@
 // + nội dung đúng các file liên quan. DeepSeek trả về toàn bộ nội dung file cần ghi.
 // Script ghi file, chạy kiểm tra; đỏ thì gửi lỗi (đã cắt ngắn) để sửa, tối đa --max-calls lần.
 // Có trần token cứng cho mỗi task. Không bao giờ in khóa API.
-import { execSync } from 'node:child_process'
+import { execSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
 import { dirname, join, normalize, resolve, sep } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -41,7 +41,17 @@ const PROTECTED = [
   'src/main/proxy-check.ts',
   'src/main/proxy-error-page.ts',
   'src/main/google-signin.ts',
+  'src/main/lock-snapshot.ts',
+  'src/main/lock-overlay.ts',
+  'src/main/type-icons.ts',
+  'src/main/type-icons-setup.ts',
+  'src/main/cookies.ts',
 ]
+
+/** File chỉ Claude được sửa (đường dẫn tương đối, dấu "/"). */
+export function isProtected(rel) {
+  return PROTECTED.some((p) => rel === p || (p.endsWith('/') && rel.startsWith(p)))
+}
 
 export function parseArgs(argv) {
   const out = {
@@ -89,7 +99,7 @@ export function checkWritable(path, allowed) {
   if (rel.startsWith('../') || rel.startsWith('/') || /^[a-zA-Z]:/.test(rel)) {
     throw new Error(`refusing path outside repo: ${path}`)
   }
-  if (PROTECTED.some((p) => rel === p || rel.startsWith(p))) {
+  if (isProtected(rel)) {
     throw new Error(`refusing protected file: ${rel}`)
   }
   if (!allowed.includes(rel)) throw new Error(`file not in --write list: ${rel}`)
@@ -240,6 +250,7 @@ async function main() {
         : check(opts)
     if (!err) {
       console.log(`OK task ${opts.task}: ${used} tokens in ${call} call(s)`)
+      console.log(`Commit line:\nDeepSeek: ${opts.plan} task ${opts.task}, ${used} tokens`)
       return
     }
     if (used > opts.budget) {
@@ -253,10 +264,20 @@ async function main() {
     })
   }
   console.log(`FAILED task ${opts.task}: Claude must finish it (${used} tokens used)`)
+  console.log(
+    `Commit line:\nDeepSeek: skip failed: ${opts.plan} task ${opts.task}, ${used} tokens used`,
+  )
   process.exitCode = 1
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  // fetch của Node chỉ đi qua proxy (cloud) khi NODE_USE_ENV_PROXY có từ lúc khởi động.
+  if (process.env.HTTPS_PROXY && !process.env.NODE_USE_ENV_PROXY) {
+    const env = { ...process.env, NODE_USE_ENV_PROXY: '1' }
+    process.exit(
+      spawnSync(process.execPath, process.argv.slice(1), { env, stdio: 'inherit' }).status ?? 1,
+    )
+  }
   main().catch((e) => {
     console.error(String(e.message ?? e))
     process.exitCode = 1
