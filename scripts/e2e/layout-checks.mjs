@@ -36,6 +36,12 @@ function collect(limits) {
     )
   }
 
+  // 1b. Cả cửa sổ không có thanh cuộn (phần tử nổi quá lớn, vd bảng lọc ở 900×600, 2026-12-23).
+  const root = document.documentElement
+  if (root.scrollHeight > root.clientHeight + 1 || root.clientHeight < window.innerHeight) {
+    problems.push(`cả cửa sổ có thanh cuộn: ${root.scrollHeight} > ${root.clientHeight}`)
+  }
+
   // 2. Thanh địa chỉ đủ rộng; các phần tử trên thanh công cụ không đè nhau.
   const address = document.querySelector('.address-bar')
   if (visible(address)) {
