@@ -41,3 +41,18 @@ Góp ý trong lúc làm: menu Xuất cookie căn trái; ô PIN chưa có số th
 ## Chống lặp lại
 
 `layout-checks.mjs` thêm: menu/bảng lọc ra ngoài cửa sổ hoặc bị cắt, ô sai không viền đỏ, chữ dính viền, ô PIN lệch, mục menu trông như nút. `ui-patterns.test.ts` chặn cột Thao tác, cột ô chọn và menu không nổi trong vùng cuộn.
+
+## Phần DeepSeek làm
+
+DeepSeek Flash viết 6 file test hồi quy (Task 1–6 của kế hoạch, 34 test) bằng `scripts/ds-task.mjs`; Claude viết code của đợt và soát lại test. Cả 6 task đạt sau 1–2 lần gọi.
+
+| Task | File | Token |
+|---|---|---|
+| 1 | `PinInput.test.tsx` | 21.231 |
+| 2 | `SettingsScreen.dirty.test.tsx` | 31.659 |
+| 3 | `CookieDialog.back.test.tsx` | 14.839 |
+| 4 | `Sidebar.keys.test.tsx` | 41.269 |
+| 5 | `CommandPalette.mouse.test.tsx` | 8.175 |
+| 6 | `cells.test.ts` | 30.758 |
+
+Tổng 147.931 token, số dư từ 1,71 xuống 1,68 USD (khoảng 0,03 USD). Một lượt chạy trước đó trên máy chủ dự án đã bị dừng giữa chừng, token của lượt đó không nằm trong bảng.

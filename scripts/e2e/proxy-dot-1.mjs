@@ -260,8 +260,8 @@ await page.screenshot({ path: join(shots, '07-them-proxy.png') })
 await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()
 await page
   .locator('.proxies-table tr', { hasText: 'Proxy thử' })
-  .getByRole('button', { name: 'Xóa' })
-  .click()
+  .click({ button: 'right', position: { x: 200, y: 10 } })
+await page.getByRole('menuitem', { name: 'Xóa' }).click()
 await sleep(200)
 await page.screenshot({ path: join(shots, '08-xoa-proxy.png') })
 await page.getByRole('dialog').getByRole('button', { name: 'Xóa' }).click()
@@ -277,7 +277,8 @@ check(
   JSON.stringify(after),
 )
 
-await page.getByRole('button', { name: 'Dán nhiều dòng' }).click()
+await page.getByRole('button', { name: 'Nhập/Xuất' }).click()
+await page.getByRole('menuitem', { name: 'Dán nhiều dòng' }).click()
 await page
   .getByLabel('Mỗi dòng một proxy')
   .fill(
@@ -298,7 +299,8 @@ check(
 )
 await page.getByRole('dialog').getByRole('button', { name: 'Đóng' }).last().click()
 
-await page.getByRole('button', { name: 'Xuất file' }).click()
+await page.getByRole('button', { name: 'Nhập/Xuất' }).click()
+await page.getByRole('menuitem', { name: 'Xuất file' }).click()
 const exportDialog = page.getByRole('dialog', { name: 'Xuất danh sách proxy' })
 await exportDialog.waitFor()
 await sleep(200)
