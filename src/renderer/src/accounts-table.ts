@@ -7,6 +7,7 @@ import type {
   TabStatus,
 } from '../../shared/types'
 import { accountMatches } from '../../shared/text'
+import type { YesNo } from './account-import-filter'
 
 export type StatusFilter = 'open' | 'sleeping' | 'alwaysOn'
 /** Chip nhóm Proxy: có proxy, không dùng proxy, proxy lỗi (lần kiểm tra/tải cuối). */
@@ -16,6 +17,21 @@ export type ProxyFlag = 'with' | 'without' | 'bad'
 export interface ProxyFilter {
   flags: ReadonlySet<ProxyFlag>
   ids: ReadonlySet<number>
+}
+/** Ba nhóm Có / Không có của bộ lọc. */
+export type HasField = 'cookies' | 'username' | 'notes'
+export const HAS_FIELDS: readonly HasField[] = ['cookies', 'username', 'notes']
+export type HasFilter = Readonly<Record<HasField, ReadonlySet<YesNo>>>
+export const EMPTY_HAS_FILTER: HasFilter = {
+  cookies: new Set(),
+  username: new Set(),
+  notes: new Set(),
+}
+export function toggleHas(filter: HasFilter, field: HasField, value: YesNo): HasFilter {
+  const next = new Set(filter[field])
+  if (next.has(value)) next.delete(value)
+  else next.add(value)
+  return { ...filter, [field]: next }
 }
 export type SortState = { key: AccountColumnKey; dir: 'asc' | 'desc' } | null
 
@@ -39,6 +55,7 @@ export interface RowContext {
 /**
  * Chữ theo accountMatches; chip trạng thái là AND (open = có tab, sleeping = sleeping/unloaded);
  * chip loại là OR giữa các loại đã chọn, không chọn loại nào = mọi loại.
+ * Nhóm Có / Không có: mỗi nhóm phải khớp (matchesHas).
  */
 export function filterAccounts(
   accounts: Account[],
@@ -47,10 +64,12 @@ export function filterAccounts(
   ctx: RowContext,
   typeIds: ReadonlySet<number> = new Set(),
   proxy: ProxyFilter = { flags: new Set(), ids: new Set() },
+  has: HasFilter = EMPTY_HAS_FILTER,
 ): Account[] {
   return accounts.filter((account) => {
     if (typeIds.size > 0 && !typeIds.has(account.typeId)) return false
     if (!matchesProxy(account, proxy, ctx)) return false
+    if (!matchesHas(account, has, ctx)) return false
     if (!accountMatches(account, text)) return false
     const status = ctx.statusFor(account.id)
     if (statuses.has('open') && status === null) return false
@@ -67,6 +86,28 @@ export function matchesProxy(account: Account, proxy: ProxyFilter, ctx: RowConte
   if (id === null) return proxy.flags.has('without')
   if (proxy.flags.has('with') || proxy.ids.has(id)) return true
   return proxy.flags.has('bad') && ctx.proxyFor?.(id)?.status === 'bad'
+}
+
+/**
+ * Ba nhóm Có / Không có: nhóm không chọn gì hoặc chọn cả hai chip thì bỏ qua, còn lại phải khớp
+ * mọi nhóm. Cookie chưa đếm (null) không khớp chip nào.
+ */
+export function matchesHas(account: Account, has: HasFilter, ctx: RowContext): boolean {
+  const yes = (v: boolean): YesNo => (v ? 'yes' : 'no')
+  for (const field of HAS_FIELDS) {
+    const picked = has[field]
+    if (picked.size === 0 || picked.size === 2) continue
+    if (field === 'cookies') {
+      const count = ctx.cookiesFor?.(account.id) ?? null
+      if (count === null) return false
+      if (!picked.has(yes(count > 0))) return false
+    } else if (field === 'username') {
+      if (!picked.has(yes((account.username ?? '').trim() !== ''))) return false
+    } else if (!picked.has(yes(account.notes.trim() !== ''))) {
+      return false
+    }
+  }
+  return true
 }
 
 const STATUS_RANK: Record<TabStatus, number> = { active: 0, running: 1, sleeping: 2, unloaded: 3 }

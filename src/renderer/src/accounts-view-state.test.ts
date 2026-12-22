@@ -39,6 +39,7 @@ describe('accounts screen work state', () => {
       typeIds: [2, 5],
       proxyFlags: ['bad' as const],
       proxyIds: [7],
+      has: { cookies: ['no' as const], username: [], notes: ['yes' as const, 'no' as const] },
       sort: { key: 'label' as const, dir: 'desc' as const },
       scrollTop: 360,
     }
@@ -56,6 +57,7 @@ describe('accounts screen work state', () => {
         typeIds: [1, -2, 1.5, '3', 4, 4],
         proxyFlags: ['with', 'nope'],
         proxyIds: [3, 'x'],
+        has: { cookies: ['yes', 'maybe', 'yes'], username: 'yes', bogus: ['no'] },
         sort: { key: 'bogus', dir: 'asc' },
         scrollTop: -10,
       }),
@@ -66,11 +68,20 @@ describe('accounts screen work state', () => {
       typeIds: [1, 4],
       proxyFlags: ['with'],
       proxyIds: [3],
+      has: { cookies: ['yes'], username: [], notes: [] },
       sort: null,
       scrollTop: 0,
     })
     s.map.set(ACCOUNTS_VIEW_KEY, JSON.stringify({ sort: { key: 'id', dir: 'up' } }))
     expect(loadAccountsView(s).sort).toBeNull()
+  })
+
+  it('reads a state saved before the Có / Không có groups existed', () => {
+    const s = storage()
+    for (const has of [undefined, null, 'x', []]) {
+      s.map.set(ACCOUNTS_VIEW_KEY, JSON.stringify({ text: 'shop', has }))
+      expect(loadAccountsView(s)).toEqual({ ...EMPTY_ACCOUNTS_VIEW, text: 'shop' })
+    }
   })
 
   it('does not throw when storage fails', () => {

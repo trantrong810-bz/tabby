@@ -10,10 +10,16 @@ import type {
   TabStatus,
 } from '../../../shared/types'
 import { DEFAULT_ACCOUNT_COLUMNS, columnAppliesTo } from '../../../shared/account-columns'
+import type { YesNo } from '../account-import-filter'
 import {
+  EMPTY_HAS_FILTER,
+  HAS_FIELDS,
   filterAccounts,
   nextSort,
   sortAccounts,
+  toggleHas,
+  type HasField,
+  type HasFilter,
   type ProxyFlag,
   type RowContext,
   type SortState,
@@ -88,6 +94,13 @@ const PROXY_FLAG_LABEL: Record<ProxyFlag, string> = {
   without: 'proxies.flagWithout',
   bad: 'proxies.flagBad',
 }
+/** Ba nhóm Có / Không có: chữ của chip nói rõ nhóm vì chip còn hiện ở hàng dưới ô tìm. */
+const YES_NO: YesNo[] = ['yes', 'no']
+const HAS_LABEL: Record<HasField, Record<YesNo, string>> = {
+  cookies: { yes: 'filters.has.cookiesYes', no: 'filters.has.cookiesNo' },
+  username: { yes: 'filters.has.usernameYes', no: 'filters.has.usernameNo' },
+  notes: { yes: 'filters.has.notesYes', no: 'filters.has.notesNo' },
+}
 
 type Pending = { kind: 'bulk'; ids: number[] } | null
 
@@ -139,6 +152,15 @@ export function AccountsScreen({
   const [proxyIds, setProxyIds] = useState<ReadonlySet<number>>(
     () => new Set(fromProxy ? [initialProxyId] : saved.proxyIds),
   )
+  const [has, setHas] = useState<HasFilter>(() =>
+    fromProxy
+      ? EMPTY_HAS_FILTER
+      : {
+          cookies: new Set(saved.has.cookies),
+          username: new Set(saved.has.username),
+          notes: new Set(saved.has.notes),
+        },
+  )
   const [sort, setSort] = useState<SortState>(saved.sort)
   const [selection, setSelection] = useState<RowSelection>(() => {
     const kept = readSessionSelection()
@@ -177,9 +199,17 @@ export function AccountsScreen({
     return new Set([...proxyIds].filter((id) => known.has(id)))
   }, [proxyIds, proxies])
 
-  const viewRef = useRef({ text, statuses, typeIds: activeTypeIds, proxyFlags, proxyIds, sort })
+  const viewRef = useRef({
+    text,
+    statuses,
+    typeIds: activeTypeIds,
+    proxyFlags,
+    proxyIds,
+    has,
+    sort,
+  })
   useLayoutEffect(() => {
-    viewRef.current = { text, statuses, typeIds: activeTypeIds, proxyFlags, proxyIds, sort }
+    viewRef.current = { text, statuses, typeIds: activeTypeIds, proxyFlags, proxyIds, has, sort }
   })
   const persist = useCallback((): void => {
     const v = viewRef.current
@@ -189,12 +219,17 @@ export function AccountsScreen({
       typeIds: [...v.typeIds],
       proxyFlags: [...v.proxyFlags],
       proxyIds: [...v.proxyIds],
+      has: {
+        cookies: [...v.has.cookies],
+        username: [...v.has.username],
+        notes: [...v.has.notes],
+      },
       sort: v.sort,
       scrollTop: scrollTop.current,
     })
   }, [])
 
-  useEffect(persist, [text, statuses, typeIds, proxyFlags, proxyIds, sort, persist])
+  useEffect(persist, [text, statuses, typeIds, proxyFlags, proxyIds, has, sort, persist])
   useEffect(
     () => writeSessionSelection({ ids: [...selection.ids], anchor: selection.anchor }),
     [selection],
@@ -222,9 +257,11 @@ export function AccountsScreen({
       .catch(() => undefined)
   }, [])
 
+  // Thêm tài khoản hoặc loại khi màn đang mở thì đếm lại, để nhóm lọc Cookie có số của tài khoản mới.
+  const accountKey = accounts.map((a) => a.id).join(',')
   useEffect(() => {
     if (typeKey !== '') loadCookies(typeKey.split(',').map(Number))
-  }, [typeKey, loadCookies])
+  }, [typeKey, accountKey, loadCookies])
 
   useEffect(
     () => () => {
@@ -287,7 +324,7 @@ export function AccountsScreen({
   const rows = useMemo(() => {
     const known = accounts.filter((a) => typeNames.has(a.typeId))
     const proxy = { flags: proxyFlags, ids: activeProxyIds }
-    const shown = filterAccounts(known, text, statuses, ctx, activeTypeIds, proxy)
+    const shown = filterAccounts(known, text, statuses, ctx, activeTypeIds, proxy, has)
     const recent = recentIds === null ? shown : shown.filter((a) => recentIds.has(a.id))
     return sortAccounts(recent, sort, ctx)
   }, [
@@ -299,6 +336,7 @@ export function AccountsScreen({
     activeTypeIds,
     proxyFlags,
     activeProxyIds,
+    has,
     sort,
     recentIds,
   ])
@@ -419,13 +457,18 @@ export function AccountsScreen({
   }
   const pickedProxies = proxies.filter((p) => activeProxyIds.has(p.id))
   const hasChips =
-    statuses.size > 0 || activeTypeIds.size > 0 || proxyFlags.size > 0 || pickedProxies.length > 0
+    statuses.size > 0 ||
+    activeTypeIds.size > 0 ||
+    proxyFlags.size > 0 ||
+    pickedProxies.length > 0 ||
+    HAS_FIELDS.some((field) => has[field].size > 0)
   /** Bỏ mọi chip lọc (giữ chữ đang gõ trong ô lọc). */
   const clearChips = (): void => {
     setStatuses(new Set())
     setTypeIds(new Set())
     setProxyFlags(new Set())
     setProxyIds(new Set())
+    setHas(EMPTY_HAS_FILTER)
     setRecentIds(null)
   }
   const showChipRow = hasChips || recentIds !== null
@@ -537,6 +580,16 @@ export function AccountsScreen({
                       />
                     ) : undefined,
                 },
+                ...HAS_FIELDS.map((field) => ({
+                  id: field,
+                  label: t(`filters.has.${field}`),
+                  options: YES_NO.map((value) => ({
+                    key: value,
+                    label: t(HAS_LABEL[field][value]),
+                    selected: has[field].has(value),
+                  })),
+                  onToggle: (key: string) => setHas((prev) => toggleHas(prev, field, key as YesNo)),
+                })),
               ]}
             />
           )}
@@ -640,6 +693,25 @@ export function AccountsScreen({
                 </button>
               </li>
             ))}
+            {HAS_FIELDS.flatMap((field) =>
+              YES_NO.filter((value) => has[field].has(value)).map((value) => {
+                const name = t(HAS_LABEL[field][value])
+                return (
+                  <li key={`h-${field}-${value}`} className="chip">
+                    {name}
+                    <button
+                      type="button"
+                      className="chip-remove"
+                      aria-label={t('sidebar.removeFilter', { name })}
+                      title={t('sidebar.removeFilter', { name })}
+                      onClick={() => setHas((prev) => toggleHas(prev, field, value))}
+                    >
+                      <CloseIcon />
+                    </button>
+                  </li>
+                )
+              }),
+            )}
             {recentIds !== null && (
               <li className="chip">
                 {t('accounts.recentFilter', { count: recentIds.size })}

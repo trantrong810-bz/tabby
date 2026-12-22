@@ -2,10 +2,13 @@ import { makeAccount } from './test-accounts'
 import { describe, expect, it } from 'vitest'
 import type { Account, TabStatus } from '../../shared/types'
 import {
+  EMPTY_HAS_FILTER,
   filterAccounts,
   nextSort,
   sortAccounts,
   commonTypeId,
+  toggleHas,
+  type HasFilter,
   type RowContext,
 } from './accounts-table'
 
@@ -52,6 +55,53 @@ describe('filterAccounts', () => {
     expect(
       filterAccounts(list, '', new Set(['sleeping']), ctx({ 1: 'unloaded' })).map((a) => a.id),
     ).toEqual([1])
+  })
+})
+
+describe('Có / Không có groups', () => {
+  const list = [
+    acc(1, { username: 'a@x.vn', notes: 'vip' }),
+    acc(2, { username: '  ', notes: ' \n' }),
+    acc(3, { username: null, notes: 'x' }),
+    acc(4, { username: 'b' }),
+  ]
+  const counts: Record<number, number> = { 1: 5, 2: 0, 3: 2 }
+  const c: RowContext = { ...ctx({}), cookiesFor: (id) => counts[id] ?? null }
+  const ids = (has: Partial<HasFilter>, text = '') =>
+    filterAccounts(list, text, new Set(), c, new Set(), undefined, {
+      ...EMPTY_HAS_FILTER,
+      ...has,
+    }).map((a) => a.id)
+
+  it('keeps every account when nothing is picked', () => {
+    expect(ids({})).toEqual([1, 2, 3, 4])
+  })
+  it('treats blank usernames and notes as missing', () => {
+    expect(ids({ username: new Set(['yes']) })).toEqual([1, 4])
+    expect(ids({ username: new Set(['no']) })).toEqual([2, 3])
+    expect(ids({ notes: new Set(['yes']) })).toEqual([1, 3])
+    expect(ids({ notes: new Set(['no']) })).toEqual([2, 4])
+  })
+  it('matches neither cookie chip while the count is unknown', () => {
+    expect(ids({ cookies: new Set(['yes']) })).toEqual([1, 3])
+    expect(ids({ cookies: new Set(['no']) })).toEqual([2])
+  })
+  it('keeps every account, counted or not, when both chips of a group are picked', () => {
+    expect(ids({ cookies: new Set(['yes', 'no']) })).toEqual([1, 2, 3, 4])
+    expect(ids({ notes: new Set(['yes', 'no']) })).toEqual([1, 2, 3, 4])
+  })
+  it('needs every group, and the search text, to match', () => {
+    expect(ids({ cookies: new Set(['yes']), username: new Set(['no']) })).toEqual([3])
+    expect(ids({ cookies: new Set(['yes']), notes: new Set(['yes']) }, 'vip')).toEqual([1])
+    expect(ids({ cookies: new Set(['no']), notes: new Set(['yes']) })).toEqual([])
+  })
+  it('toggles one chip without changing the old filter', () => {
+    const on = toggleHas(EMPTY_HAS_FILTER, 'notes', 'no')
+    expect([...on.notes]).toEqual(['no'])
+    expect(EMPTY_HAS_FILTER.notes.size).toBe(0)
+    expect([...toggleHas(on, 'notes', 'yes').notes]).toEqual(['no', 'yes'])
+    expect(toggleHas(on, 'notes', 'no').notes.size).toBe(0)
+    expect(toggleHas(on, 'cookies', 'yes').notes).toBe(on.notes)
   })
 })
 

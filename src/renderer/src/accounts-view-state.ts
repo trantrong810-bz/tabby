@@ -2,7 +2,14 @@
 // localStorage (còn sau khi tắt app). Dòng đang chọn chỉ giữ trong bộ nhớ khi app đang chạy.
 import { isAccountColumnKey } from '../../shared/account-columns'
 import type { AccountColumnKey } from '../../shared/types'
-import type { ProxyFlag, SortState, StatusFilter } from './accounts-table'
+import type { YesNo } from './account-import-filter'
+import {
+  HAS_FIELDS,
+  type HasField,
+  type ProxyFlag,
+  type SortState,
+  type StatusFilter,
+} from './accounts-table'
 
 export const ACCOUNTS_VIEW_KEY = 'tabby.accountsView.v1'
 
@@ -14,6 +21,8 @@ export interface AccountsView {
   /** Nhóm Proxy của bộ lọc. */
   proxyFlags: ProxyFlag[]
   proxyIds: number[]
+  /** Ba nhóm Có / Không có. */
+  has: Record<HasField, YesNo[]>
   sort: SortState
   scrollTop: number
 }
@@ -24,6 +33,7 @@ export const EMPTY_ACCOUNTS_VIEW: AccountsView = {
   typeIds: [],
   proxyFlags: [],
   proxyIds: [],
+  has: { cookies: [], username: [], notes: [] },
   sort: null,
   scrollTop: 0,
 }
@@ -33,6 +43,21 @@ type WriteStorage = Pick<Storage, 'setItem'>
 
 const STATUS_VALUES: readonly StatusFilter[] = ['open', 'sleeping', 'alwaysOn']
 const PROXY_FLAGS: readonly ProxyFlag[] = ['with', 'without', 'bad']
+const YES_NO_VALUES: readonly YesNo[] = ['yes', 'no']
+
+/** Trạng thái trống mới (không dùng chung mảng với EMPTY_ACCOUNTS_VIEW). */
+function emptyView(): AccountsView {
+  return {
+    text: '',
+    statuses: [],
+    typeIds: [],
+    proxyFlags: [],
+    proxyIds: [],
+    has: { cookies: [], username: [], notes: [] },
+    sort: null,
+    scrollTop: 0,
+  }
+}
 
 function idList(v: unknown): number[] {
   const out: number[] = []
@@ -40,6 +65,22 @@ function idList(v: unknown): number[] {
     for (const id of v)
       if (typeof id === 'number' && Number.isInteger(id) && id > 0 && !out.includes(id))
         out.push(id)
+  return out
+}
+
+function yesNoList(v: unknown): YesNo[] {
+  const out: YesNo[] = []
+  if (Array.isArray(v))
+    for (const x of v)
+      if (YES_NO_VALUES.includes(x as YesNo) && !out.includes(x as YesNo)) out.push(x as YesNo)
+  return out
+}
+
+function parseHas(v: unknown): Record<HasField, YesNo[]> {
+  const out: Record<HasField, YesNo[]> = { cookies: [], username: [], notes: [] }
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return out
+  const obj = v as Record<string, unknown>
+  for (const field of HAS_FIELDS) out[field] = yesNoList(obj[field])
   return out
 }
 
@@ -55,13 +96,12 @@ export function loadAccountsView(storage: ReadStorage): AccountsView {
   let value: unknown
   try {
     const raw = storage.getItem(ACCOUNTS_VIEW_KEY)
-    if (raw === null) return { ...EMPTY_ACCOUNTS_VIEW }
+    if (raw === null) return emptyView()
     value = JSON.parse(raw)
   } catch {
-    return { ...EMPTY_ACCOUNTS_VIEW }
+    return emptyView()
   }
-  if (typeof value !== 'object' || value === null || Array.isArray(value))
-    return { ...EMPTY_ACCOUNTS_VIEW }
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return emptyView()
   const v = value as Record<string, unknown>
   const statuses: StatusFilter[] = []
   if (Array.isArray(v.statuses))
@@ -81,6 +121,7 @@ export function loadAccountsView(storage: ReadStorage): AccountsView {
     typeIds,
     proxyFlags,
     proxyIds: idList(v.proxyIds),
+    has: parseHas(v.has),
     sort: parseSort(v.sort),
     scrollTop: typeof scroll === 'number' && Number.isFinite(scroll) && scroll > 0 ? scroll : 0,
   }
