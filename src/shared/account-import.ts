@@ -143,8 +143,27 @@ export function parseDelimited(text: string, delimiter = detectDelimiter(text)):
   return rows
 }
 
+const STT_HEADERS = new Set(['stt', 'số thứ tự', 'so thu tu', 'no.', 'no', '#', 'number'])
+const TYPE_HEADERS = new Set(['loại', 'loai', 'loại tài khoản', 'type', 'account type'])
+
 /**
- * Các dòng dữ liệu: bỏ dòng trống, bỏ dòng tiêu đề (dòng đầu có ô Stt không phải số), cắt về 7 cột.
+ * Dòng đầu là tiêu đề khi ô Stt là chữ tiêu đề (Stt, No., #…) hoặc ô Loại là "Loại"/"Type". Không chỉ
+ * dựa vào "Stt không phải số": Stt kiểu "A1" thì dòng dữ liệu đầu sẽ bị bỏ mất mà không báo.
+ */
+function isHeaderRow(cells: readonly string[]): boolean {
+  const stt = (cells[0] ?? '').trim().toLocaleLowerCase()
+  if (/^\d+$/.test(stt)) return false
+  const type = (cells[2] ?? '').trim().toLocaleLowerCase()
+  return (
+    STT_HEADERS.has(stt) ||
+    TYPE_HEADERS.has(type) ||
+    IMPORT_HEADERS.vi[0].toLocaleLowerCase() === stt ||
+    IMPORT_HEADERS.en[0].toLocaleLowerCase() === stt
+  )
+}
+
+/**
+ * Các dòng dữ liệu: bỏ dòng trống, bỏ dòng tiêu đề (`isHeaderRow`), cắt về 7 cột.
  * Ném ValidationError khi quá dài hoặc quá nhiều dòng.
  */
 export function readImportTable(text: unknown): string[][] {
@@ -158,7 +177,7 @@ export function readImportTable(text: unknown): string[][] {
       while (cells.length < IMPORT_COLUMN_COUNT) cells.push('')
       return cells
     })
-  if (rows.length > 0 && !/^\d+$/.test(rows[0]![0]!.trim())) rows.shift()
+  if (rows.length > 0 && isHeaderRow(rows[0]!)) rows.shift()
   if (rows.length === 0) throw new ValidationError('text', 'has no rows')
   if (rows.length > MAX_IMPORT_ROWS)
     throw new ValidationError('text', `must have at most ${MAX_IMPORT_ROWS} rows`)

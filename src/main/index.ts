@@ -637,7 +637,8 @@ void app.whenReady().then(() => {
       await writeFile(result.filePath, text, 'utf8')
       return true
     },
-    writeClipboard: (text) => Promise.resolve(clipboard.writeText(text)),
+    // Dòng lỗi có mật khẩu: chép như bí mật, tự xóa sau 30 giây (như chép mật khẩu).
+    writeClipboard: (text) => clipboardGuard.copy(text),
     language: () => uiLanguage,
     newSessionId: () => randomUUID(),
     changed: () => notifyDataChanged(),

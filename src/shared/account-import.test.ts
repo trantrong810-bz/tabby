@@ -81,6 +81,15 @@ describe('readImportTable', () => {
     expect(readImportTable('1\tA\tMuse\tu\tp\t\t')).toHaveLength(1)
   })
 
+  it('keeps a first data row whose Stt is not a number (only a real header is dropped)', () => {
+    expect(readImportTable('A1,,Muse,u,p,,\nA2,,Muse,v,p,,')).toEqual([
+      ['A1', '', 'Muse', 'u', 'p', '', ''],
+      ['A2', '', 'Muse', 'v', 'p', '', ''],
+    ])
+    expect(readImportTable('No.,Name,Type,User,Pass,Notes,Cookies\nA1,,Muse,u,p,,')).toHaveLength(1)
+    expect(readImportTable('#\tTên\tLoại\nA1\t\tMuse\tu\tp')).toHaveLength(1)
+  })
+
   it('refuses empty text and non-strings', () => {
     expect(() => readImportTable(HEADER)).toThrow(ValidationError)
     expect(() => readImportTable(42)).toThrow(ValidationError)
