@@ -55,6 +55,26 @@ jobs:
         shell: bash
         run: npm run release:notes -- "$(node -p "require('./package.json').version")"
 
+  deepseek:
+    name: DeepSeek check
+    # Chặn commit có code mà không ghi dòng "DeepSeek:" (CLAUDE.md, mục "Bắt buộc").
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: DeepSeek check
+        run: |
+          git fetch origin main
+          npm run deepseek:check
+
   secrets:
     name: Scan for secrets
     runs-on: ubuntu-latest

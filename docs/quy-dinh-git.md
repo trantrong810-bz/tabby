@@ -26,6 +26,7 @@ test(db): cover soft delete of account types
 - Một commit = một thay đổi có nghĩa, và test phải xanh tại commit đó.
 - Thân commit (nếu cần) giải thích **vì sao**, không kể lại diff.
 - Commit do AI làm giữ dòng `Co-Authored-By:` của AI đó.
+- Commit có code phải có dòng `DeepSeek:` (dạng và mã lý do: `CLAUDE.md`, mục "Bắt buộc"). Hook `commit-msg` và CI kiểm tra.
 
 Lý do chọn tiếng Anh: công cụ (commitlint, sinh changelog, GitHub) và cả hai model làm việc ổn định nhất với tiếng Anh. Phần người đọc (changelog, ghi chú phát hành, mô tả PR, tài liệu) viết tiếng Việt.
 
