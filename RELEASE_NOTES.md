@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.42.1 — 2026-12-22
+
+- Màn chào giờ ghi "Mở không giới hạn số tài khoản cùng lúc" thay cho "Mở hơn 100 tài khoản cùng lúc"
+
 ## 0.42.0 — 2026-12-22
 
 - Khi không mở tài khoản nào, Tabby luôn hiện màn chào với hình minh họa và 3 bước bắt đầu, không chỉ ở lần mở app đầu tiên

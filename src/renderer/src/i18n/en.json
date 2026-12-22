@@ -43,7 +43,7 @@
   },
   "intro": {
     "title": "Welcome to Tabby",
-    "lead": "Open more than 100 accounts at once and switch between them without signing in again.",
+    "lead": "Open unlimited accounts at once and switch between them without signing in again.",
     "step1": "Add account types and accounts in the left sidebar.",
     "step2": "Double-click an account to open it in its own tab.",
     "step3": "Press Ctrl+K to quickly find an account or command."
