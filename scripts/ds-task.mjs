@@ -41,7 +41,17 @@ const PROTECTED = [
   'src/main/proxy-check.ts',
   'src/main/proxy-error-page.ts',
   'src/main/google-signin.ts',
+  'src/main/lock-snapshot.ts',
+  'src/main/lock-overlay.ts',
+  'src/main/type-icons.ts',
+  'src/main/type-icons-setup.ts',
+  'src/main/cookies.ts',
 ]
+
+/** File chỉ Claude được sửa (đường dẫn tương đối, dấu "/"). */
+export function isProtected(rel) {
+  return PROTECTED.some((p) => rel === p || (p.endsWith('/') && rel.startsWith(p)))
+}
 
 export function parseArgs(argv) {
   const out = {
@@ -89,7 +99,7 @@ export function checkWritable(path, allowed) {
   if (rel.startsWith('../') || rel.startsWith('/') || /^[a-zA-Z]:/.test(rel)) {
     throw new Error(`refusing path outside repo: ${path}`)
   }
-  if (PROTECTED.some((p) => rel === p || rel.startsWith(p))) {
+  if (isProtected(rel)) {
     throw new Error(`refusing protected file: ${rel}`)
   }
   if (!allowed.includes(rel)) throw new Error(`file not in --write list: ${rel}`)
@@ -240,6 +250,7 @@ async function main() {
         : check(opts)
     if (!err) {
       console.log(`OK task ${opts.task}: ${used} tokens in ${call} call(s)`)
+      console.log(`Commit line:\nDeepSeek: ${opts.plan} task ${opts.task}, ${used} tokens`)
       return
     }
     if (used > opts.budget) {
@@ -253,6 +264,9 @@ async function main() {
     })
   }
   console.log(`FAILED task ${opts.task}: Claude must finish it (${used} tokens used)`)
+  console.log(
+    `Commit line:\nDeepSeek: skip failed: ${opts.plan} task ${opts.task}, ${used} tokens used`,
+  )
   process.exitCode = 1
 }
 

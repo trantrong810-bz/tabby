@@ -2,6 +2,18 @@
 
 Đọc file này trước khi làm bất cứ việc gì trong repo.
 
+## Bắt buộc: DeepSeek viết code, Claude không tự làm hết
+Chủ dự án chốt lại 2026-12-22, sau khi các đợt từ 2026-12-21 bỏ qua quy tắc này. Áp dụng cho **mọi phiên có viết code**, trên cloud hay trên máy chủ dự án.
+
+1. **Trước khi viết code**: đọc `docs/chien-luoc-ai.md`. Kế hoạch `docs/plans/<đợt>.md` phải có bảng chia việc Claude / DeepSeek và các mục `## Task N` cho DeepSeek (file sửa, file đọc, file test). Claude viết kế hoạch, kiểu, test và file chỉ Claude được sửa.
+2. **DeepSeek viết phần còn lại** bằng `node scripts/ds-task.mjs` (cách chạy: `docs/chien-luoc-ai.md` mục 5 và 5a). Cloud không gọi được `api.deepseek.com` thì chạy qua Remote Control ở `D:\dev\tabby`. Cả hai đều không được thì **dừng phần code đó và báo chủ dự án**, không tự viết thay.
+3. **Mỗi commit có code ghi một dòng `DeepSeek:`** ở cuối thân commit (`ds-task.mjs` in sẵn):
+   - `DeepSeek: docs/plans/<đợt>.md task <N>, <số> tokens`
+   - hoặc `DeepSeek: skip <mã>: <chi tiết>`, mã là `small` (tối đa 30 dòng thêm), `big-file` (mọi file code đều trên 25 KB), `failed` (DeepSeek đã chạy mà hỏng), `no-balance` (hết số dư), `owner` (chép lời chủ dự án cho phép).
+4. Hook `commit-msg` và CI (`npm run deepseek:check`) chặn commit thiếu dòng này. Không dùng `--no-verify`, không ghi dòng sai sự thật để qua chốt.
+5. **Đọc lại trước khi làm**: `git log -15 --format='%h %s%n   %(trailers:key=DeepSeek,separator=; )'` cho biết các đợt trước DeepSeek viết gì, tốn bao nhiêu, vì sao bỏ qua.
+6. Báo cáo cuối đợt ghi rõ DeepSeek viết phần nào và số token.
+
 ## Dự án là gì
 App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài khoản web (mỗi loại < 100 tài khoản, tổng < 1000; 20–40 tài khoản chạy cùng lúc để nhận tin nhắn). Ví dụ: 10 tài khoản Facebook và 100 tài khoản muse.ai cùng mở mà không xung đột.
 
@@ -15,7 +27,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
-`npm run lint && npm run typecheck && npm test && npm run build` — phải xanh trước mỗi commit và trước khi báo xong.
+`npm run lint && npm run typecheck && npm test && npm run build` — phải xanh trước mỗi commit và trước khi báo xong. Trước khi mở PR chạy thêm `npm run deepseek:check`.
 
 ## File chỉ Claude được sửa
 DeepSeek hay agent khác **không được sửa** các file này; cần thay đổi thì ghi vào báo cáo để Claude làm:

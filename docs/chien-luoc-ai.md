@@ -4,6 +4,8 @@ Cập nhật: 2026-12-18 · Trạng thái: đang áp dụng từ giai đoạn 1.
 
 Mục tiêu: DeepSeek viết phần lớn code, Claude chỉ làm những việc quyết định chất lượng (thiết kế, phần bảo mật, review), và chất lượng được giữ bằng **kế hoạch chi tiết + test + review theo diff**, không phải bằng việc Claude đọc lại toàn bộ code.
 
+**Bắt buộc, có chốt tự động** (chủ dự án, 2026-12-22): commit có code mà không có dòng `DeepSeek:` thì hook `commit-msg` và CI chặn. Quy tắc ngắn ở đầu `CLAUDE.md`; logic ở `scripts/checks/deepseek-trailer.mjs`. Danh sách file chỉ Claude được sửa đang áp dụng nằm ở `CLAUDE.md` và `scripts/ds-task.mjs`, test giữ hai nơi khớp nhau.
+
 ## 1. Nguyên tắc chia việc
 
 | Ai | Làm gì | Vì sao |
