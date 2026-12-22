@@ -1,6 +1,7 @@
 // Cookie dạng văn bản: kiểm tra, nhập (JSON Cookie-Editor / Netscape cookies.txt), xuất, lọc theo
 // tên miền. CHỈ CLAUDE sửa file này (kiểm tra dữ liệu từ giao diện và từ file người dùng nhập).
 import type { CookieExportFormat, CookieKey, CookieRecord, CookieSameSite } from './types'
+import { normalizeText } from './text'
 import { ValidationError } from './validation'
 
 export const MAX_IMPORT_COOKIES = 5000
@@ -64,6 +65,21 @@ export function filterCookiesBySites<T extends { domain?: string }>(
 ): T[] {
   if (sites === null) return list
   return list.filter((c) => sites.some((site) => belongsToSite(c.domain ?? '', site)))
+}
+
+/**
+ * Ô tìm của hộp Cookie: chữ nằm trong tên, tên miền hoặc giá trị cookie, không phân biệt hoa thường
+ * và dấu; trống = mọi cookie. Giao diện (bảng) và main (xuất) dùng chung để hai bên luôn khớp nhau.
+ */
+export function filterCookiesByText<T extends { name: string; value: string; domain?: string }>(
+  list: T[],
+  query: string,
+): T[] {
+  const q = normalizeText(query.trim())
+  if (q === '') return list
+  return list.filter((c) =>
+    [c.name, c.domain ?? '', c.value].some((field) => normalizeText(field).includes(q)),
+  )
 }
 
 /** Tên miền gốc của một trang web; '' nếu không phải trang http/https. */
@@ -335,4 +351,15 @@ export function validateCookieSites(v: unknown): string[] | null {
     if (!out.includes(site)) out.push(site)
   }
   return out
+}
+
+/** Độ dài tối đa của ô tìm cookie: đủ để dán cả giá trị một cookie. */
+export const MAX_COOKIE_QUERY = 4096
+
+/** Chữ tìm của hộp Cookie khi xuất; không gửi = không tìm. */
+export function validateCookieQuery(v: unknown): string {
+  if (v === null || v === undefined) return ''
+  if (typeof v !== 'string') throw new ValidationError('query', 'must be text')
+  if (v.length > MAX_COOKIE_QUERY) throw new ValidationError('query', 'is too long')
+  return v
 }

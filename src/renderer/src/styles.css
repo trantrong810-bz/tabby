@@ -3297,6 +3297,20 @@ h3 {
   box-shadow: var(--shadow-menu);
 }
 
+/* Bảng lọc của màn Quản lý tài khoản có 6 nhóm: rộng để mỗi nhóm nằm một, hai hàng, mở sang phải
+   nút lọc; cửa sổ thấp thì cuộn trong bảng, không tràn ra ngoài. */
+.accounts-screen .accounts-toolbar .filter-panel {
+  right: auto;
+  left: 0;
+  width: 340px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+.accounts-screen .accounts-toolbar .filter-panel > * {
+  flex: none;
+}
+
 /* Ô của loại không có cột này. */
 .table-na {
   color: var(--color-text-disabled);
@@ -3717,6 +3731,17 @@ html.lock-overlay #root {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* Ô tìm chiếm phần còn lại của thanh, ô lọc theo trang giữ độ rộng. */
+.cookie-search {
+  flex: 1;
+  min-width: 160px;
+}
+
+.cookie-toolbar .hint {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* Ô lọc theo trang: danh sách chọn nổi đè lên bảng, không đẩy bảng xuống. */

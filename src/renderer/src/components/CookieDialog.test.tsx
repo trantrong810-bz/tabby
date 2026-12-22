@@ -67,10 +67,10 @@ const option = (name: string) =>
 const rowOf = (name: string) => screen.getByText(name).closest('tr')!
 
 describe('CookieDialog', () => {
-  it('shows the cookies of the page being viewed, with no domain text box', async () => {
+  it('shows the cookies of the page being viewed, with the search box empty', async () => {
     await setup()
     expect(window.api.listCookies).toHaveBeenCalledWith(7)
-    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.getByRole('searchbox', { name: 'Tìm cookie' })).toHaveProperty('value', '')
     expect(picker().textContent).toContain('Facebook - facebook.com')
     expect(screen.queryByText('NID')).toBeNull()
     expect(screen.queryByText('sb')).toBeNull()
@@ -186,11 +186,11 @@ describe('CookieDialog', () => {
     const { user } = await setup()
     await user.click(screen.getByRole('button', { name: 'Xuất' }))
     await user.click(screen.getByRole('menuitem', { name: 'Chép JSON' }))
-    expect(window.api.exportCookiesText).toHaveBeenCalledWith(7, ['facebook.com'], 'json')
+    expect(window.api.exportCookiesText).toHaveBeenCalledWith(7, ['facebook.com'], 'json', '')
     expect((await screen.findByRole('status')).textContent).toBe('Đã chép 2 cookie.')
     await user.click(screen.getByRole('button', { name: 'Xuất' }))
     await user.click(screen.getByRole('menuitem', { name: 'Lưu file cookies.txt…' }))
-    expect(window.api.exportCookiesFile).toHaveBeenCalledWith(7, ['facebook.com'], 'netscape')
+    expect(window.api.exportCookiesFile).toHaveBeenCalledWith(7, ['facebook.com'], 'netscape', '')
   })
 
   it('exports every cookie when "Tất cả cookie" is picked', async () => {
@@ -199,6 +199,6 @@ describe('CookieDialog', () => {
     await user.click(option('Tất cả cookie'))
     await user.click(screen.getByRole('button', { name: 'Xuất' }))
     await user.click(screen.getByRole('menuitem', { name: 'Chép cookies.txt' }))
-    expect(window.api.exportCookiesText).toHaveBeenCalledWith(7, null, 'netscape')
+    expect(window.api.exportCookiesText).toHaveBeenCalledWith(7, null, 'netscape', '')
   })
 })

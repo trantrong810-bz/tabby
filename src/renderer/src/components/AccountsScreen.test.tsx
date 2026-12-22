@@ -447,4 +447,63 @@ describe('AccountsScreen', () => {
       expect(screen.getByText('Không dùng')).toBeTruthy()
     })
   })
+
+  describe('Có / Không có filters', () => {
+    // Cookie: #1 có 5, #2 có 0, #3 có 7 (setup).
+    const mixed = [
+      makeAccount(1, { typeId: 1, label: 'Lan', username: null, notes: 'vip' }),
+      makeAccount(2, { typeId: 1, label: 'Minh', username: 'minh@x.vn', notes: 'vip' }),
+      makeAccount(3, { typeId: 2, label: 'Muse 1', username: 'm1' }),
+    ]
+    const shown = () =>
+      ['Lan', 'Minh', 'Muse 1'].filter((label) => screen.queryByText(label) !== null)
+
+    it('shows three groups and needs every picked group to match', async () => {
+      const { user } = await setup({ accounts: mixed })
+      await screen.findByText('5 cookie')
+      const panel = await openFilters(user)
+      const chip = (group: string, name: string) =>
+        within(within(panel).getByRole('group', { name: group })).getByRole('button', { name })
+      await user.click(chip('Cookie', 'Có cookie'))
+      expect(shown()).toEqual(['Lan', 'Muse 1'])
+      await user.click(chip('Tên đăng nhập', 'Có tên đăng nhập'))
+      expect(shown()).toEqual(['Muse 1'])
+      await user.click(chip('Ghi chú', 'Có ghi chú'))
+      expect(shown()).toEqual([])
+      await user.click(chip('Tên đăng nhập', 'Có tên đăng nhập'))
+      expect(shown()).toEqual(['Lan'])
+    })
+
+    it('shows the picked chips, removes one, and "Xóa bộ lọc" clears them all', async () => {
+      const { user } = await setup({ accounts: mixed })
+      await screen.findByText('5 cookie')
+      const panel = await openFilters(user)
+      await user.click(within(panel).getByRole('button', { name: 'Không có cookie' }))
+      await user.click(within(panel).getByRole('button', { name: 'Có ghi chú' }))
+      expect(shown()).toEqual(['Minh'])
+      const chips = screen.getByRole('list', { name: 'Bộ lọc đang dùng' })
+      expect(
+        within(chips)
+          .getAllByRole('listitem')
+          .map((li) => li.textContent),
+      ).toEqual(['Không có cookie', 'Có ghi chú'])
+      await user.click(within(chips).getByRole('button', { name: /Không có cookie/ }))
+      expect(shown()).toEqual(['Lan', 'Minh'])
+      // Bấm ra ngoài đã đóng bảng lọc: mở lại để thử nút trong bảng.
+      const reopened = await openFilters(user)
+      await user.click(within(reopened).getByRole('button', { name: 'Không có ghi chú' }))
+      await user.click(within(reopened).getByRole('button', { name: 'Xóa bộ lọc' }))
+      expect(shown()).toEqual(['Lan', 'Minh', 'Muse 1'])
+      expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
+    })
+
+    it('remembers the picked chips when the screen opens again', async () => {
+      const { user, unmount, remount } = await setup({ accounts: mixed })
+      const panel = await openFilters(user)
+      await user.click(within(panel).getByRole('button', { name: 'Không có tên đăng nhập' }))
+      unmount()
+      remount()
+      expect(shown()).toEqual(['Lan'])
+    })
+  })
 })

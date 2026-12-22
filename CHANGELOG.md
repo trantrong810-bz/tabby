@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.45.0 — 2026-12-23
+
+### Developer
+
+- Add `HasFilter` groups (cookies, username, notes) to `filterAccounts` and to the saved accounts view (`has`); old saved views load as empty groups
+- Add `filterCookiesByText` in `src/shared/cookies.ts`, used by CookieDialog and by main on export
+- `cookies:exportText` and `cookies:exportFile` take a fourth argument `query`, checked by `validateCookieQuery` (at most 4096 characters)
+- AccountsScreen counts cookies again when the account list changes; its filter panel is 340 px wide, opens to the right and scrolls in low windows
+- `layout-checks.mjs` reports when a floating panel makes the whole window scroll
+
+### Commits
+
+#### Features
+
+- 8cdf2c1 feat(ipc): export only the cookies that match a search text
+- b77bb69 feat(ui): search box in the cookie dialog
+- 16baabd feat(ui): filter accounts by having cookies, username or notes
+
+#### Fixes
+
+- 0cd8c3d fix(ui): keep the accounts filter panel inside a small window
+
 ## 0.44.0 — 2026-12-23
 
 ### Developer

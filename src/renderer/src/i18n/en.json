@@ -613,12 +613,25 @@
   "filters": {
     "status": "Status",
     "accountType": "Account type",
-    "clearAll": "Clear filters"
+    "clearAll": "Clear filters",
+    "has": {
+      "cookies": "Cookies",
+      "username": "Username",
+      "notes": "Notes",
+      "cookiesYes": "Has cookies",
+      "cookiesNo": "No cookies",
+      "usernameYes": "Has username",
+      "usernameNo": "No username",
+      "notesYes": "Has notes",
+      "notesNo": "No notes"
+    }
   },
   "cookies": {
     "button": "Account cookies",
     "title": "Cookies: {{name}}",
     "filter": "Filter by page",
+    "search": "Search cookies",
+    "searchPlaceholder": "Search by name, domain, value…",
     "allCookies": "All cookies",
     "allPages": "All open pages",
     "noPage": "No page chosen",

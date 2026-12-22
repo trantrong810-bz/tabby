@@ -48,6 +48,7 @@ import type { Security } from './security'
 import {
   parseCookieImport,
   validateCookieExportFormat,
+  validateCookieQuery,
   validateCookieSites,
   validateCookieKey,
   validateCookieRecord,
@@ -181,12 +182,18 @@ export interface CookiesController {
   importRecords(accountId: number, records: CookieRecord[]): Promise<CookieImportResult>
   /** Hộp chọn file (≤ 2 MB), rồi nhập; null nếu hủy. */
   importFile(accountId: number): Promise<CookieImportResult | null>
-  /** `sites` = tên miền gốc của các trang đã chọn; null = mọi cookie. */
-  exportText(accountId: number, sites: string[] | null, format: CookieExportFormat): Promise<number>
+  /** `sites` = tên miền gốc của các trang đã chọn; null = mọi cookie; `query` = chữ ở ô tìm. */
+  exportText(
+    accountId: number,
+    sites: string[] | null,
+    format: CookieExportFormat,
+    query: string,
+  ): Promise<number>
   exportFile(
     accountId: number,
     sites: string[] | null,
     format: CookieExportFormat,
+    query: string,
   ): Promise<number | null>
 }
 
@@ -363,18 +370,20 @@ export function registerIpc(
     cookies.importRecords(validateId(id), parseCookieImport(text)),
   )
   handle(IPC.cookiesImportFile, (id) => cookies.importFile(validateId(id)))
-  handle(IPC.cookiesExportText, (id, sites, format) =>
+  handle(IPC.cookiesExportText, (id, sites, format, query) =>
     cookies.exportText(
       validateId(id),
       validateCookieSites(sites),
       validateCookieExportFormat(format),
+      validateCookieQuery(query),
     ),
   )
-  handle(IPC.cookiesExportFile, (id, sites, format) =>
+  handle(IPC.cookiesExportFile, (id, sites, format, query) =>
     cookies.exportFile(
       validateId(id),
       validateCookieSites(sites),
       validateCookieExportFormat(format),
+      validateCookieQuery(query),
     ),
   )
   // Nhập tài khoản: chữ dán vào kiểm tra cỡ trong parser (≤ 20 MB); dòng là số thứ tự 1–5000.

@@ -30,6 +30,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-21/22: sửa giao diện đợt 1–3 xong (0.38.0–0.40.0).
 - 2026-12-22: **sửa giao diện đợt 4** (`docs/plans/sua-giao-dien-dot-4.md`): hai bảng quản lý không còn cột Thao tác và ô chọn; chuột phải mở menu, chọn hàng như file trong Windows, sửa ngay trong ô.
 - 2026-12-22: **màn chào hiện mỗi khi không xem tài khoản nào** (`docs/plans/man-chao-man-trong.md`), không chỉ lần đầu mở app.
+- 2026-12-23: **lọc Có / Không có (Cookie, Tên đăng nhập, Ghi chú) và ô tìm trong hộp Cookie** (`docs/plans/loc-co-khong-tim-cookie.md`).
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn

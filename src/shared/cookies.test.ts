@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   filterCookiesBySites,
+  filterCookiesByText,
+  MAX_COOKIE_QUERY,
   siteOfPageUrl,
   parseCookieImport,
   toCookieJson,
   toNetscape,
   validateCookieExportFormat,
+  validateCookieQuery,
   validateCookieSites,
   validateCookieKey,
   validateCookieRecord,
@@ -214,5 +217,33 @@ describe('export format and filter checks', () => {
     expect(() => validateCookieSites(Array.from({ length: 51 }, (_, i) => `a${i}.com`))).toThrow(
       ValidationError,
     )
+  })
+})
+
+describe('filterCookiesByText', () => {
+  const list = [
+    rec({ name: 'c_user', value: '100042' }),
+    rec({ name: 'xs', value: 'Abc%3A1' }),
+    rec({ name: 'sid', value: 'zz', domain: '.Google.com' }),
+  ]
+  const names = (q: string) => filterCookiesByText(list, q).map((c) => c.name)
+  it('matches the name, the domain and the value, ignoring case and outer spaces', () => {
+    expect(names('C_USER')).toEqual(['c_user'])
+    expect(names('google')).toEqual(['sid'])
+    expect(names(' abc%3a ')).toEqual(['xs'])
+    expect(names('nothing')).toEqual([])
+  })
+  it('treats special characters as plain text and an empty query as no filter', () => {
+    expect(names('.*')).toEqual([])
+    expect(filterCookiesByText(list, '  ')).toBe(list)
+  })
+  it('does not match other fields such as the path', () => {
+    expect(filterCookiesByText([rec({ path: '/shop' })], 'shop')).toEqual([])
+  })
+  it('checks the query sent for export', () => {
+    expect(validateCookieQuery(undefined)).toBe('')
+    expect(validateCookieQuery('xs')).toBe('xs')
+    expect(() => validateCookieQuery(7)).toThrow(ValidationError)
+    expect(() => validateCookieQuery('a'.repeat(MAX_COOKIE_QUERY + 1))).toThrow(ValidationError)
   })
 })
