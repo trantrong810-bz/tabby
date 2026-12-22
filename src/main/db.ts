@@ -230,6 +230,12 @@ ALTER TABLE account_types ADD COLUMN icon_bg TEXT;
   `
 UPDATE account_types SET auto_icon = NULL;
 `,
+  // 17 (2026-12-22): cookie nhận dạng của loại (hộp nhập tài khoản bắt trùng); Facebook là c_user.
+  `
+UPDATE account_types SET identity_cookie = 'c_user'
+  WHERE identity_cookie = '' AND (home_url LIKE 'https://facebook.com/%'
+    OR home_url LIKE 'https://%.facebook.com/%');
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */
@@ -264,6 +270,7 @@ export function migrate(db: DatabaseSync): void {
 export const REQUIRED_COLUMNS: { table: string; column: string; definition: string }[] = [
   { table: 'account_types', column: 'mcp_page_control', definition: 'INTEGER NOT NULL DEFAULT 0' },
   { table: 'account_types', column: 'ai_notes', definition: "TEXT NOT NULL DEFAULT ''" },
+  { table: 'account_types', column: 'identity_cookie', definition: "TEXT NOT NULL DEFAULT ''" },
   {
     table: 'accounts',
     column: 'proxy_id',

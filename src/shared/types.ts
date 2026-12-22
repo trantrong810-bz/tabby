@@ -30,6 +30,11 @@ export interface AccountType {
    * trả kèm khi mở tab, để thêm trang mới không phải sửa code. '' nếu không có.
    */
   aiNotes: string
+  /**
+   * Tên cookie chứa mã người dùng của trang (vd `c_user` của Facebook). Hộp nhập tài khoản dùng để bắt
+   * tài khoản trùng. '' = không có.
+   */
+  identityCookie: string
   updatedAt: string
 }
 
@@ -89,6 +94,8 @@ export interface NewAccountType {
   name: string
   homeUrl: string
   color?: string | null
+  /** Tên cookie nhận dạng; '' = không có. */
+  identityCookie?: string
 }
 
 export type AccountTypePatch = Partial<NewAccountType>
@@ -499,3 +506,77 @@ export interface ProxyImportResult {
   skipped: number
   invalid: number
 }
+
+/**
+ * Lỗi của một dòng trong file nhập tài khoản (mã; giao diện dịch bằng `accountImport.error.<mã>`).
+ * - `missingStt`, `missingType`: thiếu cột bắt buộc.
+ * - `unknownType`: tên loại không có trong app.
+ * - `missingLogin`: không có Cookies, cũng không đủ Tên đăng nhập + Mật khẩu.
+ * - `badField`: tên hiển thị/tên đăng nhập/mật khẩu/ghi chú quá dài (`detail` = tên cột).
+ * - `cookiesTooLong`: cột Cookies quá 2 MB. `badCookieJson`: không phải JSON.
+ * - `noCookies`: mảng rỗng. `tooManyCookies`: quá 5000 cookie.
+ * - `badCookies`: có cookie sai (`detail` = số cookie sai); xem từng cookie ở hộp xem cookie.
+ */
+export type AccountImportError =
+  | 'missingStt'
+  | 'missingType'
+  | 'unknownType'
+  | 'missingLogin'
+  | 'badField'
+  | 'cookiesTooLong'
+  | 'badCookieJson'
+  | 'noCookies'
+  | 'tooManyCookies'
+  | 'badCookies'
+
+/** Một cookie đọc từ file nhập (hộp xem cookie, chỉ xem). Giá trị chỉ gửi khi mở hộp xem. */
+export interface AccountImportCookie {
+  name: string
+  value: string
+  domain: string
+  path: string
+  secure: boolean
+  httpOnly: boolean
+  session: boolean
+  expirationDate?: number
+  /** Lý do cookie này sai (chữ tiếng Anh của bộ kiểm tra); không có = đúng. */
+  error?: string
+}
+
+/** Một dòng của file nhập, đã kiểm tra. Không có mật khẩu và giá trị cookie. */
+export interface AccountImportRow {
+  /** Thứ tự dòng dữ liệu trong file, từ 1, khóa của dòng khi gọi main. */
+  index: number
+  stt: string
+  label: string
+  typeName: string
+  /** Loại khớp tên (không phân biệt hoa thường); null nếu không có. */
+  typeId: number | null
+  username: string
+  hasPassword: boolean
+  notes: string
+  /** Số cookie đọc được (cả cookie sai). */
+  cookieCount: number
+  status: 'valid' | 'error' | 'duplicate'
+  error?: AccountImportError
+  /** Tên cột (badField) hoặc số cookie sai (badCookies). */
+  errorDetail?: string
+  /** Trùng tài khoản đã có (ID). */
+  duplicateOfAccount?: number
+  /** Trùng một dòng trước trong file (Stt của dòng đó). */
+  duplicateOfStt?: string
+  /** Không có tên đăng nhập, cookie nhận dạng hay cookie phiên để so: nhập mà không kiểm tra trùng. */
+  noDuplicateCheck: boolean
+}
+
+export interface AccountImportPreview {
+  /** Mã phiên nhập: main giữ mật khẩu và cookie của phiên tới khi hộp nhập đóng. */
+  sessionId: string
+  rows: AccountImportRow[]
+}
+
+/** Kết quả nhập một dòng. `cookiesFailed` = số cookie trình duyệt không nhận. */
+export type AccountImportRowResult =
+  | { ok: true; accountId: number; cookiesFailed: number }
+  | { ok: false; reason: 'duplicate'; duplicateOfAccount: number }
+  | { ok: false; reason: 'failed' }

@@ -15,7 +15,7 @@ import type {
 import { accountMatches } from '../shared/text'
 
 const ACCOUNT_TYPE_COLUMNS =
-  'id, name, home_url, color, icon, auto_icon, icon_bg, sort_order, mcp_enabled, mcp_page_control, ai_notes, updated_at'
+  'id, name, home_url, color, icon, auto_icon, icon_bg, sort_order, mcp_enabled, mcp_page_control, ai_notes, identity_cookie, updated_at'
 const ACCOUNT_COLUMNS =
   'id, type_id, uid, label, username, notes, tags, password_enc IS NOT NULL AS has_password, totp_enc IS NOT NULL AS has_totp, sort_order, mcp_enabled, always_on, sleep_after, close_after, proxy_id, updated_at'
 
@@ -41,6 +41,7 @@ function mapAccountType(row: Record<string, unknown>): AccountType {
     mcpEnabled: Number(row.mcp_enabled) === 1,
     mcpPageControl: Number(row.mcp_page_control) === 1,
     aiNotes: typeof row.ai_notes === 'string' ? row.ai_notes : '',
+    identityCookie: typeof row.identity_cookie === 'string' ? row.identity_cookie : '',
     updatedAt: row.updated_at as string,
   }
 }
@@ -121,9 +122,16 @@ export function createRepository(db: DatabaseSync): Repository {
 
       const result = db
         .prepare(
-          'INSERT INTO account_types (name, home_url, color, sort_order, updated_at) VALUES (?, ?, ?, ?, ?)',
+          'INSERT INTO account_types (name, home_url, color, identity_cookie, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
         )
-        .run(input.name, input.homeUrl, input.color ?? null, sortOrder, now)
+        .run(
+          input.name,
+          input.homeUrl,
+          input.color ?? null,
+          input.identityCookie ?? '',
+          sortOrder,
+          now,
+        )
 
       return getAccountTypeById(Number(result.lastInsertRowid))!
     },
@@ -137,6 +145,7 @@ export function createRepository(db: DatabaseSync): Repository {
         { key: 'name', column: 'name' },
         { key: 'homeUrl', column: 'home_url' },
         { key: 'color', column: 'color' },
+        { key: 'identityCookie', column: 'identity_cookie' },
       ]
 
       const setParts: string[] = []

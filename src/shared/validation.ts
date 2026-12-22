@@ -108,23 +108,40 @@ function color(v: unknown, field: string): string | null {
   return v.toLowerCase()
 }
 
+// Tên cookie theo RFC 6265 (như src/shared/cookies.ts).
+const COOKIE_NAME_RE = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
+const MAX_COOKIE_NAME = 200
+
+/** Cookie nhận dạng của loại: '' (không có) hoặc một tên cookie hợp lệ, cắt khoảng trắng. */
+export function validateIdentityCookie(v: unknown): string {
+  if (v === undefined || v === null) return ''
+  if (typeof v !== 'string') throw new ValidationError('identityCookie', 'must be a string')
+  const s = v.trim()
+  if (s === '') return ''
+  if (s.length > MAX_COOKIE_NAME || !COOKIE_NAME_RE.test(s))
+    throw new ValidationError('identityCookie', 'is not a valid cookie name')
+  return s
+}
+
 export function validateNewAccountType(v: unknown): Required<NewAccountType> {
   if (!isRecord(v)) throw new ValidationError('accountType', 'must be an object')
-  onlyKeys(v, ['name', 'homeUrl', 'color'], 'accountType')
+  onlyKeys(v, ['name', 'homeUrl', 'color', 'identityCookie'], 'accountType')
   return {
     name: text(v['name'], 'name', MAX_NAME),
     homeUrl: validateHomeUrl(v['homeUrl']),
     color: color(v['color'], 'color'),
+    identityCookie: validateIdentityCookie(v['identityCookie']),
   }
 }
 
 export function validateAccountTypePatch(v: unknown): AccountTypePatch {
   if (!isRecord(v)) throw new ValidationError('patch', 'must be an object')
-  onlyKeys(v, ['name', 'homeUrl', 'color'], 'patch')
+  onlyKeys(v, ['name', 'homeUrl', 'color', 'identityCookie'], 'patch')
   const out: AccountTypePatch = {}
   if ('name' in v) out.name = text(v['name'], 'name', MAX_NAME)
   if ('homeUrl' in v) out.homeUrl = validateHomeUrl(v['homeUrl'])
   if ('color' in v) out.color = color(v['color'], 'color')
+  if ('identityCookie' in v) out.identityCookie = validateIdentityCookie(v['identityCookie'])
   return out
 }
 

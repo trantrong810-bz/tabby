@@ -21,6 +21,7 @@ const type = (id: number, name: string): AccountType => ({
   mcpEnabled: false,
   mcpPageControl: false,
   aiNotes: '',
+  identityCookie: '',
   updatedAt: '',
 })
 

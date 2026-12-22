@@ -17,6 +17,7 @@ const base = {
   mcpEnabled: false,
   mcpPageControl: false,
   aiNotes: '',
+  identityCookie: '',
   updatedAt: '',
 }
 const acc = (id: number, label: string, typeId: number, typeName: string, typeDeleted = false) => ({
