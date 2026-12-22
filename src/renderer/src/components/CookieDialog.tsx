@@ -283,8 +283,8 @@ export function CookieDialog({
       try {
         const count =
           target === 'copy'
-            ? await window.api.exportCookiesText(accountId, sites, format)
-            : await window.api.exportCookiesFile(accountId, sites, format)
+            ? await window.api.exportCookiesText(accountId, sites, format, '')
+            : await window.api.exportCookiesFile(accountId, sites, format, '')
         if (count !== null)
           setNotice({
             kind: 'success',

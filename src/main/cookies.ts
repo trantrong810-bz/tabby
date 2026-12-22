@@ -6,6 +6,7 @@ import {
   belongsToSite,
   cookieSiteOf,
   filterCookiesBySites,
+  filterCookiesByText,
   toCookieHeader,
   toCookieJson,
   toNetscape,
@@ -147,8 +148,9 @@ export function createCookieEditor(deps: CookieEditorDeps) {
       uid: string,
       sites: string[] | null,
       format: CookieExportFormat,
+      query = '',
     ): Promise<{ text: string; count: number }> {
-      const picked = filterCookiesBySites(await list(uid), sites)
+      const picked = filterCookiesByText(filterCookiesBySites(await list(uid), sites), query)
       const text =
         format === 'json'
           ? toCookieJson(picked)

@@ -310,17 +310,19 @@ export type AccApi = {
   importCookiesText: (accountId: number, text: string) => Promise<CookieImportResult>
   /** Main mở hộp chọn file rồi nhập; null nếu hủy. */
   importCookiesFile: (accountId: number) => Promise<CookieImportResult | null>
-  /** Main chép cookie của các trang đã chọn (`sites` = tên miền gốc, null = mọi cookie) vào clipboard. */
+  /** Main chép cookie của các trang đã chọn (`sites` = tên miền gốc, null = mọi cookie), khớp chữ tìm `query` ('' = không tìm), vào clipboard. */
   exportCookiesText: (
     accountId: number,
     sites: string[] | null,
     format: CookieExportFormat,
+    query: string,
   ) => Promise<number>
   /** Main mở hộp lưu file rồi ghi; trả số cookie, null nếu hủy. */
   exportCookiesFile: (
     accountId: number,
     sites: string[] | null,
     format: CookieExportFormat,
+    query: string,
   ) => Promise<number | null>
   /** Hộp nhập tài khoản: đọc chữ dán vào (CSV hoặc bảng Excel), so trùng, mở phiên nhập mới. */
   previewAccountImportText: (text: string) => Promise<AccountImportPreview>

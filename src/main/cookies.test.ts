@@ -269,4 +269,16 @@ describe('createCookieEditor', () => {
     const json = await editor.exportText(uid, ['google.com'], 'json')
     expect((JSON.parse(json.text) as unknown[]).length).toBe(1)
   })
+
+  it('exports only the cookies that match both the picked pages and the search text', async () => {
+    const { editor } = setup([
+      cookie({ name: 'a', value: 'Token1', domain: '.facebook.com' }),
+      cookie({ name: 'b', value: 'x', domain: '.facebook.com' }),
+      cookie({ name: 'a', value: 'token2', domain: '.google.com' }),
+    ])
+    const one = await editor.exportText(uid, ['facebook.com'], 'header', 'token')
+    expect(one).toEqual({ text: 'Cookie: a=Token1', count: 1 })
+    expect((await editor.exportText(uid, null, 'json', 'token')).count).toBe(2)
+    expect((await editor.exportText(uid, null, 'json', 'nothing')).count).toBe(0)
+  })
 })
