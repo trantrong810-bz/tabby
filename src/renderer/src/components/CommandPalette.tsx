@@ -219,7 +219,9 @@ export function CommandPalette({
                 role="option"
                 aria-selected={selected}
                 className="nav-row"
-                onMouseMove={() => {
+                onMouseMove={(event) => {
+                  // Danh sách đổi dưới con trỏ đứng yên cũng nổ mousemove: chỉ tính khi chuột thật sự đi.
+                  if (event.movementX === 0 && event.movementY === 0) return
                   if (!selected) setActiveIndex(index)
                 }}
                 onClick={() => run(item)}

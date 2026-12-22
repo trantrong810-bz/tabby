@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AccountType, AddressSuggestions, TabState } from '../../../shared/types'
-import { BackIcon, ForwardIcon, LockIcon, ReloadIcon, SearchIcon } from './icons'
+import { AlertIcon, BackIcon, ForwardIcon, LockIcon, ReloadIcon, SearchIcon } from './icons'
 import { TypeIcon } from './TypeIcon'
 import { MenuList } from './MenuList'
 
@@ -271,7 +271,11 @@ export function AddressBar({
               <LockIcon />
             </span>
           ) : (
-            <span className="address-security address-insecure">{t('address.insecure')}</span>
+            <span className="address-security address-insecure" title={t('address.insecure')}>
+              {/* Cửa sổ hẹp chỉ hiện dấu cảnh báo, nhường chỗ cho địa chỉ (đợt 4, mục 16). */}
+              <AlertIcon />
+              <span className="address-insecure-text">{t('address.insecure')}</span>
+            </span>
           ))}
         <div className="address-input-wrap">
           {/* noValidate ở form: ô kiểu url, không có thì trình duyệt chặn "google.com". */}

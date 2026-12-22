@@ -1,7 +1,7 @@
 // Trang hiện trong tab khi proxy của tài khoản không kết nối được. CHỈ CLAUDE sửa file này.
 // Trang dữ liệu (data:) tĩnh, không script; nút "Thử lại" là link về đúng địa chỉ đã lỗi.
 
-const escapeHtml = (s: string): string =>
+export const escapeHtml = (s: string): string =>
   s.replace(
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
@@ -29,13 +29,21 @@ const TEXT = {
   },
 } as const
 
-/** Trang lỗi theo ngôn ngữ giao diện (rà soát giao diện đợt 3: trước đây luôn tiếng Việt). */
-export function proxyErrorPage(url: string, proxyName: string, lang: 'vi' | 'en' = 'vi'): string {
-  const safeUrl = /^https?:\/\//i.test(url) ? url : 'about:blank'
-  const t = TEXT[lang]
-  const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+export interface ErrorPageText {
+  lang: 'vi' | 'en'
+  title: string
+  /** Các đoạn chữ thuần (được escape ở đây). */
+  paragraphs: string[]
+  retry: string
+  urlLabel: string
+}
+
+/** Khung chung của mọi trang lỗi trong tab (proxy, không tải được): không script, chỉ link về trang web. */
+export function errorPage(url: string, text: ErrorPageText): string {
+  const safeUrl = escapeHtml(/^https?:\/\//i.test(url) ? url : 'about:blank')
+  const html = `<!doctype html><html lang="${text.lang}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>${t.title}</title>
+<title>${escapeHtml(text.title)}</title>
 <style>
 body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#1f2328;background:#f6f7f8;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}
 main{box-sizing:border-box;max-width:520px;padding:32px;background:#fff;border:1px solid #d0d7de;border-radius:10px}
@@ -44,11 +52,22 @@ a{display:inline-block;padding:6px 14px;border-radius:6px;background:#1f6f68;col
 .url{margin-top:20px;padding-top:12px;border-top:1px solid #eaeef2;font-size:13px}
 code{word-break:break-all}
 </style></head><body><main>
-<h1>${t.title}</h1>
-<p>${t.body(escapeHtml(proxyName))}</p>
-<p>${t.next}</p>
-<p><a href="${escapeHtml(safeUrl)}">${t.retry}</a></p>
-<p class="url">${t.url} <code>${escapeHtml(safeUrl)}</code></p>
+<h1>${escapeHtml(text.title)}</h1>
+${text.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n')}
+<p><a href="${safeUrl}">${escapeHtml(text.retry)}</a></p>
+<p class="url">${escapeHtml(text.urlLabel)} <code>${safeUrl}</code></p>
 </main></body></html>`
   return PROXY_ERROR_PREFIX + encodeURIComponent(html)
+}
+
+/** Trang lỗi theo ngôn ngữ giao diện (rà soát giao diện đợt 3: trước đây luôn tiếng Việt). */
+export function proxyErrorPage(url: string, proxyName: string, lang: 'vi' | 'en' = 'vi'): string {
+  const t = TEXT[lang]
+  return errorPage(url, {
+    lang,
+    title: t.title,
+    paragraphs: [t.body(proxyName), t.next],
+    retry: t.retry,
+    urlLabel: t.url,
+  })
 }

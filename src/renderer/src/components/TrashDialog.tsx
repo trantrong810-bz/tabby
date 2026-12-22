@@ -354,8 +354,13 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
           title={t('trash.purgeTitle')}
           message={
             confirm === 'empty'
-              ? t('trash.emptyConfirm', { count: totalCount })
-              : t('trash.purgeConfirm', { count: purgeCount })
+              ? t(totalCount === 1 ? 'trash.emptyConfirm_one' : 'trash.emptyConfirm', {
+                  count: totalCount,
+                })
+              : // Tiếng Việt không chia số nhiều nên i18next không tự chọn câu cho 1 tài khoản.
+                t(purgeCount === 1 ? 'trash.purgeConfirm_one' : 'trash.purgeConfirm', {
+                  count: purgeCount,
+                })
           }
           confirmLabel={t('trash.purge')}
           onConfirm={async () => {

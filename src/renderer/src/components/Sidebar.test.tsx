@@ -56,8 +56,8 @@ interface RenderOptions {
   onAddAccount?: (type: AccountType) => void
   onEditType?: (type: AccountType) => void
   onDeleteType?: (type: AccountType) => void
-  onEditAccount?: (account: Account) => void
-  onDeleteAccount?: (account: Account) => void
+  onEditAccount?: (accounts: Account[]) => void
+  onDeleteAccount?: (accounts: Account[]) => void
   onManageType?: (type: AccountType) => void
   tabStatusFor?: (accountId: number) => TabStatus | null
 }

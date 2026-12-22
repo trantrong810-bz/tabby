@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFocusInvalid } from '../hooks/useFocusInvalid'
 import { CloseIcon } from './icons'
 
 interface DialogProps {
@@ -35,6 +36,7 @@ export function Dialog({
   const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
+  const armFocusInvalid = useFocusInvalid(bodyRef)
   const [scrolled, setScrolled] = useState({ top: false, bottom: false })
 
   useEffect(() => {
@@ -106,7 +108,14 @@ export function Dialog({
         </button>
       </div>
       {onSubmit ? (
-        <form className="dialog-form" onSubmit={onSubmit} noValidate={noValidate}>
+        <form
+          className="dialog-form"
+          onSubmit={(event) => {
+            armFocusInvalid()
+            onSubmit(event)
+          }}
+          noValidate={noValidate}
+        >
           {body}
           {foot}
         </form>

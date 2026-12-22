@@ -350,13 +350,22 @@
     "title": "Settings",
     "general": "General",
     "nav": "Settings sections",
-    "close": "Close settings"
+    "close": "Close settings",
+    "unsavedTitle": "Unsaved changes",
+    "unsavedMessage": "You changed settings here but did not click Save. Discard those changes?",
+    "discard": "Discard changes",
+    "stay": "Stay"
   },
   "selection": {
     "label": "Selected accounts",
     "count_one": "1 selected",
     "count_other": "{{count}} selected",
-    "clear": "Clear"
+    "clear": "Clear",
+    "tableLabel": "Selected rows",
+    "all": "Select all",
+    "hintNone": "Click to select a row, right-click for actions",
+    "hintOne": "Right-click for actions, click a cell again or press F2 to edit",
+    "hintMany": "Right-click for actions on the selected rows"
   },
   "trash": {
     "title": "Trash",
@@ -402,7 +411,7 @@
     "rotation": "Rotate every (minutes)",
     "rotationHint": "From 1 to 60. When always-on accounts alone go over the RAM limit, the app opens each waiting account in turn to receive messages, then closes the one that has run longest.",
     "save": "Save",
-    "saved": "Tab settings saved.",
+    "saved": "Saved",
     "loading": "Loading…",
     "errors": {
       "sleepAfterMinutes": "Sleep minutes must be a whole number from 1 to 129600.",
@@ -490,8 +499,6 @@
     "columnsReset": "Default",
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down",
-    "selectRow": "Select {{name}}",
-    "selectAll": "Select all visible rows",
     "actions": "Actions",
     "openTabs": "Turn on",
     "closeTabs": "Close tabs",
@@ -522,9 +529,6 @@
     "yes": "Yes",
     "password": "Password",
     "totp": "2FA",
-    "deleteTitle": "Delete selected accounts",
-    "deleteMessage_one": "Move 1 account to the Trash?",
-    "deleteMessage_other": "Move {{count}} accounts to the Trash?",
     "bulk": {
       "title_one": "Edit 1 account",
       "title_other": "Edit {{count}} accounts",
@@ -570,8 +574,21 @@
     "proxyBad": "down",
     "add": "Add account",
     "alwaysOnToggle": "Always running: {{name}}",
-    "rowActions": "Actions for {{name}}",
-    "columnFixed": "Always shown"
+    "columnFixed": "Always shown",
+    "menu": {
+      "turnOn_one": "Turn on 1 account",
+      "turnOn_other": "Turn on {{count}} accounts",
+      "edit": "Edit {{count}} accounts",
+      "closeTab_one": "Close 1 tab",
+      "closeTab_other": "Close {{count}} tabs",
+      "openProxy": "Open proxy",
+      "delete": "Delete {{count}} accounts"
+    },
+    "saveCellFailed": "Could not save. Try again.",
+    "rowCount_one": "1 account",
+    "rowCount_other": "{{count}} accounts",
+    "noAccounts": "No accounts yet",
+    "noAccountsHint": "Click “Add account” to add the first one."
   },
   "activity": {
     "label": "Features",
@@ -586,7 +603,7 @@
   "filters": {
     "status": "Status",
     "accountType": "Account type",
-    "clearAll": "Clear all"
+    "clearAll": "Clear filters"
   },
   "cookies": {
     "button": "Account cookies",
@@ -676,8 +693,6 @@
     "statusUnknown": "Not checked",
     "noUser": "None",
     "ms": "{{ms}} ms",
-    "selectAll": "Select all shown proxies",
-    "selectRow": "Select {{name}}",
     "showAccounts": "Show accounts that use {{name}}",
     "empty": "No proxies yet. Click “Add proxy” or “Paste lines”.",
     "noMatch": "No matching proxies.",
@@ -731,7 +746,8 @@
         "port": "The port is a number from 1 to 65535.",
         "name": "The name can be at most 100 characters.",
         "notes": "The notes are too long.",
-        "credentials": "The username or password is too long or contains a line break."
+        "credentials": "The username or password is too long or contains a line break.",
+        "address": "Use host:port, for example proxy.example:8080 or 203.0.113.5:1080."
       }
     },
     "delete": {
@@ -784,7 +800,13 @@
       "saved_other": "Exported {{count}} proxies."
     },
     "importExport": "Import/Export",
-    "rowActions": "Actions for {{name}}"
+    "menu": {
+      "check": "Check {{count}} proxies",
+      "accounts": "Show accounts using it",
+      "delete": "Delete {{count}} proxies"
+    },
+    "rowCount_one": "1 proxy",
+    "rowCount_other": "{{count}} proxies"
   },
   "undo": {
     "action": "Undo",

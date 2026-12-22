@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountType, McpAuditEntry, McpStatus } from '../../../shared/types'
 import { McpAuditLog } from './McpAuditLog'
 import { McpScope } from './McpScope'
 import { McpSettings } from './McpSettings'
+import { SettingsDirtyContext } from './SettingsDirty'
 import { Tabs } from './Tabs'
 
 type McpTab = 'settings' | 'scope' | 'audit'
@@ -18,6 +19,7 @@ export interface McpScreenProps {
 /** Mục MCP cho AI: 3 tab con (cài đặt, tài khoản agent được thấy, nhật ký). Mở là vào tab cài đặt. */
 export function McpScreen({ types, accounts, onDataChanged }: McpScreenProps) {
   const { t } = useTranslation()
+  const { guard } = useContext(SettingsDirtyContext)
   const [status, setStatus] = useState<McpStatus | null>(null)
   const [entries, setEntries] = useState<McpAuditEntry[]>([])
   const [tab, setTab] = useState<McpTab>('settings')
@@ -80,7 +82,7 @@ export function McpScreen({ types, accounts, onDataChanged }: McpScreenProps) {
           { id: 'audit', label: t('mcp.audit') },
         ]}
         value={tab}
-        onChange={setTab}
+        onChange={(next) => next !== tab && guard(() => setTab(next))}
       />
       <div
         role="tabpanel"

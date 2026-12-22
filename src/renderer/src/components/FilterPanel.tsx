@@ -1,5 +1,6 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFloating } from '../floating'
 
 export interface FilterOption {
   key: string
@@ -23,19 +24,30 @@ export interface FilterPanelProps {
   label: string
   groups: FilterGroup[]
   className?: string
-  /** Bỏ mọi chip đang chọn; có thì hiện nút "Bỏ chọn tất cả" ở đầu bảng. */
+  /** Bỏ mọi chip đang chọn; có thì hiện nút "Xóa bộ lọc" ở đầu bảng. */
   onClearAll?: () => void
+  /** Nổi trên vùng cuộn (thanh bên), để bảng không bị cắt mép. */
+  floating?: boolean
 }
 
 /**
  * Bảng lọc nhiều nhóm: mỗi nhóm có tiêu đề và một hàng chip. Chip có 2 trạng thái: được chọn /
  * không được chọn (aria-pressed); bấm để đổi. Nhóm không có lựa chọn nào (và không có phần thêm) thì không vẽ.
  */
-export function FilterPanel({ label, groups, className, onClearAll }: FilterPanelProps) {
+export function FilterPanel({
+  label,
+  groups,
+  className,
+  onClearAll,
+  floating = false,
+}: FilterPanelProps) {
   const { t } = useTranslation()
   const base = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  useFloating(ref, floating)
   return (
     <div
+      ref={ref}
       className={`menu filter-panel${className ? ` ${className}` : ''}`}
       role="group"
       aria-label={label}

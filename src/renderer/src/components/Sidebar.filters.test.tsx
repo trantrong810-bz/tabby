@@ -135,12 +135,12 @@ describe('Sidebar filters', () => {
     await user.click(chip('Đang mở'))
     expect(screen.getByRole('list', { name: 'Bộ lọc đang dùng' })).toBeTruthy()
     const panel = screen.getByRole('group', { name: 'Bộ lọc' })
-    await user.click(within(panel).getByRole('button', { name: 'Bỏ chọn tất cả' }))
+    await user.click(within(panel).getByRole('button', { name: 'Xóa bộ lọc' }))
     expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
-    expect(within(panel).queryByRole('button', { name: 'Bỏ chọn tất cả' })).toBeNull()
+    expect(within(panel).queryByRole('button', { name: 'Xóa bộ lọc' })).toBeNull()
     await user.click(chip('Đang mở'))
     const row = screen.getByRole('list', { name: 'Bộ lọc đang dùng' }).parentElement!
-    await user.click(within(row).getByRole('button', { name: 'Bỏ chọn tất cả' }))
+    await user.click(within(row).getByRole('button', { name: 'Xóa bộ lọc' }))
     expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
   })
 
@@ -202,7 +202,7 @@ describe('Sidebar account rows', () => {
     const row = screen.getByText('Shop A', { exact: false }).closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
     await user.click(within(row).getByRole('menuitem', { name: 'Đóng tab' }))
-    expect(onCloseTab).toHaveBeenCalledWith(accounts[0])
+    expect(onCloseTab).toHaveBeenCalledWith([accounts[0]])
     const closed = screen.getByText('Kênh D', { exact: false }).closest('li')!
     await user.click(within(closed).getByRole('button', { name: 'Thao tác khác' }))
     expect(within(closed).queryByRole('button', { name: 'Đóng tab' })).toBeNull()

@@ -69,6 +69,7 @@ import { ProxyStore } from './proxy-store'
 import { ProxyManager, PROXY_ERROR_CODES } from './proxies'
 import { createProxyService } from './proxy-service'
 import { createProxyChecker } from './proxy-check'
+import { loadErrorPage } from './load-error-page'
 import { proxyErrorPage } from './proxy-error-page'
 
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
@@ -227,10 +228,11 @@ void app.whenReady().then(() => {
     prepareLoad: (partition, wc) =>
       proxyManager ? proxyManager.prepare(partition, wc) : Promise.reject(new Error('not ready')),
     failedLoadPage: (partition, code, url) => {
-      if (!PROXY_ERROR_CODES.has(code) || !proxyStore) return null
-      const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
-      const proxy = account ? proxyStore.forAccount(account.id) : null
-      if (!proxy) return null
+      const account = PROXY_ERROR_CODES.has(code)
+        ? repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
+        : undefined
+      const proxy = account ? (proxyStore?.forAccount(account.id) ?? null) : null
+      if (!proxy) return loadErrorPage(url, code, uiLanguage)
       proxyManager?.failed(partition)
       publishProxies()
       return proxyErrorPage(url, proxy.name, uiLanguage)

@@ -1,12 +1,18 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Account, AccountColumnKey, TabStatus } from '../../../shared/types'
+import { useState } from 'react'
+import type { Account, AccountColumnKey, AccountType, TabStatus } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import type { SortState } from '../accounts-table'
 import { AccountsTable } from './AccountsTable'
-import { makeAccount } from '../test-accounts'
+import { makeAccount, makeProxy } from '../test-accounts'
+import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
+import { EDIT_DELAY_MS } from '../hooks/useRowTable'
+
+const makeType = (id: number, name: string): AccountType =>
+  ({ id, name, icon: null, autoIcon: null }) as AccountType
 
 async function setup(
   props: {
@@ -26,25 +32,38 @@ async function setup(
   const i18n = await initI18n()
   const handlers = {
     onSort: vi.fn(),
-    onToggle: vi.fn(),
-    onToggleAll: vi.fn(),
+    onSelection: vi.fn(),
     onOpen: vi.fn(),
-    onTurnOn: vi.fn(),
-    onEdit: vi.fn(),
-    onCloseTab: vi.fn(),
     onToggleAlwaysOn: vi.fn(),
     onDelete: vi.fn(),
+    onSaveCell: vi.fn().mockResolvedValue(undefined),
+    onMenu: vi.fn(),
     onCopyCookies: vi.fn(),
     onResize: vi.fn(),
   }
   const status = props.status ?? {}
-  render(
-    <I18nextProvider i18n={i18n}>
+  const { onMenu, onSelection, ...tableProps } = handlers
+  const Table = () => {
+    const [selection, setSelection] = useState<RowSelection>({
+      ...EMPTY_SELECTION,
+      ids: props.selected ?? new Set(),
+    })
+    return (
       <AccountsTable
+        types={[makeType(1, 'Facebook'), makeType(2, 'Muse')]}
+        proxies={[makeProxy(4, { name: 'VN-01' })]}
+        selection={selection}
+        onSelection={(next) => {
+          onSelection([...next.ids])
+          setSelection(next)
+        }}
+        menuItems={(list) => [
+          { label: 'Việc', onSelect: () => void onMenu(list.map((a) => a.id)) },
+        ]}
+        empty={{ title: 'Trống' }}
         accounts={props.accounts ?? [makeAccount(12), makeAccount(13)]}
         columns={props.columns ?? ['id', 'label', 'username']}
         sort={props.sort ?? null}
-        selected={props.selected ?? new Set()}
         ctx={{
           statusFor: (id) => status[id] ?? null,
           memoryFor: () => null,
@@ -59,8 +78,13 @@ async function setup(
         initialScrollTop={props.initialScrollTop}
         onScrollChange={props.onScrollChange}
         widths={props.widths ?? {}}
-        {...handlers}
+        {...tableProps}
       />
+    )
+  }
+  render(
+    <I18nextProvider i18n={i18n}>
+      <Table />
     </I18nextProvider>,
   )
   return { ...handlers, user: userEvent.setup() }
@@ -71,10 +95,10 @@ afterEach(() => {
 })
 
 describe('AccountsTable', () => {
-  it('shows the chosen columns in order, plus select and actions', async () => {
+  it('shows the chosen columns in order, without select or actions columns', async () => {
     await setup({ columns: ['username', 'id'] })
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
-    expect(headers).toEqual(['', 'Tên đăng nhập', 'ID', 'Thao tác'])
+    expect(headers).toEqual(['Tên đăng nhập', 'ID'])
     expect(screen.getByText('#12')).toBeTruthy()
   })
 
@@ -86,78 +110,6 @@ describe('AccountsTable', () => {
     expect(header.getAttribute('aria-sort')).toBe('ascending')
     await user.click(within(header).getByRole('button'))
     expect(onSort).toHaveBeenCalledWith('label')
-  })
-
-  it('passes shift when a row box is clicked with shift', async () => {
-    const { user, onToggle } = await setup()
-    await user.keyboard('{Shift>}')
-    await user.click(screen.getByRole('checkbox', { name: 'Chọn #13 (Acc 13) - user13' }))
-    await user.keyboard('{/Shift}')
-    expect(onToggle).toHaveBeenCalledWith(13, true)
-  })
-
-  it('shows the header box as checked, partly checked or disabled', async () => {
-    await setup({ selected: new Set([12, 13]) })
-    expect(
-      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Chọn mọi dòng đang hiện' }).checked,
-    ).toBe(true)
-  })
-
-  it('marks the header box partly checked', async () => {
-    await setup({ selected: new Set([12]) })
-    const box = screen.getByRole<HTMLInputElement>('checkbox', {
-      name: 'Chọn mọi dòng đang hiện',
-    })
-    expect(box.checked).toBe(false)
-    expect(box.indeterminate).toBe(true)
-  })
-
-  it('disables the header box when no row is shown', async () => {
-    await setup({ accounts: [] })
-    expect(
-      screen.getByRole<HTMLInputElement>('checkbox', { name: 'Chọn mọi dòng đang hiện' }).disabled,
-    ).toBe(true)
-    expect(screen.getByText('Không có tài khoản nào khớp bộ lọc.')).toBeTruthy()
-  })
-
-  it('the actions column only has ⋯; its menu holds Bật, Đi tới, Sửa, Luôn chạy and Xóa', async () => {
-    const { user, onOpen, onTurnOn, onEdit, onToggleAlwaysOn, onDelete } = await setup()
-    expect(screen.queryByRole('button', { name: 'Bật' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Đi tới' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull()
-    const more = () => screen.getByRole('button', { name: /^Thao tác với #12/ })
-    await user.click(more())
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      'Bật',
-      'Đi tới',
-      'Sửa',
-      'Bật luôn chạy',
-      'Xóa',
-    ])
-    await user.click(screen.getByRole('menuitem', { name: 'Bật' }))
-    expect(onTurnOn).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
-    expect(onOpen).not.toHaveBeenCalled()
-    expect(screen.queryByRole('menu')).toBeNull()
-    await user.click(more())
-    await user.click(screen.getByRole('menuitem', { name: 'Đi tới' }))
-    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
-    await user.click(more())
-    await user.click(screen.getByRole('menuitem', { name: 'Sửa' }))
-    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
-    await user.click(more())
-    await user.click(screen.getByRole('menuitem', { name: 'Bật luôn chạy' }))
-    expect(onToggleAlwaysOn).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
-    await user.click(more())
-    await user.click(screen.getByRole('menuitem', { name: 'Xóa' }))
-    expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
-  })
-
-  it('always puts the select box and the ID column first, pinned to the left', async () => {
-    await setup({ columns: ['id', 'label'] })
-    const head = screen.getAllByRole('columnheader')
-    expect(head[0]!.classList.contains('col-select')).toBe(true)
-    expect(head[1]!.classList.contains('col-id')).toBe(true)
-    expect(head[1]!.textContent).toBe('ID')
   })
 
   it('shows "Luôn chạy" as a box that toggles right in the table', async () => {
@@ -179,17 +131,6 @@ describe('AccountsTable', () => {
     const { user, onOpen } = await setup()
     await user.dblClick(screen.getByText('#12'))
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
-  })
-
-  it('offers "Đóng tab" in the row menu only when the tab is open', async () => {
-    const { user, onCloseTab } = await setup({ status: { 12: 'running' } })
-    const buttons = screen.getAllByRole('button', { name: /^Thao tác với #/ })
-    await user.click(buttons[1]!)
-    expect(screen.queryByRole('menuitem', { name: 'Đóng tab' })).toBeNull()
-    await user.click(buttons[1]!)
-    await user.click(buttons[0]!)
-    await user.click(screen.getByRole('menuitem', { name: 'Đóng tab' }))
-    expect(onCloseTab).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }))
   })
 
   it('draws only the rows in view for 1000 accounts', async () => {
@@ -284,5 +225,107 @@ describe('AccountsTable', () => {
     fireEvent.doubleClick(handle)
     expect(onResize).toHaveBeenLastCalledWith('label', null)
     expect(onSort).not.toHaveBeenCalled()
+  })
+
+  const cell = (id: number, col: string): HTMLElement =>
+    screen.getByText(`#${id}`).closest('tr')!.querySelector<HTMLElement>(`[data-col="${col}"]`)!
+  const wait = () => act(() => new Promise((done) => setTimeout(done, EDIT_DELAY_MS + 50)))
+
+  it('selects rows like files in Windows: click, Ctrl, Shift, Ctrl+A, arrows, empty space', async () => {
+    const accounts = [12, 13, 14, 15].map((id) => makeAccount(id))
+    const { user, onSelection, onDelete } = await setup({ accounts })
+    const last = () => onSelection.mock.lastCall?.[0] as number[]
+    await user.click(cell(12, 'id'))
+    expect(last()).toEqual([12])
+    expect(cell(12, 'id').closest('tr')!.getAttribute('aria-selected')).toBe('true')
+    await user.keyboard('{Control>}')
+    await user.click(cell(14, 'id'))
+    await user.keyboard('{/Control}')
+    expect(last().sort()).toEqual([12, 14])
+    await user.keyboard('{Shift>}')
+    await user.click(cell(15, 'id'))
+    await user.keyboard('{/Shift}')
+    expect(last()).toEqual([14, 15])
+    screen.getByRole('grid').focus()
+    await user.keyboard('{Control>}a{/Control}')
+    expect(last()).toHaveLength(4)
+    await user.click(cell(12, 'id'))
+    await user.keyboard('{ArrowDown}')
+    expect(last()).toEqual([13])
+    await user.keyboard('{Shift>}{ArrowDown}{/Shift}')
+    expect(last()).toEqual([13, 14])
+    await user.keyboard('{Delete}')
+    expect(onDelete).toHaveBeenCalledWith([accounts[1], accounts[2]])
+    await user.click(document.querySelector('.accounts-table-scroll')!)
+    expect(last()).toEqual([])
+  })
+
+  it('right-click opens the menu for the whole selection, or only for an unselected row', async () => {
+    const { user, onMenu } = await setup({
+      accounts: [12, 13, 14].map((id) => makeAccount(id)),
+      selected: new Set([12, 13]),
+    })
+    await user.pointer({ keys: '[MouseRight]', target: cell(13, 'label') })
+    await user.click(screen.getByRole('menuitem', { name: 'Việc' }))
+    expect(onMenu).toHaveBeenLastCalledWith([12, 13])
+    await user.pointer({ keys: '[MouseRight]', target: cell(14, 'label') })
+    await user.click(screen.getByRole('menuitem', { name: 'Việc' }))
+    expect(onMenu).toHaveBeenLastCalledWith([14])
+  })
+
+  it('edits a cell on a second click and saves with Enter; Tab goes to the next cell', async () => {
+    const { user, onSaveCell, onOpen } = await setup({ columns: ['id', 'label', 'username'] })
+    await user.click(cell(12, 'label'))
+    await wait()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await user.click(cell(12, 'label'))
+    await wait()
+    const box = screen.getByRole('textbox', { name: /^Tên: #12/ })
+    expect(document.activeElement).toBe(box)
+    await user.clear(box)
+    await user.type(box, 'Mới{Tab}')
+    expect(onSaveCell).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), 'label', 'Mới')
+    const next = await screen.findByRole('textbox', { name: /^Tên đăng nhập: #12/ })
+    await user.type(next, 'x{Enter}')
+    expect(onSaveCell).toHaveBeenLastCalledWith(expect.anything(), 'username', expect.anything())
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
+  it('Esc cancels an edit without saving and without reaching the screen', async () => {
+    const { user, onSaveCell } = await setup({ columns: ['id', 'label'] })
+    const onKey = vi.fn()
+    window.addEventListener('keydown', onKey)
+    await user.click(cell(12, 'id'))
+    await user.keyboard('{F2}')
+    onKey.mockClear()
+    await user.type(screen.getByRole('textbox'), 'bỏ')
+    onKey.mockClear()
+    await user.keyboard('{Escape}')
+    window.removeEventListener('keydown', onKey)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(onSaveCell).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(screen.getByRole('grid'))
+  })
+
+  it('keeps an invalid cell open with the reason, saved nowhere', async () => {
+    const { user, onSaveCell } = await setup({ columns: ['id', 'tags'] })
+    await user.click(cell(12, 'id'))
+    await user.keyboard('{F2}')
+    const box = screen.getByRole('textbox')
+    await user.click(box)
+    await user.paste('n'.repeat(41))
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('alert').textContent).toMatch(/40 ký tự/)
+    expect(box.getAttribute('aria-invalid')).toBe('true')
+    expect(onSaveCell).not.toHaveBeenCalled()
+  })
+
+  it('double click opens the account and never starts editing', async () => {
+    const { user, onOpen } = await setup({ selected: new Set([12]) })
+    await user.dblClick(cell(12, 'label'))
+    await wait()
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
 })

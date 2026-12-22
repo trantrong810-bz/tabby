@@ -1,5 +1,7 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFocusInvalid } from '../hooks/useFocusInvalid'
+import { useSettingsDirty } from './SettingsDirty'
 import { SettingsFooter } from './SettingsFooter'
 import type { TabLifecycleSettings } from '../../../shared/types'
 import { formatMB } from '../format'
@@ -28,22 +30,33 @@ export interface TabSettingsProps {
 /**
  * Mục Cài đặt "Tab và RAM" (GĐ 2 đợt 4): ngủ sau X phút, đóng sau Y phút (> X), trần RAM theo %
  * RAM máy, chu kỳ luân phiên. Kiểm tra ngay trên form (cùng giới hạn với main), lưu bằng
- * window.api.setTabLifecycle; lỗi hiện dưới ô sai (role="alert", aria-invalid).
+ * window.api.setTabLifecycle; mọi ô sai cùng báo lỗi (role="alert", aria-invalid). "Đã lưu" nằm cạnh nút
+ * Lưu; rời mục khi chưa lưu thì hộp Cài đặt hỏi lại (sửa giao diện đợt 4, mục 9–10).
  */
 export function TabSettings({ totalSystemKB }: TabSettingsProps) {
   const { t, i18n } = useTranslation()
   const baseId = useId()
   const [values, setValues] = useState<Record<Field, string> | null>(null)
-  const [error, setError] = useState<{ field: Field | null } | null>(null)
+  /** Giá trị đang lưu, để biết form có thay đổi chưa lưu không. */
+  const [stored, setStored] = useState<Record<Field, string> | null>(null)
+  const [badFields, setBadFields] = useState<ReadonlySet<Field>>(() => new Set())
+  const [failed, setFailed] = useState(false)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const armFocusInvalid = useFocusInvalid(formRef)
+  useSettingsDirty(
+    values !== null && stored !== null && FIELDS.some(({ id }) => values[id] !== stored[id]),
+  )
 
   useEffect(() => {
     let cancelled = false
     void window.api
       .getTabLifecycle()
       .then((s) => {
-        if (!cancelled) setValues(toText(s))
+        if (cancelled) return
+        setValues(toText(s))
+        setStored(toText(s))
       })
       .catch(() => undefined)
     return () => {
@@ -62,28 +75,31 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault()
     setSaved(false)
+    setFailed(false)
+    const bad = new Set<Field>()
     const parsed = {} as TabLifecycleSettings
     for (const { id } of FIELDS) {
       const text = values[id].trim()
       const n = text === '' ? Number.NaN : Number(text)
       const [min, max] = LIMITS[id]
-      if (!Number.isInteger(n) || n < min || n > max) {
-        setError({ field: id })
-        return
-      }
-      parsed[id] = n
+      if (!Number.isInteger(n) || n < min || n > max) bad.add(id)
+      else parsed[id] = n
     }
-    if (parsed.closeAfterMinutes <= parsed.sleepAfterMinutes) {
-      setError({ field: 'closeAfterMinutes' })
+    // Ô kia đã sai thì phép so sánh không có nghĩa (undefined): chỉ báo ô đó.
+    if (parsed.closeAfterMinutes <= parsed.sleepAfterMinutes) bad.add('closeAfterMinutes')
+    setBadFields(bad)
+    if (bad.size > 0) {
+      armFocusInvalid()
       return
     }
-    setError(null)
     setSaving(true)
     try {
-      setValues(toText(await window.api.setTabLifecycle(parsed)))
+      const next = toText(await window.api.setTabLifecycle(parsed))
+      setValues(next)
+      setStored(next)
       setSaved(true)
     } catch {
-      setError({ field: null })
+      setFailed(true)
     } finally {
       setSaving(false)
     }
@@ -99,6 +115,7 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
       <h2 id={`${baseId}-title`}>{t('tabSettings.title')}</h2>
       <p className="field-hint">{t('tabSettings.intro')}</p>
       <form
+        ref={formRef}
         id={`${baseId}-form`}
         className="tab-settings-form"
         onSubmit={(e) => void submit(e)}
@@ -106,7 +123,7 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
       >
         {FIELDS.map(({ id, label, hint }) => {
           const inputId = `${baseId}-${id}`
-          const invalid = error?.field === id
+          const invalid = badFields.has(id)
           const [min, max] = LIMITS[id]
           return (
             <div className="field" key={id}>
@@ -123,7 +140,10 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
                 value={values[id]}
                 aria-invalid={invalid || undefined}
                 aria-describedby={`${inputId}-hint${invalid ? ` ${inputId}-error` : ''}`}
-                onChange={(e) => setValues({ ...values, [id]: e.target.value })}
+                onChange={(e) => {
+                  setValues({ ...values, [id]: e.target.value })
+                  setSaved(false)
+                }}
               />
               <p className="field-hint" id={`${inputId}-hint`}>
                 {t(hint, { mb: capMB })}
@@ -136,12 +156,15 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
             </div>
           )
         })}
-        {error?.field === null && (
+        {failed && (
           <p className="field-error" role="alert">
             {t('tabSettings.errors.generic')}
           </p>
         )}
         <SettingsFooter>
+          <span className="settings-saved" role="status">
+            {saved && t('tabSettings.saved')}
+          </span>
           <button
             type="submit"
             form={`${baseId}-form`}
@@ -151,11 +174,6 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
             {t('tabSettings.save')}
           </button>
         </SettingsFooter>
-        {saved && (
-          <p className="notice notice-success" role="status">
-            {t('tabSettings.saved')}
-          </p>
-        )}
       </form>
     </section>
   )

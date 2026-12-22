@@ -8,6 +8,8 @@ import { AddressBar } from './components/AddressBar'
 import { SettingsScreen, type SettingsSection } from './components/SettingsScreen'
 import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
+import { BulkEditDialog } from './components/BulkEditDialog'
+import { commonTypeId } from './accounts-table'
 import { AccountsScreen } from './components/AccountsScreen'
 import { ProxiesScreen } from './components/ProxiesScreen'
 import { CookieDialog } from './components/CookieDialog'
@@ -40,7 +42,9 @@ import { useUpdateState } from './hooks/useUpdateState'
 import { accountDisplayName, accountShortName } from '../../shared/account-name'
 
 type Modal =
-  { kind: 'type'; type?: AccountType } | { kind: 'account'; typeId?: number; account?: Account }
+  | { kind: 'type'; type?: AccountType }
+  | { kind: 'account'; typeId?: number; account?: Account }
+  | { kind: 'bulk'; ids: number[] }
 
 /** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
 export default function App() {
@@ -109,6 +113,8 @@ function UnlockedApp({
   // Lọc thanh bên và chọn nhiều (Ctrl/Shift + bấm, Ctrl+A, "Chọn tất cả kết quả").
   const [filter, setFilter] = useState('')
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
+  // Tài khoản đang khớp bộ lọc thanh bên; tài khoản bị ẩn không bị đếm hay xóa theo (đợt 4, mục 6A).
+  const [matching, setMatching] = useState<ReadonlySet<number> | null>(null)
   // Màn Quản lý tài khoản (thay vùng trang web); typeId null = loại đầu tiên.
   /** Hộp Cookie đang mở cho tài khoản này (đổi tab thì tự ẩn). */
   const [cookieFor, setCookieFor] = useState<number | null>(null)
@@ -288,8 +294,11 @@ function UnlockedApp({
 
   // Bỏ khỏi lựa chọn các tài khoản không còn (đã xóa, đổi từ MCP).
   const pickedIds = useMemo(
-    () => accounts.filter((account) => picked.has(account.id)).map((account) => account.id),
-    [accounts, picked],
+    () =>
+      accounts
+        .filter((a) => picked.has(a.id) && (matching === null || matching.has(a.id)))
+        .map((a) => a.id),
+    [accounts, picked, matching],
   )
   const pickedSet = useMemo(() => new Set(pickedIds), [pickedIds])
 
@@ -337,13 +346,18 @@ function UnlockedApp({
           accounts={accounts}
           selectedAccountId={snapshot.activeId}
           tabStatusFor={tabStatusFor}
-          onCloseTab={(account) => {
-            void window.api.closeTab(account.id)
+          onCloseTab={(list) => {
+            for (const a of list) void window.api.closeTab(a.id)
           }}
-          onTurnOnAccount={(account) => void window.api.openTabInBackground(account.id)}
-          onToggleAlwaysOn={(account) => {
+          onTurnOnAccount={(list) => {
+            for (const a of list) void window.api.openTabInBackground(a.id)
+          }}
+          onSetAlwaysOn={(list, alwaysOn) => {
             void window.api
-              .setAccountLifecycle(account.id, { alwaysOn: !account.alwaysOn })
+              .updateAccounts(
+                list.map((a) => a.id),
+                { alwaysOn },
+              )
               .then(() => reload())
               .catch(() => undefined)
           }}
@@ -363,14 +377,21 @@ function UnlockedApp({
             setProxyScreen(null)
             setAccountsScreen({ typeId: type.id })
           }}
-          onEditAccount={(account) => setModal({ kind: 'account', account })}
-          onDeleteAccount={(account) => {
-            void trashAccounts([account])
+          onEditAccount={(list) =>
+            setModal(
+              list.length === 1
+                ? { kind: 'account', account: list[0] }
+                : { kind: 'bulk', ids: list.map((a) => a.id) },
+            )
+          }
+          onDeleteAccount={(list) => {
+            void trashAccounts(list)
           }}
           filter={filter}
           onFilterChange={setFilter}
           selectedIds={pickedSet}
           onSelectionChange={setPicked}
+          onMatchingChange={setMatching}
           onReorderAccounts={(typeId, ids) => reorder(window.api.reorderAccounts(typeId, ids))}
           onReorderTypes={(ids) => reorder(window.api.reorderAccountTypes(ids))}
         >
@@ -440,9 +461,7 @@ function UnlockedApp({
             onEditAccount={(account) => setModal({ kind: 'account', account })}
             onTrashAccounts={trashAccounts}
             onAddAccount={(typeId) => setModal({ kind: 'account', typeId: typeId ?? undefined })}
-            onDataChanged={() => {
-              void reload()
-            }}
+            onDataChanged={reload}
             onClose={closeAccountsScreen}
           />
         ) : proxyScreen ? (
@@ -636,6 +655,20 @@ function UnlockedApp({
           proxies={proxies}
           onDone={done}
           onCancel={close}
+        />
+      )}
+      {modal?.kind === 'bulk' && (
+        <BulkEditDialog
+          count={modal.ids.length}
+          types={types}
+          proxies={proxies}
+          currentTypeId={commonTypeId(accounts, modal.ids)}
+          onSubmit={async (patch) => {
+            const n = await window.api.updateAccounts(modal.ids, patch)
+            void reload()
+            return n
+          }}
+          onClose={close}
         />
       )}
       {downloadsOpen && (

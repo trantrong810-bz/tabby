@@ -142,6 +142,11 @@ export function CookieDialog({
   const sites = allCookies ? null : [...new Set(pickedPages.map((p) => p.site))]
   const [view, setView] = useState<View>({ kind: 'list' })
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  /** Mở form thêm/sửa/nhập, hoặc quay về danh sách: thông báo của màn trước không còn đúng chỗ. */
+  const show = (next: View): void => {
+    setNotice(null)
+    setView(next)
+  }
   const [exportOpen, setExportOpen] = useState(false)
   const [pasted, setPasted] = useState('')
   const [busy, setBusy] = useState(false)
@@ -299,14 +304,16 @@ export function CookieDialog({
     const patch = (p: Partial<Draft>): void => setView({ ...view, draft: { ...d, ...p } })
     return (
       <Dialog
+        key="edit"
         title={view.original ? t('cookies.editTitle') : t('cookies.addTitle')}
-        onClose={onClose}
+        // Esc và nút X lùi về danh sách như nút Hủy, không đóng cả hộp Cookie (đợt 4, mục 8).
+        onClose={() => show({ kind: 'list' })}
         onSubmit={save}
         noValidate
         bodyClassName="form-fields cookie-form"
         footer={
           <>
-            <button type="button" className="btn" onClick={() => setView({ kind: 'list' })}>
+            <button type="button" className="btn" onClick={() => show({ kind: 'list' })}>
               {t('common.cancel')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -422,12 +429,13 @@ export function CookieDialog({
   if (view.kind === 'import')
     return (
       <Dialog
+        key="import"
         title={t('cookies.importTitle')}
-        onClose={onClose}
+        onClose={() => show({ kind: 'list' })}
         bodyClassName="form-fields"
         footer={
           <>
-            <button type="button" className="btn" onClick={() => setView({ kind: 'list' })}>
+            <button type="button" className="btn" onClick={() => show({ kind: 'list' })}>
               {t('common.cancel')}
             </button>
             <button type="button" className="btn" disabled={busy} onClick={importFile}>
@@ -481,6 +489,7 @@ export function CookieDialog({
 
   return (
     <Dialog
+      key="list"
       title={t('cookies.title', { name: accountName })}
       onClose={onClose}
       bodyClassName="cookie-body"
@@ -489,11 +498,11 @@ export function CookieDialog({
           <button
             type="button"
             className="btn"
-            onClick={() => setView({ kind: 'edit', draft: newDraft(), original: null })}
+            onClick={() => show({ kind: 'edit', draft: newDraft(), original: null })}
           >
             {t('cookies.add')}
           </button>
-          <button type="button" className="btn" onClick={() => setView({ kind: 'import' })}>
+          <button type="button" className="btn" onClick={() => show({ kind: 'import' })}>
             {t('cookies.import')}
           </button>
           <div className="cookie-export">
@@ -663,7 +672,7 @@ export function CookieDialog({
                         type="button"
                         className="btn btn-sm btn-ghost"
                         onClick={() =>
-                          setView({ kind: 'edit', draft: toDraft(c), original: keyOf(c) })
+                          show({ kind: 'edit', draft: toDraft(c), original: keyOf(c) })
                         }
                       >
                         {t('common.edit')}
