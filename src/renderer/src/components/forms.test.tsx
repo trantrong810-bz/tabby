@@ -81,6 +81,7 @@ describe('account forms', () => {
     expect(window.api.createAccountType).toHaveBeenCalledWith({
       name: 'Muse',
       homeUrl: 'https://muse.ai',
+      identityCookie: '',
     })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
