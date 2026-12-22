@@ -1,5 +1,15 @@
 # Ghi chú phát hành
 
+## 0.43.0 — 2026-12-23
+
+- Thêm nút "Nhập tài khoản" ở màn Quản lý tài khoản: dán từ Excel hoặc chọn file CSV để tạo nhiều tài khoản một lần, kèm tên đăng nhập, mật khẩu, ghi chú và cookie
+- Có nút "Tải file mẫu" với một dòng ví dụ cho mỗi loại tài khoản đang có
+- Trước khi nhập, app báo dòng lỗi và dòng trùng với tài khoản đã có; nhập xong có bảng tổng kết theo loại và nút xem các tài khoản vừa nhập
+- Bấm số cookie ở bảng tài khoản để xem, sửa, nhập, xuất cookie, kể cả khi tab chưa mở
+- Hộp sửa loại tài khoản có thêm mục "Nâng cao: cookie nhận dạng", Facebook điền sẵn c_user
+- Trong hộp nhập có ô tìm và bộ lọc theo trạng thái, loại tài khoản, cookie, mật khẩu và ghi chú; trạng thái từng dòng có màu riêng
+- Ở bảng tài khoản, nhấp đúp vào ô sửa được để sửa; nhấp đúp và Enter không còn mở tài khoản, dùng "Đi tới" ở menu chuột phải
+
 ## 0.42.1 — 2026-12-22
 
 - Màn chào giờ ghi "Mở không giới hạn số tài khoản cùng lúc" thay cho "Mở hơn 100 tài khoản cùng lúc"
