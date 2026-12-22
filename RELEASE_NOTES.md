@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.40.1 — 2026-12-22
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.40.0 — 2026-12-22
 
 - Thanh công cụ của tab: ba nút Chép tên đăng nhập, Chép mật khẩu, Chép mã 2FA gộp thành một nút "Đăng nhập ▾"; mã 2FA và số giây còn lại nằm trong menu. Thanh địa chỉ không còn bị bóp hẹp hay bị đè ở cửa sổ nhỏ
