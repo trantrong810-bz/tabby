@@ -146,7 +146,7 @@ describe('AccountsScreen: account import and cookie column', () => {
 
   it('the cookie count opens the full cookie dialog and recounts after closing', async () => {
     const user = await setup()
-    await user.click(await screen.findByRole('button', { name: 'Xem và sửa cookie của Lan' }))
+    await user.click(await screen.findByRole('button', { name: /^Xem và sửa cookie của .*Lan/ }))
     expect(screen.getByRole('dialog', { name: 'cookie 1' })).toBeTruthy()
     expect(cookieProps.at(-1)).toMatchObject({ accountId: 1, pages: [] })
     expect(cookieProps.at(-1)!.onReloadTab).toBeUndefined()
@@ -157,18 +157,20 @@ describe('AccountsScreen: account import and cookie column', () => {
       expect(vi.mocked(window.api.getCookieCounts).mock.calls.length).toBeGreaterThan(before),
     )
     expect(window.api.getCookieCounts).toHaveBeenLastCalledWith(1)
+    // Chỉ đếm lại một loại, số của loại khác phải còn.
+    expect(screen.getByRole('button', { name: /^Xem và sửa cookie của .*Muse 1/ })).toBeTruthy()
   })
 
   it('offers to reload the tab when the account is open', async () => {
     const user = await setup({ 1: 'running' })
-    await user.click(await screen.findByRole('button', { name: 'Xem và sửa cookie của Lan' }))
+    await user.click(await screen.findByRole('button', { name: /^Xem và sửa cookie của .*Lan/ }))
     await user.click(screen.getByRole('button', { name: 'fake-reload' }))
     expect(window.api.reload).toHaveBeenCalledWith(1)
   })
 
   it('a closed tab (unloaded) gets no reload button', async () => {
     const user = await setup({ 1: 'unloaded' })
-    await user.click(await screen.findByRole('button', { name: 'Xem và sửa cookie của Lan' }))
+    await user.click(await screen.findByRole('button', { name: /^Xem và sửa cookie của .*Lan/ }))
     expect(cookieProps.at(-1)!.onReloadTab).toBeUndefined()
   })
 })

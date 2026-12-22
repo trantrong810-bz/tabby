@@ -65,6 +65,7 @@ describe('AccountTypeForm', () => {
     expect(window.api.createAccountType).toHaveBeenCalledWith({
       name: 'Muse',
       homeUrl: 'https://muse.ai',
+      identityCookie: '',
     })
     expect(props.onDone).toHaveBeenCalledOnce()
   })
@@ -79,6 +80,7 @@ describe('AccountTypeForm', () => {
     expect(window.api.updateAccountType).toHaveBeenCalledWith(3, {
       name: 'Shop 2',
       homeUrl: 'https://shop.example/',
+      identityCookie: '',
     })
   })
 

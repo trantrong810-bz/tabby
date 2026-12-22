@@ -82,8 +82,9 @@ async function check(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('table')
 }
 
+// Bảng đầu là danh sách dòng; nhập xong có thêm bảng tổng kết ở sau.
 const rowOf = (stt: string): HTMLElement =>
-  within(screen.getByRole('table'))
+  within(screen.getAllByRole('table')[0]!)
     .getAllByRole('row')
     .find((r) => within(r).queryAllByRole('cell')[0]?.textContent === stt)!
 
@@ -190,6 +191,7 @@ describe('AccountImportDialog', () => {
     expect(onOpenAccount).toHaveBeenCalledWith(100)
     await user.click(screen.getByRole('button', { name: 'Xem tài khoản vừa nhập' }))
     expect(onViewImported).toHaveBeenCalledWith([100, 101])
+    expect(window.api.discardAccountImport).toHaveBeenCalledWith(SESSION)
   })
 
   it('shows a row that fails or turns out duplicate at import time', async () => {
