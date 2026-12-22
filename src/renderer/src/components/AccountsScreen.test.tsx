@@ -489,7 +489,10 @@ describe('AccountsScreen', () => {
       ).toEqual(['Không có cookie', 'Có ghi chú'])
       await user.click(within(chips).getByRole('button', { name: /Không có cookie/ }))
       expect(shown()).toEqual(['Lan', 'Minh'])
-      await user.click(within(panel).getByRole('button', { name: 'Xóa bộ lọc' }))
+      // Bấm ra ngoài đã đóng bảng lọc: mở lại để thử nút trong bảng.
+      const reopened = await openFilters(user)
+      await user.click(within(reopened).getByRole('button', { name: 'Không có ghi chú' }))
+      await user.click(within(reopened).getByRole('button', { name: 'Xóa bộ lọc' }))
       expect(shown()).toEqual(['Lan', 'Minh', 'Muse 1'])
       expect(screen.queryByRole('list', { name: 'Bộ lọc đang dùng' })).toBeNull()
     })
