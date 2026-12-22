@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.40.0 — 2026-12-22
+
+### Developer
+
+- New shared components: Field (label/input/hint/error), MenuList + RowActionsMenu (focus first item, arrow keys, Esc returns focus), EmptyState; account-menu.ts shared by Sidebar and AccountsTable; field-errors.ts collectFieldErrors() to report every invalid field when validators stop at the first
+- CredentialBar is a single menu button; TOTP polled only while the menu is open; menu hides the page view via onPopupChange
+- AddressBar context menu uses MenuList; Sidebar menus use MenuList; sidebar list scrolls in .sidebar-scroll (header outside the scroller)
+- IPC app:setLanguage (vi/en only) so main renders proxyErrorPage in the UI language
+- CSS: .form-fields replaces legacy .form in dialogs, .security-screen form scoped to :not(.dialog-form), proxy dialog subgrid, page-tab width, address-bar min-width 240px, narrower accounts table defaults
+- Prevention: scripts/checks/ui-patterns.test.ts blocks legacy patterns (select without .input, hand-made role="menu", label-wrapped inputs in dialogs, sticky actions column, screen form CSS leaking into dialogs, hand-made ⋯); scripts/e2e/ui-audit-full.mjs + layout-checks.mjs tour every screen at 1280/900 vi/en and fail on layout problems
+- Docs: docs/plans/sua-giao-dien-dot-3.md, docs/ra-soat-sua-giao-dien-dot-3.md, before/after shots in docs/screenshots/sua-giao-dien-dot-3/, tabby-ui skill and DESIGN.md updated, decision in docs/quyet-dinh.md
+
+### Commits
+
+#### Fixes
+
+- 9802cd7 fix(ui): ui fixes batch 3 with shared components and layout checks
+
 ## 0.39.0 — 2026-12-22
 
 ### Developer
