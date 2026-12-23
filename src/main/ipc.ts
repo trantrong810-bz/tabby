@@ -80,6 +80,7 @@ import { isZoomAction } from './zoom'
 /** Phần TabManager mà IPC dùng. */
 export type TabController = Pick<
   TabManager,
+  | 'switchAccount'
   | 'snapshot'
   | 'open'
   | 'ensureRunning'
@@ -507,6 +508,9 @@ export function registerIpc(
     const accountId = validateId(id)
     tabs.navigate(accountId, resolveAddressInput(await address.clipboardText()))
   })
+  handle(IPC.tabsSwitchAccount, (fromId, toId) =>
+    tabs.switchAccount(validateId(fromId, 'fromId'), validateId(toId, 'toId')),
+  )
   handle(IPC.tabsClose, (id) => tabs.close(validateId(id)))
   handle(IPC.tabsActivate, (id) => tabs.activate(validateId(id)))
   // Ô địa chỉ: không phải địa chỉ thì tìm trên Google (MCP vẫn chỉ nhận địa chỉ, xem mcp/tools.ts).

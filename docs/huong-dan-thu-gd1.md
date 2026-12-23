@@ -71,7 +71,7 @@ Chỉ khi anh làm xong và đánh dấu các mục trên với tài khoản th�
 2. Lần lượt làm như vậy với `FB 02` … `FB 10`, mỗi tab một tài khoản khác nhau.
 3. Bấm qua lại các tab trên thanh tab: mỗi tab vẫn đúng tài khoản của nó, không tab nào bị đăng xuất.
 4. Thử thanh địa chỉ: gõ địa chỉ rồi Enter; các nút Lùi, Tiến, Tải lại.
-5. Đóng vài tab bằng dấu × trên thanh tab, rồi bấm lại tài khoản đó ở thanh bên: vẫn còn đăng nhập.
+5. Đóng vài tab bằng dấu × trên thanh tab, rồi mở lại tài khoản đó ở Quản lý tài khoản (từ 0.47.0; bản cũ: ở thanh bên): vẫn còn đăng nhập.
 
 - [ ] Mở cả 10 tab cùng lúc, chuyển qua lại, mỗi tab đúng tài khoản, không bị đăng xuất.
 

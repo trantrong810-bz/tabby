@@ -18,7 +18,7 @@ export interface CommandPaletteProps {
   openAccountIds: number[]
   commands: PaletteCommand[]
   onOpenAccount: (account: Account) => void
-  /** "Chọn tất cả kết quả": lọc thanh bên theo chữ đang tìm và chọn mọi tài khoản tìm được. */
+  /** "Chọn tất cả kết quả": mở Quản lý tài khoản với chữ đang tìm và chọn mọi tài khoản tìm được. */
   onSelectResults?: (query: string, accounts: Account[]) => void
   onClose: () => void
 }

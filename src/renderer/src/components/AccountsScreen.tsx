@@ -63,6 +63,8 @@ export interface AccountsScreenProps {
    * null = giữ bộ lọc đã nhớ.
    */
   initialProxyId?: number | null
+  /** "Chọn tất cả kết quả" ở Ctrl+K: tìm sẵn chữ này, bỏ mọi bộ lọc, chọn sẵn các tài khoản. */
+  initialSearch?: { text: string; ids: number[] } | null
   /** "Mở proxy" ở menu chuột phải: mở màn Quản lý proxy với hộp sửa proxy đó. */
   onOpenProxy?: (proxyId: number) => void
   statusFor: (id: number) => TabStatus | null
@@ -117,6 +119,7 @@ export function AccountsScreen({
   initialTypeId,
   proxies,
   initialProxyId = null,
+  initialSearch = null,
   onOpenProxy,
   statusFor,
   memoryFor,
@@ -139,21 +142,23 @@ export function AccountsScreen({
   const [widths, setWidths] = useState<ColumnWidths>(() => loadColumnWidths(window.localStorage))
   // Mở từ màn Quản lý proxy: chỉ lọc theo proxy đó để thấy đủ tài khoản đang dùng nó.
   const fromProxy = initialProxyId !== null
-  const [text, setText] = useState(fromProxy ? '' : saved.text)
+  // Hai lối vào này phải thấy đủ tài khoản được chỉ tới nên bỏ bộ lọc đã nhớ.
+  const fresh = fromProxy || initialSearch !== null
+  const [text, setText] = useState(initialSearch?.text ?? (fromProxy ? '' : saved.text))
   const [statuses, setStatuses] = useState<ReadonlySet<StatusFilter>>(
-    () => new Set(fromProxy ? [] : saved.statuses),
+    () => new Set(fresh ? [] : saved.statuses),
   )
   const [typeIds, setTypeIds] = useState<ReadonlySet<number>>(
-    () => new Set(initialTypeId !== null ? [initialTypeId] : fromProxy ? [] : saved.typeIds),
+    () => new Set(initialTypeId !== null ? [initialTypeId] : fresh ? [] : saved.typeIds),
   )
   const [proxyFlags, setProxyFlags] = useState<ReadonlySet<ProxyFlag>>(
-    () => new Set(fromProxy ? [] : saved.proxyFlags),
+    () => new Set(fresh ? [] : saved.proxyFlags),
   )
   const [proxyIds, setProxyIds] = useState<ReadonlySet<number>>(
-    () => new Set(fromProxy ? [initialProxyId] : saved.proxyIds),
+    () => new Set(fromProxy ? [initialProxyId] : fresh ? [] : saved.proxyIds),
   )
   const [has, setHas] = useState<HasFilter>(() =>
-    fromProxy
+    fresh
       ? EMPTY_HAS_FILTER
       : {
           cookies: new Set(saved.has.cookies),
@@ -163,6 +168,8 @@ export function AccountsScreen({
   )
   const [sort, setSort] = useState<SortState>(saved.sort)
   const [selection, setSelection] = useState<RowSelection>(() => {
+    if (initialSearch)
+      return { ids: new Set(initialSearch.ids), anchor: initialSearch.ids[0] ?? null, cursor: null }
     const kept = readSessionSelection()
     return { ids: new Set(kept.ids), anchor: kept.anchor, cursor: null }
   })
@@ -262,6 +269,15 @@ export function AccountsScreen({
   useEffect(() => {
     if (typeKey !== '') loadCookies(typeKey.split(',').map(Number))
   }, [typeKey, accountKey, loadCookies])
+
+  // Cookie của tài khoản đang mở vừa đổi: main gửi số mới.
+  useEffect(
+    () =>
+      window.api.onCookieCount((id, count) =>
+        setCookieCounts((prev) => (prev[id] === count ? prev : { ...prev, [id]: count })),
+      ),
+    [],
+  )
 
   useEffect(
     () => () => {

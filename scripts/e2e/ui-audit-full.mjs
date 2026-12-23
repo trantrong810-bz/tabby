@@ -216,20 +216,30 @@ await step('menu loại', async () => {
   await shot('03-menu-loai', BIG)
   await esc()
 })
+// Từ 0.47.0 thanh bên chỉ hiện tài khoản đang mở: mở qua API để kịch bản chạy được trên cả bản cũ.
+const openAccount = (label) =>
+  page.evaluate(async (label) => {
+    const account = (await window.api.listAccounts()).find((a) => a.label === label)
+    await window.api.openTab(account.id)
+  }, label)
+await step('mở tab', async () => {
+  for (const n of ['Thư 1', 'Thư 2', 'B1', 'Thư 1']) {
+    await openAccount(n)
+    await wait(900)
+  }
+  await shot('05-tab-dang-mo')
+})
 await step('menu tài khoản', async () => {
   await page.locator('.account-row', { hasText: 'Thư 2' }).first().click({ button: 'right' })
   await wait(300)
   await shot('04-menu-tai-khoan', BIG)
   await esc()
 })
-await step('mở tab', async () => {
-  for (const n of ['Thư 1', 'Thư 2', 'B1']) {
-    await page.locator('.account-row', { hasText: n }).first().dblclick()
-    await wait(900)
-  }
-  await page.locator('.account-row', { hasText: 'Thư 1' }).first().dblclick()
-  await wait(900)
-  await shot('05-tab-dang-mo')
+await step('ô chọn tài khoản', async () => {
+  await page.locator('.picker-button').click({ timeout: 2000 })
+  await wait(300)
+  await shot('05b-chon-tai-khoan')
+  await esc()
 })
 await step('menu đăng nhập', async () => {
   await page
@@ -257,6 +267,13 @@ await step('nhiều trang', async () => {
     await wait(800)
   }
   await shot('09-nhieu-trang')
+})
+await step('hỏi trước khi đổi tài khoản', async () => {
+  await page.locator('.picker-button').click({ timeout: 2000 })
+  await page.locator('.picker-option', { hasText: 'Thư 4' }).click()
+  await wait(300)
+  await shot('09b-hoi-doi-tai-khoan')
+  await esc()
 })
 await step('cookie', async () => {
   await page

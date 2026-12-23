@@ -107,6 +107,7 @@ export const IPC = {
   tabsSuggest: 'tabs:suggest',
   tabsOpenPageInput: 'tabs:openPageInput',
   tabsPasteAndGo: 'tabs:pasteAndGo',
+  tabsSwitchAccount: 'tabs:switchAccount',
   tabsClose: 'tabs:close',
   tabsActivate: 'tabs:activate',
   tabsNavigate: 'tabs:navigate',
@@ -219,6 +220,8 @@ export const IPC_EVENTS = {
   shortcut: 'app:shortcut',
   /** Danh sách tải đổi (lượt mới, tiến độ tối đa 2 lần/giây, xong, hủy). */
   downloadsChanged: 'downloads:changed',
+  /** Số cookie của một tài khoản đang mở vừa đổi (accountId, số cookie). */
+  cookieCountChanged: 'cookies:countChanged',
   /** Danh sách proxy đổi (kiểm tra xong, tab báo proxy lỗi): renderer tải lại. */
   proxiesChanged: 'proxies:changed',
 } as const
@@ -310,6 +313,8 @@ export type AccApi = {
   setAccountColumns: (keys: AccountColumnKey[]) => Promise<AccountColumnKey[]>
   /** Số cookie (của tên miền trang chủ loại) cho mọi tài khoản của loại: accountId → số. */
   getCookieCounts: (typeId: number) => Promise<Record<number, number>>
+  /** Cookie của tài khoản đang mở vừa đổi: số cookie mới, đếm như `getCookieCounts`. */
+  onCookieCount: (listener: (accountId: number, count: number) => void) => () => void
   /** Chép cookie của tài khoản vào clipboard theo dạng chọn; trả số cookie đã chép. */
   copyCookies: (accountId: number, format: CookieExportFormat) => Promise<number>
   /** Như `copyCookies`, main mở hộp lưu file rồi ghi; null nếu hủy. */
@@ -425,6 +430,11 @@ export interface TabsApi {
   openPageFromInput: (accountId: number, text: string) => Promise<void>
   /** "Dán và đi tới": main đọc clipboard rồi điều hướng trang đang xem. */
   pasteAndGo: (accountId: number) => Promise<void>
+  /**
+   * Đổi tài khoản của trình duyệt riêng đang mở `fromId` sang `toId`: đóng mọi tab, mở trang chủ của
+   * `toId`, giữ số thứ tự. `toId` đang mở ở trình duyệt khác thì chuyển sang trình duyệt đó.
+   */
+  switchAccount: (fromId: number, toId: number) => Promise<void>
   closeTab: (accountId: number) => Promise<void>
   activateTab: (accountId: number) => Promise<void>
   /** Chữ ô địa chỉ: trông như địa chỉ thì mở (thiếu http(s):// thì thêm https://), còn lại tìm trên Google. Chỉ http/https. */

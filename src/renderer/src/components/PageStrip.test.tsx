@@ -15,6 +15,7 @@ const page = (id: number, title: string, home = false, loading = false): PageSta
 })
 
 const tab = (pages: PageState[], activePageId: number): TabState => ({
+  slot: 1,
   id: 12,
   status: 'active',
   url: '',

@@ -5,6 +5,7 @@ import { secureWebContents, TabManager, TabUnloadedError, type TabView } from '.
 
 const UID1 = '11111111-1111-4111-8111-111111111111'
 const UID2 = '22222222-2222-4222-8222-222222222222'
+const UID3 = '33333333-3333-4333-8333-333333333333'
 
 class FakeWebContents extends EventEmitter {
   url = ''
@@ -54,6 +55,7 @@ function setup() {
   const accounts: Record<number, { uid: string; homeUrl: string }> = {
     1: { uid: UID1, homeUrl: 'https://www.facebook.com/' },
     2: { uid: UID2, homeUrl: 'https://muse.ai/' },
+    3: { uid: UID3, homeUrl: 'https://www.facebook.com/' },
   }
   const tabs = new TabManager({
     host,
@@ -205,6 +207,7 @@ describe('TabManager', () => {
             },
           ],
           activePageId: expect.any(Number) as number,
+          slot: 1,
           zoom: 1,
         },
       ],
@@ -764,5 +767,88 @@ describe('TabManager with a per-account proxy', () => {
     expect(tabs.allWebContents(1)).toEqual([wc])
     tabs.reloadAll(1)
     expect(wc.loadURL).toHaveBeenLastCalledWith('https://x.vn/')
+  })
+})
+
+describe('TabManager private browser numbers', () => {
+  const slots = (tabs: TabManager): Record<number, number> =>
+    Object.fromEntries(tabs.snapshot().tabs.map((tab) => [tab.id, tab.slot]))
+
+  it('numbers browsers from 1 and gives a new one the smallest free number', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    tabs.openInBackground(2)
+    expect(slots(tabs)).toEqual({ 1: 1, 2: 2 })
+    tabs.close(1)
+    expect(slots(tabs)).toEqual({ 2: 2 })
+    tabs.open(3)
+    expect(slots(tabs)).toEqual({ 2: 2, 3: 1 })
+  })
+
+  it('keeps the number while the pages are closed to save memory', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    tabs.open(2)
+    tabs.unload(1)
+    tabs.open(3)
+    tabs.activate(1)
+    expect(slots(tabs)).toEqual({ 1: 1, 2: 2, 3: 3 })
+  })
+})
+
+describe('TabManager.switchAccount', () => {
+  it('replaces every tab with the home page of the other account, in its own partition', () => {
+    const { tabs, views, host } = setup()
+    tabs.open(2)
+    tabs.open(1)
+    tabs.openPage(1, 'https://www.facebook.com/marketplace')
+    const area = { x: 0, y: 0, width: 800, height: 600 }
+    tabs.setArea(area)
+    tabs.switchAccount(1, 3)
+    const snapshot = tabs.snapshot()
+    expect(snapshot.activeId).toBe(3)
+    expect(tabs.has(1)).toBe(false)
+    const tab = snapshot.tabs.find((t) => t.id === 3)!
+    expect(tab.slot).toBe(2)
+    expect(tab.pages).toHaveLength(1)
+    expect(tab.pages[0]).toMatchObject({ home: true, url: 'https://www.facebook.com/' })
+    const view = views.at(-1)!
+    expect(view.partition).toBe(`persist:acc-${UID3}`)
+    expect(view.setVisible).toHaveBeenLastCalledWith(true)
+    // Hai trang của tài khoản cũ đóng lại, cookie của nó được ghi xuống đĩa chứ không bị xóa.
+    expect(host.removeView).toHaveBeenCalledTimes(2)
+    for (const old of [views[1]!, views[2]!]) {
+      expect(old.webContents.close).toHaveBeenCalledTimes(1)
+      expect(old.webContents.session.cookies.flushStore).toHaveBeenCalled()
+    }
+  })
+
+  it('goes to the other browser when the account is already open there', () => {
+    const { tabs, views } = setup()
+    tabs.open(2)
+    tabs.open(1)
+    tabs.switchAccount(1, 2)
+    expect(tabs.snapshot().activeId).toBe(2)
+    expect(tabs.has(1)).toBe(true)
+    expect(views).toHaveLength(2)
+  })
+
+  it('leaves the browser alone for the same, an unknown, or a not open account', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.switchAccount(1, 1)
+    expect(() => tabs.switchAccount(1, 99)).toThrow(NotFoundError)
+    expect(() => tabs.switchAccount(2, 3)).toThrow(NotFoundError)
+    expect(views).toHaveLength(1)
+    expect(tabs.snapshot()).toMatchObject({ activeId: 1, tabs: [{ id: 1, slot: 1 }] })
+  })
+
+  it('keeps the active browser when a background one is switched', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    tabs.openInBackground(2)
+    tabs.switchAccount(2, 3)
+    expect(tabs.snapshot().activeId).toBe(1)
+    expect(tabs.has(3)).toBe(true)
   })
 })

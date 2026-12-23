@@ -25,6 +25,14 @@ const api: AppApi = {
   getAccountColumns: () => ipcRenderer.invoke(IPC.accountColumnsGet),
   setAccountColumns: (keys) => ipcRenderer.invoke(IPC.accountColumnsSet, keys),
   getCookieCounts: (typeId) => ipcRenderer.invoke(IPC.accountsCookieCounts, typeId),
+  onCookieCount: (listener) => {
+    const wrapped = (_event: unknown, accountId: number, count: number): void =>
+      listener(accountId, count)
+    ipcRenderer.on(IPC_EVENTS.cookieCountChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.cookieCountChanged, wrapped)
+    }
+  },
   copyCookies: (id, format) => ipcRenderer.invoke(IPC.accountsCopyCookies, id, format),
   saveAccountCookiesFile: (id, format) => ipcRenderer.invoke(IPC.accountsSaveCookies, id, format),
   listCookies: (id) => ipcRenderer.invoke(IPC.cookiesList, id),
@@ -95,6 +103,7 @@ const api: AppApi = {
   suggestAddress: (id, text) => ipcRenderer.invoke(IPC.tabsSuggest, id, text),
   openPageFromInput: (id, text) => ipcRenderer.invoke(IPC.tabsOpenPageInput, id, text),
   pasteAndGo: (id) => ipcRenderer.invoke(IPC.tabsPasteAndGo, id),
+  switchAccount: (fromId, toId) => ipcRenderer.invoke(IPC.tabsSwitchAccount, fromId, toId),
   closeTab: (id) => ipcRenderer.invoke(IPC.tabsClose, id),
   activateTab: (id) => ipcRenderer.invoke(IPC.tabsActivate, id),
   navigateTab: (id, url) => ipcRenderer.invoke(IPC.tabsNavigate, id, url),

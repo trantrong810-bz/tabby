@@ -48,6 +48,7 @@ function setup() {
     open: vi.fn(),
     ensureRunning: vi.fn(),
     close: vi.fn(),
+    switchAccount: vi.fn(),
     closeMany: vi.fn(),
     activate: vi.fn(),
     navigate: vi.fn(),
@@ -701,6 +702,15 @@ describe('update channels', () => {
     expect(lifecycle.accountChanged).toHaveBeenCalledTimes(2)
     expect(() => call(IPC.accountsUpdateMany, 'app://ok', [3], {})).toThrow(/patch/)
     expect(() => call(IPC.accountsUpdateMany, 'app://ok', [], { alwaysOn: true })).toThrow(/ids/)
+  })
+
+  it('switches the account of an open browser, checking both ids', () => {
+    const { call, tabs } = setup()
+    call(IPC.tabsSwitchAccount, 'app://ok', 3, 4)
+    expect(tabs.switchAccount).toHaveBeenCalledWith(3, 4)
+    expect(() => call(IPC.tabsSwitchAccount, 'app://ok', 3, '4')).toThrow(/toId/)
+    expect(() => call(IPC.tabsSwitchAccount, 'app://ok', 0, 4)).toThrow(/fromId/)
+    expect(() => call(IPC.tabsSwitchAccount, 'app://bad', 3, 4)).toThrow()
   })
 
   it('counts and copies account cookies, checking the input', async () => {

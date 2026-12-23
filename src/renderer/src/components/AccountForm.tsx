@@ -25,7 +25,8 @@ interface AccountFormProps {
   account?: Account
   /** Danh sách proxy dùng chung (ô Proxy). */
   proxies?: ProxyServer[]
-  onDone: () => void
+  /** Lưu xong; `typeId` là loại của tài khoản. */
+  onDone: (typeId: number) => void
   onCancel: () => void
 }
 
@@ -167,7 +168,7 @@ export function AccountForm({
         await window.api.setAccountLifecycle(accountId, lifecycle)
       if (proxyId !== (account?.proxyId ?? null))
         await window.api.updateAccounts([accountId], { proxyId })
-      onDone()
+      onDone(selectedTypeId)
     } catch (err) {
       fail([fieldFromError(err)])
     } finally {

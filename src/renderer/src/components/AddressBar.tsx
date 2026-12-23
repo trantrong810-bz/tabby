@@ -5,11 +5,11 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AccountType, AddressSuggestions, TabState } from '../../../shared/types'
+import type { AddressSuggestions, TabState } from '../../../shared/types'
 import { AlertIcon, BackIcon, ForwardIcon, LockIcon, ReloadIcon, SearchIcon } from './icons'
-import { TypeIcon } from './TypeIcon'
 import { MenuList } from './MenuList'
 
 export interface AddressBarProps {
@@ -19,12 +19,8 @@ export interface AddressBarProps {
   onReload: () => void
   /** Chuỗi người dùng gõ (đã trim, không rỗng); main mở địa chỉ hoặc tìm trên Google. */
   onNavigate: (url: string) => void
-  /** Tên đầy đủ của tài khoản của tab (hiện khi rê chuột vào ô tài khoản). */
-  accountLabel?: string
-  /** Mã tài khoản: ô tài khoản chỉ hiện `#id` cho gọn. */
-  accountId?: number
-  /** Loại của tài khoản đang xem (để vẽ icon loại). */
-  accountType?: Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | null
+  /** Ô chọn tài khoản, đứng giữa nút Tải lại và ô địa chỉ. */
+  accountPicker?: ReactNode
   /**
    * Trang chủ của tài khoản (ui-dot-4): ô địa chỉ chỉ đọc (`readOnly`, vẫn chọn/copy được,
    * `title` = t('address.readOnly')), Enter không gọi onNavigate. Lùi/Tiến/Tải lại vẫn dùng được.
@@ -71,9 +67,7 @@ export function AddressBar({
   onForward,
   onReload,
   onNavigate,
-  accountLabel,
-  accountId,
-  accountType,
+  accountPicker,
   readOnly,
   suggest,
   onOpenInNewPage,
@@ -251,14 +245,7 @@ export function AddressBar({
       >
         <ReloadIcon />
       </button>
-      {accountLabel && (
-        <span className="address-account" title={accountLabel}>
-          {accountType && <TypeIcon type={accountType} />}
-          <span className="address-account-label">
-            {accountId !== undefined ? `#${accountId}` : accountLabel}
-          </span>
-        </span>
-      )}
+      {accountPicker}
       <div className="address-field">
         {parts &&
           (secure ? (

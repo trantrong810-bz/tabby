@@ -68,7 +68,7 @@ App chỉ có một mật khẩu là **mã PIN 6 số** (không có mật khẩu
 
 ## 4. Thùng rác, chọn nhiều, kéo thả, tìm
 
-1. Ô lọc ở thanh bên: gõ một phần tên, ghi chú, nhãn hoặc đúng ID: danh sách lọc theo.
+1. Ô lọc ở thanh bên: gõ một phần tên, ghi chú, nhãn hoặc đúng ID: danh sách lọc theo (từ 0.47.0 thanh bên chỉ có tài khoản đang mở; tìm trong mọi tài khoản ở Quản lý tài khoản).
 2. Ctrl+bấm vài tài khoản, Shift+bấm một dải, Ctrl+A chọn hết: thanh "Đã chọn N · Xóa". Xóa: tài khoản vào Thùng rác.
 3. Nút Thùng rác (chân thanh bên): chọn vài mục → Khôi phục; chọn mục khác → Xóa vĩnh viễn (xóa cả đăng nhập trang web của tài khoản đó).
 4. Kéo thả tài khoản trong một loại, kéo thả các loại: thứ tự giữ sau khi tắt mở app.

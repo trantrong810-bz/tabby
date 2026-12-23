@@ -1,4 +1,4 @@
-import type { Account, ProxyServer } from '../../shared/types'
+import type { Account, ProxyServer, TabState } from '../../shared/types'
 
 /** Tài khoản mẫu cho test. */
 export function makeAccount(id: number, patch: Partial<Account> = {}): Account {
@@ -40,6 +40,25 @@ export function makeProxy(id: number, patch: Partial<ProxyServer> = {}): ProxySe
     checkedAt: null,
     accountCount: 0,
     updatedAt: '2026-12-21T00:00:00.000Z',
+    ...patch,
+  }
+}
+
+/** Trình duyệt đang mở (một tab trang chủ) cho test; `id` là id tài khoản. */
+export function makeTab(id: number, patch: Partial<TabState> = {}): TabState {
+  const url = 'https://www.facebook.com/'
+  return {
+    id,
+    slot: 1,
+    status: 'running',
+    url,
+    title: 'Facebook',
+    loading: false,
+    canGoBack: false,
+    canGoForward: false,
+    pages: [{ id: 1, home: true, url, title: 'Facebook', loading: false }],
+    activePageId: 1,
+    zoom: 1,
     ...patch,
   }
 }

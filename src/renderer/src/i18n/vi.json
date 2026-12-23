@@ -15,7 +15,6 @@
     "moreActions": "Thao tác khác",
     "collapse": "Thu gọn",
     "expand": "Mở rộng",
-    "allAccounts": "Tất cả tài khoản",
     "ram": "RAM {{value}}",
     "filter": "Lọc tài khoản",
     "filterPlaceholder": "Lọc theo tên, ghi chú, nhãn…",
@@ -34,7 +33,10 @@
     "filterTypes": "Loại tài khoản",
     "closeTab": "Đóng tab",
     "manageType": "Quản lý tài khoản",
-    "open": "Mở"
+    "open": "Mở",
+    "typesHeading": "Loại tài khoản",
+    "slot": "Trình duyệt số {{slot}}",
+    "filterBrowsers": "Lọc trình duyệt đang mở"
   },
   "main": {
     "emptyTitle": "Chưa mở tài khoản nào",
@@ -44,8 +46,8 @@
   "intro": {
     "title": "Chào mừng đến với Tabby",
     "lead": "Mở không giới hạn số tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.",
-    "step1": "Thêm loại tài khoản và tài khoản ở thanh bên trái.",
-    "step2": "Bấm đúp vào tài khoản để mở trong tab riêng.",
+    "step1": "Thêm loại tài khoản ở thanh bên trái, rồi bấm + cạnh loại để thêm tài khoản.",
+    "step2": "Ở Quản lý tài khoản, bấm chuột phải vào tài khoản rồi chọn “Đi tới” để mở trình duyệt riêng.",
     "step3": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh."
   },
   "search": {
@@ -344,8 +346,8 @@
     "hintRun": "Enter mở",
     "hintClose": "Esc đóng",
     "tabOpen": "đang mở",
-    "selectAll_other": "Chọn tất cả {{count}} kết quả trong thanh bên",
-    "selectAll_one": "Chọn kết quả này trong thanh bên",
+    "selectAll_other": "Chọn tất cả {{count}} kết quả trong Quản lý tài khoản",
+    "selectAll_one": "Chọn kết quả này trong Quản lý tài khoản",
     "trigger": "Tìm nhanh…"
   },
   "settings": {
@@ -992,5 +994,22 @@
     "droppedCookies_other": "Bỏ {{count}} cookie không đúng định dạng.",
     "skippedCookieRows_one": "1 tài khoản có quá nhiều cookie nên không kèm cookie.",
     "skippedCookieRows_other": "{{count}} tài khoản có quá nhiều cookie nên không kèm cookie."
+  },
+  "picker": {
+    "button": "Đổi tài khoản: {{name}}",
+    "label": "Chọn tài khoản cho trình duyệt này",
+    "search": "Tìm tài khoản",
+    "searchPlaceholder": "Tìm theo ID, tên, tên đăng nhập…",
+    "empty": "Không có tài khoản nào khớp.",
+    "current": "đang xem",
+    "openAt": "mở ở số {{slot}}"
+  },
+  "switchAccount": {
+    "title": "Đổi sang {{name}}?",
+    "message_one": "1 tab phụ sẽ bị đóng lại.",
+    "message_other": "{{count}} tab phụ sẽ bị đóng lại.",
+    "dontRemind": "Không nhắc lại lần sau",
+    "confirm": "Đổi tài khoản",
+    "setting": "Hỏi trước khi đổi tài khoản nếu có tab phụ đang mở"
   }
 }

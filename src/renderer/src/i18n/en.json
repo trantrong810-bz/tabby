@@ -15,7 +15,6 @@
     "moreActions": "More actions",
     "collapse": "Collapse",
     "expand": "Expand",
-    "allAccounts": "All accounts",
     "ram": "RAM {{value}}",
     "filter": "Filter accounts",
     "filterPlaceholder": "Filter by name, notes, tags…",
@@ -34,7 +33,10 @@
     "filterTypes": "Account types",
     "closeTab": "Close tab",
     "manageType": "Manage accounts",
-    "open": "Open"
+    "open": "Open",
+    "typesHeading": "Account types",
+    "slot": "Browser no. {{slot}}",
+    "filterBrowsers": "Filter open browsers"
   },
   "main": {
     "emptyTitle": "No account open yet",
@@ -44,8 +46,8 @@
   "intro": {
     "title": "Welcome to Tabby",
     "lead": "Open unlimited accounts at once and switch between them without signing in again.",
-    "step1": "Add account types and accounts in the left sidebar.",
-    "step2": "Double-click an account to open it in its own tab.",
+    "step1": "Add an account type in the left sidebar, then click + next to it to add an account.",
+    "step2": "In Manage accounts, right-click an account and choose “Go to” to open its private browser.",
     "step3": "Press Ctrl+K to quickly find an account or command."
   },
   "search": {
@@ -344,8 +346,8 @@
     "hintRun": "Enter open",
     "hintClose": "Esc close",
     "tabOpen": "open",
-    "selectAll_other": "Select all {{count}} results in the sidebar",
-    "selectAll_one": "Select this result in the sidebar",
+    "selectAll_other": "Select all {{count}} results in Manage accounts",
+    "selectAll_one": "Select this result in Manage accounts",
     "trigger": "Quick search…"
   },
   "settings": {
@@ -992,5 +994,22 @@
     "droppedCookies_other": "Left out {{count}} cookies in the wrong format.",
     "skippedCookieRows_one": "1 account has too many cookies, so its cookies were left out.",
     "skippedCookieRows_other": "{{count}} accounts have too many cookies, so their cookies were left out."
+  },
+  "picker": {
+    "button": "Switch account: {{name}}",
+    "label": "Choose the account for this browser",
+    "search": "Search accounts",
+    "searchPlaceholder": "Search by ID, name, username…",
+    "empty": "No matching accounts.",
+    "current": "viewing",
+    "openAt": "open as no. {{slot}}"
+  },
+  "switchAccount": {
+    "title": "Switch to {{name}}?",
+    "message_one": "1 other tab will be closed.",
+    "message_other": "{{count}} other tabs will be closed.",
+    "dontRemind": "Don't ask again",
+    "confirm": "Switch account",
+    "setting": "Ask before switching accounts when other tabs are open"
   }
 }

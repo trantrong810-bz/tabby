@@ -140,7 +140,7 @@ describe('CommandPalette', () => {
     expect(run).toHaveBeenCalled()
   })
 
-  it('offers to select every result in the sidebar', async () => {
+  it('offers to select every result in the accounts screen', async () => {
     const onSelectResults = vi.fn()
     const { onClose, accounts } = await setup([], onSelectResults)
     window.api.searchAccounts = vi.fn().mockResolvedValue(accounts)
@@ -149,7 +149,9 @@ describe('CommandPalette', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(150)
     })
-    fireEvent.click(screen.getByRole('option', { name: 'Chọn tất cả 2 kết quả trong thanh bên' }))
+    fireEvent.click(
+      screen.getByRole('option', { name: 'Chọn tất cả 2 kết quả trong Quản lý tài khoản' }),
+    )
     expect(onClose).toHaveBeenCalled()
     expect(onSelectResults).toHaveBeenCalledWith('hoa', accounts)
   })
