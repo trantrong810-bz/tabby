@@ -1,22 +1,5 @@
 # Changelog
 
-## 0.48.0 — 2026-12-23
-
-### Developer
-
-- `BlankBrowsers` (`src/main/blank-browsers.ts`): browsers with negative ids and their own `acc-<uid>` partition, persisted in the `blankBrowsers` setting
-- `TabState.blank`, IPC `tabs:openBlank` and `tabs:saveAccount`; tab IPC takes negative browser ids through `validateBrowserId`
-- `TabManager.show`, `restore`, `onOpened`, `onClosed`: a saved account goes to the tab it came from until it gets its own browser
-- `cookieEditor.mirror` copies one site's cookies between partitions; only a SHA-256 of the identity cookie is stored
-- `typeForUrl` in `src/shared/type-match.ts`; new `SaveAccount`, `SaveTypeDialog`, `UnsavedTabsDialog`
-- e2e `scripts/e2e/trinh-duyet-trong.mjs`; older batch-specific e2e scripts that add accounts from the sidebar are not updated
-
-### Commits
-
-#### Features
-
-- db0d4f4 feat(tabs): open empty browsers and save their tabs as accounts
-
 ## 0.47.0 — 2026-12-23
 
 ### Developer

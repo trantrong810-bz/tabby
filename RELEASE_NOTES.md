@@ -1,13 +1,5 @@
 # Ghi chú phát hành
 
-## 0.48.0 — 2026-12-23
-
-- Nút + cạnh loại tài khoản giờ mở một trình duyệt mới chưa thuộc tài khoản nào, ghi là "Trống", để đăng nhập trước rồi lưu sau
-- Mỗi tab trong trình duyệt "Trống" có nút "Lưu tài khoản": bấm là có tài khoản mới kèm đăng nhập, app tự nhận loại theo trang web
-- Tài khoản vừa lưu được cập nhật đăng nhập liên tục cho tới khi đóng trình duyệt đó
-- App hỏi trước khi đóng hoặc đổi tài khoản nếu còn tab chưa lưu; tắt app thì lần sau mở lại vẫn còn
-- Thêm tài khoản bằng tay giờ nằm ở Quản lý tài khoản
-
 ## 0.47.0 — 2026-12-23
 
 - Thanh bên giờ chỉ hiện các tài khoản đang mở, xếp dưới từng loại và có số thứ tự; tài khoản chưa mở nằm ở Quản lý tài khoản
