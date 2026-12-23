@@ -134,3 +134,32 @@ describe('orphanPartitionDirs', () => {
     expect(orphanPartitionDirs([`acc-${UID.toUpperCase()}`], [UID])).toEqual([])
   })
 })
+
+describe('full screen permission', () => {
+  it('asks the app whether this page may go full screen', () => {
+    const ses = {
+      setPermissionRequestHandler: vi.fn(),
+      setPermissionCheckHandler: vi.fn(),
+      setDevicePermissionHandler: vi.fn(),
+      setUserAgent: vi.fn(),
+      getUserAgent: () => 'Mozilla/5.0 Chrome/142',
+      webRequest: { onBeforeSendHeaders: vi.fn() },
+    }
+    const shown = { id: 1 }
+    setupAccountSession(ses as never, 'Tabby', (wc) => wc === (shown as never))
+    const handler = ses.setPermissionRequestHandler.mock.calls[0]![0] as (
+      wc: unknown,
+      permission: string,
+      callback: (ok: boolean) => void,
+    ) => void
+    const ask = (wc: unknown, permission: string) => {
+      const callback = vi.fn()
+      handler(wc, permission, callback)
+      return callback.mock.calls[0]![0] as boolean
+    }
+    expect(ask(shown, 'fullscreen')).toBe(true)
+    expect(ask({ id: 2 }, 'fullscreen')).toBe(false)
+    expect(ask({ id: 2 }, 'pointerLock')).toBe(true)
+    expect(ask(shown, 'media')).toBe(false)
+  })
+})

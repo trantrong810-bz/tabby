@@ -30,7 +30,7 @@ import { randomUUID } from 'node:crypto'
 import { parseCookieImport } from '../shared/cookies'
 import { ValidationError } from '../shared/validation'
 import { IPC_EVENTS, NotFoundError } from '../shared/ipc-contract'
-import type { CookieExportFormat, CookieRecord } from '../shared/types'
+import type { CookieExportFormat, CookieRecord, Rect } from '../shared/types'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import {
   cleanUserAgent,
@@ -205,6 +205,11 @@ void app.whenReady().then(() => {
   // Lớp khóa tạm: trang giao diện `#lock` trong suốt, đặt trên cùng cửa sổ (trên cả trang web của
   // tab). Hộp nhập PIN nằm trong lớp này, app phía sau vẫn chạy và hiện nhưng không thao tác được.
   let overlayView: WebContentsView | null = null
+  /** Toàn bộ vùng nội dung của cửa sổ (tọa độ trong cửa sổ). */
+  const windowArea = (): Rect => {
+    const [width = 0, height = 0] = win.getContentSize()
+    return { x: 0, y: 0, width, height }
+  }
   const lockOverlay = new LockOverlay({
     createView: () => {
       const view = new WebContentsView({
@@ -231,13 +236,9 @@ void app.whenReady().then(() => {
     removeView: () => {
       if (overlayView) win.contentView.removeChildView(overlayView)
     },
-    bounds: () => {
-      const [width = 0, height = 0] = win.getContentSize()
-      return { x: 0, y: 0, width, height }
-    },
+    bounds: windowArea,
     windowFocused: () => !win.isDestroyed() && win.isFocused(),
   })
-  win.on('resize', () => lockOverlay.resize())
   win.on('focus', () => lockOverlay.windowFocused())
   // Icon loại tài khoản (favicon tự động, file tải lên); tạo sau khi có repo và notifyDataChanged.
   let typeIcons: TypeIconsSetup | null = null
@@ -331,13 +332,15 @@ void app.whenReady().then(() => {
             if (tab.id < 0) blanks.remember(tab.id, tab.pages, tab.activePageId)
         if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.tabsChanged, snapshot)
       },
+      fullArea: windowArea,
+      exitFullScreen: () => win.setFullScreen(false),
     },
     createView: (partition) => {
       const ses = session.fromPartition(partition)
       if (!sessionPartitions.has(ses))
         ses.cookies.on('changed', () => cookieFlusher.changed(partition))
       sessionPartitions.set(ses, partition)
-      setupAccountSession(ses, appName)
+      setupAccountSession(ses, appName, (wc) => tabs.canGoFullScreen(wc))
       downloads.attach(ses, partition)
       const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
       // Trang đăng nhập Google (kể cả trong popup "Đăng nhập bằng Google"): xưng Firefox.
@@ -356,12 +359,14 @@ void app.whenReady().then(() => {
       view.webContents.on('before-input-event', (event, input) => {
         if (isPaletteShortcut(input) && !win.isDestroyed()) {
           event.preventDefault()
+          tabs.exitFullScreen()
           win.webContents.focus()
           win.webContents.send(IPC_EVENTS.shortcut, 'palette')
         }
         // Ctrl+L / F6 / Alt+D: nhảy vào ô địa chỉ như Chrome.
         if (isAddressBarShortcut(input) && !win.isDestroyed()) {
           event.preventDefault()
+          tabs.exitFullScreen()
           win.webContents.focus()
           win.webContents.send(IPC_EVENTS.shortcut, 'address')
         }
@@ -396,6 +401,11 @@ void app.whenReady().then(() => {
     onTitle: (accountId, url, title) => {
       if (accountId > 0) pageHistory.setTitle(accountId, url, title)
     },
+  })
+  // Vùng nội dung đổi cỡ, kể cả khi chỉ thanh menu ẩn đi (lúc đó cửa sổ không phát 'resize').
+  win.contentView.on('bounds-changed', () => {
+    tabs.windowResized()
+    lockOverlay.resize()
   })
   // Ctrl + =/−/0 khi giao diện app đang giữ bàn phím (ô địa chỉ...): zoom trang đang xem như
   // Chrome, không để menu mặc định của Electron zoom cả giao diện app.

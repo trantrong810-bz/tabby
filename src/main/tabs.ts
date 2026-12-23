@@ -10,6 +10,7 @@ import type {
   TabStatus,
   TabsSnapshot,
 } from '../shared/types'
+import { FullScreen } from './full-screen'
 import { isWebUrl, partitionFor } from './partitions'
 import { PROXY_ERROR_PREFIX } from './proxy-error-page'
 import { createPopupWindowOptions } from './window-options'
@@ -27,7 +28,14 @@ export interface TabHost {
   removeView(view: TabView): void
   /** Gửi ảnh chụp trạng thái tab cho giao diện. */
   publish(snapshot: TabsSnapshot): void
+  /** Toàn bộ vùng nội dung cửa sổ, cho trang đang toàn màn hình. */
+  fullArea(): Rect
+  /** Thu cửa sổ khi trang đang toàn màn hình bị đóng. */
+  exitFullScreen(): void
 }
+
+/** Isolated world của lệnh thoát toàn màn hình: trang không ghi đè được `exitFullscreen`. */
+const FULL_SCREEN_WORLD = 1001
 
 export interface TabManagerDeps {
   host: TabHost
@@ -177,6 +185,17 @@ export class TabManager {
   /** Kích thước gần nhất của vùng trang; tab ẩn vẫn giữ cỡ này để MCP chụp ảnh được. */
   private lastArea: Rect = { x: 0, y: 0, width: 1280, height: 800 }
   private nextPageId = 1
+  /** Trang đang chiếm cả màn hình (nút toàn màn hình của YouTube...). */
+  private readonly fullScreen = new FullScreen<TabView>({
+    exitPage: (view) => {
+      view.webContents
+        .executeJavaScriptInIsolatedWorld(FULL_SCREEN_WORLD, [
+          { code: 'document.fullscreenElement && document.exitFullscreen()' },
+        ])
+        .catch(() => undefined)
+    },
+    exitWindow: () => this.deps.host.exitFullScreen(),
+  })
   private readonly now: () => number
 
   constructor(private readonly deps: TabManagerDeps) {
@@ -550,6 +569,26 @@ export class TabManager {
     this.layout()
   }
 
+  /** Vùng nội dung cửa sổ vừa đổi cỡ: trang toàn màn hình đi theo. */
+  windowResized(): void {
+    if (this.fullScreen.current) this.layout()
+  }
+
+  /** Cho trang thôi toàn màn hình (Ctrl+K, Ctrl+L cần thấy giao diện app). */
+  exitFullScreen(): void {
+    if (!this.fullScreen.current) return
+    this.fullScreen.keepOnly(null)
+    this.layout()
+  }
+
+  /** Trang của tab chỉ được toàn màn hình khi đang hiện. Popup (cửa sổ riêng) thì luôn được. */
+  canGoFullScreen(wc: WebContents): boolean {
+    if (this.shownView()?.webContents === wc) return true
+    return ![...this.tabs.values()].some((entry) =>
+      entry.pages.some((page) => page.view?.webContents === wc),
+    )
+  }
+
   /**
    * webContents của trang đang xem của tài khoản (để MCP đọc chữ/chụp ảnh). Tab đang ngủ được
    * đánh thức. Ném NotFoundError nếu chưa mở, TabUnloadedError nếu đã đóng để trả RAM.
@@ -560,11 +599,18 @@ export class TabManager {
 
   /** Trang đang hiện trên màn hình và vùng của nó (ảnh nền mờ khi khóa); null nếu không có. */
   visiblePage(): { webContents: WebContents; area: Rect } | null {
+    const view = this.shownView()
+    if (!view || !this.area) return null
+    const area = view === this.fullScreen.current ? this.deps.host.fullArea() : this.area
+    return { webContents: view.webContents, area }
+  }
+
+  /** View đang hiện trên màn hình; null nếu vùng trang rỗng hoặc chưa có trang nào tải. */
+  private shownView(): TabView | null {
     const area = this.area
     if (area === null || area.width <= 0 || area.height <= 0 || this.activeId === null) return null
     const entry = this.tabs.get(this.activeId)
-    const view = entry ? activeView(entry) : null
-    return view ? { webContents: view.webContents, area } : null
+    return entry ? activeView(entry) : null
   }
 
   /**
@@ -673,6 +719,13 @@ export class TabManager {
         if (isMainFrame) showFailure(code, url)
       },
     )
+    wc.on('enter-html-full-screen', () => {
+      this.fullScreen.entered(view, this.shownView())
+      this.layout()
+    })
+    wc.on('leave-html-full-screen', () => {
+      if (this.fullScreen.left(view)) this.layout()
+    })
     view.setBounds(this.lastArea)
     view.setVisible(false)
     this.deps.host.addView(view)
@@ -709,6 +762,7 @@ export class TabManager {
   }
 
   private destroyView(view: TabView): void {
+    this.fullScreen.closed(view)
     this.deps.host.removeView(view)
     // Ghi cookie xuống đĩa ngay để mở lại (hoặc tắt app) vẫn còn đăng nhập.
     view.webContents.session.cookies.flushStore().catch(() => undefined)
@@ -721,16 +775,19 @@ export class TabManager {
     return entry.sleeping ? 'sleeping' : 'running'
   }
 
-  /** Chỉ trang đang xem của tab đang chọn hiện, đúng vùng giao diện báo; vùng rỗng thì ẩn hết. */
+  /**
+   * Chỉ trang đang xem của tab đang chọn hiện, đúng vùng giao diện báo (cả cửa sổ nếu trang đang toàn
+   * màn hình); vùng rỗng thì ẩn hết. Trang toàn màn hình không còn hiện thì cho thoát.
+   */
   private layout(): void {
-    const area = this.area
-    const visible = area !== null && area.width > 0 && area.height > 0
-    for (const [id, entry] of this.tabs) {
+    this.fullScreen.keepOnly(this.shownView())
+    const shown = this.visiblePage()
+    for (const entry of this.tabs.values()) {
       for (const page of entry.pages) {
         const view = page.view
         if (!view) continue
-        if (visible && id === this.activeId && page.id === entry.activePageId) {
-          view.setBounds(area)
+        if (view.webContents === shown?.webContents) {
+          view.setBounds(shown.area)
           view.setVisible(true)
         } else {
           view.setBounds(this.lastArea)

@@ -28,6 +28,7 @@
 ## 3. Chạy và kiểm tra app trên cloud
 
 - Cài Electron: `node node_modules/electron/install.js`. Chạy dưới `xvfb-run -a` với `--disable-gpu`, không thì ảnh chụp bị đen.
+- Thử toàn màn hình dưới Xvfb cần trình quản lý cửa sổ (`apt-get install openbox`, chạy nó trước app), và chụp cả màn hình bằng `import -window root`.
 - E2E trên Linux cần `TABBY_E2E_PLAIN_OS_KEY=1` và `--password-store=basic`; e2e về PIN dùng `TABBY_E2E_FORCE_PIN=1`.
 - `scripts/e2e/ui-audit-full.mjs` đi qua mọi màn ở 1280 và 900, có `LANG_UI=en`; chạy cả trên bản cũ để có ảnh trước. Kịch bản xanh chưa đủ: thử thêm trạng thái khó (nhiều tài khoản, thùng rác, tải về, cookie thật, màn khóa, dán proxy).
 - Vitest của renderer không đọc được CSS bằng `?raw`; kiểm tra CSS đặt ở `scripts/checks/`.

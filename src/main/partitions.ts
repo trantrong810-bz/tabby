@@ -1,5 +1,5 @@
 // Partition, quyền và user agent cho trang web của tài khoản. CHỈ CLAUDE sửa file này.
-import type { Session } from 'electron'
+import type { Session, WebContents } from 'electron'
 import { firefoxIdentity, GOOGLE_SIGNIN_HOSTS, rewriteSignInHeaders } from './google-signin'
 
 /** Tên partition cố định theo uid của tài khoản (uid không bao giờ đổi). */
@@ -44,12 +44,21 @@ export function isWebUrl(url: string): boolean {
 
 const configured = new WeakSet<Session>()
 
-/** Cài quyền + user agent cho session của một partition (gọi nhiều lần vẫn chỉ cài một lần). */
-export function setupAccountSession(ses: Session, appName: string): void {
+/**
+ * Cài quyền + user agent cho session của một partition (gọi nhiều lần vẫn chỉ cài một lần).
+ * `canGoFullScreen`: trang này có được chiếm cả màn hình không (tab nền thì không).
+ */
+export function setupAccountSession(
+  ses: Session,
+  appName: string,
+  canGoFullScreen: (wc: WebContents) => boolean = () => true,
+): void {
   if (configured.has(ses)) return
   configured.add(ses)
-  ses.setPermissionRequestHandler((_wc, permission, callback) => {
-    callback(isPermissionAllowed(permission))
+  ses.setPermissionRequestHandler((wc, permission, callback) => {
+    callback(
+      isPermissionAllowed(permission) && (permission !== 'fullscreen' || canGoFullScreen(wc)),
+    )
   })
   ses.setPermissionCheckHandler((_wc, permission) => isPermissionAllowed(permission))
   ses.setDevicePermissionHandler(() => false)
