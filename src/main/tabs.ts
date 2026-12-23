@@ -2,7 +2,14 @@
 // Phần bảo mật (secureWebContents: popup, điều hướng) CHỈ CLAUDE sửa.
 import type { WebContents } from 'electron'
 import { NotFoundError } from '../shared/ipc-contract'
-import type { PageState, Rect, TabState, TabStatus, TabsSnapshot } from '../shared/types'
+import type {
+  BlankBrowser,
+  PageState,
+  Rect,
+  TabState,
+  TabStatus,
+  TabsSnapshot,
+} from '../shared/types'
 import { isWebUrl, partitionFor } from './partitions'
 import { PROXY_ERROR_PREFIX } from './proxy-error-page'
 import { createPopupWindowOptions } from './window-options'
@@ -44,6 +51,14 @@ export interface TabManagerDeps {
    * trang (không bao giờ đi mạng thật khi chưa áp được proxy).
    */
   prepareLoad?(partition: string, wc: WebContents): Promise<void>
+  /** Trình duyệt "Trống" (id âm): loại và tài khoản đã lưu của từng trang. */
+  blankState?(browserId: number, pages: PageState[]): BlankBrowser | null
+  /** Trang của trình duyệt "Trống" mà tài khoản được lưu từ đó; null nếu không có. */
+  savedIn?(accountId: number): { browserId: number; pageId: number } | null
+  /** Vừa mở trình duyệt của tài khoản, trước khi tải trang. */
+  onOpened?(id: number): void
+  /** Trình duyệt vừa bị đóng hẳn (không gọi khi chỉ đóng để trả RAM). */
+  onClosed?(id: number): void
   /** Trang chính không tải được: trả trang thay thế (data:, vd "Proxy không kết nối được") hoặc null. */
   failedLoadPage?(partition: string, errorCode: number, url: string): string | null
 }
@@ -208,6 +223,48 @@ export class TabManager {
     this.activate(accountId)
   }
 
+  /**
+   * Người dùng mở tài khoản: đang mở thì chuyển sang; được lưu từ một trang của trình duyệt "Trống" còn
+   * mở thì tới đúng trang đó; còn lại thì mở mới.
+   */
+  show(accountId: number): void {
+    const saved = this.savedPage(accountId)
+    if (!saved) {
+      this.open(accountId)
+      return
+    }
+    this.get(saved.browserId).activePageId = saved.pageId
+    this.activate(saved.browserId)
+  }
+
+  private savedPage(accountId: number): { browserId: number; pageId: number } | null {
+    if (this.tabs.has(accountId)) return null
+    const saved = this.deps.savedIn?.(accountId) ?? null
+    const entry = saved && this.tabs.get(saved.browserId)
+    return entry && entry.pages.some((page) => page.id === saved.pageId) ? saved : null
+  }
+
+  /** Dựng lại trình duyệt "Trống" của lần chạy trước; trang chỉ tải khi người dùng chuyển tới. */
+  restore(id: number, pages: Omit<PageState, 'loading'>[], activePageId: number): void {
+    if (this.tabs.has(id) || pages.length === 0) return
+    const now = this.now()
+    this.nextPageId = Math.max(this.nextPageId, ...pages.map((page) => page.id + 1))
+    this.tabs.set(id, {
+      slot: this.freeSlot(),
+      pages: pages.map((page) => ({ ...page, view: null })),
+      activePageId,
+      sleeping: false,
+      lastUsedAt: now,
+      loadedAt: now,
+    })
+    this.publish()
+  }
+
+  /** Gửi lại trạng thái cho giao diện (tài khoản đã lưu của trình duyệt "Trống" vừa đổi). */
+  refresh(): void {
+    this.publish()
+  }
+
   /** Mở tab mà không chuyển sang (tài khoản "luôn chạy"). Đã mở thì không làm gì. */
   openInBackground(accountId: number): void {
     if (this.tabs.has(accountId)) return
@@ -223,8 +280,9 @@ export class TabManager {
   switchAccount(fromId: number, toId: number): void {
     const from = this.get(fromId)
     if (fromId === toId) return
-    if (this.tabs.has(toId)) {
-      this.activate(toId)
+    const saved = this.savedPage(toId)
+    if (this.tabs.has(toId) || (saved && saved.browserId !== fromId)) {
+      this.show(toId)
       return
     }
     // Tạo trước, đóng sau: tài khoản mới không còn thì trình duyệt cũ giữ nguyên.
@@ -232,6 +290,7 @@ export class TabManager {
     this.tabs.delete(fromId)
     for (const page of from.pages) if (page.view) this.destroyView(page.view)
     if (this.activeId === fromId) this.activeId = toId
+    this.deps.onClosed?.(fromId)
     this.layout()
     this.publish()
   }
@@ -264,6 +323,7 @@ export class TabManager {
       loadedAt: now,
     }
     this.tabs.set(accountId, entry)
+    this.deps.onOpened?.(accountId)
     this.loadPage(accountId, entry, home)
   }
 
@@ -398,6 +458,7 @@ export class TabManager {
     if (!entry) return
     this.tabs.delete(accountId)
     for (const page of entry.pages) if (page.view) this.destroyView(page.view)
+    this.deps.onClosed?.(accountId)
     if (this.activeId === accountId) this.activeId = [...this.tabs.keys()].at(-1) ?? null
     // Tab mới được chọn có thể đang ngủ hoặc đã đóng: đánh thức/tải lại.
     if (this.activeId !== null) {
@@ -690,6 +751,7 @@ export class TabManager {
     const wc = activeView(entry)?.webContents
     return {
       id,
+      blank: id < 0 ? (this.deps.blankState?.(id, pages) ?? null) : null,
       slot: entry.slot,
       status,
       url: active.url,

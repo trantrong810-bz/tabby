@@ -131,9 +131,19 @@ export interface PageState {
   loading: boolean
 }
 
+/** Phần riêng của trình duyệt "Trống": chưa thuộc tài khoản nào (docs/plans/trinh-duyet-rieng.md, 2.5 và 4). */
+export interface BlankBrowser {
+  /** Loại mà trình duyệt nằm dưới ở thanh bên. */
+  typeId: number
+  /** Theo id trang: tài khoản đã lưu từ trang đó; null nếu chưa lưu. */
+  saved: Record<number, number | null>
+}
+
 export interface TabState {
-  /** = accountId. */
+  /** = accountId; số âm là trình duyệt "Trống". */
   id: number
+  /** Có khi `id` âm. */
+  blank: BlankBrowser | null
   /** Số thứ tự trình duyệt riêng ở thanh bên: số trống nhỏ nhất lúc mở, giữ tới khi đóng. */
   slot: number
   status: TabStatus

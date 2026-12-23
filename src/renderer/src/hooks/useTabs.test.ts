@@ -15,6 +15,7 @@ const tab = (id: number) => ({
   pages: [],
   activePageId: 0,
   slot: 1,
+  blank: null,
   zoom: 1,
 })
 

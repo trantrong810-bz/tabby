@@ -9,8 +9,8 @@ import { TypeIcon } from './TypeIcon'
 export interface AccountPickerProps {
   types: AccountType[]
   accounts: Account[]
-  /** Tài khoản của trình duyệt đang xem. */
-  current: Account
+  /** Tài khoản của trình duyệt đang xem; null là trình duyệt "Trống". */
+  current: Account | null
   /** Số thứ tự trình duyệt đang mở tài khoản này; null nếu chưa mở. */
   slotFor: (accountId: number) => number | null
   onPick: (account: Account) => void
@@ -57,7 +57,7 @@ export function AccountPicker({
     [open, types, accounts, query],
   )
   const shown = groups.flatMap((group) => group.accounts)
-  const wanted = pointed ?? (query.trim() === '' ? current.id : null)
+  const wanted = pointed ?? (query.trim() === '' ? (current?.id ?? null) : null)
   const active = shown.find((a) => a.id === wanted) ?? shown[0]
   const activeId = active?.id
   const optionId = (id: number): string => `${listId}-${id}`
@@ -97,7 +97,7 @@ export function AccountPicker({
   }
   const pick = (account: Account): void => {
     closeToButton()
-    if (account.id !== current.id) onPick(account)
+    if (account.id !== current?.id) onPick(account)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -119,10 +119,12 @@ export function AccountPicker({
     }
   }
 
-  const type = types.find((item) => item.id === current.typeId)
-  const buttonLabel = t('picker.button', { name: accountShortName(current) })
+  const type = types.find((item) => item.id === current?.typeId)
+  const buttonLabel = current
+    ? t('picker.button', { name: accountShortName(current) })
+    : t('picker.buttonBlank')
   const metaFor = (account: Account): string | null => {
-    if (account.id === current.id) return t('picker.current')
+    if (account.id === current?.id) return t('picker.current')
     const slot = slotFor(account.id)
     return slot === null ? null : t('picker.openAt', { slot })
   }
@@ -140,7 +142,11 @@ export function AccountPicker({
         onClick={toggle}
       >
         {type && <TypeIcon type={type} />}
-        <AccountName account={current} />
+        {current ? (
+          <AccountName account={current} />
+        ) : (
+          <span className="picker-id">{t('sidebar.blank')}</span>
+        )}
         <ChevronDownIcon />
       </button>
       {open && (

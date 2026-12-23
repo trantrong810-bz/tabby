@@ -95,6 +95,7 @@ describe('MetricsPanel', () => {
       pages: [],
       activePageId: 0,
       slot: 1,
+      blank: null,
       zoom: 1,
     })
     render(

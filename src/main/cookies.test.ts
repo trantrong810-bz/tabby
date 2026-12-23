@@ -308,4 +308,29 @@ describe('createCookieEditor', () => {
     const json = await editor.exportText(uid, [key('g', '.google.com')], 'json')
     expect((JSON.parse(json.text) as unknown[]).length).toBe(1)
   })
+
+  it('mirrors one site: sets what differs, removes what is gone, leaves other sites alone', async () => {
+    const same = cookie({ name: 'same', domain: '.facebook.com' })
+    const { editor, set, remove } = setup([
+      same,
+      cookie({ name: 'old', domain: '.facebook.com' }),
+      cookie({ name: 'gone', domain: '.facebook.com' }),
+      cookie({ name: 'keep', domain: '.google.com' }),
+    ])
+    const records = (await editor.list(uid)).filter((c) => ['same', 'old'].includes(c.name))
+    const old = records.find((c) => c.name === 'old')!
+    await editor.mirror(
+      uid,
+      [
+        records.find((c) => c.name === 'same')!,
+        { ...old, value: 'new' },
+        { ...old, domain: '.x.com' },
+      ],
+      'facebook.com',
+    )
+    expect(set).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ name: 'old', value: 'new', domain: '.facebook.com' }),
+    )
+    expect(remove).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('facebook.com'), 'gone')
+  })
 })

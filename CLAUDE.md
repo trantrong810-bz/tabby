@@ -32,7 +32,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-22: **màn chào hiện mỗi khi không xem tài khoản nào** (`docs/plans/man-chao-man-trong.md`), không chỉ lần đầu mở app.
 - 2026-12-23: **lọc Có / Không có (Cookie, Tên đăng nhập, Ghi chú) và ô tìm trong hộp Cookie** (`docs/plans/loc-co-khong-tim-cookie.md`).
 - 2026-12-23: **làm lại các hộp Cookie** (`docs/plans/hop-cookie-chon-dong.md`): một hộp dùng chung cho tài khoản và dòng sắp nhập, chọn hàng (cả chỉ bằng bàn phím), bộ lọc, chuột phải, hoàn tác xóa.
-- 2026-12-23: **trình duyệt riêng** (`docs/plans/trinh-duyet-rieng.md`), đợt 1 xong (0.47.0): thanh bên chỉ hiện trình duyệt đang mở, ô chọn tài khoản cạnh thanh địa chỉ. Còn đợt 2: nút + mở trình duyệt "Trống", nút Lưu tài khoản.
+- 2026-12-23: **trình duyệt riêng** (`docs/plans/trinh-duyet-rieng.md`), xong cả hai đợt. 0.47.0: thanh bên chỉ hiện trình duyệt đang mở, ô chọn tài khoản cạnh thanh địa chỉ. 0.48.0: nút + mở trình duyệt "Trống" (id âm, `src/main/blank-browsers.ts`), nút Lưu tài khoản ở từng tab. Thêm tài khoản bằng tay chỉ còn ở Quản lý tài khoản.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn

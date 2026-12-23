@@ -157,6 +157,22 @@ export function createCookieEditor(deps: CookieEditorDeps) {
       removed = null
     },
     importRecords: setAll,
+    /**
+     * Làm cookie của `site` trong phiên này giống hệt `records` (tài khoản lưu từ trình duyệt "Trống"
+     * nhận đăng nhập mới): đặt cookie khác đi, xóa cookie không còn. Cookie ngoài `site` không đụng tới.
+     */
+    async mirror(uid: string, records: CookieRecord[], site: string): Promise<void> {
+      const wanted = new Map(
+        records.filter((r) => belongsToSite(r.domain, site)).map((r) => [cookieId(r), r]),
+      )
+      const own = (await list(uid)).filter((c) => belongsToSite(c.domain, site))
+      const now = new Map(own.map((c) => [cookieId(c), JSON.stringify(c)]))
+      for (const c of own) if (!wanted.has(cookieId(c))) await jar(uid).remove(cookieUrl(c), c.name)
+      await setAll(
+        uid,
+        [...wanted].filter(([id, r]) => now.get(id) !== JSON.stringify(r)).map(([, r]) => r),
+      )
+    },
     async exportText(
       uid: string,
       keys: CookieKey[],

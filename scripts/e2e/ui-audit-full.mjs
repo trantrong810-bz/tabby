@@ -275,6 +275,18 @@ await step('hỏi trước khi đổi tài khoản', async () => {
   await shot('09b-hoi-doi-tai-khoan')
   await esc()
 })
+await step('trình duyệt trống', async () => {
+  await page.locator('.type-row').first().hover()
+  await page.locator('.open-blank').first().click()
+  await wait(900)
+  await shot('09c-trinh-duyet-trong')
+  await page.locator('.account-item.viewing').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: T('sidebar.closeTab') }).click()
+  await wait(300)
+  await shot('09d-hoi-khi-chua-luu')
+  await page.getByRole('button', { name: T('unsavedTabs.close') }).click()
+  await wait(400)
+})
 await step('cookie', async () => {
   await page
     .getByRole('button', { name: T('cookies.button') })

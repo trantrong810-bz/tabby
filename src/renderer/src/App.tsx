@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type {
   Account,
   AccountType,
+  PageState,
   TabState,
   TabStatus,
   VaultStatus,
@@ -10,6 +11,8 @@ import type {
 } from '../../shared/types'
 import { AccountForm } from './components/AccountForm'
 import { AccountPicker } from './components/AccountPicker'
+import { SaveAccount } from './components/SaveAccount'
+import { UnsavedTabsDialog } from './components/UnsavedTabsDialog'
 import { SwitchAccountDialog } from './components/SwitchAccountDialog'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { PageStrip } from './components/PageStrip'
@@ -52,8 +55,7 @@ import { accountDisplayName, accountShortName } from '../../shared/account-name'
 
 type Modal =
   | { kind: 'type'; type?: AccountType }
-  // showAfter: thêm từ thanh bên. Tài khoản mới chưa mở nên không có ở đó: mở bảng quản lý cho thấy.
-  | { kind: 'account'; typeId?: number; account?: Account; showAfter?: boolean }
+  | { kind: 'account'; typeId?: number; account?: Account }
   | { kind: 'bulk'; ids: number[] }
 
 /** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
@@ -216,6 +218,9 @@ function UnlockedApp({
   const [pickerPopup, setPickerPopup] = useState(false)
   /** Đang hỏi trước khi đổi tài khoản của trình duyệt `from`. */
   const [switching, setSwitching] = useState<{ from: number; to: Account } | null>(null)
+  /** Đang hỏi trước khi bỏ trình duyệt "Trống" còn tab chưa lưu; `to` null là đóng hẳn. */
+  const [leaving, setLeaving] = useState<{ from: number; to: Account | null } | null>(null)
+  const [savePopup, setSavePopup] = useState(false)
 
   // Ctrl+K: trong giao diện bắt bằng keydown, trong trang web thì main chuyển qua onShortcut.
   useEffect(() => {
@@ -315,10 +320,26 @@ function UnlockedApp({
   const subTabs = (tab: TabState): number => tab.pages.filter((page) => !page.home).length
   const switchAccount = (from: number, to: Account): void => {
     setSwitching(null)
+    setLeaving(null)
     void window.api.switchAccount(from, to.id).catch(() => undefined)
   }
+  const blanks = useMemo(() => snapshot.tabs.filter((tab) => tab.blank), [snapshot.tabs])
+  const unsavedPages = (tab: TabState): PageState[] =>
+    tab.blank ? tab.pages.filter((page) => tab.blank!.saved[page.id] == null) : []
+  const leavingTab = leaving ? snapshot.tabs.find((tab) => tab.id === leaving.from) : undefined
+  const leavingPages = leavingTab ? unsavedPages(leavingTab) : []
+  const closeBrowser = (id: number): void => {
+    setLeaving(null)
+    void window.api.closeTab(id)
+  }
   const pickAccount = (tab: TabState, to: Account): void => {
-    if (slotFor(to.id) === null && subTabs(tab) > 0 && loadSwitchWarning(window.localStorage))
+    // Đang mở, hoặc được lưu từ trình duyệt "Trống" khác: main chỉ chuyển sang đó, không đóng gì.
+    const elsewhere =
+      slotFor(to.id) !== null ||
+      blanks.some((b) => b.id !== tab.id && Object.values(b.blank!.saved).includes(to.id))
+    if (elsewhere) switchAccount(tab.id, to)
+    else if (unsavedPages(tab).length > 0) setLeaving({ from: tab.id, to })
+    else if (subTabs(tab) > 0 && loadSwitchWarning(window.localStorage))
       setSwitching({ from: tab.id, to })
     else switchAccount(tab.id, to)
   }
@@ -363,6 +384,8 @@ function UnlockedApp({
     credentialPopup ||
     pickerPopup ||
     switchTab !== undefined ||
+    leavingPages.length > 0 ||
+    savePopup ||
     cookieOpen
 
   return (
@@ -402,7 +425,21 @@ function UnlockedApp({
             void window.api.openTab(account.id)
           }}
           onAddType={() => setModal({ kind: 'type' })}
-          onAddAccount={(type) => setModal({ kind: 'account', typeId: type.id, showAfter: true })}
+          blanks={blanks}
+          onOpenBlank={(type) => {
+            setAccountsScreen(null)
+            setProxyScreen(null)
+            void window.api.openBlankBrowser(type.id).catch(() => undefined)
+          }}
+          onSelectBlank={(tab) => {
+            setAccountsScreen(null)
+            setProxyScreen(null)
+            void window.api.activateTab(tab.id)
+          }}
+          onCloseBlank={(tab) => {
+            if (unsavedPages(tab).length > 0) setLeaving({ from: tab.id, to: null })
+            else closeBrowser(tab.id)
+          }}
           onEditType={(type) => setModal({ kind: 'type', type })}
           onDeleteType={(type) => {
             void trashType(type)
@@ -541,7 +578,7 @@ function UnlockedApp({
                     activeTab.pages.find((p) => p.id === activeTab.activePageId)?.home ?? false
                   }
                   accountPicker={
-                    activeAccount && (
+                    (activeAccount || activeTab.blank) && (
                       <AccountPicker
                         types={types}
                         accounts={accounts}
@@ -577,15 +614,24 @@ function UnlockedApp({
                     void window.api.zoomTab(activeTab.id, 'reset')
                   }}
                 />
-                <button
-                  type="button"
-                  className="btn btn-icon btn-sm toolbar-cookie"
-                  aria-label={t('cookies.button')}
-                  title={t('cookies.button')}
-                  onClick={() => setCookieFor(activeTab.id)}
-                >
-                  <CookieIcon />
-                </button>
+                {activeTab.blank ? (
+                  <SaveAccount
+                    tab={activeTab}
+                    types={types}
+                    onSaved={() => void reload()}
+                    onPopupChange={setSavePopup}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-icon btn-sm toolbar-cookie"
+                    aria-label={t('cookies.button')}
+                    title={t('cookies.button')}
+                    onClick={() => setCookieFor(activeTab.id)}
+                  >
+                    <CookieIcon />
+                  </button>
+                )}
                 {activeAccount && (
                   <CredentialBar account={activeAccount} onPopupChange={setCredentialPopup} />
                 )}
@@ -619,6 +665,17 @@ function UnlockedApp({
           subTabs={subTabs(switchTab)}
           onConfirm={() => switchAccount(switching.from, switching.to)}
           onCancel={() => setSwitching(null)}
+        />
+      )}
+
+      {leaving && leavingPages.length > 0 && (
+        <UnsavedTabsDialog
+          pages={leavingPages}
+          switchTo={leaving.to}
+          onConfirm={() =>
+            leaving.to ? switchAccount(leaving.from, leaving.to) : closeBrowser(leaving.from)
+          }
+          onCancel={() => setLeaving(null)}
         />
       )}
 
@@ -698,12 +755,7 @@ function UnlockedApp({
           typeId={modal.typeId}
           account={modal.account}
           proxies={proxies}
-          onDone={(typeId) => {
-            done()
-            if (!modal.showAfter) return
-            setProxyScreen(null)
-            setAccountsScreen({ typeId })
-          }}
+          onDone={done}
           onCancel={close}
         />
       )}

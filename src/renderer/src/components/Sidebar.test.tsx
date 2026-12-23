@@ -1,3 +1,4 @@
+import { makeTab } from '../test-accounts'
 import { createMockApi } from '../test-api'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -54,7 +55,7 @@ interface RenderOptions {
   selectedAccountId?: number | null
   onSelectAccount?: (account: Account) => void
   onAddType?: () => void
-  onAddAccount?: (type: AccountType) => void
+  onOpenBlank?: (type: AccountType) => void
   onEditType?: (type: AccountType) => void
   onDeleteType?: (type: AccountType) => void
   onEditAccount?: (accounts: Account[]) => void
@@ -71,7 +72,7 @@ async function renderSidebar(options: RenderOptions = {}) {
     selectedAccountId: options.selectedAccountId ?? null,
     onSelectAccount: options.onSelectAccount ?? vi.fn(),
     onAddType: options.onAddType ?? vi.fn(),
-    onAddAccount: options.onAddAccount ?? vi.fn(),
+    onOpenBlank: options.onOpenBlank ?? vi.fn(),
     onEditType: options.onEditType ?? vi.fn(),
     onDeleteType: options.onDeleteType ?? vi.fn(),
     onEditAccount: options.onEditAccount ?? vi.fn(),
@@ -196,7 +197,7 @@ describe('Sidebar', () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
     const onAddType = vi.fn()
-    const onAddAccount = vi.fn()
+    const onOpenBlank = vi.fn()
     const onEditType = vi.fn()
     const onDeleteType = vi.fn()
     const user = userEvent.setup()
@@ -205,7 +206,7 @@ describe('Sidebar', () => {
       types: [type],
       accounts: [account],
       onAddType,
-      onAddAccount,
+      onOpenBlank,
       onEditType,
       onDeleteType,
     })
@@ -213,8 +214,8 @@ describe('Sidebar', () => {
     await user.click(screen.getByLabelText('Thêm loại tài khoản'))
     expect(onAddType).toHaveBeenCalled()
 
-    await user.click(screen.getByLabelText('Thêm tài khoản vào loại'))
-    expect(onAddAccount).toHaveBeenCalledWith(type)
+    await user.click(screen.getByLabelText('Mở trình duyệt mới'))
+    expect(onOpenBlank).toHaveBeenCalledWith(type)
 
     await user.click(screen.getAllByRole('button', { name: 'Thao tác khác' })[0]!)
     await user.click(screen.getByRole('menuitem', { name: 'Sửa' }))
@@ -234,5 +235,57 @@ describe('Sidebar', () => {
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
     await user.click(screen.getByRole('menuitem', { name: 'Quản lý tài khoản' }))
     expect(onManageType).toHaveBeenCalledWith(type)
+  })
+
+  it('mixes empty browsers with accounts by number, and finds them with the filter', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    const blank = (id: number, slot: number, typeId = 1) =>
+      makeTab(id, { slot, title: 'Đăng nhập Facebook', blank: { typeId, saved: {} } })
+    const { props, rerender } = await renderSidebar({
+      types: [type],
+      accounts: [
+        makeAccount({ id: 1, typeId: 1, label: 'A', username: null }),
+        makeAccount({ id: 3, typeId: 1, label: 'C', username: null }),
+      ],
+    })
+    const i18n = await initI18n()
+    const onSelectBlank = vi.fn()
+    const onSelectionChange = vi.fn()
+    const show = (filter: string) =>
+      rerender(
+        <I18nextProvider i18n={i18n}>
+          <Sidebar
+            {...props}
+            blanks={[blank(-2, 4), blank(-1, 2), blank(-3, 5, 9)]}
+            onSelectBlank={onSelectBlank}
+            onSelectionChange={onSelectionChange}
+            filter={filter}
+            onFilterChange={vi.fn()}
+          />
+        </I18nextProvider>,
+      )
+    const labels = () =>
+      [...document.querySelectorAll('.account-row')].map(
+        (el) =>
+          `${el.querySelector('.row-slot [aria-hidden]')!.textContent} ${el.querySelector('.account-label')!.textContent}`,
+      )
+    show('')
+    expect(labels()).toEqual(['1 #1 (A)', '2 Trống', '3 #3 (C)', '4 Trống'])
+    const user = userEvent.setup()
+    await user.click(screen.getByText('#1 (A)'))
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(onSelectBlank).toHaveBeenCalledWith(expect.objectContaining({ id: -1 }))
+    // Shift chọn qua trình duyệt "Trống" thì chỉ lấy tài khoản.
+    await user.click(screen.getByText('#1 (A)'))
+    await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}')
+    expect([...(onSelectionChange.mock.lastCall![0] as Set<number>)].every((id) => id > 0)).toBe(
+      true,
+    )
+    show('trong')
+    expect(labels()).toEqual(['2 Trống', '4 Trống'])
+    show('dang nhap')
+    expect(labels()).toHaveLength(2)
+    show('A')
+    expect(labels()).toContain('1 #1 (A)')
   })
 })

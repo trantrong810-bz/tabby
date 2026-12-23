@@ -11,7 +11,6 @@
   "sidebar": {
     "empty": "Chưa có loại tài khoản nào.",
     "addType": "Thêm loại tài khoản",
-    "addAccount": "Thêm tài khoản vào loại",
     "moreActions": "Thao tác khác",
     "collapse": "Thu gọn",
     "expand": "Mở rộng",
@@ -36,7 +35,9 @@
     "open": "Mở",
     "typesHeading": "Loại tài khoản",
     "slot": "Trình duyệt số {{slot}}",
-    "filterBrowsers": "Lọc trình duyệt đang mở"
+    "filterBrowsers": "Lọc trình duyệt đang mở",
+    "openBlank": "Mở trình duyệt mới",
+    "blank": "Trống"
   },
   "main": {
     "emptyTitle": "Chưa mở tài khoản nào",
@@ -46,8 +47,8 @@
   "intro": {
     "title": "Chào mừng đến với Tabby",
     "lead": "Mở không giới hạn số tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.",
-    "step1": "Thêm loại tài khoản ở thanh bên trái, rồi bấm + cạnh loại để thêm tài khoản.",
-    "step2": "Ở Quản lý tài khoản, bấm chuột phải vào tài khoản rồi chọn “Đi tới” để mở trình duyệt riêng.",
+    "step1": "Thêm loại tài khoản ở thanh bên trái, rồi bấm + cạnh loại để mở trình duyệt và đăng nhập.",
+    "step2": "Bấm “Lưu tài khoản” để giữ lại. Mở lại từ Quản lý tài khoản: chuột phải vào tài khoản, chọn “Đi tới”.",
     "step3": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh."
   },
   "search": {
@@ -1002,7 +1003,8 @@
     "searchPlaceholder": "Tìm theo ID, tên, tên đăng nhập…",
     "empty": "Không có tài khoản nào khớp.",
     "current": "đang xem",
-    "openAt": "mở ở số {{slot}}"
+    "openAt": "mở ở số {{slot}}",
+    "buttonBlank": "Chọn tài khoản cho trình duyệt này"
   },
   "switchAccount": {
     "title": "Đổi sang {{name}}?",
@@ -1011,5 +1013,23 @@
     "dontRemind": "Không nhắc lại lần sau",
     "confirm": "Đổi tài khoản",
     "setting": "Hỏi trước khi đổi tài khoản nếu có tab phụ đang mở"
+  },
+  "saveAccount": {
+    "button": "Lưu tài khoản",
+    "saved": "Đã lưu #{{id}}",
+    "title": "Lưu thành tài khoản của loại nào?",
+    "message": "Chưa có loại tài khoản nào cho {{host}}.",
+    "type": "Loại tài khoản",
+    "newType": "Tạo loại mới",
+    "newTypeName": "Tên loại mới",
+    "nameRequired": "Nhập tên loại mới.",
+    "failed": "Chưa lưu được tài khoản. Thử lại."
+  },
+  "unsavedTabs": {
+    "closeTitle": "Đóng trình duyệt khi chưa lưu tài khoản?",
+    "switchTitle": "Đổi sang {{name}} khi chưa lưu tài khoản?",
+    "message": "Đăng nhập ở các tab này sẽ mất:",
+    "close": "Đóng, không lưu",
+    "switch": "Đổi, không lưu"
   }
 }

@@ -17,6 +17,7 @@ const base: TabState = {
   pages: [],
   activePageId: 0,
   slot: 1,
+  blank: null,
   zoom: 1,
 }
 

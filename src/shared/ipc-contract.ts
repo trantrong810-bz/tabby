@@ -108,6 +108,8 @@ export const IPC = {
   tabsOpenPageInput: 'tabs:openPageInput',
   tabsPasteAndGo: 'tabs:pasteAndGo',
   tabsSwitchAccount: 'tabs:switchAccount',
+  tabsOpenBlank: 'tabs:openBlank',
+  tabsSaveAccount: 'tabs:saveAccount',
   tabsClose: 'tabs:close',
   tabsActivate: 'tabs:activate',
   tabsNavigate: 'tabs:navigate',
@@ -435,6 +437,10 @@ export interface TabsApi {
    * `toId`, giữ số thứ tự. `toId` đang mở ở trình duyệt khác thì chuyển sang trình duyệt đó.
    */
   switchAccount: (fromId: number, toId: number) => Promise<void>
+  /** Mở trình duyệt "Trống" ở trang chủ của loại; trả id (số âm). */
+  openBlankBrowser: (typeId: number) => Promise<number>
+  /** Lưu trang của trình duyệt "Trống" thành tài khoản mới của loại; trả id tài khoản. */
+  saveAccountFromPage: (browserId: number, pageId: number, typeId: number) => Promise<number>
   closeTab: (accountId: number) => Promise<void>
   activateTab: (accountId: number) => Promise<void>
   /** Chữ ô địa chỉ: trông như địa chỉ thì mở (thiếu http(s):// thì thêm https://), còn lại tìm trên Google. Chỉ http/https. */
