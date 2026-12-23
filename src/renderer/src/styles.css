@@ -934,8 +934,22 @@ select.input {
   opacity: 1;
 }
 
+/* Số thứ tự trình duyệt riêng: cột rộng cố định để tên thẳng hàng */
+.row-slot {
+  flex: none;
+  width: 18px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.account-item.picked .row-slot {
+  color: inherit;
+}
+
 .account-item .account-row {
-  padding-left: var(--space-6);
+  padding-left: var(--space-3);
   color: var(--sidebar-text-secondary);
 }
 
@@ -1112,19 +1126,90 @@ select.input {
   gap: var(--space-1);
 }
 
-.address-account {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 220px;
-  margin: 0 var(--space-1) 0 var(--space-2);
-  font-weight: var(--font-weight-semibold);
+/* Ô chọn tài khoản: tên dài hay cửa sổ hẹp thì chỉ cắt tên, ID luôn thấy đủ */
+.picker {
+  position: relative;
+  flex: none;
+  margin: 0 var(--space-1);
 }
 
-.address-account-label {
+.picker-button {
+  max-width: 210px;
+  justify-content: flex-start;
+}
+
+.picker-id {
+  flex: none;
+}
+
+.picker-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.picker-popup {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 30;
+  width: 320px;
+}
+
+.picker-popup > .input {
+  width: 100%;
+  margin-bottom: var(--space-1);
+}
+
+.picker-list {
+  max-height: min(420px, calc(100vh - 150px));
+  overflow-y: auto;
+}
+
+.picker-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.picker-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+
+.picker-option[aria-selected='true'] {
+  background: var(--color-surface-hover);
+}
+
+.picker-meta {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.picker-empty {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .picker-button .picker-name {
+    display: none;
+  }
 }
 
 /* Ô địa chỉ kiểu Chrome: ổ khóa / "Không an toàn", tên miền nổi, gợi ý khi gõ */
@@ -1353,12 +1438,6 @@ select.input {
 
 .palette-results .nav-heading {
   padding-left: var(--space-3);
-}
-
-@media (max-width: 1100px) {
-  .address-account {
-    max-width: 140px;
-  }
 }
 
 .type-row > .nav-row,
@@ -1904,6 +1983,12 @@ h3 {
 }
 
 .settings-general .language-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.settings-general .language-switcher .field {
   max-width: 320px;
 }
 
@@ -2396,10 +2481,6 @@ h3 {
 .account-item.picked > .nav-row:hover {
   background: var(--color-selected);
   color: var(--color-accent-text);
-}
-
-.account-item.picked > .nav-row {
-  padding-left: var(--space-3);
 }
 
 .account-item.picked > .nav-row > svg {

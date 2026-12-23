@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 import type { Account, AccountType, TabStatus } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import { accountMatches } from '../../../shared/text'
+import { openByType } from '../browser-list'
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -39,6 +40,8 @@ interface SidebarProps {
   types: AccountType[]
   accounts: Account[]
   selectedAccountId: number | null
+  /** Số thứ tự trình duyệt riêng của tài khoản; null nếu chưa mở (không hiện ở thanh bên). */
+  slotFor: (accountId: number) => number | null
   /** Trạng thái tab của tài khoản (chấm ở cuối hàng, bộ lọc); null nếu chưa mở. */
   tabStatusFor?: (accountId: number) => TabStatus | null
   /** Các việc của menu tài khoản: đang chọn nhiều thì nhận cả nhóm (đợt 4, mục 7A). */
@@ -65,17 +68,14 @@ interface SidebarProps {
   onManageType?: (type: AccountType) => void
   onEditAccount: (accounts: Account[]) => void
   onDeleteAccount: (accounts: Account[]) => void
-  /** Thứ tự mới của mọi tài khoản trong một loại (kéo thả, Alt+↑/↓). */
-  onReorderAccounts?: (typeId: number, ids: number[]) => void
-  /** Thứ tự mới của mọi loại. */
+  /** Thứ tự mới của mọi loại (kéo thả, Alt+↑/↓). */
   onReorderTypes?: (ids: number[]) => void
 }
 
 /** Bộ lọc trạng thái (chip). Bộ lọc loại dùng id loại. Không lưu khi tắt app. */
-type StatusFilter = 'open' | 'sleeping' | 'alwaysOn'
-const STATUS_FILTERS: StatusFilter[] = ['open', 'sleeping', 'alwaysOn']
+type StatusFilter = 'sleeping' | 'alwaysOn'
+const STATUS_FILTERS: StatusFilter[] = ['sleeping', 'alwaysOn']
 const STATUS_LABEL: Record<StatusFilter, string> = {
-  open: 'sidebar.filterOpen',
   sleeping: 'sidebar.filterSleeping',
   alwaysOn: 'sidebar.filterAlwaysOn',
 }
@@ -84,7 +84,6 @@ type Row =
   | { kind: 'type'; key: string; type: AccountType; count: number; expanded: boolean }
   | { kind: 'account'; key: string; account: Account }
 
-type Drag = { kind: 'type'; id: number } | { kind: 'account'; id: number; typeId: number }
 type DropMark = { key: string; after: boolean }
 
 const EMPTY_SET: ReadonlySet<number> = new Set()
@@ -103,17 +102,19 @@ function sameOrder(a: number[], b: number[]): boolean {
 }
 
 /**
- * Thanh bên tối: tên app + nút thêm loại, phần giữa (children), rồi "Tất cả tài khoản" nhóm theo loại.
- * Danh sách phẳng (hàng loại + hàng tài khoản) chỉ vẽ phần đang nhìn thấy để mượt với 1000 tài khoản.
+ * Thanh bên tối: tên app + nút thêm loại, phần giữa (children), rồi "Loại tài khoản": mọi loại, dưới mỗi
+ * loại chỉ có trình duyệt riêng đang mở (kể cả ngủ, chạy nền), xếp theo số thứ tự. Tài khoản chưa mở nằm
+ * ở màn Quản lý tài khoản. Danh sách phẳng chỉ vẽ phần đang nhìn thấy.
  * Bấm: mở tab. Ctrl+bấm: chọn/bỏ chọn. Shift+bấm: chọn một dải. Ctrl+A: chọn mọi tài khoản đang hiện
  * (đang lọc thì chọn hết kết quả lọc). Esc: bỏ chọn.
- * ↑/↓: duyệt, Shift+↑/↓: chọn thêm, Enter: mở, Delete: xóa. Kéo thả hoặc Alt+↑/↓ để sắp xếp (khi không lọc).
+ * ↑/↓: duyệt, Shift+↑/↓: chọn thêm, Enter: mở, Delete: xóa. Kéo thả hoặc Alt+↑/↓ để sắp xếp loại (khi không lọc).
  */
 export function Sidebar(props: SidebarProps) {
   const {
     types,
     accounts,
     selectedAccountId,
+    slotFor,
     tabStatusFor,
     onCloseTab,
     onTurnOnAccount,
@@ -132,7 +133,6 @@ export function Sidebar(props: SidebarProps) {
     onManageType,
     onEditAccount,
     onDeleteAccount,
-    onReorderAccounts,
     onReorderTypes,
   } = props
 
@@ -147,7 +147,8 @@ export function Sidebar(props: SidebarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const anchorRef = useRef<number | null>(null)
-  const dragRef = useRef<Drag | null>(null)
+  /** Loại đang được kéo. */
+  const dragRef = useRef<number | null>(null)
   const focusKeyRef = useRef<string | null>(null)
   const [dropMark, setDropMark] = useState<DropMark | null>(null)
   const [range, setRange] = useState<{ start: number; end: number } | null>(null)
@@ -196,26 +197,25 @@ export function Sidebar(props: SidebarProps) {
     }
   }, [openMenu])
 
-  /** Tài khoản đang hiện theo bộ lọc, nhóm theo loại (giữ thứ tự sort_order). */
-  const byType = useMemo(() => {
-    const map = new Map<number, Account[]>()
-    const text = filter.trim() !== ''
-    for (const account of accounts) {
-      if (text && !accountMatches(account, filter)) continue
-      if (typeFilters.size > 0 && !typeFilters.has(account.typeId)) continue
-      if (statusFilters.size > 0) {
-        const status = tabStatusFor?.(account.id) ?? null
-        if (statusFilters.has('open') && status === null) continue
-        if (statusFilters.has('sleeping') && status !== 'sleeping' && status !== 'unloaded')
-          continue
-        if (statusFilters.has('alwaysOn') && !account.alwaysOn) continue
-      }
-      const list = map.get(account.typeId)
-      if (list) list.push(account)
-      else map.set(account.typeId, [account])
-    }
+  const totals = useMemo(() => {
+    const map = new Map<number, number>()
+    for (const { typeId } of accounts) map.set(typeId, (map.get(typeId) ?? 0) + 1)
     return map
-  }, [accounts, filter, typeFilters, statusFilters, tabStatusFor])
+  }, [accounts])
+
+  /** Trình duyệt đang mở khớp bộ lọc, nhóm theo loại, xếp theo số thứ tự. */
+  const byType = useMemo(() => {
+    const shown = accounts.filter((account) => {
+      if (!accountMatches(account, filter)) return false
+      if (typeFilters.size > 0 && !typeFilters.has(account.typeId)) return false
+      if (statusFilters.has('sleeping')) {
+        const status = tabStatusFor?.(account.id) ?? null
+        if (status !== 'sleeping' && status !== 'unloaded') return false
+      }
+      return !statusFilters.has('alwaysOn') || account.alwaysOn
+    })
+    return openByType(shown, slotFor)
+  }, [accounts, filter, typeFilters, statusFilters, tabStatusFor, slotFor])
 
   const rows = useMemo<Row[]>(() => {
     const result: Row[] = []
@@ -223,12 +223,13 @@ export function Sidebar(props: SidebarProps) {
       const list = byType.get(type.id) ?? []
       if (filtering && list.length === 0) continue
       const expanded = filtering || !collapsedTypes.has(type.id)
-      result.push({ kind: 'type', key: `t${type.id}`, type, count: list.length, expanded })
+      const count = totals.get(type.id) ?? 0
+      result.push({ kind: 'type', key: `t${type.id}`, type, count, expanded })
       if (expanded)
         for (const account of list) result.push({ kind: 'account', key: `a${account.id}`, account })
     }
     return result
-  }, [types, byType, filtering, collapsedTypes])
+  }, [types, byType, totals, filtering, collapsedTypes])
 
   /** Mọi tài khoản khớp bộ lọc theo thứ tự hiện (kể cả trong loại đang thu gọn). */
   const matchingIds = useMemo(
@@ -339,15 +340,6 @@ export function Sidebar(props: SidebarProps) {
     onSelectAccount(account)
   }
 
-  const typeAccountIds = (typeId: number): number[] =>
-    accounts.filter((a) => a.typeId === typeId).map((a) => a.id)
-
-  const reorderAccount = (account: Account, targetId: number, after: boolean): void => {
-    const ids = typeAccountIds(account.typeId)
-    const next = moveId(ids, account.id, targetId, after)
-    if (!sameOrder(ids, next)) onReorderAccounts?.(account.typeId, next)
-  }
-
   const reorderType = (typeId: number, targetId: number, after: boolean): void => {
     const ids = types.map((type) => type.id)
     const next = moveId(ids, typeId, targetId, after)
@@ -425,74 +417,49 @@ export function Sidebar(props: SidebarProps) {
     }
   }
 
-  /** Alt+↑/↓ trên hàng: đổi chỗ với hàng cùng cấp kề bên. */
-  const onRowKeyDown = (event: KeyboardEvent, row: Row): void => {
+  /** Alt+↑/↓ trên hàng loại: đổi chỗ với loại kề bên. */
+  const onTypeKeyDown = (event: KeyboardEvent, type: AccountType): void => {
     if (!canReorder || !event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown'))
       return
     event.preventDefault()
     const up = event.key === 'ArrowUp'
-    if (row.kind === 'account') {
-      const ids = typeAccountIds(row.account.typeId)
-      const index = ids.indexOf(row.account.id)
-      const target = ids[up ? index - 1 : index + 1]
-      if (target === undefined) return
-      focusKeyRef.current = row.key
-      reorderAccount(row.account, target, !up)
-    } else {
-      const ids = types.map((type) => type.id)
-      const index = ids.indexOf(row.type.id)
-      const target = ids[up ? index - 1 : index + 1]
-      if (target === undefined) return
-      focusKeyRef.current = row.key
-      reorderType(row.type.id, target, !up)
-    }
+    const ids = types.map((item) => item.id)
+    const index = ids.indexOf(type.id)
+    const target = ids[up ? index - 1 : index + 1]
+    if (target === undefined) return
+    focusKeyRef.current = `t${type.id}`
+    reorderType(type.id, target, !up)
   }
 
-  const dragProps = (row: Row) => {
+  const dragProps = (key: string, typeId: number) => {
     if (!canReorder) return {}
-    const accepts = (drag: Drag | null): boolean =>
-      drag !== null &&
-      (row.kind === 'type'
-        ? drag.kind === 'type' && drag.id !== row.type.id
-        : drag.kind === 'account' &&
-          drag.typeId === row.account.typeId &&
-          drag.id !== row.account.id)
     return {
       draggable: true,
       onDragStart: (event: DragEvent) => {
-        dragRef.current =
-          row.kind === 'type'
-            ? { kind: 'type', id: row.type.id }
-            : { kind: 'account', id: row.account.id, typeId: row.account.typeId }
+        dragRef.current = typeId
         event.dataTransfer.effectAllowed = 'move'
-        event.dataTransfer.setData('text/plain', row.key)
+        event.dataTransfer.setData('text/plain', key)
         setOpenMenu(null)
       },
       onDragOver: (event: DragEvent) => {
-        if (!accepts(dragRef.current)) return
+        if (dragRef.current === null || dragRef.current === typeId) return
         event.preventDefault()
         event.dataTransfer.dropEffect = 'move'
         const box = event.currentTarget.getBoundingClientRect()
         const after = event.clientY > box.top + box.height / 2
-        setDropMark((prev) =>
-          prev?.key === row.key && prev.after === after ? prev : { key: row.key, after },
-        )
+        setDropMark((prev) => (prev?.key === key && prev.after === after ? prev : { key, after }))
       },
       onDragLeave: (event: DragEvent) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-          setDropMark((prev) => (prev?.key === row.key ? null : prev))
+          setDropMark((prev) => (prev?.key === key ? null : prev))
       },
       onDrop: (event: DragEvent) => {
         const drag = dragRef.current
-        if (!accepts(drag) || drag === null) return
+        if (drag === null || drag === typeId) return
         event.preventDefault()
         const box = event.currentTarget.getBoundingClientRect()
         const after = event.clientY > box.top + box.height / 2
-        if (drag.kind === 'type' && row.kind === 'type') reorderType(drag.id, row.type.id, after)
-        if (drag.kind === 'account' && row.kind === 'account') {
-          const account = accounts.find((a) => a.id === drag.id)
-          if (account) reorderAccount(account, row.account.id, after)
-        }
+        reorderType(drag, typeId, after)
         dragRef.current = null
         setDropMark(null)
       },
@@ -549,7 +516,7 @@ export function Sidebar(props: SidebarProps) {
           key={row.key}
           data-row-key={row.key}
           className={`type-row${dropClass(row)}`}
-          {...dragProps(row)}
+          {...dragProps(row.key, type.id)}
         >
           <button
             type="button"
@@ -557,7 +524,7 @@ export function Sidebar(props: SidebarProps) {
             title={expanded ? t('sidebar.collapse') : t('sidebar.expand')}
             aria-expanded={expanded}
             onClick={() => toggleType(type.id)}
-            onKeyDown={(event) => onRowKeyDown(event, row)}
+            onKeyDown={(event) => onTypeKeyDown(event, type)}
           >
             {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
             <TypeIcon type={type} />
@@ -584,6 +551,7 @@ export function Sidebar(props: SidebarProps) {
       )
     }
     const { account } = row
+    const slot = slotFor(account.id)
     const current = account.id === selectedAccountId
     const picked = selectedIds.has(account.id)
     const status = tabStatusFor?.(account.id) ?? null
@@ -601,8 +569,7 @@ export function Sidebar(props: SidebarProps) {
       <li
         key={row.key}
         data-row-key={row.key}
-        className={className + dropClass(row)}
-        {...dragProps(row)}
+        className={className}
         onContextMenu={(event) => {
           event.preventDefault()
           if (!selectedIds.has(account.id)) {
@@ -628,11 +595,13 @@ export function Sidebar(props: SidebarProps) {
             if (event.key === 'Enter' && !event.altKey) {
               event.preventDefault()
               openAccount(account)
-              return
             }
-            onRowKeyDown(event, row)
           }}
         >
+          <span className="row-slot">
+            <span className="sr-only">{t('sidebar.slot', { slot })}</span>
+            <span aria-hidden="true">{slot}</span>
+          </span>
           {picked && <CheckIcon />}
           <span className="nav-row-label account-label">
             {accountDisplayName(account)}
@@ -705,9 +674,9 @@ export function Sidebar(props: SidebarProps) {
       {/* Chỉ danh sách cuộn, phần đầu đứng yên, nên thanh cuộn không chạy đè lên tên app và ô tìm
           (rà soát giao diện đợt 3, mục 13). */}
       <div className="sidebar-scroll" ref={scrollRef}>
-        <section className="account-tree" aria-labelledby="all-accounts-heading">
-          <h2 className="nav-heading" id="all-accounts-heading">
-            {t('sidebar.allAccounts')}
+        <section className="account-tree" aria-labelledby="account-types-heading">
+          <h2 className="nav-heading" id="account-types-heading">
+            {t('sidebar.typesHeading')}
           </h2>
           {types.length === 0 ? (
             <div className="sidebar-empty-wrap">
@@ -723,7 +692,7 @@ export function Sidebar(props: SidebarProps) {
                   <input
                     type="search"
                     className="tree-filter-input"
-                    aria-label={t('sidebar.filter')}
+                    aria-label={t('sidebar.filterBrowsers')}
                     placeholder={t('sidebar.filterPlaceholder')}
                     spellCheck={false}
                     autoComplete="off"
@@ -855,7 +824,7 @@ export function Sidebar(props: SidebarProps) {
               <ul
                 ref={listRef}
                 className="tree-rows"
-                aria-labelledby="all-accounts-heading"
+                aria-labelledby="account-types-heading"
                 style={{
                   paddingTop: start * ROW_HEIGHT,
                   paddingBottom: (rows.length - end) * ROW_HEIGHT,

@@ -86,6 +86,7 @@ function setup(answer: ApprovalResult = 'allowed') {
           canGoForward: false,
           pages: [],
           activePageId: 0,
+          slot: 1,
           zoom: 1,
         })),
       }),

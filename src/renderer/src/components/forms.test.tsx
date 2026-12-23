@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { createMockApi } from '../test-api'
+import { makeTab } from '../test-accounts'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { initI18n } from '../i18n'
@@ -56,6 +57,7 @@ async function renderApp(): Promise<void> {
 describe('account forms', () => {
   beforeEach(() => {
     window.api = createMockApi({
+      listTabs: vi.fn().mockResolvedValue({ tabs: [makeTab(10)], activeId: null }),
       listAccountTypes: vi.fn().mockResolvedValue([fb]),
       listAccounts: vi.fn().mockResolvedValue([acc(10, 'Tài khoản 1'), acc(11, 'Tài khoản 2')]),
       searchAccounts: vi.fn().mockResolvedValue([]),

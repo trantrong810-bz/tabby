@@ -20,6 +20,7 @@ import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc } from './ipc'
 import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
+import { createCookieFlusher } from './cookie-flush'
 import { createCookieEditor, createCookieReader } from './cookies'
 import { createAccountImporter, type AccountImporter } from './account-import'
 import { createAccountExporter } from './account-export'
@@ -226,6 +227,26 @@ void app.whenReady().then(() => {
   const publishProxies = (): void => {
     if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.proxiesChanged)
   }
+  const cookieReader = createCookieReader({
+    fromPartition: (partition) => session.fromPartition(partition),
+  })
+  // Cookie của tài khoản đang mở: ghi xuống đĩa vài giây sau khi đổi (app tắt đột ngột vẫn còn đăng
+  // nhập), rồi báo số cookie mới cho cột Cookie ở màn Quản lý tài khoản.
+  const cookieFlusher = createCookieFlusher({
+    flush: (partition) => session.fromPartition(partition).cookies.flushStore(),
+    onFlushed: (partition) => {
+      const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
+      const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
+      if (!account || !type) return
+      void cookieReader.count(account.uid, type.homeUrl).then(
+        (count) => {
+          if (!win.isDestroyed())
+            win.webContents.send(IPC_EVENTS.cookieCountChanged, account.id, count)
+        },
+        () => undefined,
+      )
+    },
+  })
   /** Ngôn ngữ giao diện do renderer báo (app:setLanguage); trang lỗi proxy dùng nó. */
   let uiLanguage: 'vi' | 'en' = 'vi'
   const tabs = new TabManager({
@@ -255,6 +276,8 @@ void app.whenReady().then(() => {
     },
     createView: (partition) => {
       const ses = session.fromPartition(partition)
+      if (!sessionPartitions.has(ses))
+        ses.cookies.on('changed', () => cookieFlusher.changed(partition))
       sessionPartitions.set(ses, partition)
       setupAccountSession(ses, appName)
       downloads.attach(ses, partition)
@@ -499,9 +522,6 @@ void app.whenReady().then(() => {
         : undefined,
   })
   const clipboardGuard = new ClipboardGuard(clipboard)
-  const cookieReader = createCookieReader({
-    fromPartition: (partition) => session.fromPartition(partition),
-  })
   const cookieEditor = createCookieEditor({
     fromPartition: (partition) => session.fromPartition(partition),
   })
@@ -856,6 +876,7 @@ void app.whenReady().then(() => {
     recorder.stop()
     lifecycle.stop()
     tabs.closeAll()
+    cookieFlusher.stop()
   })
   app.on('will-quit', () => {
     security.stop()

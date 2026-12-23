@@ -1,19 +1,30 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SUPPORTED_LANGUAGES, setLanguage, type Language } from '../i18n'
+import { loadSwitchWarning, saveSwitchWarning } from '../switch-warning'
+import { useSettingsDirty } from './SettingsDirty'
 import { SettingsFooter } from './SettingsFooter'
 
 /**
- * Chọn ngôn ngữ (Cài đặt › Chung). Đổi ngôn ngữ khi bấm Lưu ở chân hộp Cài đặt, như mọi trang cài
- * đặt khác (rà soát UI 2026-12-21, mục 11B).
+ * Chọn ngôn ngữ và có hỏi trước khi đổi tài khoản hay không (Cài đặt › Chung). Chỉ lưu khi bấm Lưu
+ * ở chân hộp Cài đặt, như mọi trang cài đặt khác (rà soát UI 2026-12-21, mục 11B).
  */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation()
-  const [choice, setChoice] = useState<Language>(i18n.language as Language)
+  const [saved, setSaved] = useState(() => ({
+    language: i18n.language as Language,
+    ask: loadSwitchWarning(window.localStorage),
+  }))
+  const [choice, setChoice] = useState<Language>(saved.language)
+  const [ask, setAsk] = useState(saved.ask)
+
+  useSettingsDirty(choice !== saved.language || ask !== saved.ask)
 
   const save = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
     if (choice !== i18n.language) void setLanguage(choice)
+    saveSwitchWarning(window.localStorage, ask)
+    setSaved({ language: choice, ask })
   }
 
   return (
@@ -35,6 +46,10 @@ export function LanguageSwitcher() {
           ))}
         </select>
       </div>
+      <label className="check">
+        <input type="checkbox" checked={ask} onChange={(event) => setAsk(event.target.checked)} />
+        {t('switchAccount.setting')}
+      </label>
       <SettingsFooter>
         <button type="submit" form="language-form" className="btn btn-primary">
           {t('common.save')}

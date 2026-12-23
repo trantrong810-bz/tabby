@@ -4,6 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import { createMockApi, vaultStatus } from './test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { makeTab } from './test-accounts'
 import { initI18n } from './i18n'
 import type { Account, AccountType, VaultStatus } from '../../shared/types'
 
@@ -112,7 +113,7 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
     await user.selectOptions(screen.getByLabelText('Ngôn ngữ'), 'en')
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
-    expect(await screen.findByRole('heading', { name: 'All accounts' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Account types' })).toBeTruthy()
   })
 
   it('only selects an account on click, and opens it on double click', async () => {
@@ -120,6 +121,7 @@ describe('App', () => {
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
+    vi.mocked(window.api.listTabs).mockResolvedValue({ tabs: [makeTab(10)], activeId: null })
     const i18n = await initI18n()
     const user = userEvent.setup()
     render(
@@ -139,6 +141,7 @@ describe('App', () => {
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
+    vi.mocked(window.api.listTabs).mockResolvedValue({ tabs: [makeTab(10)], activeId: null })
     const i18n = await initI18n()
     const user = userEvent.setup()
     render(
@@ -171,6 +174,7 @@ describe('App', () => {
           canGoForward: false,
           pages: [],
           activePageId: 0,
+          slot: 1,
           zoom: 1,
         },
       ],
@@ -204,6 +208,7 @@ describe('App', () => {
           canGoForward: false,
           pages: [],
           activePageId: 0,
+          slot: 1,
           zoom: 1,
         },
       ],
@@ -253,6 +258,7 @@ describe('App', () => {
           canGoForward: false,
           pages: [],
           activePageId: 0,
+          slot: 1,
           zoom: 1,
         },
       ],
@@ -287,6 +293,7 @@ describe('App', () => {
           canGoForward: false,
           pages: [],
           activePageId: 0,
+          slot: 1,
           zoom: 1,
         },
       ],
@@ -319,6 +326,7 @@ describe('App', () => {
           canGoForward: false,
           pages: [],
           activePageId: 0,
+          slot: 1,
           zoom: 1,
         },
       ],
@@ -365,6 +373,7 @@ describe('App', () => {
           canGoForward: false,
           pages: [],
           activePageId: 0,
+          slot: 1,
           zoom: 1,
         },
       ],
@@ -500,5 +509,122 @@ describe('App', () => {
 
     act(() => shortcut('palette'))
     expect(screen.getByRole('dialog', { name: 'Tìm nhanh' })).toBeTruthy()
+  })
+
+  describe('private browsers', () => {
+    const type = makeType()
+    const [a, b, c] = [1, 2, 3].map((id) =>
+      makeAccount({ id, uid: `u${id}`, label: `Shop ${id}`, username: null }),
+    ) as [Account, Account, Account]
+    const subPage = (id: number) => ({
+      id,
+      home: false,
+      url: 'https://www.facebook.com/x',
+      title: `x${id}`,
+      loading: false,
+    })
+
+    async function setup(subPages: number) {
+      const home = makeTab(1).pages[0]!
+      const pages = [home, ...Array.from({ length: subPages }, (_, i) => subPage(i + 2))]
+      window.api = createMockApi({
+        listAccountTypes: vi.fn().mockResolvedValue([type]),
+        listAccounts: vi.fn().mockResolvedValue([a, b, c]),
+        searchAccounts: vi.fn().mockResolvedValue([a, c]),
+        listTabs: vi.fn().mockResolvedValue({
+          tabs: [makeTab(1, { slot: 2, pages }), makeTab(2, { slot: 1 })],
+          activeId: 1,
+        }),
+        createAccount: vi.fn().mockResolvedValue(c),
+      })
+      const i18n = await initI18n()
+      render(
+        <I18nextProvider i18n={i18n}>
+          <App />
+        </I18nextProvider>,
+      )
+      const user = userEvent.setup()
+      const pick = async (name: RegExp): Promise<void> => {
+        await user.click(await screen.findByRole('button', { name: /^Đổi tài khoản: #1/ }))
+        await user.click(screen.getByRole('option', { name }))
+      }
+      return { user, pick }
+    }
+
+    it('lists only open accounts in the sidebar', async () => {
+      await setup(0)
+      await screen.findByRole('button', { name: /^Đổi tài khoản: #1/ })
+      expect([...document.querySelectorAll('.account-label')].map((el) => el.textContent)).toEqual([
+        '#2 (Shop 2)',
+        '#1 (Shop 1)',
+      ])
+      expect(document.querySelector('.type-count')!.textContent).toBe('3')
+    })
+
+    it('switches at once without other tabs, and hides the page while the list is open', async () => {
+      const { user, pick } = await setup(0)
+      await user.click(await screen.findByRole('button', { name: /^Đổi tài khoản: #1/ }))
+      expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
+      await user.keyboard('{Escape}')
+      expect(window.api.setTabArea).toHaveBeenLastCalledWith(expect.objectContaining({ x: 0 }))
+      await pick(/Shop 3/)
+      expect(window.api.switchAccount).toHaveBeenCalledWith(1, 3)
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('asks first when other tabs would close, until told not to', async () => {
+      const { user, pick } = await setup(3)
+      await pick(/Shop 3/)
+      expect(window.api.switchAccount).not.toHaveBeenCalled()
+      const dialog = screen.getByRole('dialog', { name: 'Đổi sang #3 (Shop 3)?' })
+      expect(within(dialog).getByText('3 tab phụ sẽ bị đóng lại.')).toBeTruthy()
+      expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
+      await user.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(window.api.switchAccount).not.toHaveBeenCalled()
+
+      await pick(/Shop 3/)
+      await user.click(screen.getByRole('checkbox', { name: 'Không nhắc lại lần sau' }))
+      await user.click(screen.getByRole('button', { name: 'Đổi tài khoản' }))
+      expect(window.api.switchAccount).toHaveBeenCalledTimes(1)
+      await pick(/Shop 3/)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(window.api.switchAccount).toHaveBeenCalledTimes(2)
+    })
+
+    it('goes to an account open elsewhere without asking: no tab closes', async () => {
+      const { pick } = await setup(3)
+      await pick(/Shop 2/)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(window.api.switchAccount).toHaveBeenCalledWith(1, 2)
+    })
+
+    it('selects every quick search result in the account manager', async () => {
+      const { user } = await setup(0)
+      await screen.findByRole('button', { name: /^Đổi tài khoản: #1/ })
+      await user.keyboard('{Control>}k{/Control}')
+      await user.type(screen.getByRole('combobox', { name: 'Tìm tài khoản hoặc lệnh' }), 'shop')
+      await user.click(
+        await screen.findByRole('option', {
+          name: 'Chọn tất cả 2 kết quả trong Quản lý tài khoản',
+        }),
+      )
+      const screenEl = screen.getByRole('region', { name: 'Quản lý tài khoản' })
+      expect(
+        within(screenEl).getByRole<HTMLInputElement>('searchbox', { name: 'Lọc tài khoản' }).value,
+      ).toBe('shop')
+      expect(within(screenEl).getByText('Đã chọn 2')).toBeTruthy()
+    })
+
+    it('shows the account manager after adding an account from the sidebar', async () => {
+      const { user } = await setup(0)
+      await user.click(await screen.findByRole('button', { name: 'Thêm tài khoản vào loại' }))
+      await user.click(
+        within(screen.getByRole('dialog', { name: 'Thêm tài khoản' })).getByRole('button', {
+          name: 'Lưu',
+        }),
+      )
+      expect(await screen.findByRole('region', { name: 'Quản lý tài khoản' })).toBeTruthy()
+    })
   })
 })

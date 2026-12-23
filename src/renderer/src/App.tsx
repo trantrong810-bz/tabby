@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountType, TabStatus, VaultStatus, WhatsNew } from '../../shared/types'
+import type {
+  Account,
+  AccountType,
+  TabState,
+  TabStatus,
+  VaultStatus,
+  WhatsNew,
+} from '../../shared/types'
 import { AccountForm } from './components/AccountForm'
+import { AccountPicker } from './components/AccountPicker'
+import { SwitchAccountDialog } from './components/SwitchAccountDialog'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { PageStrip } from './components/PageStrip'
 import { AddressBar } from './components/AddressBar'
@@ -25,6 +34,7 @@ import { useDownloads } from './hooks/useDownloads'
 import { TrashDialog } from './components/TrashDialog'
 import { UndoBar } from './components/UndoBar'
 import { formatMemory } from './format'
+import { loadSwitchWarning } from './switch-warning'
 import { UpdateDialog } from './components/UpdateDialog'
 import { UpdateSettings } from './components/UpdateSettings'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
@@ -42,7 +52,8 @@ import { accountDisplayName, accountShortName } from '../../shared/account-name'
 
 type Modal =
   | { kind: 'type'; type?: AccountType }
-  | { kind: 'account'; typeId?: number; account?: Account }
+  // showAfter: thêm từ thanh bên. Tài khoản mới chưa mở nên không có ở đó: mở bảng quản lý cho thấy.
+  | { kind: 'account'; typeId?: number; account?: Account; showAfter?: boolean }
   | { kind: 'bulk'; ids: number[] }
 
 /** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
@@ -108,7 +119,7 @@ function UnlockedApp({
   const activeDownloads = downloads.filter(
     (d) => d.state === 'progressing' || d.state === 'paused',
   ).length
-  // Lọc thanh bên và chọn nhiều (Ctrl/Shift + bấm, Ctrl+A, "Chọn tất cả kết quả").
+  // Lọc thanh bên và chọn nhiều (Ctrl/Shift + bấm, Ctrl+A).
   const [filter, setFilter] = useState('')
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
   // Tài khoản đang khớp bộ lọc thanh bên; tài khoản bị ẩn không bị đếm hay xóa theo (đợt 4, mục 6A).
@@ -120,6 +131,8 @@ function UnlockedApp({
   const [accountsScreen, setAccountsScreen] = useState<{
     typeId: number | null
     proxyId?: number
+    /** "Chọn tất cả kết quả" ở Ctrl+K; n đổi mỗi lần để màn dựng lại với lựa chọn mới. */
+    search?: { text: string; ids: number[]; n: number }
   } | null>(null)
   // Màn Quản lý proxy; editId: mở từ tên proxy ở bảng tài khoản (mở sẵn hộp sửa).
   const [proxyScreen, setProxyScreen] = useState<{ editId: number | null; n: number } | null>(null)
@@ -200,6 +213,9 @@ function UnlockedApp({
   // Gợi ý hoặc menu chuột phải của ô địa chỉ đang mở: ẩn trang web để nó không che.
   const [addressPopup, setAddressPopup] = useState(false)
   const [credentialPopup, setCredentialPopup] = useState(false)
+  const [pickerPopup, setPickerPopup] = useState(false)
+  /** Đang hỏi trước khi đổi tài khoản của trình duyệt `from`. */
+  const [switching, setSwitching] = useState<{ from: number; to: Account } | null>(null)
 
   // Ctrl+K: trong giao diện bắt bằng keydown, trong trang web thì main chuyển qua onShortcut.
   useEffect(() => {
@@ -247,6 +263,14 @@ function UnlockedApp({
     (accountId: number): TabStatus | null => statusById.get(accountId) ?? null,
     [statusById],
   )
+  const slotById = useMemo(
+    () => new Map(snapshot.tabs.map((tab) => [tab.id, tab.slot] as const)),
+    [snapshot.tabs],
+  )
+  const slotFor = useCallback(
+    (accountId: number): number | null => slotById.get(accountId) ?? null,
+    [slotById],
+  )
   const memoryById = useMemo(
     () => new Map((metricsSample?.tabs ?? []).map((tab) => [tab.accountId, tab.memoryKB] as const)),
     [metricsSample],
@@ -285,9 +309,18 @@ function UnlockedApp({
       if (vault.pinEnabled) lock()
     } else openSettings(section)
   }
-  const typeFor = (accountId: number): AccountType | null => {
-    const account = accounts.find((a) => a.id === accountId)
-    return types.find((type) => type.id === account?.typeId) ?? null
+
+  // Đổi tài khoản của trình duyệt đang xem. Đã mở ở trình duyệt khác thì main chuyển sang đó.
+  const switchTab = switching ? snapshot.tabs.find((tab) => tab.id === switching.from) : undefined
+  const subTabs = (tab: TabState): number => tab.pages.filter((page) => !page.home).length
+  const switchAccount = (from: number, to: Account): void => {
+    setSwitching(null)
+    void window.api.switchAccount(from, to.id).catch(() => undefined)
+  }
+  const pickAccount = (tab: TabState, to: Account): void => {
+    if (slotFor(to.id) === null && subTabs(tab) > 0 && loadSwitchWarning(window.localStorage))
+      setSwitching({ from: tab.id, to })
+    else switchAccount(tab.id, to)
   }
 
   // Bỏ khỏi lựa chọn các tài khoản không còn (đã xóa, đổi từ MCP).
@@ -328,6 +361,8 @@ function UnlockedApp({
     downloadsOpen ||
     addressPopup ||
     credentialPopup ||
+    pickerPopup ||
+    switchTab !== undefined ||
     cookieOpen
 
   return (
@@ -343,6 +378,7 @@ function UnlockedApp({
           types={types}
           accounts={accounts}
           selectedAccountId={snapshot.activeId}
+          slotFor={slotFor}
           tabStatusFor={tabStatusFor}
           onCloseTab={(list) => {
             for (const a of list) void window.api.closeTab(a.id)
@@ -366,7 +402,7 @@ function UnlockedApp({
             void window.api.openTab(account.id)
           }}
           onAddType={() => setModal({ kind: 'type' })}
-          onAddAccount={(type) => setModal({ kind: 'account', typeId: type.id })}
+          onAddAccount={(type) => setModal({ kind: 'account', typeId: type.id, showAfter: true })}
           onEditType={(type) => setModal({ kind: 'type', type })}
           onDeleteType={(type) => {
             void trashType(type)
@@ -390,7 +426,6 @@ function UnlockedApp({
           selectedIds={pickedSet}
           onSelectionChange={setPicked}
           onMatchingChange={setMatching}
-          onReorderAccounts={(typeId, ids) => reorder(window.api.reorderAccounts(typeId, ids))}
           onReorderTypes={(ids) => reorder(window.api.reorderAccountTypes(ids))}
         >
           <button
@@ -443,12 +478,13 @@ function UnlockedApp({
       <main className="main">
         {accountsScreen ? (
           <AccountsScreen
-            key={`${accountsScreen.typeId ?? 'first'}:${accountsScreen.proxyId ?? ''}`}
+            key={`${accountsScreen.typeId ?? 'first'}:${accountsScreen.proxyId ?? ''}:${accountsScreen.search?.n ?? ''}`}
             types={types}
             accounts={accounts}
             proxies={proxies}
             initialTypeId={accountsScreen.typeId}
             initialProxyId={accountsScreen.proxyId ?? null}
+            initialSearch={accountsScreen.search ?? null}
             onOpenProxy={openProxyScreen}
             statusFor={tabStatusFor}
             memoryFor={memoryFor}
@@ -504,9 +540,18 @@ function UnlockedApp({
                   readOnly={
                     activeTab.pages.find((p) => p.id === activeTab.activePageId)?.home ?? false
                   }
-                  accountLabel={labelFor(activeTab.id)}
-                  accountId={activeTab.id}
-                  accountType={typeFor(activeTab.id)}
+                  accountPicker={
+                    activeAccount && (
+                      <AccountPicker
+                        types={types}
+                        accounts={accounts}
+                        current={activeAccount}
+                        slotFor={slotFor}
+                        onPick={(account) => pickAccount(activeTab, account)}
+                        onPopupChange={setPickerPopup}
+                      />
+                    )
+                  }
                   onBack={() => {
                     void window.api.goBack(activeTab.id)
                   }}
@@ -568,6 +613,15 @@ function UnlockedApp({
         />
       )}
 
+      {switching && switchTab && (
+        <SwitchAccountDialog
+          account={switching.to}
+          subTabs={subTabs(switchTab)}
+          onConfirm={() => switchAccount(switching.from, switching.to)}
+          onCancel={() => setSwitching(null)}
+        />
+      )}
+
       {settingsOpen && (
         <SettingsScreen
           onClose={() => setSettingsOpen(false)}
@@ -618,8 +672,12 @@ function UnlockedApp({
             void window.api.openTab(account.id)
           }}
           onSelectResults={(query, found) => {
-            setFilter(query)
-            setPicked(new Set(found.map((account) => account.id)))
+            const ids = found.map((account) => account.id)
+            setProxyScreen(null)
+            setAccountsScreen((prev) => ({
+              typeId: null,
+              search: { text: query, ids, n: (prev?.search?.n ?? 0) + 1 },
+            }))
           }}
           onClose={() => setPaletteOpen(false)}
         />
@@ -640,7 +698,12 @@ function UnlockedApp({
           typeId={modal.typeId}
           account={modal.account}
           proxies={proxies}
-          onDone={done}
+          onDone={(typeId) => {
+            done()
+            if (!modal.showAfter) return
+            setProxyScreen(null)
+            setAccountsScreen({ typeId })
+          }}
           onCancel={close}
         />
       )}

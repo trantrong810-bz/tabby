@@ -125,6 +125,8 @@ interface PageEntry {
 }
 
 interface TabEntry {
+  /** Số thứ tự ở thanh bên (TabState.slot). */
+  slot: number
   /** Trang chủ luôn đứng đầu. */
   pages: PageEntry[]
   activePageId: number
@@ -209,6 +211,40 @@ export class TabManager {
   /** Mở tab mà không chuyển sang (tài khoản "luôn chạy"). Đã mở thì không làm gì. */
   openInBackground(accountId: number): void {
     if (this.tabs.has(accountId)) return
+    this.create(accountId, this.freeSlot())
+    this.publish()
+  }
+
+  /**
+   * Đổi tài khoản của trình duyệt riêng: đóng mọi tab của `fromId`, mở trang chủ của `toId` trong
+   * partition của chính nó, giữ số thứ tự. Đăng nhập của `fromId` còn nguyên trong partition cũ.
+   * `toId` đã mở ở trình duyệt khác thì chỉ chuyển sang trình duyệt đó.
+   */
+  switchAccount(fromId: number, toId: number): void {
+    const from = this.get(fromId)
+    if (fromId === toId) return
+    if (this.tabs.has(toId)) {
+      this.activate(toId)
+      return
+    }
+    // Tạo trước, đóng sau: tài khoản mới không còn thì trình duyệt cũ giữ nguyên.
+    this.create(toId, from.slot)
+    this.tabs.delete(fromId)
+    for (const page of from.pages) if (page.view) this.destroyView(page.view)
+    if (this.activeId === fromId) this.activeId = toId
+    this.layout()
+    this.publish()
+  }
+
+  /** Số trống nhỏ nhất, tính từ 1. */
+  private freeSlot(): number {
+    const used = new Set([...this.tabs.values()].map((entry) => entry.slot))
+    let slot = 1
+    while (used.has(slot)) slot++
+    return slot
+  }
+
+  private create(accountId: number, slot: number): void {
     const account = this.deps.resolveAccount(accountId)
     if (!account) throw new NotFoundError(`account ${accountId} not found`)
     const now = this.now()
@@ -220,6 +256,7 @@ export class TabManager {
       title: '',
     }
     const entry: TabEntry = {
+      slot,
       pages: [home],
       activePageId: home.id,
       sleeping: false,
@@ -228,7 +265,6 @@ export class TabManager {
     }
     this.tabs.set(accountId, entry)
     this.loadPage(accountId, entry, home)
-    this.publish()
   }
 
   activate(accountId: number): void {
@@ -654,6 +690,7 @@ export class TabManager {
     const wc = activeView(entry)?.webContents
     return {
       id,
+      slot: entry.slot,
       status,
       url: active.url,
       title: active.title,

@@ -10,7 +10,7 @@
 - Chưa rõ thì hỏi. Không tự thay bằng cách khác (vd được nhờ tạo video qua Tabby/Muse thì không tạo bằng đường khác).
 - Claude tự làm mọi thao tác (git, lệnh trên máy), không giao cho chủ dự án; chủ dự án chỉ xác nhận.
 - Báo tiến độ ngắn gọn, tránh để chờ lâu mà không có tin.
-- Giao diện: cho xem ảnh trước khi ghi quyết định và trước khi phát hành. Ảnh kiểm tra luôn là **cặp trước và sau**.
+- Giao diện: cho xem ảnh trước khi ghi quyết định và trước khi phát hành. Ảnh kiểm tra luôn là **cặp trước và sau**. **Khoanh đỏ chỗ thay đổi** trong ảnh gửi chủ dự án, đánh số để đối chiếu với lời giải thích (2026-12-23).
 - Rà soát kỹ **trước và sau** mọi thay đổi. Lỗi đã gặp thì thêm kiểm tra tự động để không lặp lại.
 
 ## 2. Code, git, PR

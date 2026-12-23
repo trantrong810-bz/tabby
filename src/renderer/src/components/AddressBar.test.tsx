@@ -16,6 +16,7 @@ const base: TabState = {
   canGoForward: false,
   pages: [],
   activePageId: 0,
+  slot: 1,
   zoom: 1,
 }
 
@@ -124,14 +125,13 @@ describe('AddressBar on the home page', () => {
     expect(screen.getByRole('button', { name: 'Tải lại' })).toBeTruthy()
   })
 
-  it('shows only the account id, with the full name on hover', async () => {
+  it('puts the account picker between reload and the address', async () => {
     const i18n = await initI18n()
     render(
       <I18nextProvider i18n={i18n}>
         <AddressBar
           tab={base}
-          accountId={2}
-          accountLabel="#2 (Shop A) - shopa"
+          accountPicker={<button type="button">chọn</button>}
           onBack={vi.fn()}
           onForward={vi.fn()}
           onReload={vi.fn()}
@@ -139,8 +139,9 @@ describe('AddressBar on the home page', () => {
         />
       </I18nextProvider>,
     )
-    const chip = screen.getByTitle('#2 (Shop A) - shopa')
-    expect(chip.textContent).toBe('#2')
+    const picker = screen.getByRole('button', { name: 'chọn' })
+    expect(picker.previousElementSibling).toBe(screen.getByRole('button', { name: 'Tải lại' }))
+    expect(picker.nextElementSibling!.contains(screen.getByLabelText('Địa chỉ trang'))).toBe(true)
   })
 })
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.47.0 — 2026-12-23
+
+### Developer
+
+- `TabState.slot`: smallest free number, assigned by `TabManager` on open and released on close
+- `TabManager.switchAccount` and IPC `tabs:switchAccount`: replace a browser's tabs with another account's home page in its own partition
+- `cookie-flush.ts` flushes a partition 3 s after its first cookie change; `cookies:countChanged` pushes the new count to the renderer
+- Sidebar lists open browsers only; account drag and drop and the "Open" filter chip are gone (IPC `accounts:reorder` is now unused by the UI)
+- New `AccountPicker`, `SwitchAccountDialog`, `browser-list.ts`, `switch-warning.ts`; e2e `scripts/e2e/trinh-duyet-rieng.mjs`
+- Older batch-specific e2e scripts that open accounts from the sidebar are not updated
+
+### Commits
+
+#### Features
+
+- 71c35c9 feat(ui): show open browsers in the sidebar and add an account picker
+
 ## 0.46.0 — 2026-12-23
 
 ### Developer

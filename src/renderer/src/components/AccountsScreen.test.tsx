@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -105,6 +105,15 @@ beforeEach(() => {
 })
 
 describe('AccountsScreen', () => {
+  it('updates the cookie count of an open account as its cookies change', async () => {
+    await setup({ columns: ['id', 'cookies'] })
+    await waitFor(() => expect(tableRow(1).textContent).toContain('5'))
+    const push = vi.mocked(window.api.onCookieCount).mock.calls[0]![0]
+    act(() => push(1, 48))
+    expect(tableRow(1).textContent).toContain('48')
+    expect(tableRow(2).textContent).not.toContain('48')
+  })
+
   it('shows every account in one table, with no type tabs', async () => {
     await setup()
     expect(screen.queryByRole('tab')).toBeNull()

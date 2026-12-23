@@ -57,7 +57,6 @@ async function setup(accounts: Account[] = ACCOUNTS) {
   const i18n = await initI18n()
   const spies = {
     onSelectAccount: vi.fn(),
-    onReorderAccounts: vi.fn(),
     onReorderTypes: vi.fn(),
     selection: [] as number[][],
   }
@@ -69,6 +68,7 @@ async function setup(accounts: Account[] = ACCOUNTS) {
         types={TYPES}
         accounts={accounts}
         selectedAccountId={null}
+        slotFor={(id) => id}
         filter={filter}
         onFilterChange={setFilter}
         selectedIds={picked}
@@ -83,7 +83,6 @@ async function setup(accounts: Account[] = ACCOUNTS) {
         onDeleteType={vi.fn()}
         onEditAccount={vi.fn()}
         onDeleteAccount={vi.fn()}
-        onReorderAccounts={spies.onReorderAccounts}
         onReorderTypes={spies.onReorderTypes}
       />
     )
@@ -97,7 +96,7 @@ async function setup(accounts: Account[] = ACCOUNTS) {
 }
 
 const row = (name: string) =>
-  screen.getByRole('button', { name: new RegExp(`^#\\d+ \\(${name}\\)`) })
+  screen.getByRole('button', { name: new RegExp(`#\\d+ \\(${name}\\)`) })
 const lastSelection = (spies: { selection: number[][] }) => spies.selection.at(-1)
 
 describe('Sidebar selection, filter and ordering', () => {
@@ -108,7 +107,7 @@ describe('Sidebar selection, filter and ordering', () => {
   it('filters by notes and tags and selects every match', async () => {
     const user = userEvent.setup()
     const spies = await setup()
-    await user.type(screen.getByRole('searchbox', { name: 'Lọc tài khoản' }), 'khach si')
+    await user.type(screen.getByRole('searchbox', { name: 'Lọc trình duyệt đang mở' }), 'khach si')
     expect(screen.getByRole('status').textContent).toBe('2 tài khoản khớp')
     expect(screen.queryByText(/Bình/)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Chọn tất cả' }))
@@ -151,35 +150,24 @@ describe('Sidebar selection, filter and ordering', () => {
     expect(lastSelection(spies)).toEqual([])
   })
 
-  it('moves an account or a type with Alt+arrow keys', async () => {
+  it('moves a type with Alt+arrow keys', async () => {
     const user = userEvent.setup()
     const spies = await setup()
-    row('An').focus()
-    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
-    expect(spies.onReorderAccounts).toHaveBeenCalledWith(1, [12, 11, 13])
     screen.getByRole('button', { name: /^Muse/ }).focus()
     await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
     expect(spies.onReorderTypes).toHaveBeenCalledWith([2, 1])
   })
 
-  it('reorders accounts by drag and drop within a type only', async () => {
+  it('reorders types by drag and drop', async () => {
     const spies = await setup()
-    const from = row('Chi').closest('li')!
-    const to = row('An').closest('li')!
-    const other = row('Dũng').closest('li')!
+    const row = (name: RegExp) => screen.getByRole('button', { name }).closest('li')!
     const dataTransfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' }
     act(() => {
-      fireEvent.dragStart(from, { dataTransfer })
-      fireEvent.dragOver(other, { dataTransfer, clientY: 0 })
-      fireEvent.drop(other, { dataTransfer, clientY: 0 })
+      fireEvent.dragStart(row(/^Muse/), { dataTransfer })
+      fireEvent.dragOver(row(/^Facebook/), { dataTransfer, clientY: -1 })
+      fireEvent.drop(row(/^Facebook/), { dataTransfer, clientY: -1 })
     })
-    expect(spies.onReorderAccounts).not.toHaveBeenCalled()
-    act(() => {
-      fireEvent.dragStart(from, { dataTransfer })
-      fireEvent.dragOver(to, { dataTransfer, clientY: -1 })
-      fireEvent.drop(to, { dataTransfer, clientY: -1 })
-    })
-    expect(spies.onReorderAccounts).toHaveBeenCalledWith(1, [13, 11, 12])
+    expect(spies.onReorderTypes).toHaveBeenCalledWith([2, 1])
   })
 
   it('renders only the rows in view for a long list', async () => {

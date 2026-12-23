@@ -134,6 +134,8 @@ export interface PageState {
 export interface TabState {
   /** = accountId. */
   id: number
+  /** Số thứ tự trình duyệt riêng ở thanh bên: số trống nhỏ nhất lúc mở, giữ tới khi đóng. */
+  slot: number
   status: TabStatus
   /** url, title, loading, canGoBack, canGoForward: của trang đang xem (`activePageId`). */
   url: string

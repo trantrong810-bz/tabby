@@ -77,6 +77,7 @@ async function renderSidebar(options: RenderOptions = {}) {
     onEditAccount: options.onEditAccount ?? vi.fn(),
     onDeleteAccount: options.onDeleteAccount ?? vi.fn(),
     onManageType: options.onManageType,
+    slotFor: (id: number) => id,
     tabStatusFor: options.tabStatusFor,
   }
   const utils = render(

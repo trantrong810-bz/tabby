@@ -63,7 +63,6 @@ async function setup(accounts: Account[] = ACCOUNTS) {
     onTurnOnAccount: vi.fn(),
     onSetAlwaysOn: vi.fn(),
     onMatchingChange: vi.fn(),
-    onReorderAccounts: vi.fn(),
     onReorderTypes: vi.fn(),
     selection: [] as number[][],
   }
@@ -75,6 +74,7 @@ async function setup(accounts: Account[] = ACCOUNTS) {
         types={TYPES}
         accounts={accounts}
         selectedAccountId={null}
+        slotFor={(id) => id}
         filter={filter}
         onFilterChange={setFilter}
         selectedIds={picked}
@@ -92,7 +92,6 @@ async function setup(accounts: Account[] = ACCOUNTS) {
         onTurnOnAccount={spies.onTurnOnAccount}
         onSetAlwaysOn={spies.onSetAlwaysOn}
         onMatchingChange={spies.onMatchingChange}
-        onReorderAccounts={spies.onReorderAccounts}
         onReorderTypes={spies.onReorderTypes}
       />
     )
@@ -106,7 +105,7 @@ async function setup(accounts: Account[] = ACCOUNTS) {
 }
 
 const row = (name: string) =>
-  screen.getByRole('button', { name: new RegExp(`^#\\d+ \\(${name}\\)`) })
+  screen.getByRole('button', { name: new RegExp(`#\\d+ \\(${name}\\)`) })
 
 const lastSelection = (spies: { selection: number[][] }) => spies.selection.at(-1)
 
@@ -173,7 +172,7 @@ describe('Sidebar keyboard and multi-account menu', () => {
   it('reports matching accounts while filtering', async () => {
     const user = userEvent.setup()
     const spies = await setup()
-    await user.type(screen.getByRole('searchbox', { name: 'Lọc tài khoản' }), 'khach si')
+    await user.type(screen.getByRole('searchbox', { name: 'Lọc trình duyệt đang mở' }), 'khach si')
     const last = spies.onMatchingChange.mock.calls.at(-1)?.[0] as ReadonlySet<number> | undefined
     expect(last).toBeDefined()
     expect([...(last ?? [])].sort((a, b) => a - b)).toEqual([11, 21])
