@@ -1,5 +1,14 @@
 # Ghi chú phát hành
 
+## 0.46.0 — 2026-12-23
+
+- Hộp Cookie mới: bấm để chọn một hoặc nhiều dòng, bấm chuột phải để sửa, chép, lưu ra file hoặc xóa
+- Chọn và bỏ chọn cookie chỉ bằng bàn phím: phím mũi tên để đi, giữ Ctrl để đi mà không đổi phần đã chọn, phím cách để chọn hoặc bỏ chọn. Cách này dùng được cả ở bảng tài khoản và bảng proxy
+- Lọc cookie theo trang đang mở, tên miền và thời hạn
+- Xóa nhầm cookie thì bấm "Hoàn tác" ngay dưới bảng
+- Khi nhập tài khoản, sửa được cookie của từng dòng trước khi nhập, và thấy rõ cookie nào lỗi, vì sao
+- Nút sao chép ở cột Cookie của bảng tài khoản có đủ 5 lựa chọn: chép JSON, cookies.txt, dạng header, lưu file JSON hoặc cookies.txt
+
 ## 0.45.0 — 2026-12-23
 
 - Bộ lọc ở màn Quản lý tài khoản có thêm 3 nhóm Cookie, Tên đăng nhập, Ghi chú, mỗi nhóm chọn được Có hoặc Không có. Chọn nhiều nhóm thì chỉ hiện tài khoản khớp tất cả.

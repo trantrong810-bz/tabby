@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.46.0 — 2026-12-23
+
+### Developer
+
+- Share one `CookieManagerDialog` between account cookies and import rows through the `CookieSource` interface; add `CookieTable`, `CookieToolbar`, `CookieFormDialog`, `CookieImportDialog`
+- Replace `cookies:remove` and page/query based export with key based channels: remove many, undo remove, export selected cookies; add `saveAccountCookiesFile`
+- Add import session channels to save, remove, undo, import and export the cookies of a row; main checks the row and its duplicates again after each change
+- `useRowTable`: Ctrl with a move key moves the current row only; F2 opens the row when no cell is editable
+- `MenuEntry` gains `separator` and `shortcut`; `Dialog` gains `onEscape`; `TableStatusBar` gains `hint` and `message`; `UndoBar` gains `hint` and `failedText`
+- Add `scripts/e2e/hop-cookie.mjs`, which drives the three cookie dialogs in the real app
+
+### Commits
+
+#### Features
+
+- c14fa7f feat(ui): move and select table rows with the keyboard only
+- 2f8a819 feat(ui): rebuild the cookie dialogs around row selection
+
 ## 0.45.0 — 2026-12-23
 
 ### Developer
