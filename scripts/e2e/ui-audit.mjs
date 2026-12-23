@@ -79,7 +79,6 @@ const T = {
   vi: {
     addType: 'Thêm loại tài khoản',
     addAccount: 'Thêm tài khoản vào loại',
-    more: 'Thao tác khác',
     del: 'Xóa',
     save: 'Lưu',
     cancel: 'Hủy',
@@ -97,7 +96,6 @@ const T = {
   en: {
     addType: 'Add account type',
     addAccount: 'Add account to type',
-    more: 'More actions',
     del: 'Delete',
     save: 'Save',
     cancel: 'Cancel',
@@ -182,8 +180,7 @@ async function tour() {
   })
 
   await tryStep('more menu', async () => {
-    await page.locator('.account-row', { hasText: 'Thư 1' }).first().hover()
-    await page.getByRole('button', { name: t.more }).nth(1).click()
+    await page.locator('.account-row', { hasText: 'Thư 1' }).first().click({ button: 'right' })
     await page.waitForTimeout(200)
     await shot('10-menu-thao-tac')
     await page.getByRole('button', { name: t.del }).first().click()

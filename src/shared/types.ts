@@ -137,6 +137,8 @@ export interface BlankBrowser {
   typeId: number
   /** Theo id trang: tài khoản đã lưu từ trang đó; null nếu chưa lưu. */
   saved: Record<number, number | null>
+  /** Proxy chọn ở thanh công cụ; null = không dùng. Lưu tài khoản thì tài khoản nhận proxy này. */
+  proxyId: number | null
 }
 
 export interface TabState {

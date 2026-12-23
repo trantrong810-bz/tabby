@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, ProxyServer } from '../../../shared/types'
+import type { Account, ProxyServer, TabState } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import { proxyAddress } from '../../../shared/proxies'
 import { normalizeText } from '../../../shared/text'
@@ -27,8 +27,10 @@ import {
 export interface ProxiesScreenProps {
   proxies: ProxyServer[]
   accounts: Account[]
-  /** Mở từ tên proxy ở bảng tài khoản: mở sẵn hộp sửa proxy này. */
-  initialEditId?: number | null
+  /** Trình duyệt "Trống" đang mở: xóa proxy thì báo cả những cái đang dùng nó. */
+  blanks?: readonly TabState[]
+  /** Mở từ proxy của một tài khoản: chọn sẵn và cuộn tới dòng này. */
+  initialSelectId?: number | null
   /** Bấm số tài khoản: mở Quản lý tài khoản, lọc theo proxy này. */
   onShowAccounts: (proxyId: number) => void
   /** Đã xóa proxy: tài khoản dùng nó chuyển về không proxy, App tải lại danh sách tài khoản. */
@@ -112,6 +114,8 @@ const PROTOCOL_LABEL: Record<ProxyServer['protocol'], string> = {
   socks5: 'SOCKS5',
 }
 
+const NO_BLANKS: readonly TabState[] = []
+
 type Modal =
   | { kind: 'add' }
   | { kind: 'edit'; id: number }
@@ -128,7 +132,8 @@ type Modal =
 export function ProxiesScreen({
   proxies,
   accounts,
-  initialEditId = null,
+  blanks = NO_BLANKS,
+  initialSelectId = null,
   onShowAccounts,
   onAccountsChanged,
   onClose,
@@ -137,11 +142,13 @@ export function ProxiesScreen({
   const { t, i18n } = useTranslation()
   const [text, setText] = useState('')
   const [sort, setSort] = useState<Sort>(null)
-  const [selection, setSelection] = useState<RowSelection>(EMPTY_SELECTION)
-  const [checking, setChecking] = useState<ReadonlySet<number>>(() => new Set())
-  const [modal, setModal] = useState<Modal>(
-    initialEditId !== null ? { kind: 'edit', id: initialEditId } : null,
+  const [selection, setSelection] = useState<RowSelection>(() =>
+    initialSelectId === null
+      ? EMPTY_SELECTION
+      : { ids: new Set([initialSelectId]), anchor: initialSelectId, cursor: initialSelectId },
   )
+  const [checking, setChecking] = useState<ReadonlySet<number>>(() => new Set())
+  const [modal, setModal] = useState<Modal>(null)
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -206,9 +213,18 @@ export function ProxiesScreen({
     selection,
     onSelection: setSelection,
     editable: COLUMNS.map((c) => c.key).filter(isEditableProxyColumn),
-    onOpen: (id) => setModal({ kind: 'edit', id }),
+    doubleClick: 'edit',
     onDelete: (ids) => setModal({ kind: 'delete', ids }),
   })
+
+  // Tới từ một tài khoản: đưa bàn phím và khung cuộn tới đúng dòng.
+  const { tableRef } = table
+  useEffect(() => {
+    if (initialSelectId === null) return
+    tableRef.current?.focus({ preventScroll: true })
+    // jsdom không có scrollIntoView.
+    tableRef.current?.querySelector('tr.selected')?.scrollIntoView?.({ block: 'center' })
+  }, [initialSelectId, tableRef])
 
   const editor = (p: ProxyServer, key: EditableProxyColumn) => (
     <CellEditor
@@ -334,6 +350,10 @@ export function ProxiesScreen({
   const deletingUsers =
     modal?.kind === 'delete'
       ? accounts.filter((a) => a.proxyId !== null && modal.ids.includes(a.proxyId))
+      : []
+  const deletingBlanks =
+    modal?.kind === 'delete'
+      ? blanks.filter((b) => b.blank?.proxyId != null && modal.ids.includes(b.blank.proxyId))
       : []
 
   return (
@@ -538,6 +558,7 @@ export function ProxiesScreen({
         <DeleteProxiesDialog
           proxies={deleting}
           users={deletingUsers}
+          blanks={deletingBlanks}
           onCancel={() => setModal(null)}
           onConfirm={async () => {
             const ids = deleting.map((p) => p.id)
@@ -570,6 +591,7 @@ export function ProxiesScreen({
 interface DeleteProxiesDialogProps {
   proxies: ProxyServer[]
   users: Account[]
+  blanks: TabState[]
   onConfirm: () => Promise<void>
   onCancel: () => void
 }
@@ -578,7 +600,13 @@ interface DeleteProxiesDialogProps {
  * Xóa proxy: nếu có tài khoản đang dùng thì liệt kê (mỗi tài khoản một dòng, đoạn riêng, không
  * khoảng trống trên dưới; chủ dự án chốt 2026-12-21), các tài khoản đó chuyển về "Không dùng proxy".
  */
-function DeleteProxiesDialog({ proxies, users, onConfirm, onCancel }: DeleteProxiesDialogProps) {
+function DeleteProxiesDialog({
+  proxies,
+  users,
+  blanks,
+  onConfirm,
+  onCancel,
+}: DeleteProxiesDialogProps) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -633,11 +661,21 @@ function DeleteProxiesDialog({ proxies, users, onConfirm, onCancel }: DeleteProx
                 <li key={a.id}>{accountDisplayName(a)}</li>
               ))}
             </ul>
-            <p>{t('proxies.delete.after')}</p>
           </>
         ) : (
           <p>{single ? t('proxies.delete.unusedOne') : t('proxies.delete.unusedMany')}</p>
         )}
+        {blanks.length > 0 && (
+          <>
+            <p>{t('proxies.delete.usedBlanks', { count: blanks.length })}</p>
+            <ul className="proxy-account-list">
+              {blanks.map((b) => (
+                <li key={b.id}>{t('proxies.delete.blank', { slot: b.slot })}</li>
+              ))}
+            </ul>
+          </>
+        )}
+        {users.length + blanks.length > 0 && <p>{t('proxies.delete.after')}</p>}
       </div>
       {failed && (
         <p className="field-error" role="alert">

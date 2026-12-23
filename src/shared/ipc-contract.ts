@@ -110,6 +110,7 @@ export const IPC = {
   tabsSwitchAccount: 'tabs:switchAccount',
   tabsOpenBlank: 'tabs:openBlank',
   tabsSaveAccount: 'tabs:saveAccount',
+  tabsSetBlankProxy: 'tabs:setBlankProxy',
   tabsClose: 'tabs:close',
   tabsActivate: 'tabs:activate',
   tabsNavigate: 'tabs:navigate',
@@ -441,6 +442,11 @@ export interface TabsApi {
   openBlankBrowser: (typeId: number) => Promise<number>
   /** Lưu trang của trình duyệt "Trống" thành tài khoản mới của loại; trả id tài khoản. */
   saveAccountFromPage: (browserId: number, pageId: number, typeId: number) => Promise<number>
+  /**
+   * Chọn proxy cho cả trình duyệt "Trống" (mọi tab tải lại); null = không dùng. Trình duyệt có tài khoản
+   * thì dùng `updateAccounts([id], { proxyId })`.
+   */
+  setBlankProxy: (browserId: number, proxyId: number | null) => Promise<void>
   closeTab: (accountId: number) => Promise<void>
   activateTab: (accountId: number) => Promise<void>
   /** Chữ ô địa chỉ: trông như địa chỉ thì mở (thiếu http(s):// thì thêm https://), còn lại tìm trên Google. Chỉ http/https. */

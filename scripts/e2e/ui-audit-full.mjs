@@ -234,7 +234,7 @@ await step('menu tài khoản', async () => {
   await esc()
 })
 await step('ô chọn tài khoản', async () => {
-  await page.locator('.picker-button').click({ timeout: 2000 })
+  await page.locator('.picker:not(.proxy-picker) .picker-button').click({ timeout: 2000 })
   await wait(300)
   await shot('05b-chon-tai-khoan')
   await esc()
@@ -267,7 +267,7 @@ await step('nhiều trang', async () => {
   await shot('09-nhieu-trang')
 })
 await step('hỏi trước khi đổi tài khoản', async () => {
-  await page.locator('.picker-button').click({ timeout: 2000 })
+  await page.locator('.picker:not(.proxy-picker) .picker-button').click({ timeout: 2000 })
   await page.locator('.picker-option', { hasText: 'Thư 4' }).click()
   await wait(300)
   await shot('09b-hoi-doi-tai-khoan')

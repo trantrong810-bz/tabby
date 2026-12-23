@@ -30,7 +30,7 @@ import { randomUUID } from 'node:crypto'
 import { parseCookieImport } from '../shared/cookies'
 import { ValidationError } from '../shared/validation'
 import { IPC_EVENTS, NotFoundError } from '../shared/ipc-contract'
-import type { CookieExportFormat, CookieRecord, Rect } from '../shared/types'
+import type { CookieExportFormat, CookieRecord, ProxyServer, Rect } from '../shared/types'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import {
   cleanUserAgent,
@@ -254,6 +254,16 @@ void app.whenReady().then(() => {
   let proxyManager: ProxyManager | null = null
   let proxyStore: ProxyStore | null = null
   const sessionPartitions = new WeakMap<Electron.Session, string>()
+  /** Tài khoản, hoặc trình duyệt "Trống" (id âm), có partition này. */
+  const browserOf = (partition: string): { id: number } | null =>
+    repo.listAccounts().find((a) => partitionFor(a.uid) === partition) ??
+    blanks.list().find((record) => partitionFor(record.uid) === partition) ??
+    null
+  const proxyOf = (browserId: number): ProxyServer | null => {
+    if (browserId > 0) return proxyStore?.forAccount(browserId) ?? null
+    const proxyId = blanks.get(browserId)?.proxyId ?? null
+    return proxyStore?.list().find((p) => p.id === proxyId) ?? null
+  }
   const publishProxies = (): void => {
     if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.proxiesChanged)
   }
@@ -310,10 +320,8 @@ void app.whenReady().then(() => {
       if (record) void blanks.remove(id).then(() => partitionCleaner.clear([record.uid]))
     },
     failedLoadPage: (partition, code, url) => {
-      const account = PROXY_ERROR_CODES.has(code)
-        ? repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
-        : undefined
-      const proxy = account ? (proxyStore?.forAccount(account.id) ?? null) : null
+      const browser = PROXY_ERROR_CODES.has(code) ? browserOf(partition) : null
+      const proxy = browser ? proxyOf(browser.id) : null
       if (!proxy) return loadErrorPage(url, code, uiLanguage)
       proxyManager?.failed(partition)
       publishProxies()
@@ -571,10 +579,16 @@ void app.whenReady().then(() => {
   proxyStore = new ProxyStore(db, vault)
   const proxies = proxyStore
   const manager = new ProxyManager({
-    store: proxies,
-    accountOf: (partition) =>
-      repo.listAccounts().find((a) => partitionFor(a.uid) === partition) ?? null,
+    store: {
+      forAccount: proxyOf,
+      withSecret: (id) => proxies.withSecret(id),
+      accountIds: (id) => [...proxies.accountIds(id), ...blanks.usingProxy(id)],
+      markBad: (id) => proxies.markBad(id),
+    },
+    accountOf: browserOf,
     partitionOf: (accountId) => {
+      const blank = blanks.get(accountId)
+      if (blank) return partitionFor(blank.uid)
       const account = repo.listAccounts().find((a) => a.id === accountId)
       return account ? partitionFor(account.uid) : null
     },
@@ -607,10 +621,12 @@ void app.whenReady().then(() => {
         : undefined,
   })
   const clipboardGuard = new ClipboardGuard(clipboard)
-  const uidOf = (accountId: number): string => {
-    const account = repo.listAccounts().find((a) => a.id === accountId)
-    if (!account) throw new NotFoundError()
-    return account.uid
+  /** Phiên của tài khoản hoặc trình duyệt "Trống" (id âm). */
+  const uidOf = (browserId: number): string => {
+    const found =
+      browserId < 0 ? blanks.get(browserId) : repo.listAccounts().find((a) => a.id === browserId)
+    if (!found) throw new NotFoundError()
+    return found.uid
   }
   /** Phiên và trang chủ của tài khoản (nút chép ở cột Cookie chỉ lấy cookie của trang chủ). */
   const homeOf = (accountId: number): { uid: string; homeUrl: string } => {
@@ -885,9 +901,7 @@ void app.whenReady().then(() => {
     },
     {
       suggest: async (accountId, text) => {
-        const uid = accountId < 0 ? blanks.get(accountId)?.uid : uidOf(accountId)
-        if (uid === undefined) throw new NotFoundError()
-        const ses = session.fromPartition(partitionFor(uid))
+        const ses = session.fromPartition(partitionFor(uidOf(accountId)))
         const search = await fetchSearchSuggestions((url, init) => ses.fetch(url, init), text)
         return { history: accountId < 0 ? [] : pageHistory.suggest(accountId, text), search }
       },
@@ -896,6 +910,11 @@ void app.whenReady().then(() => {
     createProxyService({
       store: proxies,
       manager,
+      dropFromBlanks: (ids) => {
+        const changed = blanks.dropProxies(ids)
+        if (changed.length > 0) tabs.refresh()
+        return changed
+      },
       check: checkProxy,
       readImportFile: async () => {
         const result = await dialog.showOpenDialog(win, {
@@ -956,9 +975,22 @@ void app.whenReady().then(() => {
         if (!blanks.get(browserId)?.pages.some((page) => page.id === pageId))
           throw new NotFoundError()
         const account = repo.createAccount({ typeId })
+        // Tài khoản đi tiếp bằng đúng proxy đã dùng để đăng nhập.
+        const { proxyId } = blanks.get(browserId)!
+        if (proxyId !== null) {
+          repo.updateAccounts([account.id], { proxyId })
+          publishProxies()
+        }
         await blanks.link(browserId, pageId, typeId, account.id)
         tabs.refresh()
         return account.id
+      },
+      setProxy: async (browserId, proxyId) => {
+        if (!blanks.get(browserId)) throw new NotFoundError()
+        if (proxyId !== null) proxies.get(proxyId)
+        if (!blanks.setProxy(browserId, proxyId)) return
+        tabs.refresh()
+        await manager.accountsChanged([browserId])
       },
     },
   )

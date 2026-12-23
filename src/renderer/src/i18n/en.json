@@ -11,7 +11,6 @@
   "sidebar": {
     "empty": "No account types yet. Add one in Manage accounts, “Account types” button.",
     "addType": "Add account type",
-    "moreActions": "More actions",
     "ram": "RAM {{value}}",
     "filter": "Filter accounts",
     "filterPlaceholder": "Filter by name, notes, tags…",
@@ -29,7 +28,6 @@
     "filterAlwaysOn": "Always on",
     "filterTypes": "Account types",
     "closeTab": "Close tab",
-    "open": "Open",
     "slot": "Browser no. {{slot}}",
     "filterBrowsers": "Filter open browsers",
     "openBlank": "Open a new browser",
@@ -635,7 +633,7 @@
     }
   },
   "cookies": {
-    "button": "Account cookies",
+    "button": "Cookies of this browser",
     "title": "Cookies: {{name}}",
     "search": "Search cookies",
     "searchPlaceholder": "Search by name, domain, value…",
@@ -813,7 +811,10 @@
       "usedOne_other": "{{count}} accounts use this proxy:",
       "usedMany_one": "1 account uses these proxies:",
       "usedMany_other": "{{count}} accounts use these proxies:",
-      "after": "After deleting, these accounts switch to “No proxy” and their open tabs reload.",
+      "after": "After deleting, they all switch to “No proxy” and open tabs reload.",
+      "usedBlanks_one": "1 empty browser uses it:",
+      "usedBlanks_other": "{{count}} empty browsers use it:",
+      "blank": "Browser {{slot}}",
       "unusedOne": "No account uses this proxy.",
       "unusedMany": "No account uses these proxies."
     },
@@ -1009,6 +1010,16 @@
     "current": "viewing",
     "openAt": "open as no. {{slot}}",
     "buttonBlank": "Choose an account for this browser"
+  },
+  "proxyPicker": {
+    "button": "Proxy of this browser: {{name}}",
+    "none": "No proxy",
+    "label": "Choose a proxy for this browser",
+    "search": "Find a proxy",
+    "searchPlaceholder": "Search by ID, name, address…",
+    "current": "in use",
+    "bad": "failed",
+    "manage": "Manage proxies…"
   },
   "switchAccount": {
     "title": "Switch to {{name}}?",

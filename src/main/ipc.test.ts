@@ -178,7 +178,11 @@ function setup() {
   const accountExport = {
     exportFile: vi.fn(() => Promise.resolve({ status: 'canceled' as const })),
   }
-  const blanks = { open: vi.fn(() => -1), save: vi.fn(() => Promise.resolve(17)) }
+  const blanks = {
+    open: vi.fn(() => -1),
+    save: vi.fn(() => Promise.resolve(17)),
+    setProxy: vi.fn(() => Promise.resolve()),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -493,8 +497,8 @@ describe('tab channels', () => {
     repo.listAccounts.mockReturnValueOnce([])
     tabs.snapshot.mockReturnValueOnce({
       tabs: [
-        { id: -1, blank: { typeId: 2, saved: {} } },
-        { id: -2, blank: { typeId: 5, saved: {} } },
+        { id: -1, blank: { typeId: 2, saved: {}, proxyId: null } },
+        { id: -2, blank: { typeId: 5, saved: {}, proxyId: null } },
         { id: 8, blank: null },
       ],
       activeId: null,
@@ -735,6 +739,12 @@ describe('update channels', () => {
     expect(blanks.open).toHaveBeenCalledWith(2)
     await expect(call(IPC.tabsSaveAccount, 'app://ok', -1, 5, 2)).resolves.toBe(17)
     expect(blanks.save).toHaveBeenCalledWith(-1, 5, 2)
+    await call(IPC.tabsSetBlankProxy, 'app://ok', -1, 4)
+    expect(blanks.setProxy).toHaveBeenLastCalledWith(-1, 4)
+    await call(IPC.tabsSetBlankProxy, 'app://ok', -1, null)
+    expect(blanks.setProxy).toHaveBeenLastCalledWith(-1, null)
+    expect(() => call(IPC.tabsSetBlankProxy, 'app://ok', -1, -4)).toThrow(/proxyId/)
+    expect(() => call(IPC.tabsSetBlankProxy, 'app://bad', -1, 4)).toThrow()
     call(IPC.tabsSwitchAccount, 'app://ok', -1, 4)
     expect(tabs.switchAccount).toHaveBeenCalledWith(-1, 4)
     call(IPC.tabsClose, 'app://ok', -1)
@@ -764,6 +774,10 @@ describe('update channels', () => {
     const { call, cookies } = setup()
     await call(IPC.cookiesList, 'app://ok', 3)
     expect(cookies.list).toHaveBeenCalledWith(3)
+    // Trình duyệt "Trống" (id âm) cũng mở được hộp Cookie.
+    await call(IPC.cookiesList, 'app://ok', -1)
+    expect(cookies.list).toHaveBeenLastCalledWith(-1)
+    expect(() => call(IPC.cookiesList, 'app://ok', 0)).toThrow(/id/)
     const cookie = { name: 'sid', value: 'v', domain: 'muse.ai' }
     await call(IPC.cookiesSave, 'app://ok', 3, cookie, null)
     expect(cookies.save).toHaveBeenCalledWith(

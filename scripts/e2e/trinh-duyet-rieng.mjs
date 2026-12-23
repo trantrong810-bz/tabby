@@ -83,7 +83,7 @@ const titleOf = async (id, want) => {
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const name = (label) => `#${accounts[label].id} (${label})`
-const picker = page.locator('.picker-button')
+const picker = page.locator('.picker:not(.proxy-picker) .picker-button')
 const pick = async (label) => {
   await picker.click()
   await page.locator(`.picker-option[title="${name(label)}"]`).click()

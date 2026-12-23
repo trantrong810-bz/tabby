@@ -4,7 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import { createMockApi, vaultStatus } from './test-api'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { makeTab } from './test-accounts'
+import { makeProxy, makeTab } from './test-accounts'
 import { initI18n } from './i18n'
 import type { Account, AccountType, VaultStatus } from '../../shared/types'
 
@@ -238,7 +238,7 @@ describe('App', () => {
     await user.type(input, 'muse.ai{Enter}')
     expect(window.api.navigateTab).toHaveBeenCalledWith(10, 'muse.ai')
     const row = screen.getByRole('img', { name: 'đang mở' }).closest('li')!
-    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
+    await user.pointer({ keys: '[MouseRight]', target: within(row).getByRole('button') })
     await user.click(within(row).getByRole('menuitem', { name: 'Đóng' }))
     expect(window.api.closeTab).toHaveBeenCalledWith(10)
   })
@@ -275,7 +275,9 @@ describe('App', () => {
       </I18nextProvider>,
     )
     const main = await screen.findByRole('main')
-    await user.click(await within(main).findByRole('button', { name: 'Cookie của tài khoản' }))
+    await user.click(
+      await within(main).findByRole('button', { name: 'Cookie của trình duyệt này' }),
+    )
     expect(await screen.findByRole('dialog', { name: 'Cookie: #10 (acc1) - u1' })).toBeTruthy()
     expect(window.api.listCookies).toHaveBeenCalledWith(10)
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
@@ -647,14 +649,14 @@ describe('App', () => {
         makeTab(id, {
           slot: 3,
           title: 'Đăng nhập',
-          blank: { typeId: 1, saved },
+          blank: { typeId: 1, saved, proxyId: null },
           pages: [
             { id: 11, home: true, url: FB, title: 'Đăng nhập', loading: false },
             { id: 12, home: false, url: `${FB}2`, title: 'Bảng tin', loading: false },
           ],
           activePageId: 11,
         })
-      async function setupEmpty(tabs = [emptyTab({ 11: null, 12: null })]) {
+      async function setupEmpty(tabs = [emptyTab({ 11: null, 12: null })], activeId = -1) {
         const { user } = await setup(0)
         cleanup()
         window.api = createMockApi({
@@ -662,7 +664,8 @@ describe('App', () => {
           listAccounts: vi.fn().mockResolvedValue([a, b, c]),
           listTabs: vi
             .fn()
-            .mockResolvedValue({ tabs: [...tabs, makeTab(2, { slot: 1 })], activeId: -1 }),
+            .mockResolvedValue({ tabs: [...tabs, makeTab(2, { slot: 1 })], activeId }),
+          listProxies: vi.fn().mockResolvedValue([makeProxy(4, { name: 'Viettel' })]),
         })
         render(
           <I18nextProvider i18n={await initI18n()}>
@@ -700,13 +703,40 @@ describe('App', () => {
           'Trống',
         ])
         expect(rows[1]!.getAttribute('aria-current')).toBe('true')
-        expect(screen.queryByRole('button', { name: 'Cookie' })).toBeNull()
         const loads = vi.mocked(window.api.listAccounts).mock.calls.length
         await user.click(screen.getByRole('button', { name: 'Lưu tài khoản' }))
         expect(window.api.saveAccountFromPage).toHaveBeenCalledWith(-1, 11, 1)
         await waitFor(() =>
           expect(vi.mocked(window.api.listAccounts).mock.calls.length).toBeGreaterThan(loads),
         )
+      })
+
+      it('chooses a proxy for the whole browser and opens its cookies', async () => {
+        const { user } = await setupEmpty()
+        await user.click(
+          screen.getByRole('button', { name: 'Proxy của trình duyệt này: Không proxy' }),
+        )
+        expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
+        await user.click(await screen.findByRole('option', { name: /Viettel/ }))
+        expect(window.api.setBlankProxy).toHaveBeenCalledWith(-1, 4)
+        expect(window.api.updateAccounts).not.toHaveBeenCalled()
+        await user.click(screen.getByRole('button', { name: 'Cookie của trình duyệt này' }))
+        expect(screen.getByRole('dialog', { name: 'Cookie: Trống' })).toBeTruthy()
+        expect(window.api.listCookies).toHaveBeenCalledWith(-1)
+      })
+
+      it('changes the proxy of the account when the browser has one', async () => {
+        const { user } = await setupEmpty([makeTab(1, { slot: 3 })], 1)
+        const button = await screen.findByRole('button', {
+          name: 'Proxy của trình duyệt này: Không proxy',
+        })
+        await user.click(button)
+        await user.click(await screen.findByRole('option', { name: /Viettel/ }))
+        expect(window.api.updateAccounts).toHaveBeenCalledWith([1], { proxyId: 4 })
+        expect(window.api.setBlankProxy).not.toHaveBeenCalled()
+        await user.click(button)
+        await user.click(screen.getByRole('button', { name: 'Quản lý proxy…' }))
+        expect(screen.getByRole('region', { name: 'Quản lý proxy' })).toBeTruthy()
       })
 
       it('names the unsaved tabs before closing', async () => {

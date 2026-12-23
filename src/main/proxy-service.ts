@@ -19,6 +19,8 @@ export const CHECK_CONCURRENCY = 4
 export interface ProxyServiceDeps {
   store: ProxyStore
   manager: Pick<ProxyManager, 'accountsChanged' | 'proxyChanged'>
+  /** Trình duyệt "Trống" đang dùng các proxy vừa xóa về "không dùng proxy"; trả id (âm) của chúng. */
+  dropFromBlanks(proxyIds: number[]): number[]
   /** Kết nối thử qua proxy tới dịch vụ trả IP (src/main/proxy-check.ts). */
   check(proxy: ProxyWithSecret): Promise<ProxyCheckResult>
   /** Hộp chọn file; trả nội dung hoặc null nếu hủy. Ném ValidationError nếu file quá lớn. */
@@ -59,7 +61,7 @@ export function createProxyService(deps: ProxyServiceDeps): ProxiesController {
     },
     async remove(ids) {
       const known = ids.filter((id) => store.list().some((p) => p.id === id))
-      const changed = store.remove(known)
+      const changed = [...store.remove(known), ...deps.dropFromBlanks(known)]
       await manager.accountsChanged(changed)
       deps.publish()
       return known.length

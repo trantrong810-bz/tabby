@@ -69,6 +69,7 @@ describe('BlankBrowsers', () => {
       pages: [],
       activePageId: 0,
       links: [],
+      proxyId: null,
     } satisfies BlankRecord)
     expect(blanks.list().map((r) => r.id)).toEqual([-1, -2])
     const done = blanks.remove(-2)
@@ -122,6 +123,7 @@ describe('BlankBrowsers', () => {
     expect(blanks.state(-1, pages)).toEqual({
       typeId: 1,
       saved: { 1: null, 2: null, 3: null, 4: null, 5: null },
+      proxyId: null,
     })
     await blanks.link(-1, 1, 1, 17)
     // Địa chỉ không thuộc loại nào: chỉ trang đã bấm mới tính là đã lưu.
@@ -270,5 +272,49 @@ describe('BlankBrowsers', () => {
     release()
     await Promise.all([first, second])
     expect(mirror).toHaveBeenCalledTimes(2)
+  })
+
+  it('remembers the proxy of a browser across restarts and writes only real changes', () => {
+    const { blanks, make, write } = setup()
+    blanks.create(1)
+    blanks.create(2)
+    write.mockClear()
+    expect(blanks.setProxy(-1, 7)).toBe(true)
+    expect(blanks.setProxy(-1, 7)).toBe(false)
+    expect(blanks.setProxy(-9, 7)).toBe(false)
+    expect(write).toHaveBeenCalledTimes(1)
+    const again = make()
+    expect(again.get(-1)?.proxyId).toBe(7)
+    expect(again.get(-2)?.proxyId).toBeNull()
+    expect(again.state(-1, [])).toEqual({ typeId: 1, saved: {}, proxyId: 7 })
+  })
+
+  it('reads browsers stored before proxies existed as using none, and ignores a bad proxy id', () => {
+    const old = { uid: 'x', typeId: 1, pages: [], activePageId: 0, links: [] }
+    const { blanks } = setup(
+      JSON.stringify([
+        { id: -1, ...old },
+        { id: -2, ...old, proxyId: 'x' },
+        { id: -3, ...old, proxyId: 4 },
+      ]),
+    )
+    expect(blanks.list().map((r) => r.proxyId)).toEqual([null, null, 4])
+  })
+
+  it('lists browsers of a proxy and lets them go when it is deleted', () => {
+    const { blanks, make, write } = setup()
+    for (const proxyId of [7, 8, 7]) blanks.setProxy(blanks.create(1).id, proxyId)
+    blanks.create(1)
+    expect(blanks.usingProxy(7)).toEqual([-1, -3])
+    write.mockClear()
+    expect(blanks.dropProxies([99])).toEqual([])
+    expect(write).not.toHaveBeenCalled()
+    expect(blanks.dropProxies([7, 99])).toEqual([-1, -3])
+    expect(write).toHaveBeenCalledTimes(1)
+    expect(
+      make()
+        .list()
+        .map((r) => r.proxyId),
+    ).toEqual([null, 8, null, null])
   })
 })

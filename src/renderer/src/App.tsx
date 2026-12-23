@@ -22,6 +22,7 @@ import { SettingsScreen, type SettingsSection } from './components/SettingsScree
 import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
 import { AccountsScreen } from './components/AccountsScreen'
+import { ProxyPicker } from './components/ProxyPicker'
 import { ProxiesScreen } from './components/ProxiesScreen'
 import { CookieDialog } from './components/CookieDialog'
 import { ActivityBar, type Feature } from './components/ActivityBar'
@@ -135,8 +136,10 @@ function UnlockedApp({
   } | null>(null)
   /** Hộp Loại tài khoản (mở từ màn Quản lý tài khoản). */
   const [typesOpen, setTypesOpen] = useState(false)
-  // Màn Quản lý proxy; editId: mở từ tên proxy ở bảng tài khoản (mở sẵn hộp sửa).
-  const [proxyScreen, setProxyScreen] = useState<{ editId: number | null; n: number } | null>(null)
+  // Màn Quản lý proxy; selectId: mở từ proxy của một tài khoản (chọn sẵn dòng đó).
+  const [proxyScreen, setProxyScreen] = useState<{ selectId: number | null; n: number } | null>(
+    null,
+  )
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
@@ -224,6 +227,7 @@ function UnlockedApp({
   const [addressPopup, setAddressPopup] = useState(false)
   const [credentialPopup, setCredentialPopup] = useState(false)
   const [pickerPopup, setPickerPopup] = useState(false)
+  const [proxyPopup, setProxyPopup] = useState(false)
   /** Đang hỏi trước khi đổi tài khoản của trình duyệt `from`. */
   const [switching, setSwitching] = useState<{ from: number; to: Account } | null>(null)
   /** Đang hỏi trước khi bỏ trình duyệt "Trống" còn tab chưa lưu; `to` null là đóng hẳn. */
@@ -294,9 +298,9 @@ function UnlockedApp({
   )
   const closeAccountsScreen = useCallback(() => setAccountsScreen(null), [])
   const closeProxyScreen = useCallback(() => setProxyScreen(null), [])
-  const openProxyScreen = (editId: number | null): void => {
+  const openProxyScreen = (selectId: number | null): void => {
     setAccountsScreen(null)
-    setProxyScreen((prev) => ({ editId, n: (prev?.n ?? 0) + 1 }))
+    setProxyScreen((prev) => ({ selectId, n: (prev?.n ?? 0) + 1 }))
   }
   /** Mở màn Quản lý tài khoản với các tài khoản này được chọn sẵn; bỏ bộ lọc để thấy đủ. */
   const manageAccounts = (ids: number[], text = ''): void => {
@@ -370,6 +374,14 @@ function UnlockedApp({
   )
   const pickedSet = useMemo(() => new Set(pickedIds), [pickedIds])
 
+  /** Đổi proxy cho cả trình duyệt; có tài khoản thì là proxy của tài khoản. */
+  const pickProxy = (tab: TabState, proxyId: number | null): void => {
+    const saved = tab.blank
+      ? window.api.setBlankProxy(tab.id, proxyId)
+      : window.api.updateAccounts([tab.id], { proxyId }).then(() => reload())
+    void saved.catch(() => undefined)
+  }
+
   const commands: PaletteCommand[] = [
     { id: 'add-type', label: t('sidebar.addType'), run: () => setModal({ kind: 'type' }) },
     // Không dùng mã PIN thì không có khóa app.
@@ -396,6 +408,7 @@ function UnlockedApp({
     addressPopup ||
     credentialPopup ||
     pickerPopup ||
+    proxyPopup ||
     switchTab !== undefined ||
     leavingPages.length > 0 ||
     savePopup ||
@@ -525,7 +538,8 @@ function UnlockedApp({
             key={proxyScreen.n}
             proxies={proxies}
             accounts={accounts}
-            initialEditId={proxyScreen.editId}
+            blanks={blanks}
+            initialSelectId={proxyScreen.selectId}
             pinEnabled={vault.pinEnabled}
             onShowAccounts={(proxyId) => {
               setProxyScreen(null)
@@ -598,23 +612,32 @@ function UnlockedApp({
                     void window.api.zoomTab(activeTab.id, 'reset')
                   }}
                 />
-                {activeTab.blank ? (
+                <ProxyPicker
+                  key={activeTab.id}
+                  proxies={proxies}
+                  current={
+                    activeTab.blank ? activeTab.blank.proxyId : (activeAccount?.proxyId ?? null)
+                  }
+                  onPick={(proxyId) => pickProxy(activeTab, proxyId)}
+                  onManage={() => openProxyScreen(null)}
+                  onPopupChange={setProxyPopup}
+                />
+                <button
+                  type="button"
+                  className="btn btn-icon btn-sm toolbar-cookie"
+                  aria-label={t('cookies.button')}
+                  title={t('cookies.button')}
+                  onClick={() => setCookieFor(activeTab.id)}
+                >
+                  <CookieIcon />
+                </button>
+                {activeTab.blank && (
                   <SaveAccount
                     tab={activeTab}
                     types={types}
                     onSaved={() => void reload()}
                     onPopupChange={setSavePopup}
                   />
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn-icon btn-sm toolbar-cookie"
-                    aria-label={t('cookies.button')}
-                    title={t('cookies.button')}
-                    onClick={() => setCookieFor(activeTab.id)}
-                  >
-                    <CookieIcon />
-                  </button>
                 )}
                 {activeAccount && (
                   <CredentialBar account={activeAccount} onPopupChange={setCredentialPopup} />
@@ -635,7 +658,7 @@ function UnlockedApp({
       {cookieOpen && activeTab && (
         <CookieDialog
           accountId={activeTab.id}
-          accountName={labelFor(activeTab.id)}
+          accountName={activeTab.blank ? t('sidebar.blank') : labelFor(activeTab.id)}
           pageUrl={activeTab.url}
           pages={activeTab.pages}
           activePageId={activeTab.activePageId}

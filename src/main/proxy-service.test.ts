@@ -26,9 +26,11 @@ async function setup(pinOk = true) {
   )
   const writeExportFile = vi.fn((text: string) => Promise.resolve(text.length > 0))
   const publish = vi.fn()
+  const dropFromBlanks = vi.fn<(ids: number[]) => number[]>(() => [])
   const service = createProxyService({
     store,
     manager,
+    dropFromBlanks,
     check,
     readImportFile: () => Promise.resolve('h.example:1:u:pw'),
     writeExportFile,
@@ -38,7 +40,7 @@ async function setup(pinOk = true) {
   })
   const type = repo.createAccountType({ name: 'FB', homeUrl: 'https://facebook.com/', color: null })
   const account = repo.createAccount({ typeId: type.id, label: 'A' })
-  return { service, store, repo, manager, check, writeExportFile, publish, account }
+  return { service, store, repo, manager, check, writeExportFile, publish, account, dropFromBlanks }
 }
 
 const input = {
@@ -74,6 +76,16 @@ describe('proxy service', () => {
     expect(manager.proxyChanged).toHaveBeenCalledWith(p.id)
     expect(await service.remove([p.id, 999])).toBe(1)
     expect(manager.accountsChanged).toHaveBeenCalledWith([account.id])
+  })
+
+  it('lets empty browsers go when their proxy is removed', async () => {
+    const { service, manager, repo, account, dropFromBlanks } = await setup()
+    const p = service.create(input)
+    repo.updateAccounts([account.id], { proxyId: p.id })
+    dropFromBlanks.mockReturnValue([-2])
+    await service.remove([p.id, 999])
+    expect(dropFromBlanks).toHaveBeenCalledWith([p.id])
+    expect(manager.accountsChanged).toHaveBeenCalledWith([account.id, -2])
   })
 
   it('tells the UI when accounts switch proxy, so account counts refresh', async () => {

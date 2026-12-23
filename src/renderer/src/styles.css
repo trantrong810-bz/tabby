@@ -860,16 +860,6 @@ select.input {
   align-items: center;
 }
 
-.row-menu .more-actions {
-  opacity: 0;
-}
-
-.account-item:hover .more-actions,
-.more-actions:focus-visible,
-.more-actions[aria-expanded='true'] {
-  opacity: 1;
-}
-
 /* Tiêu đề "Trình duyệt riêng" và nút + */
 .browsers-head {
   display: flex;
@@ -882,7 +872,7 @@ select.input {
   padding: var(--space-2) var(--space-3);
 }
 
-/* Trình duyệt "Trống" không có icon loại: chừa chỗ để chữ thẳng hàng. */
+/* Loại đã bị xóa nên không có icon: chừa chỗ để chữ thẳng hàng. */
 .row-icon-gap {
   flex: none;
   width: 16px;
@@ -945,17 +935,29 @@ select.input {
   text-align: right;
 }
 
-.account-item.picked .row-slot {
-  color: inherit;
-}
-
 .account-item .account-row {
   padding-left: var(--space-3);
   color: var(--sidebar-text-secondary);
 }
 
+/* Hai trạng thái không lẫn nhau: đang mở ở khung phải = nền đặc; đang chọn = chỉ có viền. Rê chuột chỉ
+   đổi nền, không gì trong hàng xê dịch. */
 .account-item .account-row[aria-current='true'] {
-  background: var(--color-surface-muted);
+  background: var(--sidebar-selected);
+  color: var(--color-accent-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.account-item .account-row[aria-current='true'] :is(.row-slot, .row-pin) {
+  color: inherit;
+}
+
+.account-item .account-row[aria-current='true'] .status-dot {
+  background: var(--color-accent-text);
+}
+
+.account-item:is(.focused, .picked) .account-row {
+  box-shadow: inset 0 0 0 1.5px var(--sidebar-focus);
   color: var(--color-text);
 }
 
@@ -1131,6 +1133,10 @@ select.input {
   justify-content: flex-start;
 }
 
+.picker-button > svg {
+  flex: none;
+}
+
 .picker-id {
   flex: none;
 }
@@ -1228,6 +1234,61 @@ select.input {
   font-style: italic;
 }
 
+/* Nút chọn proxy ở cuối thanh công cụ: danh sách neo mép phải để không tràn cửa sổ */
+.proxy-picker .picker-button {
+  max-width: 160px;
+}
+
+.proxy-picker .picker-popup {
+  right: 0;
+  left: auto;
+  width: 300px;
+}
+
+.proxy-dot,
+.proxy-dot-gap {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--space-1);
+}
+
+.proxy-dot {
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+}
+
+.proxy-dot.ok {
+  background: var(--color-running);
+}
+
+.proxy-dot.bad {
+  background: var(--color-danger);
+}
+
+.proxy-picker-manage {
+  width: 100%;
+  min-height: var(--row-height);
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  border: none;
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.proxy-picker-manage:hover {
+  background: var(--color-surface-hover);
+}
+
+.proxy-picker-manage:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .picker-empty {
   margin: 0;
   padding: var(--space-3);
@@ -1238,6 +1299,24 @@ select.input {
 @media (max-width: 1000px) {
   .picker-button .picker-name {
     display: none;
+  }
+
+  /* Đang dùng proxy (có chấm): giữ tên, cắt ngắn hơn. Không dùng thì chỉ còn quả địa cầu. */
+  .proxy-picker .picker-button {
+    max-width: 120px;
+  }
+
+  .picker-button .proxy-dot + .picker-name {
+    display: inline;
+  }
+
+  /* Có thêm nút Lưu tài khoản thì hết chỗ cho tên. */
+  .toolbar:has(.save-account) .proxy-picker .picker-button .picker-name {
+    display: none;
+  }
+
+  .toolbar:has(.save-account) .proxy-picker .proxy-dot {
+    margin-right: 0;
   }
 }
 
@@ -1485,36 +1564,6 @@ select.input {
   display: flex;
   align-items: center;
   gap: 2px;
-}
-
-/* Bấm một lần chỉ chọn tài khoản (tô sáng); nút "Mở" hiện khi rê chuột hoặc khi hàng đang được chọn
-   (rà soát UI 2026-12-21, mục 6). */
-.account-item.focused > .nav-row {
-  background: var(--sidebar-hover);
-  box-shadow: inset 2px 0 0 var(--sidebar-focus);
-  color: var(--color-text);
-}
-
-.account-item .open-account {
-  display: none;
-  height: 22px;
-  padding: 0 var(--space-2);
-  font-size: var(--font-size-xs);
-}
-
-.account-item:hover .open-account,
-.account-item.focused .open-account,
-.account-item .open-account:focus-visible {
-  display: inline-flex;
-}
-
-.account-item:is(:hover, .focused) > .nav-row {
-  padding-right: 72px;
-}
-
-/* Không có nút "Mở" (đang xem tài khoản này): chỉ chừa chỗ cho nút ⋯. */
-.account-item.viewing:is(:hover, .focused) > .nav-row {
-  padding-right: var(--space-6);
 }
 
 /* ===== Hộp thoại, form, màn khóa, Cài đặt (UI-4b) =====
@@ -2503,12 +2552,6 @@ h3 {
 
 .tree-rows > li {
   height: var(--row-height);
-}
-
-.account-item.picked > .nav-row,
-.account-item.picked > .nav-row:hover {
-  background: var(--color-selected);
-  color: var(--color-accent-text);
 }
 
 .account-item.picked > .nav-row > svg {
