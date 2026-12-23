@@ -45,6 +45,7 @@ function setup() {
   const partitions = { clear: vi.fn(() => Promise.resolve()) }
   const tabs = {
     snapshot: vi.fn(() => ({ tabs: [], activeId: null })),
+    show: vi.fn(),
     open: vi.fn(),
     ensureRunning: vi.fn(),
     close: vi.fn(),
@@ -177,6 +178,7 @@ function setup() {
   const accountExport = {
     exportFile: vi.fn(() => Promise.resolve({ status: 'canceled' as const })),
   }
+  const blanks = { open: vi.fn(() => -1), save: vi.fn(() => Promise.resolve(17)) }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -196,6 +198,7 @@ function setup() {
     proxies,
     accountImport,
     accountExport,
+    blanks,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -218,6 +221,7 @@ function setup() {
     proxies,
     accountImport,
     accountExport,
+    blanks,
     call,
   }
 }
@@ -412,7 +416,7 @@ describe('tab channels', () => {
     call(IPC.tabsClosePage, 'app://ok', 1, 7)
     expect(tabs.closePage).toHaveBeenCalledWith(1, 7)
     expect(() => call(IPC.tabsClosePage, 'app://ok', 1, 'x')).toThrow(/id/)
-    expect(() => call(IPC.tabsActivatePage, 'app://ok', -1, 7)).toThrow(/id/)
+    expect(() => call(IPC.tabsActivatePage, 'app://ok', 0, 7)).toThrow(/id/)
     call(IPC.tabsZoom, 'app://ok', 1, 'in')
     expect(tabs.zoom).toHaveBeenCalledWith(1, 'in')
     expect(() => call(IPC.tabsZoom, 'app://ok', 1, 'big')).toThrow(/action/)
@@ -485,6 +489,18 @@ describe('tab channels', () => {
     call(IPC.accountTypesRemove, 'app://ok', 2)
     expect(repo.listAccounts).toHaveBeenCalledWith(2)
     expect(tabs.closeMany).toHaveBeenCalledWith([3, 4])
+    // Trình duyệt "Trống" của loại bị xóa cũng đóng.
+    repo.listAccounts.mockReturnValueOnce([])
+    tabs.snapshot.mockReturnValueOnce({
+      tabs: [
+        { id: -1, blank: { typeId: 2, saved: {} } },
+        { id: -2, blank: { typeId: 5, saved: {} } },
+        { id: 8, blank: null },
+      ],
+      activeId: null,
+    } as never)
+    call(IPC.accountTypesRemove, 'app://ok', 2)
+    expect(tabs.closeMany).toHaveBeenLastCalledWith([-1])
   })
 })
 
@@ -711,6 +727,24 @@ describe('update channels', () => {
     expect(() => call(IPC.tabsSwitchAccount, 'app://ok', 3, '4')).toThrow(/toId/)
     expect(() => call(IPC.tabsSwitchAccount, 'app://ok', 0, 4)).toThrow(/fromId/)
     expect(() => call(IPC.tabsSwitchAccount, 'app://bad', 3, 4)).toThrow()
+  })
+
+  it('opens empty browsers, saves their pages, and takes their negative ids for tab actions', async () => {
+    const { call, tabs, blanks } = setup()
+    expect(call(IPC.tabsOpenBlank, 'app://ok', 2)).toBe(-1)
+    expect(blanks.open).toHaveBeenCalledWith(2)
+    await expect(call(IPC.tabsSaveAccount, 'app://ok', -1, 5, 2)).resolves.toBe(17)
+    expect(blanks.save).toHaveBeenCalledWith(-1, 5, 2)
+    call(IPC.tabsSwitchAccount, 'app://ok', -1, 4)
+    expect(tabs.switchAccount).toHaveBeenCalledWith(-1, 4)
+    call(IPC.tabsClose, 'app://ok', -1)
+    expect(tabs.close).toHaveBeenCalledWith(-1)
+    expect(() => call(IPC.tabsOpenBlank, 'app://ok', -2)).toThrow(/typeId/)
+    expect(() => call(IPC.tabsSaveAccount, 'app://ok', 0, 5, 2)).toThrow(/browserId/)
+    expect(() => call(IPC.tabsSaveAccount, 'app://ok', -1, 'x', 2)).toThrow(/pageId/)
+    expect(() => call(IPC.tabsSwitchAccount, 'app://ok', 3, -1)).toThrow(/toId/)
+    expect(() => call(IPC.tabsOpen, 'app://ok', -1)).toThrow(/id/)
+    expect(() => call(IPC.tabsSaveAccount, 'app://bad', -1, 5, 2)).toThrow()
   })
 
   it('counts and copies account cookies, checking the input', async () => {

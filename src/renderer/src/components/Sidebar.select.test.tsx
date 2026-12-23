@@ -78,7 +78,7 @@ async function setup(accounts: Account[] = ACCOUNTS) {
         }}
         onSelectAccount={spies.onSelectAccount}
         onAddType={vi.fn()}
-        onAddAccount={vi.fn()}
+        onOpenBlank={vi.fn()}
         onEditType={vi.fn()}
         onDeleteType={vi.fn()}
         onEditAccount={vi.fn()}

@@ -5,6 +5,7 @@ import { secureWebContents, TabManager, TabUnloadedError, type TabView } from '.
 
 const UID1 = '11111111-1111-4111-8111-111111111111'
 const UID2 = '22222222-2222-4222-8222-222222222222'
+const UID4 = '44444444-4444-4444-8444-444444444444'
 const UID3 = '33333333-3333-4333-8333-333333333333'
 
 class FakeWebContents extends EventEmitter {
@@ -50,12 +51,16 @@ function setup() {
   const onFavicon = vi.fn()
   const onVisit = vi.fn()
   const onTitle = vi.fn()
+  const onOpened = vi.fn()
+  const onClosed = vi.fn()
+  const saved: Record<number, { browserId: number; pageId: number }> = {}
   const views: ReturnType<typeof fakeView>[] = []
   const host = { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() }
   const accounts: Record<number, { uid: string; homeUrl: string }> = {
     1: { uid: UID1, homeUrl: 'https://www.facebook.com/' },
     2: { uid: UID2, homeUrl: 'https://muse.ai/' },
     3: { uid: UID3, homeUrl: 'https://www.facebook.com/' },
+    [-1]: { uid: UID4, homeUrl: 'https://www.facebook.com/' },
   }
   const tabs = new TabManager({
     host,
@@ -68,8 +73,12 @@ function setup() {
     onFavicon,
     onVisit,
     onTitle,
+    blankState: () => ({ typeId: 1, saved: {} }),
+    savedIn: (id) => saved[id] ?? null,
+    onOpened,
+    onClosed,
   })
-  return { tabs, views, host, onFavicon, onVisit, onTitle }
+  return { tabs, views, host, onFavicon, onVisit, onTitle, saved, onOpened, onClosed }
 }
 
 describe('TabManager', () => {
@@ -208,6 +217,7 @@ describe('TabManager', () => {
           ],
           activePageId: expect.any(Number) as number,
           slot: 1,
+          blank: null,
           zoom: 1,
         },
       ],
@@ -850,5 +860,77 @@ describe('TabManager.switchAccount', () => {
     tabs.switchAccount(2, 3)
     expect(tabs.snapshot().activeId).toBe(1)
     expect(tabs.has(3)).toBe(true)
+  })
+})
+
+describe('TabManager with empty browsers', () => {
+  const FB = 'https://www.facebook.com/'
+
+  it('marks them and tells when a browser opens and closes for good', () => {
+    const { tabs, onOpened, onClosed } = setup()
+    tabs.open(1)
+    tabs.open(-1)
+    expect(tabs.snapshot().tabs.map((t) => t.blank)).toEqual([null, { typeId: 1, saved: {} }])
+    expect(onOpened.mock.calls).toEqual([[1], [-1]])
+    tabs.activate(1)
+    tabs.unload(-1)
+    expect(onClosed).not.toHaveBeenCalled()
+    tabs.switchAccount(-1, 3)
+    tabs.close(1)
+    expect(onClosed.mock.calls).toEqual([[-1], [1]])
+  })
+
+  it('goes to the tab an account was saved from instead of opening it again', () => {
+    const { tabs, views, saved } = setup()
+    tabs.open(-1)
+    const pageId = tabs.openPage(-1, 'https://muse.ai/')
+    tabs.activatePage(-1, tabs.snapshot().tabs[0]!.pages[0]!.id)
+    saved[2] = { browserId: -1, pageId }
+    tabs.open(1)
+    tabs.show(2)
+    expect(tabs.snapshot()).toMatchObject({ activeId: -1 })
+    expect(tabs.snapshot().tabs[0]!.activePageId).toBe(pageId)
+    expect(tabs.has(2)).toBe(false)
+    // Chọn ở trình duyệt khác cũng vậy.
+    tabs.activate(1)
+    tabs.switchAccount(1, 2)
+    expect(tabs.snapshot().activeId).toBe(-1)
+    expect(tabs.has(1)).toBe(true)
+    expect(views).toHaveLength(3)
+    // Chọn ngay trong trình duyệt "Trống" đó: nó trở thành trình duyệt của tài khoản.
+    tabs.switchAccount(-1, 2)
+    expect(tabs.has(-1)).toBe(false)
+    expect(tabs.snapshot().activeId).toBe(2)
+    expect(views.at(-1)!.partition).toBe(`persist:acc-${UID2}`)
+  })
+
+  it('opens the account when the saved tab is gone or the account is open by itself', () => {
+    const { tabs, saved } = setup()
+    saved[2] = { browserId: -1, pageId: 99 }
+    tabs.show(2)
+    expect(tabs.snapshot().activeId).toBe(2)
+    tabs.open(-1)
+    saved[2] = { browserId: -1, pageId: tabs.snapshot().tabs[1]!.activePageId }
+    tabs.show(2)
+    expect(tabs.snapshot().activeId).toBe(2)
+  })
+
+  it('restores tabs without loading them, and never reuses their page ids', () => {
+    const { tabs, views } = setup()
+    const pages = [
+      { id: 5, home: true, url: FB, title: 'Facebook' },
+      { id: 8, home: false, url: 'https://muse.ai/', title: 'Muse' },
+    ]
+    tabs.restore(-1, pages, 8)
+    tabs.restore(-1, [], 0)
+    expect(views).toHaveLength(0)
+    expect(tabs.snapshot()).toMatchObject({
+      activeId: null,
+      tabs: [{ id: -1, slot: 1, status: 'unloaded', title: 'Muse', activePageId: 8 }],
+    })
+    tabs.activate(-1)
+    expect(views).toHaveLength(1)
+    expect(views[0]!.webContents.loadURL).toHaveBeenCalledWith('https://muse.ai/')
+    expect(tabs.openPage(-1, FB)).toBe(9)
   })
 })

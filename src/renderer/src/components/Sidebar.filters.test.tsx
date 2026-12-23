@@ -70,7 +70,7 @@ async function setup() {
         onFilterChange={setFilter}
         onSelectAccount={vi.fn()}
         onAddType={vi.fn()}
-        onAddAccount={vi.fn()}
+        onOpenBlank={vi.fn()}
         onEditType={vi.fn()}
         onDeleteType={vi.fn()}
         onEditAccount={vi.fn()}

@@ -21,6 +21,7 @@ import { openDatabase } from './db'
 import { registerIpc } from './ipc'
 import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
 import { createCookieFlusher } from './cookie-flush'
+import { BlankBrowsers } from './blank-browsers'
 import { createCookieEditor, createCookieReader } from './cookies'
 import { createAccountImporter, type AccountImporter } from './account-import'
 import { createAccountExporter } from './account-export'
@@ -134,11 +135,39 @@ void app.whenReady().then(() => {
   const db = openDatabase(dbPath)
   const repo = createRepository(db)
   const pageHistory = createPageHistory(db)
+  const partitionCleaner = createPartitionCleaner({
+    fromPartition: (partition) => session.fromPartition(partition),
+    removeDir: (path) => rm(path, { recursive: true, force: true }),
+    log: (message, error) => console.error(`[partitions] ${message}`, error ?? ''),
+  })
+  const blankSettings = new Settings(db)
+  const cookieEditor = createCookieEditor({
+    fromPartition: (partition) => session.fromPartition(partition),
+  })
+  // Trình duyệt "Trống": chưa thuộc tài khoản nào, có partition riêng, giữ lại khi tắt app.
+  const blanks = new BlankBrowsers({
+    read: () => blankSettings.get('blankBrowsers'),
+    write: (value) =>
+      value === null
+        ? blankSettings.delete('blankBrowsers')
+        : blankSettings.set('blankBrowsers', value),
+    types: () => repo.listAccountTypes(),
+    accountUid: (accountId) => repo.listAccounts().find((a) => a.id === accountId)?.uid ?? null,
+    cookies: (uid) => cookieEditor.list(uid),
+    mirror: async (uid, records, site) => {
+      await cookieEditor.mirror(uid, records, site)
+      // Tài khoản không mở nên không có ai nghe cookie đổi: tự hẹn ghi xuống đĩa và đếm lại.
+      cookieFlusher.changed(partitionFor(uid))
+    },
+    onChanged: () => tabs.refresh(),
+    newUid: randomUUID,
+  })
   sweepOrphanPartitions(
     db
       .prepare('SELECT uid FROM accounts')
       .all()
       .map((row) => String(row.uid)),
+    blanks.list().map((record) => record.uid),
   )
   const appName = app.getName()
   // Mặc định cho mọi trang (kể cả popup): không có "Electron/x" trong user agent.
@@ -235,6 +264,11 @@ void app.whenReady().then(() => {
   const cookieFlusher = createCookieFlusher({
     flush: (partition) => session.fromPartition(partition).cookies.flushStore(),
     onFlushed: (partition) => {
+      const blank = blanks.list().find((record) => partitionFor(record.uid) === partition)
+      if (blank) {
+        void blanks.sync(blank.id)
+        return
+      }
       const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
       const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
       if (!account || !type) return
@@ -249,10 +283,31 @@ void app.whenReady().then(() => {
   })
   /** Ngôn ngữ giao diện do renderer báo (app:setLanguage); trang lỗi proxy dùng nó. */
   let uiLanguage: 'vi' | 'en' = 'vi'
+  /** Lần chép cookie cuối sang tài khoản sắp mở (theo partition); trang chờ xong mới tải. */
+  const lastCopies = new Map<string, Promise<void>>()
+  /** Đang tắt app: đóng tab nhưng giữ trình duyệt "Trống" cho lần sau. */
+  let quitting = false
   const tabs = new TabManager({
     zoom: zoomStore,
-    prepareLoad: (partition, wc) =>
-      proxyManager ? proxyManager.prepare(partition, wc) : Promise.reject(new Error('not ready')),
+    prepareLoad: async (partition, wc) => {
+      if (!proxyManager) throw new Error('not ready')
+      await lastCopies.get(partition)
+      await proxyManager.prepare(partition, wc)
+    },
+    blankState: (id, pages) => blanks.state(id, pages),
+    savedIn: (accountId) => blanks.locate(accountId),
+    onOpened: (id) => {
+      const uid = id > 0 ? repo.listAccounts().find((a) => a.id === id)?.uid : undefined
+      if (uid === undefined || blanks.locate(id) === null) return
+      // Tài khoản được mở riêng: nhận cookie mới nhất từ trình duyệt "Trống" rồi mới tải trang.
+      const partition = partitionFor(uid)
+      const copy = blanks.detach(id).finally(() => lastCopies.delete(partition))
+      lastCopies.set(partition, copy)
+    },
+    onClosed: (id) => {
+      const record = id < 0 && !quitting ? blanks.get(id) : null
+      if (record) void blanks.remove(id).then(() => partitionCleaner.clear([record.uid]))
+    },
     failedLoadPage: (partition, code, url) => {
       const account = PROXY_ERROR_CODES.has(code)
         ? repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
@@ -271,6 +326,9 @@ void app.whenReady().then(() => {
       },
       removeView: (view) => win.contentView.removeChildView(view as WebContentsView),
       publish: (snapshot) => {
+        if (!quitting)
+          for (const tab of snapshot.tabs)
+            if (tab.id < 0) blanks.remember(tab.id, tab.pages, tab.activePageId)
         if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.tabsChanged, snapshot)
       },
     },
@@ -318,14 +376,26 @@ void app.whenReady().then(() => {
     },
     setFrozen: (wc, frozen) => void freezer(wc, frozen),
     resolveAccount: (accountId) => {
+      if (accountId < 0) {
+        const record = blanks.get(accountId)
+        const type = repo.listAccountTypes().find((t) => t.id === record?.typeId)
+        return record && type ? { uid: record.uid, homeUrl: type.homeUrl } : null
+      }
       const account = repo.listAccounts().find((a) => a.id === accountId)
       if (!account) return null
       const type = repo.listAccountTypes().find((t) => t.id === account.typeId)
       return type ? { uid: account.uid, homeUrl: type.homeUrl } : null
     },
-    onFavicon: (accountId, urls) => typeIcons?.fromPage(accountId, urls),
-    onVisit: (accountId, url, title) => pageHistory.record(accountId, url, title),
-    onTitle: (accountId, url, title) => pageHistory.setTitle(accountId, url, title),
+    // Lịch sử gợi ý và icon loại đi theo tài khoản: trình duyệt "Trống" (id âm) không có.
+    onFavicon: (accountId, urls) => {
+      if (accountId > 0) typeIcons?.fromPage(accountId, urls)
+    },
+    onVisit: (accountId, url, title) => {
+      if (accountId > 0) pageHistory.record(accountId, url, title)
+    },
+    onTitle: (accountId, url, title) => {
+      if (accountId > 0) pageHistory.setTitle(accountId, url, title)
+    },
   })
   // Ctrl + =/−/0 khi giao diện app đang giữ bàn phím (ô địa chỉ...): zoom trang đang xem như
   // Chrome, không để menu mặc định của Electron zoom cả giao diện app.
@@ -342,7 +412,12 @@ void app.whenReady().then(() => {
       return buildSample({
         now: new Date(),
         processes: app.getAppMetrics(),
-        tabs: tabs.processes().map((t) => ({ ...t, label: labels.get(t.accountId) ?? '' })),
+        tabs: tabs.processes().map((t) => ({
+          ...t,
+          label:
+            labels.get(t.accountId) ??
+            (t.accountId < 0 ? (uiLanguage === 'vi' ? 'Trống' : 'Empty') : ''),
+        })),
         freeSystemKB: Math.round(freemem() / 1024),
         totalSystemKB: Math.round(totalmem() / 1024),
         ramCapKB: lifecycle.capKB(),
@@ -522,9 +597,6 @@ void app.whenReady().then(() => {
         : undefined,
   })
   const clipboardGuard = new ClipboardGuard(clipboard)
-  const cookieEditor = createCookieEditor({
-    fromPartition: (partition) => session.fromPartition(partition),
-  })
   const uidOf = (accountId: number): string => {
     const account = repo.listAccounts().find((a) => a.id === accountId)
     if (!account) throw new NotFoundError()
@@ -620,6 +692,10 @@ void app.whenReady().then(() => {
       lockOverlay.hide()
       lockSnapshot.clear()
       // Tài khoản "luôn chạy" mở sẵn ở nền (đã mở rồi thì thôi).
+      for (const { id, uid, pages, activePageId } of blanks.list()) {
+        if (pages.length > 0) tabs.restore(id, pages, activePageId)
+        else void blanks.remove(id).then(() => partitionCleaner.clear([uid]))
+      }
       lifecycle.openAlwaysOn()
       await mcp.unlocked()
     },
@@ -729,11 +805,7 @@ void app.whenReady().then(() => {
       },
     },
     security,
-    createPartitionCleaner({
-      fromPartition: (partition) => session.fromPartition(partition),
-      removeDir: (path) => rm(path, { recursive: true, force: true }),
-      log: (message, error) => console.error(`[partitions] ${message}`, error ?? ''),
-    }),
+    partitionCleaner,
     {
       get: () => readLifecycleSettings((key) => settings.get(key)),
       set: (value) => {
@@ -803,11 +875,11 @@ void app.whenReady().then(() => {
     },
     {
       suggest: async (accountId, text) => {
-        const account = repo.listAccounts().find((a) => a.id === accountId)
-        if (!account) throw new NotFoundError()
-        const ses = session.fromPartition(partitionFor(account.uid))
+        const uid = accountId < 0 ? blanks.get(accountId)?.uid : uidOf(accountId)
+        if (uid === undefined) throw new NotFoundError()
+        const ses = session.fromPartition(partitionFor(uid))
         const search = await fetchSearchSuggestions((url, init) => ses.fetch(url, init), text)
-        return { history: pageHistory.suggest(accountId, text), search }
+        return { history: accountId < 0 ? [] : pageHistory.suggest(accountId, text), search }
       },
       clipboardText: async () => (await clipboard.readText()).slice(0, 2048),
     },
@@ -863,6 +935,22 @@ void app.whenReady().then(() => {
       },
       language: () => uiLanguage,
     }),
+    {
+      open: (typeId) => {
+        if (!repo.listAccountTypes().some((t) => t.id === typeId)) throw new NotFoundError()
+        const { id } = blanks.create(typeId)
+        tabs.open(id)
+        return id
+      },
+      save: async (browserId, pageId, typeId) => {
+        if (!blanks.get(browserId)?.pages.some((page) => page.id === pageId))
+          throw new NotFoundError()
+        const account = repo.createAccount({ typeId })
+        await blanks.link(browserId, pageId, typeId, account.id)
+        tabs.refresh()
+        return account.id
+      },
+    },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()
@@ -875,6 +963,7 @@ void app.whenReady().then(() => {
   win.on('close', () => {
     recorder.stop()
     lifecycle.stop()
+    quitting = true
     tabs.closeAll()
     cookieFlusher.stop()
   })
@@ -891,8 +980,9 @@ void app.whenReady().then(() => {
  * (Windows giữ file khi session còn mở). Chạy trước khi mở bất kỳ tab nào.
  * Không có tài khoản nào thì bỏ qua, để không xóa nhầm khi file dữ liệu bị mất hay hỏng.
  */
-function sweepOrphanPartitions(knownUids: string[]): void {
-  if (knownUids.length === 0) return
+function sweepOrphanPartitions(accountUids: string[], blankUids: string[]): void {
+  if (accountUids.length === 0) return
+  const knownUids = [...accountUids, ...blankUids]
   const dir = join(app.getPath('userData'), 'Partitions')
   if (!existsSync(dir)) return
   try {

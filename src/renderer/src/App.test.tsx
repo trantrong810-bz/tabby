@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { createMockApi, vaultStatus } from './test-api'
@@ -175,6 +175,7 @@ describe('App', () => {
           pages: [],
           activePageId: 0,
           slot: 1,
+          blank: null,
           zoom: 1,
         },
       ],
@@ -209,6 +210,7 @@ describe('App', () => {
           pages: [],
           activePageId: 0,
           slot: 1,
+          blank: null,
           zoom: 1,
         },
       ],
@@ -259,6 +261,7 @@ describe('App', () => {
           pages: [],
           activePageId: 0,
           slot: 1,
+          blank: null,
           zoom: 1,
         },
       ],
@@ -294,6 +297,7 @@ describe('App', () => {
           pages: [],
           activePageId: 0,
           slot: 1,
+          blank: null,
           zoom: 1,
         },
       ],
@@ -327,6 +331,7 @@ describe('App', () => {
           pages: [],
           activePageId: 0,
           slot: 1,
+          blank: null,
           zoom: 1,
         },
       ],
@@ -374,6 +379,7 @@ describe('App', () => {
           pages: [],
           activePageId: 0,
           slot: 1,
+          blank: null,
           zoom: 1,
         },
       ],
@@ -616,15 +622,121 @@ describe('App', () => {
       expect(within(screenEl).getByText('Đã chọn 2')).toBeTruthy()
     })
 
-    it('shows the account manager after adding an account from the sidebar', async () => {
-      const { user } = await setup(0)
-      await user.click(await screen.findByRole('button', { name: 'Thêm tài khoản vào loại' }))
-      await user.click(
-        within(screen.getByRole('dialog', { name: 'Thêm tài khoản' })).getByRole('button', {
-          name: 'Lưu',
-        }),
-      )
-      expect(await screen.findByRole('region', { name: 'Quản lý tài khoản' })).toBeTruthy()
+    describe('empty browser', () => {
+      const FB = 'https://www.facebook.com/'
+      const emptyTab = (saved: Record<number, number | null>, id = -1) =>
+        makeTab(id, {
+          slot: 3,
+          title: 'Đăng nhập',
+          blank: { typeId: 1, saved },
+          pages: [
+            { id: 11, home: true, url: FB, title: 'Đăng nhập', loading: false },
+            { id: 12, home: false, url: `${FB}2`, title: 'Bảng tin', loading: false },
+          ],
+          activePageId: 11,
+        })
+      async function setupEmpty(tabs = [emptyTab({ 11: null, 12: null })]) {
+        const { user } = await setup(0)
+        cleanup()
+        window.api = createMockApi({
+          listAccountTypes: vi.fn().mockResolvedValue([type]),
+          listAccounts: vi.fn().mockResolvedValue([a, b, c]),
+          listTabs: vi
+            .fn()
+            .mockResolvedValue({ tabs: [...tabs, makeTab(2, { slot: 1 })], activeId: -1 }),
+        })
+        render(
+          <I18nextProvider i18n={await initI18n()}>
+            <App />
+          </I18nextProvider>,
+        )
+        await screen.findByRole('button', { name: 'Lưu tài khoản' }).catch(() => undefined)
+        const pick = async (name: RegExp): Promise<void> => {
+          await user.click(
+            screen.getByRole('button', { name: 'Chọn tài khoản cho trình duyệt này' }),
+          )
+          await user.click(screen.getByRole('option', { name }))
+        }
+        const closeFromMenu = async (): Promise<void> => {
+          fireEvent.contextMenu(document.querySelector('.blank-label')!)
+          await user.click(screen.getByRole('menuitem', { name: 'Đóng tab' }))
+        }
+        return { user, pick, closeFromMenu }
+      }
+
+      it('opens from the + next to a type, leaving the management screen', async () => {
+        const { user } = await setup(0)
+        await user.click(await screen.findByRole('button', { name: 'Quản lý tài khoản' }))
+        await user.click(screen.getByRole('button', { name: 'Mở trình duyệt mới' }))
+        expect(window.api.openBlankBrowser).toHaveBeenCalledWith(1)
+        expect(screen.queryByRole('region', { name: 'Quản lý tài khoản' })).toBeNull()
+      })
+
+      it('has its own row, no account tools, and saves the tab', async () => {
+        const { user } = await setupEmpty()
+        const rows = [...document.querySelectorAll('.account-row')]
+        expect(rows.map((el) => el.querySelector('.account-label')!.textContent)).toEqual([
+          '#2 (Shop 2)',
+          'Trống',
+        ])
+        expect(rows[1]!.getAttribute('aria-current')).toBe('true')
+        expect(screen.queryByRole('button', { name: 'Cookie' })).toBeNull()
+        const loads = vi.mocked(window.api.listAccounts).mock.calls.length
+        await user.click(screen.getByRole('button', { name: 'Lưu tài khoản' }))
+        expect(window.api.saveAccountFromPage).toHaveBeenCalledWith(-1, 11, 1)
+        await waitFor(() =>
+          expect(vi.mocked(window.api.listAccounts).mock.calls.length).toBeGreaterThan(loads),
+        )
+      })
+
+      it('names the unsaved tabs before closing', async () => {
+        const { user, closeFromMenu } = await setupEmpty([emptyTab({ 11: 17, 12: null })])
+        await closeFromMenu()
+        const dialog = screen.getByRole('dialog', {
+          name: 'Đóng trình duyệt khi chưa lưu tài khoản?',
+        })
+        expect(
+          within(dialog)
+            .getAllByRole('listitem')
+            .map((li) => li.textContent),
+        ).toEqual(['Bảng tin (www.facebook.com)'])
+        expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
+        await user.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+        expect(window.api.closeTab).not.toHaveBeenCalled()
+        await closeFromMenu()
+        await user.click(screen.getByRole('button', { name: 'Đóng, không lưu' }))
+        expect(window.api.closeTab).toHaveBeenCalledWith(-1)
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+
+      it('closes at once when every tab is saved', async () => {
+        const { closeFromMenu } = await setupEmpty([emptyTab({ 11: 17, 12: 17 })])
+        await closeFromMenu()
+        expect(window.api.closeTab).toHaveBeenCalledWith(-1)
+      })
+
+      it('asks once, about unsaved tabs, before becoming an account', async () => {
+        const { user, pick } = await setupEmpty()
+        await pick(/Shop 3/)
+        expect(window.api.switchAccount).not.toHaveBeenCalled()
+        await user.click(screen.getByRole('button', { name: 'Đổi, không lưu' }))
+        expect(window.api.switchAccount).toHaveBeenCalledExactlyOnceWith(-1, 3)
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+
+      it('just goes to an account that is open, or saved in another empty browser', async () => {
+        const { pick } = await setupEmpty([
+          emptyTab({ 11: null, 12: null }),
+          emptyTab({ 11: 3, 12: 3 }, -2),
+        ])
+        await pick(/Shop 2/)
+        await pick(/Shop 3/)
+        expect(vi.mocked(window.api.switchAccount).mock.calls).toEqual([
+          [-1, 2],
+          [-1, 3],
+        ])
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
     })
   })
 })

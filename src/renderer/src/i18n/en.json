@@ -11,7 +11,6 @@
   "sidebar": {
     "empty": "No account types yet.",
     "addType": "Add account type",
-    "addAccount": "Add account to type",
     "moreActions": "More actions",
     "collapse": "Collapse",
     "expand": "Expand",
@@ -36,7 +35,9 @@
     "open": "Open",
     "typesHeading": "Account types",
     "slot": "Browser no. {{slot}}",
-    "filterBrowsers": "Filter open browsers"
+    "filterBrowsers": "Filter open browsers",
+    "openBlank": "Open a new browser",
+    "blank": "Empty"
   },
   "main": {
     "emptyTitle": "No account open yet",
@@ -46,8 +47,8 @@
   "intro": {
     "title": "Welcome to Tabby",
     "lead": "Open unlimited accounts at once and switch between them without signing in again.",
-    "step1": "Add an account type in the left sidebar, then click + next to it to add an account.",
-    "step2": "In Manage accounts, right-click an account and choose “Go to” to open its private browser.",
+    "step1": "Add an account type in the left sidebar, then press + next to it to open a browser and sign in.",
+    "step2": "Press “Save account” to keep it. Open it again from Manage accounts: right-click the account, then “Go to”.",
     "step3": "Press Ctrl+K to quickly find an account or command."
   },
   "search": {
@@ -1002,7 +1003,8 @@
     "searchPlaceholder": "Search by ID, name, username…",
     "empty": "No matching accounts.",
     "current": "viewing",
-    "openAt": "open as no. {{slot}}"
+    "openAt": "open as no. {{slot}}",
+    "buttonBlank": "Choose an account for this browser"
   },
   "switchAccount": {
     "title": "Switch to {{name}}?",
@@ -1011,5 +1013,23 @@
     "dontRemind": "Don't ask again",
     "confirm": "Switch account",
     "setting": "Ask before switching accounts when other tabs are open"
+  },
+  "saveAccount": {
+    "button": "Save account",
+    "saved": "Saved as #{{id}}",
+    "title": "Which type is this account?",
+    "message": "There is no account type for {{host}} yet.",
+    "type": "Account type",
+    "newType": "Create a new type",
+    "newTypeName": "New type name",
+    "nameRequired": "Enter a name for the new type.",
+    "failed": "The account was not saved. Try again."
+  },
+  "unsavedTabs": {
+    "closeTitle": "Close without saving the accounts?",
+    "switchTitle": "Switch to {{name}} without saving the accounts?",
+    "message": "You will lose the sign-ins in these tabs:",
+    "close": "Close without saving",
+    "switch": "Switch without saving"
   }
 }

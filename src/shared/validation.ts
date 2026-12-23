@@ -61,6 +61,14 @@ export function validateId(v: unknown, field = 'id'): number {
   return v
 }
 
+/** Id trình duyệt: id tài khoản (dương) hoặc trình duyệt "Trống" (âm). */
+export function validateBrowserId(v: unknown, field = 'id'): number {
+  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v === 0) {
+    throw new ValidationError(field, 'must be a non-zero integer')
+  }
+  return v
+}
+
 function text(v: unknown, field: string, max: number): string {
   if (typeof v !== 'string') throw new ValidationError(field, 'must be a string')
   const s = v.trim()

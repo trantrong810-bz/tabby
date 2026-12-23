@@ -49,6 +49,7 @@ export function makeTab(id: number, patch: Partial<TabState> = {}): TabState {
   const url = 'https://www.facebook.com/'
   return {
     id,
+    blank: null,
     slot: 1,
     status: 'running',
     url,

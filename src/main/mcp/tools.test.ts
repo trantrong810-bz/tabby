@@ -78,6 +78,7 @@ function setup(answer: ApprovalResult = 'allowed') {
         activeId: m1.id,
         tabs: [...open].map((id) => ({
           id,
+          blank: null,
           status: 'running' as const,
           url: 'https://x/',
           title: 't',

@@ -4,6 +4,7 @@ import { IPC, IPC_WHEN_LOCKED, LockedError, type Repository } from '../shared/ip
 import {
   validateAccountPatch,
   validateAccountTypePatch,
+  validateBrowserId,
   validateId,
   validateNewAccount,
   validateNewAccountType,
@@ -81,6 +82,7 @@ import { isZoomAction } from './zoom'
 export type TabController = Pick<
   TabManager,
   | 'switchAccount'
+  | 'show'
   | 'snapshot'
   | 'open'
   | 'ensureRunning'
@@ -99,6 +101,12 @@ export type TabController = Pick<
   | 'setArea'
   | 'has'
 >
+
+/** Trình duyệt "Trống" (main/blank-browsers.ts). */
+export interface BlankController {
+  open(typeId: number): number
+  save(browserId: number, pageId: number, typeId: number): Promise<number>
+}
 
 /** Đo RAM: lần đo mới nhất và xuất CSV (main tự mở hộp thoại lưu). */
 export interface MetricsController {
@@ -310,6 +318,7 @@ export function registerIpc(
   proxies: ProxiesController,
   accountImport: AccountImportController,
   accountExport: AccountExportController,
+  blanks: BlankController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -348,8 +357,12 @@ export function registerIpc(
   handle(IPC.accountTypesRemove, (id) => {
     const typeId = validateId(id)
     const accountIds = repo.listAccounts(typeId).map((a) => a.id)
+    const blankIds = tabs
+      .snapshot()
+      .tabs.filter((tab) => tab.blank?.typeId === typeId)
+      .map((tab) => tab.id)
     repo.removeAccountType(typeId)
-    tabs.closeMany(accountIds)
+    tabs.closeMany([...accountIds, ...blankIds])
   })
   handle(IPC.accountsList, (typeId) => repo.listAccounts(validateOptionalTypeId(typeId)))
   handle(IPC.accountsSearch, (query) => repo.searchAccounts(validateQuery(query)))
@@ -498,36 +511,50 @@ export function registerIpc(
   handle(IPC.accountTypesReorder, (ids) => repo.reorderAccountTypes(validateIdList(ids)))
 
   handle(IPC.tabsList, () => tabs.snapshot())
-  handle(IPC.tabsOpen, (id) => tabs.open(validateId(id)))
+  handle(IPC.tabsOpen, (id) => tabs.show(validateId(id)))
   handle(IPC.tabsOpenBackground, (id) => tabs.ensureRunning(validateId(id)))
-  handle(IPC.tabsSuggest, (id, text) => address.suggest(validateId(id), validateAddressText(text)))
+  handle(IPC.tabsSuggest, (id, text) =>
+    address.suggest(validateBrowserId(id), validateAddressText(text)),
+  )
   handle(IPC.tabsOpenPageInput, (id, text) => {
-    tabs.openPage(validateId(id), resolveAddressInput(text))
+    tabs.openPage(validateBrowserId(id), resolveAddressInput(text))
   })
   handle(IPC.tabsPasteAndGo, async (id) => {
-    const accountId = validateId(id)
+    const accountId = validateBrowserId(id)
     tabs.navigate(accountId, resolveAddressInput(await address.clipboardText()))
   })
   handle(IPC.tabsSwitchAccount, (fromId, toId) =>
-    tabs.switchAccount(validateId(fromId, 'fromId'), validateId(toId, 'toId')),
+    tabs.switchAccount(validateBrowserId(fromId, 'fromId'), validateId(toId, 'toId')),
   )
-  handle(IPC.tabsClose, (id) => tabs.close(validateId(id)))
-  handle(IPC.tabsActivate, (id) => tabs.activate(validateId(id)))
+  handle(IPC.tabsOpenBlank, (typeId) => blanks.open(validateId(typeId, 'typeId')))
+  handle(IPC.tabsSaveAccount, (browserId, pageId, typeId) =>
+    blanks.save(
+      validateBrowserId(browserId, 'browserId'),
+      validateId(pageId, 'pageId'),
+      validateId(typeId, 'typeId'),
+    ),
+  )
+  handle(IPC.tabsClose, (id) => tabs.close(validateBrowserId(id)))
+  handle(IPC.tabsActivate, (id) => tabs.activate(validateBrowserId(id)))
   // Ô địa chỉ: không phải địa chỉ thì tìm trên Google (MCP vẫn chỉ nhận địa chỉ, xem mcp/tools.ts).
-  handle(IPC.tabsNavigate, (id, url) => tabs.navigate(validateId(id), resolveAddressInput(url)))
-  handle(IPC.tabsBack, (id) => tabs.goBack(validateId(id)))
-  handle(IPC.tabsForward, (id) => tabs.goForward(validateId(id)))
-  handle(IPC.tabsReload, (id) => tabs.reload(validateId(id)))
+  handle(IPC.tabsNavigate, (id, url) =>
+    tabs.navigate(validateBrowserId(id), resolveAddressInput(url)),
+  )
+  handle(IPC.tabsBack, (id) => tabs.goBack(validateBrowserId(id)))
+  handle(IPC.tabsForward, (id) => tabs.goForward(validateBrowserId(id)))
+  handle(IPC.tabsReload, (id) => tabs.reload(validateBrowserId(id)))
   handle(IPC.tabsOpenHomePage, (id) => {
-    tabs.openHomePage(validateId(id))
+    tabs.openHomePage(validateBrowserId(id))
   })
   handle(IPC.tabsActivatePage, (id, pageId) =>
-    tabs.activatePage(validateId(id), validateId(pageId)),
+    tabs.activatePage(validateBrowserId(id), validateId(pageId)),
   )
-  handle(IPC.tabsClosePage, (id, pageId) => tabs.closePage(validateId(id), validateId(pageId)))
+  handle(IPC.tabsClosePage, (id, pageId) =>
+    tabs.closePage(validateBrowserId(id), validateId(pageId)),
+  )
   handle(IPC.tabsZoom, (id, action) => {
     if (!isZoomAction(action)) throw new ValidationError('action', 'must be in, out or reset')
-    tabs.zoom(validateId(id), action)
+    tabs.zoom(validateBrowserId(id), action)
   })
   handle(IPC.tabsSetArea, (rect) => tabs.setArea(validateRect(rect)))
   handle(IPC.tabsLifecycleGet, () => lifecycle.get())

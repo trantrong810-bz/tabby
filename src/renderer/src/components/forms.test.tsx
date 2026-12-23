@@ -54,6 +54,12 @@ async function renderApp(): Promise<void> {
   await screen.findByText('Facebook')
 }
 
+/** Thêm tài khoản bằng tay chỉ còn ở màn Quản lý tài khoản. */
+async function openAddForm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Quản lý tài khoản' }))
+  await user.click(await screen.findByRole('button', { name: 'Thêm tài khoản' }))
+}
+
 describe('account forms', () => {
   beforeEach(() => {
     window.api = createMockApi({
@@ -68,6 +74,15 @@ describe('account forms', () => {
       updateAccount: vi.fn().mockResolvedValue(acc(10, 'x')),
       removeAccount: vi.fn().mockResolvedValue(undefined),
     })
+  })
+
+  it('Escape in the add form leaves the accounts screen open', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await openAddForm(user)
+    await screen.findByRole('dialog', { name: 'Thêm tài khoản' })
+    await user.keyboard('{Escape}')
+    expect(document.querySelector('.accounts-screen')).toBeTruthy()
   })
 
   it('adds an account type with the entered data', async () => {
@@ -114,7 +129,7 @@ describe('account forms', () => {
   it('adds an account without a display name', async () => {
     const user = userEvent.setup()
     await renderApp()
-    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
+    await openAddForm(user)
     const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
     expect(d.getByLabelText('Tên hiển thị (không bắt buộc)').hasAttribute('required')).toBe(false)
     await user.type(d.getByLabelText('Tên đăng nhập (không bắt buộc)'), 'a@x.vn')
@@ -132,7 +147,7 @@ describe('account forms', () => {
   it('adds an account with notes, tags, password and 2FA key', async () => {
     const user = userEvent.setup()
     await renderApp()
-    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
+    await openAddForm(user)
     const dialog = screen.getByRole('dialog', { name: 'Thêm tài khoản' })
     const d = within(dialog)
     await user.type(d.getByLabelText('Tên hiển thị (không bắt buộc)'), 'FB mới')
@@ -160,7 +175,7 @@ describe('account forms', () => {
   it('checks the 2FA key before saving anything', async () => {
     const user = userEvent.setup()
     await renderApp()
-    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
+    await openAddForm(user)
     const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
     await user.type(d.getByLabelText('Tên hiển thị (không bắt buộc)'), 'FB mới')
     await user.type(d.getByLabelText('Khóa 2FA (không bắt buộc)'), '123')
@@ -253,7 +268,7 @@ describe('account forms', () => {
   it('does not touch tab settings when they are unchanged', async () => {
     const user = userEvent.setup()
     await renderApp()
-    await user.click(screen.getByRole('button', { name: 'Thêm tài khoản vào loại' }))
+    await openAddForm(user)
     const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect(window.api.createAccount).toHaveBeenCalled()

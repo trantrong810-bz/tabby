@@ -104,6 +104,9 @@ const api: AppApi = {
   openPageFromInput: (id, text) => ipcRenderer.invoke(IPC.tabsOpenPageInput, id, text),
   pasteAndGo: (id) => ipcRenderer.invoke(IPC.tabsPasteAndGo, id),
   switchAccount: (fromId, toId) => ipcRenderer.invoke(IPC.tabsSwitchAccount, fromId, toId),
+  openBlankBrowser: (typeId) => ipcRenderer.invoke(IPC.tabsOpenBlank, typeId),
+  saveAccountFromPage: (browserId, pageId, typeId) =>
+    ipcRenderer.invoke(IPC.tabsSaveAccount, browserId, pageId, typeId),
   closeTab: (id) => ipcRenderer.invoke(IPC.tabsClose, id),
   activateTab: (id) => ipcRenderer.invoke(IPC.tabsActivate, id),
   navigateTab: (id, url) => ipcRenderer.invoke(IPC.tabsNavigate, id, url),

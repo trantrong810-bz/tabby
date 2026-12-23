@@ -59,7 +59,7 @@ Chỉ khi anh làm xong và đánh dấu các mục trên với tài khoản th�
 1. Bấm **Thêm loại tài khoản**:
    - Tên loại `Facebook`, Trang chủ `https://www.facebook.com`, bấm Lưu.
    - Làm lại với `Muse`, `https://muse.ai`.
-2. Ở dòng Facebook, bấm **+** (Thêm tài khoản vào loại). Nhập Tên hiển thị, ví dụ `FB 01`; Tên đăng nhập không bắt buộc. Lặp lại tới `FB 10`.
+2. Mở **Quản lý tài khoản**, chọn loại Facebook, bấm **Thêm tài khoản** (từ 0.48.0, dấu **+** ở thanh bên mở trình duyệt mới). Nhập Tên hiển thị, ví dụ `FB 01`; Tên đăng nhập không bắt buộc. Lặp lại tới `FB 10`.
 3. Gõ vào ô **Tìm theo tên** (thử cả không dấu): danh sách lọc theo tên.
 4. Nút **⋯** (Thao tác khác) cạnh mỗi dòng để Sửa hoặc Xóa. Xóa loại sẽ xóa cả tài khoản trong loại, có hỏi lại trước.
 

@@ -275,6 +275,18 @@ await step('hỏi trước khi đổi tài khoản', async () => {
   await shot('09b-hoi-doi-tai-khoan')
   await esc()
 })
+await step('trình duyệt trống', async () => {
+  await page.locator('.type-row').first().hover()
+  await page.locator('.open-blank').first().click()
+  await wait(900)
+  await shot('09c-trinh-duyet-trong')
+  await page.locator('.account-item.viewing').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: T('sidebar.closeTab') }).click()
+  await wait(300)
+  await shot('09d-hoi-khi-chua-luu')
+  await page.getByRole('button', { name: T('unsavedTabs.close') }).click()
+  await wait(400)
+})
 await step('cookie', async () => {
   await page
     .getByRole('button', { name: T('cookies.button') })
@@ -304,18 +316,17 @@ await step('thêm/sửa loại', async () => {
   await shot('12-them-loai-loi')
   await esc()
 })
-await step('thêm tài khoản', async () => {
-  const head = page.locator('.type-row', { hasText: 'Hộp thư' }).first()
-  await head.hover()
-  await head.getByRole('button', { name: T('sidebar.addAccount') }).click()
-  await wait(300)
-  await shot('13-them-tai-khoan')
-  await esc()
-})
 await step('quản lý tài khoản', async () => {
   await btn('activity.accounts').click()
   await wait(700)
   await shot('14-quan-ly-tai-khoan')
+  await page
+    .locator('.accounts-screen')
+    .getByRole('button', { name: T('accounts.add'), exact: true })
+    .click()
+  await wait(300)
+  await shot('13-them-tai-khoan')
+  await esc()
   // Bản mới: bấm, Ctrl+bấm vào hàng. Bản cũ (tới 0.40.0): cột ô chọn.
   const old = page.locator('.accounts-table td.col-select input')
   if (await old.count()) {

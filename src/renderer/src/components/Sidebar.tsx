@@ -10,9 +10,9 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountType, TabStatus } from '../../../shared/types'
+import type { Account, AccountType, TabState, TabStatus } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
-import { accountMatches } from '../../../shared/text'
+import { accountMatches, normalizeText } from '../../../shared/text'
 import { openByType } from '../browser-list'
 import {
   CheckIcon,
@@ -61,7 +61,11 @@ interface SidebarProps {
   onMatchingChange?: (ids: ReadonlySet<number>) => void
   onSelectAccount: (account: Account) => void
   onAddType: () => void
-  onAddAccount: (type: AccountType) => void
+  /** Trình duyệt "Trống" đang mở (`tab.blank` có giá trị), nằm cùng tài khoản đang mở của loại. */
+  blanks?: readonly TabState[]
+  onOpenBlank: (type: AccountType) => void
+  onSelectBlank?: (tab: TabState) => void
+  onCloseBlank?: (tab: TabState) => void
   onEditType: (type: AccountType) => void
   onDeleteType: (type: AccountType) => void
   /** Mở màn Quản lý tài khoản ở loại này (menu ⋯ của loại). */
@@ -83,10 +87,12 @@ const STATUS_LABEL: Record<StatusFilter, string> = {
 type Row =
   | { kind: 'type'; key: string; type: AccountType; count: number; expanded: boolean }
   | { kind: 'account'; key: string; account: Account }
+  | { kind: 'blank'; key: string; tab: TabState }
 
 type DropMark = { key: string; after: boolean }
 
 const EMPTY_SET: ReadonlySet<number> = new Set()
+const NO_BLANKS: readonly TabState[] = []
 
 /** Đưa `id` tới trước/sau `targetId` trong `ids`. */
 function moveId(ids: number[], id: number, targetId: number, after: boolean): number[] {
@@ -99,6 +105,16 @@ function moveId(ids: number[], id: number, targetId: number, after: boolean): nu
 
 function sameOrder(a: number[], b: number[]): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i])
+}
+
+/** Chấm trạng thái cuối hàng: đang chạy, hoặc mờ khi ngủ hay đã đóng để trả RAM. */
+function StatusDot({ status }: { status: TabStatus | null }) {
+  const { t } = useTranslation()
+  if (status === null) return null
+  if (status === 'active' || status === 'running')
+    return <span className="status-dot" role="img" aria-label={t('palette.tabOpen')} />
+  const label = status === 'sleeping' ? t('tabs.sleeping') : t('tabs.unloaded')
+  return <span className="status-dot resting" role="img" aria-label={label} title={label} />
 }
 
 /**
@@ -127,7 +143,10 @@ export function Sidebar(props: SidebarProps) {
     onMatchingChange,
     onSelectAccount,
     onAddType,
-    onAddAccount,
+    blanks = NO_BLANKS,
+    onOpenBlank,
+    onSelectBlank,
+    onCloseBlank,
     onEditType,
     onDeleteType,
     onManageType,
@@ -137,6 +156,7 @@ export function Sidebar(props: SidebarProps) {
   } = props
 
   const { t } = useTranslation()
+  const blankName = t('sidebar.blank')
   const [collapsedTypes, setCollapsedTypes] = useState<Set<number>>(() => new Set())
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   /** Điểm bấm chuột phải của menu tài khoản đang mở; null = mở bằng nút ⋯. */
@@ -217,27 +237,57 @@ export function Sidebar(props: SidebarProps) {
     return openByType(shown, slotFor)
   }, [accounts, filter, typeFilters, statusFilters, tabStatusFor, slotFor])
 
+  /** Trình duyệt "Trống" khớp bộ lọc: tìm theo chữ "Trống" và tiêu đề trang. */
+  const shownBlanks = useMemo(() => {
+    const q = normalizeText(filter.trim())
+    return blanks.filter((tab) => {
+      const { typeId } = tab.blank!
+      if (q !== '' && !normalizeText(`${blankName} ${tab.title}`).includes(q)) return false
+      if (typeFilters.size > 0 && !typeFilters.has(typeId)) return false
+      if (statusFilters.has('alwaysOn')) return false
+      return (
+        !statusFilters.has('sleeping') || tab.status === 'sleeping' || tab.status === 'unloaded'
+      )
+    })
+  }, [blanks, blankName, filter, typeFilters, statusFilters])
+
   const rows = useMemo<Row[]>(() => {
     const result: Row[] = []
     for (const type of types) {
       const list = byType.get(type.id) ?? []
-      if (filtering && list.length === 0) continue
+      const own = shownBlanks.filter((tab) => tab.blank!.typeId === type.id)
+      if (filtering && list.length === 0 && own.length === 0) continue
       const expanded = filtering || !collapsedTypes.has(type.id)
       const count = totals.get(type.id) ?? 0
       result.push({ kind: 'type', key: `t${type.id}`, type, count, expanded })
-      if (expanded)
-        for (const account of list) result.push({ kind: 'account', key: `a${account.id}`, account })
+      if (!expanded) continue
+      const open: { slot: number; row: Row }[] = [
+        ...list.map((account) => ({
+          slot: slotFor(account.id) ?? 0,
+          row: { kind: 'account' as const, key: `a${account.id}`, account },
+        })),
+        ...own.map((tab) => ({
+          slot: tab.slot,
+          row: { kind: 'blank' as const, key: `a${tab.id}`, tab },
+        })),
+      ]
+      open.sort((a, b) => a.slot - b.slot)
+      result.push(...open.map((item) => item.row))
     }
     return result
-  }, [types, byType, totals, filtering, collapsedTypes])
+  }, [types, byType, totals, filtering, collapsedTypes, shownBlanks, slotFor])
 
   /** Mọi tài khoản khớp bộ lọc theo thứ tự hiện (kể cả trong loại đang thu gọn). */
   const matchingIds = useMemo(
     () => types.flatMap((type) => (byType.get(type.id) ?? []).map((a) => a.id)),
     [types, byType],
   )
+  /** Các hàng đang hiện để duyệt bằng phím; trình duyệt "Trống" là id âm, không chọn nhiều được. */
   const visibleAccountIds = useMemo(
-    () => rows.flatMap((row) => (row.kind === 'account' ? [row.account.id] : [])),
+    () =>
+      rows.flatMap((row) =>
+        row.kind === 'account' ? [row.account.id] : row.kind === 'blank' ? [row.tab.id] : [],
+      ),
     [rows],
   )
 
@@ -305,7 +355,8 @@ export function Sidebar(props: SidebarProps) {
     setOpenMenu((prev) => (prev === key ? null : key))
   }
 
-  const select = (ids: Iterable<number>): void => onSelectionChange?.(new Set(ids))
+  const select = (ids: Iterable<number>): void =>
+    onSelectionChange?.(new Set([...ids].filter((id) => id > 0)))
 
   const onAccountClick = (event: MouseEvent, account: Account): void => {
     const additive = event.ctrlKey || event.metaKey
@@ -377,9 +428,9 @@ export function Sidebar(props: SidebarProps) {
         // Đang đứng ở hàng loại: ↑/↓ tới tài khoản gần nhất phía đó.
         const near = (
           event.key === 'ArrowDown' ? rows.slice(at + 1) : rows.slice(0, at).reverse()
-        ).find((row) => row.kind === 'account')
-        if (near?.kind !== 'account') return
-        cursor = near.account.id
+        ).find((row) => row.kind !== 'type')
+        if (near === undefined) return
+        cursor = near.kind === 'account' ? near.account.id : near.tab.id
         select([])
         anchorRef.current = cursor
         setFocusedId(cursor)
@@ -508,6 +559,69 @@ export function Sidebar(props: SidebarProps) {
   const dropClass = (row: Row): string =>
     dropMark?.key === row.key ? (dropMark.after ? ' drop-after' : ' drop-before') : ''
 
+  /** Hàng trình duyệt "Trống": bấm, bấm đúp, Enter và chuột phải như tài khoản, nhưng chỉ mở và đóng. */
+  const renderBlank = (key: string, tab: TabState) => {
+    const current = tab.id === selectedAccountId
+    const focused = focusedId === tab.id
+    const menuKey = `account:${tab.id}`
+    const open = (): void => {
+      if (selectedIds.size > 0) select([])
+      setFocusedId(tab.id)
+      setOpenMenu(null)
+      onSelectBlank?.(tab)
+    }
+    const title = tab.title.trim() === '' ? blankName : `${blankName}: ${tab.title}`
+    return (
+      <li
+        key={key}
+        data-row-key={key}
+        className={`account-item${current ? ' selected viewing' : ''}${focused ? ' focused' : ''}`}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          if (selectedIds.size > 0) select([])
+          setFocusedId(tab.id)
+          setMenuAt({ x: event.clientX, y: event.clientY })
+          setOpenMenu(menuKey)
+        }}
+      >
+        <button
+          type="button"
+          className="nav-row account-row"
+          title={title}
+          aria-current={current ? 'true' : undefined}
+          aria-pressed={focused || undefined}
+          onClick={() => {
+            anchorRef.current = tab.id
+            if (selectedIds.size > 0) select([])
+            setFocusedId(tab.id)
+          }}
+          onDoubleClick={open}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.altKey) return
+            event.preventDefault()
+            open()
+          }}
+        >
+          <span className="row-slot">
+            <span className="sr-only">{t('sidebar.slot', { slot: tab.slot })}</span>
+            <span aria-hidden="true">{tab.slot}</span>
+          </span>
+          <span className="nav-row-label account-label blank-label">{blankName}</span>
+          <StatusDot status={tab.status} />
+        </button>
+        {renderMenu(
+          menuKey,
+          [
+            { label: t('accounts.goTo'), onSelect: open },
+            { label: t('sidebar.closeTab'), onSelect: () => onCloseBlank?.(tab) },
+          ],
+          open,
+          current,
+        )}
+      </li>
+    )
+  }
+
   const renderRow = (row: Row) => {
     if (row.kind === 'type') {
       const { type, count, expanded } = row
@@ -533,10 +647,10 @@ export function Sidebar(props: SidebarProps) {
           </button>
           <button
             type="button"
-            className="btn btn-icon btn-sm add-account"
-            aria-label={t('sidebar.addAccount')}
-            title={t('sidebar.addAccount')}
-            onClick={() => onAddAccount(type)}
+            className="btn btn-icon btn-sm open-blank"
+            aria-label={t('sidebar.openBlank')}
+            title={t('sidebar.openBlank')}
+            onClick={() => onOpenBlank(type)}
           >
             <PlusIcon />
           </button>
@@ -550,13 +664,12 @@ export function Sidebar(props: SidebarProps) {
         </li>
       )
     }
+    if (row.kind === 'blank') return renderBlank(row.key, row.tab)
     const { account } = row
     const slot = slotFor(account.id)
     const current = account.id === selectedAccountId
     const picked = selectedIds.has(account.id)
     const status = tabStatusFor?.(account.id) ?? null
-    const running = status === 'active' || status === 'running'
-    const resting = status === 'sleeping' || status === 'unloaded'
     const focused = focusedId === account.id && !picked
     const viewing = current && status !== null
     let className = 'account-item'
@@ -617,15 +730,7 @@ export function Sidebar(props: SidebarProps) {
               <PinIcon />
             </span>
           )}
-          {running && <span className="status-dot" role="img" aria-label={t('palette.tabOpen')} />}
-          {resting && (
-            <span
-              className="status-dot resting"
-              role="img"
-              aria-label={status === 'sleeping' ? t('tabs.sleeping') : t('tabs.unloaded')}
-              title={status === 'sleeping' ? t('tabs.sleeping') : t('tabs.unloaded')}
-            />
-          )}
+          <StatusDot status={status} />
         </button>
         {renderMenu(
           menuKey,
@@ -809,7 +914,9 @@ export function Sidebar(props: SidebarProps) {
               )}
               {filtering && (
                 <div className="tree-filter-status">
-                  <span role="status">{t('sidebar.matches', { count: matchingIds.length })}</span>
+                  <span role="status">
+                    {t('sidebar.matches', { count: matchingIds.length + shownBlanks.length })}
+                  </span>
                   {matchingIds.length > 0 && onSelectionChange && (
                     <button
                       type="button"
