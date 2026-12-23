@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.51.0 — 2026-12-24
+
+### Developer
+
+- Add `BlankBrowser.proxyId` and IPC `tabs:setBlankProxy`; the proxy manager store now covers blank browsers (negative ids), including auth, failed-load page and deletion
+- Cookie dialog channels accept browser ids, so blank browsers use the same dialog as accounts
+- Add `ProxyPicker` to the toolbar; `ProxiesScreen` takes `initialSelectId` instead of `initialEditId`
+- Remove row buttons from `Sidebar`; the viewed row is filled, selected rows are outlined
+- Add e2e script `scripts/e2e/proxy-moi-trinh-duyet.mjs`; layout checks now flag squashed toolbar icons
+
+### Commits
+
+#### Features
+
+- ad6c8b1 feat(proxy): choose a proxy and open cookies in every browser
+
 ## 0.50.0 — 2026-12-23
 
 ### Developer
