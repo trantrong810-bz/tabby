@@ -73,7 +73,7 @@ describe('AccountImportTable', () => {
       'an@x.com',
       'Có',
       long,
-      '',
+      '0',
       'Hợp lệ',
     ])
     expect(screen.getByTitle(long)).toBeTruthy()
@@ -123,11 +123,12 @@ describe('AccountImportTable', () => {
   it('asks for the cookies of a row from its cookie count', async () => {
     const withCookies = row(1, { cookieCount: 3 })
     const { user, onViewCookies } = await setup([withCookies, row(2, {})])
-    const button = screen.getByRole('button', { name: 'Xem cookie dòng 1' })
+    const button = screen.getByRole('button', { name: 'Mở cookie dòng 1' })
     expect(button.textContent).toBe('3')
     await user.click(button)
     expect(onViewCookies).toHaveBeenCalledWith(withCookies)
-    expect(screen.queryByRole('button', { name: 'Xem cookie dòng 2' })).toBeNull()
+    // Dòng chưa có cookie cũng mở được, để thêm cookie.
+    expect(screen.getByRole('button', { name: 'Mở cookie dòng 2' }).textContent).toBe('0')
   })
 
   it('accountImportReason gives the reason without the "Lỗi: " prefix', async () => {

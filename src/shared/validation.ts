@@ -7,7 +7,6 @@ import type {
   AccountColumnKey,
   BulkAccountPatch,
   CopyField,
-  CookieFormat,
   NewAccount,
   NewAccountType,
   Rect,
@@ -568,10 +567,4 @@ export function validateAccountColumns(v: unknown): AccountColumnKey[] {
   for (const item of v) if (isAccountColumnKey(item) && !out.includes(item)) out.push(item)
   if (out.length === 0) throw new ValidationError('columns', 'must contain a known column')
   return out
-}
-
-/** Dạng copy cookie. */
-export function validateCookieFormat(v: unknown): CookieFormat {
-  if (v !== 'json' && v !== 'header') throw new ValidationError('format', 'must be json or header')
-  return v
 }

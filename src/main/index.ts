@@ -28,6 +28,7 @@ import { randomUUID } from 'node:crypto'
 import { parseCookieImport } from '../shared/cookies'
 import { ValidationError } from '../shared/validation'
 import { IPC_EVENTS, NotFoundError } from '../shared/ipc-contract'
+import type { CookieExportFormat, CookieRecord } from '../shared/types'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import {
   cleanUserAgent,
@@ -509,6 +510,41 @@ void app.whenReady().then(() => {
     if (!account) throw new NotFoundError()
     return account.uid
   }
+  /** Phiên và trang chủ của tài khoản (nút chép ở cột Cookie chỉ lấy cookie của trang chủ). */
+  const homeOf = (accountId: number): { uid: string; homeUrl: string } => {
+    const account = repo.listAccounts().find((a) => a.id === accountId)
+    const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
+    if (!account || !type) throw new NotFoundError()
+    return { uid: account.uid, homeUrl: type.homeUrl }
+  }
+  /** Hộp chọn file cookie (≤ 2 MB); null nếu hủy. */
+  const readCookieFile = async (): Promise<CookieRecord[] | null> => {
+    const result = await dialog.showOpenDialog(win, {
+      properties: ['openFile'],
+      filters: [{ name: 'Cookie (JSON, cookies.txt)', extensions: ['json', 'txt'] }],
+    })
+    const path = result.filePaths[0]
+    if (result.canceled || !path) return null
+    if ((await stat(path)).size > MAX_COOKIE_FILE_BYTES)
+      throw new ValidationError('file', 'must be at most 2 MB')
+    return parseCookieImport(await readFile(path, 'utf8'))
+  }
+  /** Hộp lưu file rồi mới đọc cookie và ghi; trả số cookie, null nếu hủy. */
+  const saveCookieFile = async (
+    name: string,
+    format: CookieExportFormat,
+    read: () => Promise<{ text: string; count: number }>,
+  ): Promise<number | null> => {
+    const ext = format === 'json' ? 'json' : 'txt'
+    const result = await dialog.showSaveDialog(win, {
+      defaultPath: join(app.getPath('documents'), `${name}.${ext}`),
+      filters: [{ name: format === 'json' ? 'JSON' : 'Text', extensions: [ext] }],
+    })
+    if (result.canceled || !result.filePath) return null
+    const { text, count } = await read()
+    await writeFile(result.filePath, text, 'utf8')
+    return count
+  }
   const mcp = new McpController({
     settings,
     bridge: bridgeCommand(),
@@ -571,6 +607,7 @@ void app.whenReady().then(() => {
     // BLUR_BEHIND_LOCK (đang tắt): chụp ảnh app trước (tối đa 300 ms) để lớp khóa vẽ ảnh mờ.
     onLocked: () => {
       accountImporter?.discardAll()
+      cookieEditor.forgetRemoved()
       if (!BLUR_BEHIND_LOCK) {
         lockOverlay.show()
         return
@@ -641,6 +678,10 @@ void app.whenReady().then(() => {
     },
     // Dòng lỗi có mật khẩu: chép như bí mật, tự xóa sau 30 giây (như chép mật khẩu).
     writeClipboard: (text) => clipboardGuard.copy(text),
+    // Cookie của dòng: như hộp Cookie của tài khoản, clipboard không tự xóa.
+    copyCookieText: (text) => clipboard.writeText(text),
+    readCookieFile,
+    saveCookieFile,
     language: () => uiLanguage,
     newSessionId: () => randomUUID(),
     changed: () => notifyDataChanged(),
@@ -705,52 +746,39 @@ void app.whenReady().then(() => {
         return out
       },
       copy: async (accountId, format) => {
-        const account = repo.listAccounts().find((a) => a.id === accountId)
-        const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
-        if (!account || !type) throw new NotFoundError()
-        const { text, count } = await cookieReader.read(account.uid, type.homeUrl, format)
+        const { uid, homeUrl } = homeOf(accountId)
+        const { text, count } = await cookieReader.read(uid, homeUrl, format)
         // Chủ dự án chọn (2026-12-20): không cần PIN, clipboard không tự xóa.
         await clipboard.writeText(text)
         return count
       },
+      copyToFile: (accountId, format) => {
+        const { uid, homeUrl } = homeOf(accountId)
+        return saveCookieFile(`tabby-cookies-${accountId}`, format, () =>
+          cookieReader.read(uid, homeUrl, format),
+        )
+      },
       list: (accountId) => cookieEditor.list(uidOf(accountId)),
       save: (accountId, cookie, original) => cookieEditor.save(uidOf(accountId), cookie, original),
-      remove: (accountId, key) => cookieEditor.remove(uidOf(accountId), key),
+      remove: (accountId, keys) => cookieEditor.remove(uidOf(accountId), keys),
+      undoRemove: (accountId) => cookieEditor.undoRemove(uidOf(accountId)),
       importRecords: (accountId, records) => cookieEditor.importRecords(uidOf(accountId), records),
       importFile: async (accountId) => {
         const uid = uidOf(accountId)
-        const result = await dialog.showOpenDialog(win, {
-          properties: ['openFile'],
-          filters: [{ name: 'Cookie (JSON, cookies.txt)', extensions: ['json', 'txt'] }],
-        })
-        const path = result.filePaths[0]
-        if (result.canceled || !path) return null
-        if ((await stat(path)).size > MAX_COOKIE_FILE_BYTES)
-          throw new ValidationError('file', 'must be at most 2 MB')
-        const records = parseCookieImport(await readFile(path, 'utf8'))
+        const records = await readCookieFile()
+        if (records === null) return null
         return cookieEditor.importRecords(uid, records)
       },
-      exportText: async (accountId, sites, format, query) => {
-        const { text, count } = await cookieEditor.exportText(
-          uidOf(accountId),
-          sites,
-          format,
-          query,
-        )
+      exportText: async (accountId, keys, format) => {
+        const { text, count } = await cookieEditor.exportText(uidOf(accountId), keys, format)
         await clipboard.writeText(text)
         return count
       },
-      exportFile: async (accountId, sites, format, query) => {
+      exportFile: async (accountId, keys, format) => {
         const uid = uidOf(accountId)
-        const ext = format === 'json' ? 'json' : 'txt'
-        const result = await dialog.showSaveDialog(win, {
-          defaultPath: join(app.getPath('documents'), `tabby-cookies-${accountId}.${ext}`),
-          filters: [{ name: format === 'json' ? 'JSON' : 'Text', extensions: [ext] }],
-        })
-        if (result.canceled || !result.filePath) return null
-        const { text, count } = await cookieEditor.exportText(uid, sites, format, query)
-        await writeFile(result.filePath, text, 'utf8')
-        return count
+        return saveCookieFile(`tabby-cookies-${accountId}`, format, () =>
+          cookieEditor.exportText(uid, keys, format),
+        )
       },
     },
     {

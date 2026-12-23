@@ -41,7 +41,8 @@ export function cookieSiteOf(url: string): string {
   return siteOfHost(host)
 }
 
-function siteOfHost(host: string): string {
+/** Tên miền gốc của một tên máy hoặc tên miền cookie (đã bỏ dấu chấm đầu). */
+export function siteOfHost(host: string): string {
   if (/^[\d.]+$/.test(host) || host.includes(':')) return host
   const labels = host.split('.')
   if (labels.length <= 2) return host
@@ -56,20 +57,8 @@ export function belongsToSite(cookieDomain: string, site: string): boolean {
 }
 
 /**
- * Lọc theo các trang đã chọn ở hộp Cookie: `sites` = tên miền gốc của các trang (null = mọi
- * cookie). Cookie thuộc một trong các tên miền (kể cả tên miền con), mỗi cookie một lần.
- */
-export function filterCookiesBySites<T extends { domain?: string }>(
-  list: T[],
-  sites: readonly string[] | null,
-): T[] {
-  if (sites === null) return list
-  return list.filter((c) => sites.some((site) => belongsToSite(c.domain ?? '', site)))
-}
-
-/**
  * Ô tìm của hộp Cookie: chữ nằm trong tên, tên miền hoặc giá trị cookie, không phân biệt hoa thường
- * và dấu; trống = mọi cookie. Giao diện (bảng) và main (xuất) dùng chung để hai bên luôn khớp nhau.
+ * và dấu; trống = mọi cookie.
  */
 export function filterCookiesByText<T extends { name: string; value: string; domain?: string }>(
   list: T[],
@@ -338,28 +327,52 @@ export function validateCookieExportFormat(v: unknown): CookieExportFormat {
   return v
 }
 
-const MAX_SITES = 50
+/** Một tài khoản có thể có nhiều cookie hơn một lần nhập (nhiều tên miền). */
+const MAX_COOKIE_KEYS = 20000
 
-/** Tên miền gốc của các trang đã chọn: null = mọi cookie; mảng ≤ 50 tên miền, bỏ trùng. */
-export function validateCookieSites(v: unknown): string[] | null {
-  if (v === null || v === undefined) return null
-  if (!Array.isArray(v)) throw new ValidationError('sites', 'must be a list of domains or null')
-  if (v.length > MAX_SITES) throw new ValidationError('sites', 'has too many domains')
-  const out: string[] = []
-  for (const item of v) {
-    const site = checkDomain(item).replace(/^\./, '')
-    if (!out.includes(site)) out.push(site)
-  }
-  return out
+/** Cookie là một khi cùng tên, tên miền và đường dẫn. */
+export const cookieId = (c: { name: string; domain: string; path: string }): string =>
+  `${c.domain}\u0000${c.path}\u0000${c.name}`
+
+/**
+ * Các cookie đang chọn (xóa, xuất). Chỉ dùng để tìm cookie đang có trong phiên, không dựng địa chỉ
+ * hay đặt cookie từ đây, nên nhận cả tên mà `validateCookieRecord` từ chối (trang web đặt được).
+ */
+export function validateCookieKeys(v: unknown): CookieKey[] {
+  if (!Array.isArray(v) || v.length === 0) throw new ValidationError('keys', 'must be a list')
+  if (v.length > MAX_COOKIE_KEYS) throw new ValidationError('keys', 'has too many cookies')
+  return v.map((item) => {
+    if (typeof item !== 'object' || item === null)
+      throw new ValidationError('keys', 'must be a list of cookies')
+    const o = item as Record<string, unknown>
+    const key = {
+      name: str(o.name, 'name'),
+      domain: str(o.domain, 'domain'),
+      path: str(o.path, 'path'),
+      secure: bool(o.secure, 'secure', false),
+    }
+    if (key.name.length + key.domain.length + key.path.length > 3 * MAX_NAME_VALUE)
+      throw new ValidationError('keys', 'is too long')
+    return key
+  })
+}
+
+/** Mã cookie của một dòng sắp nhập (`AccountImportCookie.id`). */
+export function validateCookieIds(v: unknown): number[] {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_IMPORT_COOKIES)
+    throw new ValidationError('ids', 'must be a list of cookie ids')
+  return v.map((id) => {
+    if (typeof id !== 'number' || !Number.isInteger(id) || id < 1)
+      throw new ValidationError('ids', 'must be a list of cookie ids')
+    return id
+  })
+}
+
+/** Viết cookie theo dạng xuất; dùng chung cho mọi nút chép và lưu file. */
+export function formatCookies(cookies: CookieLike[], format: CookieExportFormat): string {
+  if (format === 'json') return toCookieJson(cookies)
+  return format === 'netscape' ? toNetscape(cookies) : toCookieHeader(cookies)
 }
 
 /** Độ dài tối đa của ô tìm cookie: đủ để dán cả giá trị một cookie. */
 export const MAX_COOKIE_QUERY = 4096
-
-/** Chữ tìm của hộp Cookie khi xuất; không gửi = không tìm. */
-export function validateCookieQuery(v: unknown): string {
-  if (v === null || v === undefined) return ''
-  if (typeof v !== 'string') throw new ValidationError('query', 'must be text')
-  if (v.length > MAX_COOKIE_QUERY) throw new ValidationError('query', 'is too long')
-  return v
-}

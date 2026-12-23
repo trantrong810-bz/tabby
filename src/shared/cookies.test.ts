@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
-  filterCookiesBySites,
+  formatCookies,
   filterCookiesByText,
-  MAX_COOKIE_QUERY,
   siteOfPageUrl,
   parseCookieImport,
   toCookieJson,
   toNetscape,
   validateCookieExportFormat,
-  validateCookieQuery,
-  validateCookieSites,
+  validateCookieIds,
+  validateCookieKeys,
   validateCookieKey,
   validateCookieRecord,
 } from './cookies'
@@ -179,21 +178,6 @@ describe('export formats', () => {
   })
 })
 
-describe('filterCookiesBySites', () => {
-  it('keeps cookies of any of the sites and their subdomains, once each; null keeps all', () => {
-    const list = [rec(), rec({ domain: 'm.facebook.com' }), rec({ domain: '.google.com' })]
-    expect(filterCookiesBySites(list, null)).toHaveLength(3)
-    expect(filterCookiesBySites(list, []).length).toBe(0)
-    expect(filterCookiesBySites(list, ['facebook.com']).map((c) => c.domain)).toEqual([
-      '.facebook.com',
-      'm.facebook.com',
-    ])
-    expect(filterCookiesBySites(list, ['facebook.com', 'google.com', 'facebook.com'])).toHaveLength(
-      3,
-    )
-  })
-})
-
 describe('siteOfPageUrl', () => {
   it('gives the site of a web page and nothing for other pages', () => {
     expect(siteOfPageUrl('https://m.facebook.com/home')).toBe('facebook.com')
@@ -202,21 +186,33 @@ describe('siteOfPageUrl', () => {
   })
 })
 
-describe('export format and filter checks', () => {
-  it('accepts the three formats and a short filter', () => {
+describe('export checks', () => {
+  it('accepts the three formats', () => {
     expect(validateCookieExportFormat('netscape')).toBe('netscape')
     expect(() => validateCookieExportFormat('xml')).toThrow(ValidationError)
-    expect(validateCookieSites(null)).toBeNull()
-    expect(validateCookieSites([' Facebook.com ', '.google.com', 'facebook.com'])).toEqual([
-      'facebook.com',
-      'google.com',
-    ])
-    expect(validateCookieSites([])).toEqual([])
-    expect(() => validateCookieSites('facebook.com')).toThrow(ValidationError)
-    expect(() => validateCookieSites(['bad domain'])).toThrow(ValidationError)
-    expect(() => validateCookieSites(Array.from({ length: 51 }, (_, i) => `a${i}.com`))).toThrow(
+  })
+
+  it('accepts a list of cookies to look up, even with names it would not set', () => {
+    const key = { name: 'odd name[]', domain: '.x.com', path: '/' }
+    expect(validateCookieKeys([{ ...key, value: 'dropped' }])).toEqual([{ ...key, secure: false }])
+    for (const bad of [null, [], 'x', [1], [{ name: 'a' }], [{ ...key, name: 'n'.repeat(20000) }]])
+      expect(() => validateCookieKeys(bad)).toThrow(ValidationError)
+    expect(() => validateCookieKeys(Array.from({ length: 20001 }, () => key))).toThrow(
       ValidationError,
     )
+  })
+
+  it('accepts cookie ids of an import row', () => {
+    expect(validateCookieIds([1, 3])).toEqual([1, 3])
+    for (const bad of [null, [], [0], ['1'], [1.5]])
+      expect(() => validateCookieIds(bad)).toThrow(ValidationError)
+  })
+
+  it('writes every format from one function', () => {
+    const list = [rec()]
+    expect(formatCookies(list, 'json')).toBe(toCookieJson(list))
+    expect(formatCookies(list, 'netscape')).toBe(toNetscape(list))
+    expect(formatCookies(list, 'header')).toMatch(/^Cookie: /)
   })
 })
 
@@ -239,11 +235,5 @@ describe('filterCookiesByText', () => {
   })
   it('does not match other fields such as the path', () => {
     expect(filterCookiesByText([rec({ path: '/shop' })], 'shop')).toEqual([])
-  })
-  it('checks the query sent for export', () => {
-    expect(validateCookieQuery(undefined)).toBe('')
-    expect(validateCookieQuery('xs')).toBe('xs')
-    expect(() => validateCookieQuery(7)).toThrow(ValidationError)
-    expect(() => validateCookieQuery('a'.repeat(MAX_COOKIE_QUERY + 1))).toThrow(ValidationError)
   })
 })

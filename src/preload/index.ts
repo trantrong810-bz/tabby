@@ -26,19 +26,35 @@ const api: AppApi = {
   setAccountColumns: (keys) => ipcRenderer.invoke(IPC.accountColumnsSet, keys),
   getCookieCounts: (typeId) => ipcRenderer.invoke(IPC.accountsCookieCounts, typeId),
   copyCookies: (id, format) => ipcRenderer.invoke(IPC.accountsCopyCookies, id, format),
+  saveAccountCookiesFile: (id, format) => ipcRenderer.invoke(IPC.accountsSaveCookies, id, format),
   listCookies: (id) => ipcRenderer.invoke(IPC.cookiesList, id),
   saveCookie: (id, cookie, original) => ipcRenderer.invoke(IPC.cookiesSave, id, cookie, original),
-  removeCookie: (id, key) => ipcRenderer.invoke(IPC.cookiesRemove, id, key),
+  removeCookies: (id, keys) => ipcRenderer.invoke(IPC.cookiesRemove, id, keys),
+  undoRemoveCookies: (id) => ipcRenderer.invoke(IPC.cookiesUndoRemove, id),
   importCookiesText: (id, text) => ipcRenderer.invoke(IPC.cookiesImportText, id, text),
   importCookiesFile: (id) => ipcRenderer.invoke(IPC.cookiesImportFile, id),
-  exportCookiesText: (id, sites, format, query) =>
-    ipcRenderer.invoke(IPC.cookiesExportText, id, sites, format, query),
-  exportCookiesFile: (id, sites, format, query) =>
-    ipcRenderer.invoke(IPC.cookiesExportFile, id, sites, format, query),
+  exportCookiesText: (id, keys, format) =>
+    ipcRenderer.invoke(IPC.cookiesExportText, id, keys, format),
+  exportCookiesFile: (id, keys, format) =>
+    ipcRenderer.invoke(IPC.cookiesExportFile, id, keys, format),
   previewAccountImportText: (text) => ipcRenderer.invoke(IPC.accountImportPreviewText, text),
   previewAccountImportFile: () => ipcRenderer.invoke(IPC.accountImportPreviewFile),
   getAccountImportCookies: (sessionId, index) =>
     ipcRenderer.invoke(IPC.accountImportCookies, sessionId, index),
+  saveAccountImportCookie: (sessionId, index, cookie, id) =>
+    ipcRenderer.invoke(IPC.accountImportCookieSave, sessionId, index, cookie, id),
+  removeAccountImportCookies: (sessionId, index, ids) =>
+    ipcRenderer.invoke(IPC.accountImportCookiesRemove, sessionId, index, ids),
+  undoRemoveAccountImportCookies: (sessionId, index) =>
+    ipcRenderer.invoke(IPC.accountImportCookiesUndoRemove, sessionId, index),
+  importAccountImportCookiesText: (sessionId, index, text) =>
+    ipcRenderer.invoke(IPC.accountImportCookiesImportText, sessionId, index, text),
+  importAccountImportCookiesFile: (sessionId, index) =>
+    ipcRenderer.invoke(IPC.accountImportCookiesImportFile, sessionId, index),
+  exportAccountImportCookiesText: (sessionId, index, ids, format) =>
+    ipcRenderer.invoke(IPC.accountImportCookiesExportText, sessionId, index, ids, format),
+  exportAccountImportCookiesFile: (sessionId, index, ids, format) =>
+    ipcRenderer.invoke(IPC.accountImportCookiesExportFile, sessionId, index, ids, format),
   importAccountRow: (sessionId, index) =>
     ipcRenderer.invoke(IPC.accountImportRow, sessionId, index),
   copyAccountImportErrors: (sessionId, reasons) =>

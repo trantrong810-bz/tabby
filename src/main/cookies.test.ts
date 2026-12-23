@@ -108,6 +108,13 @@ describe('createCookieReader', () => {
     )
     expect(json.count).toBe(2)
     expect(get).toHaveBeenLastCalledWith({})
+    const netscape = await reader.read(
+      '11111111-2222-3333-4444-555555555555',
+      'https://www.facebook.com/',
+      'netscape',
+    )
+    expect(netscape.count).toBe(2)
+    expect(netscape.text).toContain('# Netscape HTTP Cookie File')
     const header = await reader.read(
       '11111111-2222-3333-4444-555555555555',
       'https://www.facebook.com/',
@@ -229,10 +236,40 @@ describe('createCookieEditor', () => {
     expect(set).toHaveBeenCalledTimes(2)
   })
 
-  it('removes a cookie', async () => {
-    const { editor, remove } = setup()
-    await editor.remove(uid, { name: 'a', domain: '.x.com', path: '/p', secure: false })
-    expect(remove).toHaveBeenCalledWith('http://x.com/p', 'a')
+  const key = (name: string, domain = '.facebook.com') => ({
+    name,
+    domain,
+    path: '/',
+    secure: true,
+  })
+
+  it('removes only cookies that are still there, and puts them back exactly', async () => {
+    const { editor, remove, set } = setup([
+      cookie({ name: 'a', value: 'has, comma', secure: false, path: '/p' }),
+      cookie({ name: 'b' }),
+    ])
+    // Cờ secure giao diện gửi không quyết định địa chỉ xóa: lấy theo cookie thật.
+    await expect(editor.remove(uid, [{ ...key('a'), path: '/p' }, key('gone')])).resolves.toBe(1)
+    expect(remove).toHaveBeenCalledTimes(1)
+    expect(remove).toHaveBeenCalledWith('http://facebook.com/p', 'a')
+    await expect(editor.undoRemove('99999999-2222-3333-4444-555555555555')).resolves.toEqual({
+      imported: 0,
+      failed: 0,
+    })
+    await expect(editor.undoRemove(uid)).resolves.toEqual({ imported: 1, failed: 0 })
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'a', value: 'has, comma', path: '/p' }),
+    )
+    // Chỉ hoàn tác một lần.
+    await expect(editor.undoRemove(uid)).resolves.toEqual({ imported: 0, failed: 0 })
+  })
+
+  it('keeps no removed cookie after the app is locked', async () => {
+    const { editor, set } = setup([cookie({ name: 'a' })])
+    await editor.remove(uid, [key('a')])
+    editor.forgetRemoved()
+    await editor.undoRemove(uid)
+    expect(set).not.toHaveBeenCalled()
   })
 
   it('imports cookies and counts the ones the browser refused', async () => {
@@ -256,29 +293,19 @@ describe('createCookieEditor', () => {
     ).resolves.toEqual({ imported: 1, failed: 1 })
   })
 
-  it('exports the filtered cookies in each format', async () => {
+  it('exports exactly the given cookies in each format', async () => {
     const { editor } = setup([
       cookie({ name: 'a', value: '1', domain: '.facebook.com' }),
       cookie({ name: 'g', value: '2', domain: '.google.com' }),
     ])
-    const header = await editor.exportText(uid, ['facebook.com'], 'header')
-    expect(header).toEqual({ text: 'Cookie: a=1', count: 1 })
-    const net = await editor.exportText(uid, null, 'netscape')
+    expect(await editor.exportText(uid, [key('a'), key('gone')], 'header')).toEqual({
+      text: 'Cookie: a=1',
+      count: 1,
+    })
+    const net = await editor.exportText(uid, [key('a'), key('g', '.google.com')], 'netscape')
     expect(net.count).toBe(2)
     expect(net.text).toContain('#HttpOnly_.facebook.com\tTRUE\t/\tTRUE\t1800000000\ta\t1')
-    const json = await editor.exportText(uid, ['google.com'], 'json')
+    const json = await editor.exportText(uid, [key('g', '.google.com')], 'json')
     expect((JSON.parse(json.text) as unknown[]).length).toBe(1)
-  })
-
-  it('exports only the cookies that match both the picked pages and the search text', async () => {
-    const { editor } = setup([
-      cookie({ name: 'a', value: 'Token1', domain: '.facebook.com' }),
-      cookie({ name: 'b', value: 'x', domain: '.facebook.com' }),
-      cookie({ name: 'a', value: 'token2', domain: '.google.com' }),
-    ])
-    const one = await editor.exportText(uid, ['facebook.com'], 'header', 'token')
-    expect(one).toEqual({ text: 'Cookie: a=Token1', count: 1 })
-    expect((await editor.exportText(uid, null, 'json', 'token')).count).toBe(2)
-    expect((await editor.exportText(uid, null, 'json', 'nothing')).count).toBe(0)
   })
 })

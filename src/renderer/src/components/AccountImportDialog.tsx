@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type {
-  AccountImportCookie,
   AccountImportPreview,
   AccountImportRow,
   AccountImportRowResult,
@@ -84,13 +83,9 @@ export function AccountImportDialog({
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [done, setDone] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
-  const [viewer, setViewer] = useState<{
-    index: number
-    stt: string
-    cookies: AccountImportCookie[] | null
-  } | null>(null)
+  /** Dòng đang mở hộp Cookie. */
+  const [viewing, setViewing] = useState<number | null>(null)
   const stopped = useRef(false)
-  const viewing = useRef<number | null>(null)
   const sessionId = preview?.sessionId ?? null
 
   const discard = useCallback((): void => {
@@ -200,31 +195,13 @@ export function AccountImportDialog({
     [importing, discard, onOpenAccount],
   )
 
-  const viewCookies = useCallback(
-    (row: AccountImportRow): void => {
-      if (!sessionId) return
-      viewing.current = row.index
-      setViewer({ index: row.index, stt: row.stt, cookies: null })
-      window.api.getAccountImportCookies(sessionId, row.index).then(
-        (cookies) => {
-          if (viewing.current === row.index)
-            setViewer((v) => (v && v.index === row.index ? { ...v, cookies } : v))
-        },
-        () => {
-          if (viewing.current === row.index) {
-            viewing.current = null
-            setViewer(null)
-          }
-        },
-      )
-    },
-    [sessionId],
+  const viewCookies = useCallback((row: AccountImportRow): void => setViewing(row.index), [])
+  const viewedRow = rows.find((r) => r.index === viewing)
+  /** Sửa cookie của một dòng: main kiểm tra lại và so trùng cả file. */
+  const updateRows = useCallback(
+    (next: AccountImportRow[]): void => setPreview((prev) => prev && { ...prev, rows: next }),
+    [],
   )
-
-  const closeViewer = (): void => {
-    viewing.current = null
-    setViewer(null)
-  }
 
   // Bộ lọc chỉ để xem (4A): nút nhập, "Chép dòng lỗi" và bảng tổng kết vẫn tính cả file.
   const typeById = useMemo(() => new Map((types ?? []).map((x) => [x.id, x])), [types])
@@ -561,11 +538,13 @@ export function AccountImportDialog({
           </>
         )}
       </Dialog>
-      {viewer && (
+      {sessionId && viewedRow && (
         <AccountImportCookiesDialog
-          stt={viewer.stt}
-          cookies={viewer.cookies}
-          onClose={closeViewer}
+          sessionId={sessionId}
+          row={viewedRow}
+          readOnly={importing || done}
+          onRows={updateRows}
+          onClose={() => setViewing(null)}
         />
       )}
       {confirmClose && (

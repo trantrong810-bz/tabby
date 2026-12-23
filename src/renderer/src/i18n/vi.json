@@ -367,7 +367,9 @@
     "all": "Chọn tất cả",
     "hintNone": "Bấm để chọn hàng, chuột phải để xem thao tác",
     "hintOne": "Chuột phải để xem thao tác, bấm lại vào ô hoặc F2 để sửa",
-    "hintMany": "Chuột phải để xem thao tác cho các hàng đang chọn"
+    "hintMany": "Chuột phải để xem thao tác cho các hàng đang chọn",
+    "hintRows": "Chuột phải để xem thao tác, Delete để xóa",
+    "hintReadOnly": "Chuột phải để xuất"
   },
   "trash": {
     "title": "Thùng rác",
@@ -559,9 +561,7 @@
     "cookieCount_one": "1 cookie",
     "cookieCount_other": "{{count}} cookie",
     "noCookies": "Chưa có",
-    "copyCookies": "Copy cookie của {{name}}",
-    "copyJson": "Copy dạng JSON",
-    "copyHeader": "Copy dạng Cookie:",
+    "copyCookies": "Chép hoặc lưu cookie của {{name}}",
     "copied_one": "Đã chép 1 cookie.",
     "copied_other": "Đã chép {{count}} cookie.",
     "copyFailed": "Không chép được cookie. Thử lại.",
@@ -598,7 +598,8 @@
     "reloadTabHint": "Trang đang mở cần tải lại để nhận cookie mới.",
     "recentFilter_one": "Vừa nhập: 1 tài khoản",
     "recentFilter_other": "Vừa nhập: {{count}} tài khoản",
-    "recentFilterClear": "Bỏ lọc tài khoản vừa nhập"
+    "recentFilterClear": "Bỏ lọc tài khoản vừa nhập",
+    "savedCookies": "Đã lưu {{count}} cookie ra file."
   },
   "activity": {
     "label": "Tính năng",
@@ -629,13 +630,8 @@
   "cookies": {
     "button": "Cookie của tài khoản",
     "title": "Cookie: {{name}}",
-    "filter": "Lọc theo trang",
     "search": "Tìm cookie",
     "searchPlaceholder": "Tìm theo tên, tên miền, giá trị…",
-    "allCookies": "Tất cả cookie",
-    "allPages": "Tất cả trang đang mở",
-    "noPage": "Chưa chọn trang nào",
-    "pagesMore": "{{first}}, +{{count}} trang",
     "loading": "Đang đọc cookie…",
     "count": "{{count}} cookie",
     "none": "Không có cookie nào khớp.",
@@ -672,7 +668,6 @@
     "httpOnly": "HttpOnly (trang web không đọc được bằng script)",
     "saved": "Đã lưu cookie.",
     "saveFailed": "Không lưu được cookie. Kiểm tra tên, giá trị, tên miền và hạn.",
-    "removeFailed": "Không xóa được cookie. Thử lại.",
     "importTitle": "Nhập cookie",
     "paste": "Dán cookie (JSON hoặc cookies.txt)",
     "importHint": "Nhận dạng JSON của tiện ích Cookie-Editor / EditThisCookie và file cookies.txt dạng Netscape. Cookie trùng tên sẽ bị ghi đè.",
@@ -690,7 +685,38 @@
     "savedFile": "Đã lưu {{count}} cookie ra file.",
     "exportFailed": "Không xuất được cookie. Thử lại.",
     "emptyTitle": "Chưa có cookie nào",
-    "emptyHint": "Cookie xuất hiện khi trang web lưu đăng nhập. Bấm “Thêm cookie” hoặc “Nhập” để thêm bằng tay."
+    "emptyHint": "Cookie xuất hiện khi trang web lưu đăng nhập. Bấm “Thêm cookie” hoặc “Nhập” để thêm bằng tay.",
+    "filterMenu": "Lọc cookie",
+    "groupPages": "Trang đang mở",
+    "groupDomains": "Tên miền",
+    "groupExpiry": "Thời hạn",
+    "groupValidity": "Kiểm tra",
+    "expirySession": "Phiên",
+    "expiryDated": "Có ngày hết hạn",
+    "validityOk": "Hợp lệ",
+    "validityBad": "Lỗi",
+    "pageChip": "Trang: {{name}}",
+    "tableLabel": "Danh sách cookie",
+    "exportCount_one": "Xuất 1 cookie",
+    "exportCount_other": "Xuất {{count}} cookie",
+    "deleteCount_one": "Xóa 1 cookie",
+    "deleteCount_other": "Xóa {{count}} cookie",
+    "copyValue": "Chép giá trị",
+    "valueCopied": "Đã chép giá trị cookie.",
+    "copyFailed": "Không chép được. Thử lại.",
+    "removed_one": "Đã xóa 1 cookie.",
+    "removed_other": "Đã xóa {{count}} cookie.",
+    "removeFailed": "Không xóa được cookie. Thử lại.",
+    "undoFailed": "Không hoàn tác được. Thêm lại cookie bằng nút Nhập.",
+    "error": {
+      "name": "Tên không hợp lệ (trống, có khoảng trắng hoặc ký tự lạ)",
+      "value": "Giá trị không hợp lệ (có ký tự lạ hoặc quá dài)",
+      "domain": "Tên miền không hợp lệ",
+      "path": "Đường dẫn phải bắt đầu bằng /",
+      "secure": "SameSite=None phải kèm Secure",
+      "expirationDate": "Ngày hết hạn không hợp lệ",
+      "other": "Cookie không hợp lệ"
+    }
   },
   "proxies": {
     "title": "Quản lý proxy",
@@ -875,7 +901,7 @@
     "yes": "Có",
     "no": "Không",
     "openAccount": "Mở tài khoản #{{id}} ở bảng",
-    "viewCookies": "Xem cookie dòng {{stt}}",
+    "viewCookies": "Mở cookie dòng {{stt}}",
     "status": {
       "valid": "Hợp lệ",
       "error": "Lỗi: {{reason}}",
@@ -920,17 +946,6 @@
     "confirmCloseOk": "Dừng và đóng",
     "close": "Đóng",
     "cookiesTitle": "Cookie dòng {{stt}}",
-    "cookiesEmpty": "Dòng này không có cookie.",
-    "cookie": {
-      "name": "Tên",
-      "value": "Giá trị",
-      "domain": "Tên miền",
-      "path": "Đường dẫn",
-      "expires": "Hết hạn",
-      "flags": "Cờ",
-      "session": "Hết khi đóng phiên",
-      "error": "Lỗi: {{reason}}"
-    },
     "searchLabel": "Lọc danh sách dòng",
     "searchPlaceholder": "Lọc theo Stt, tên, loại, tên đăng nhập, ghi chú, trạng thái…",
     "filterMenu": "Bộ lọc danh sách dòng",
@@ -951,7 +966,10 @@
       "notesNo": "Không có ghi chú"
     },
     "shown": "Đang hiện {{shown}}/{{total}} dòng",
-    "noMatch": "Không có dòng nào khớp bộ lọc."
+    "noMatch": "Không có dòng nào khớp bộ lọc.",
+    "cookiesNoteBad": "Dòng này có {{count}} cookie lỗi nên chưa nhập được. Sửa hoặc xóa cookie lỗi, dòng sẽ được kiểm tra lại. File CSV không đổi.",
+    "cookiesNoteStatus": "Trạng thái của dòng: {{status}}. File CSV không đổi khi sửa cookie ở đây.",
+    "cookiesNoteReadOnly": "Dòng này không sửa được nữa, chỉ xem và xuất cookie."
   },
   "accountExport": {
     "button": "Xuất tài khoản",

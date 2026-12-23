@@ -5,7 +5,6 @@ import type {
   AccountColumnKey,
   AccountType,
   BulkAccountPatch,
-  CookieFormat,
   ProxyServer,
   TabStatus,
 } from '../../../shared/types'
@@ -42,6 +41,7 @@ import { accountDisplayName } from '../../../shared/account-name'
 import { AccountImportDialog } from './AccountImportDialog'
 import { AccountExportDialog } from './AccountExportDialog'
 import { AccountsTable } from './AccountsTable'
+import type { OnCookieExport } from '../cookie-export'
 import { CookieDialog } from './CookieDialog'
 import { TableStatusBar } from './TableStatusBar'
 import { BulkEditDialog } from './BulkEditDialog'
@@ -276,11 +276,26 @@ export function AccountsScreen({
     noticeTimer.current = setTimeout(() => setNotice(null), 3000)
   }
 
-  const copyCookies = (account: Account, format: CookieFormat): void => {
-    void window.api
-      .copyCookies(account.id, format)
-      .then((count) => showNotice('success', t('accounts.copied', { count })))
-      .catch(() => showNotice('error', t('accounts.copyFailed')))
+  const exportCookies = (
+    account: Account,
+    ...[target, format]: Parameters<OnCookieExport>
+  ): void => {
+    void (
+      target === 'copy'
+        ? window.api.copyCookies(account.id, format)
+        : window.api.saveAccountCookiesFile(account.id, format)
+    )
+      .then((count) => {
+        // null = đã hủy hộp lưu file.
+        if (count !== null)
+          showNotice(
+            'success',
+            t(target === 'copy' ? 'accounts.copied' : 'accounts.savedCookies', { count }),
+          )
+      })
+      .catch(() =>
+        showNotice('error', t(target === 'copy' ? 'accounts.copyFailed' : 'cookies.exportFailed')),
+      )
   }
 
   useEffect(() => {
@@ -796,7 +811,7 @@ export function AccountsScreen({
             ? { title: t('accounts.noAccounts'), hint: t('accounts.noAccountsHint') }
             : { title: t('accounts.noRows') }
         }
-        onCopyCookies={copyCookies}
+        onExportCookies={exportCookies}
         onOpenCookies={setCookieFor}
       />
 

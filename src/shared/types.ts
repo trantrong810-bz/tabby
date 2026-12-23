@@ -375,10 +375,7 @@ export interface BulkAccountPatch {
   proxyId?: number | null
 }
 
-/** Dạng copy cookie: JSON (tiện ích Cookie-Editor) hoặc một dòng `Cookie: a=1; b=2`. */
-export type CookieFormat = 'json' | 'header'
-
-/** Dạng xuất cookie ở hộp Cookie của tab: JSON (Cookie-Editor), Netscape cookies.txt, header. */
+/** Dạng xuất cookie ở mọi nơi: JSON (Cookie-Editor), Netscape cookies.txt, một dòng `Cookie: a=1`. */
 export type CookieExportFormat = 'json' | 'netscape' | 'header'
 
 export type CookieSameSite = 'unspecified' | 'no_restriction' | 'lax' | 'strict'
@@ -529,16 +526,13 @@ export type AccountImportError =
   | 'tooManyCookies'
   | 'badCookies'
 
-/** Một cookie đọc từ file nhập (hộp xem cookie, chỉ xem). Giá trị chỉ gửi khi mở hộp xem. */
-export interface AccountImportCookie {
-  name: string
-  value: string
-  domain: string
-  path: string
-  secure: boolean
-  httpOnly: boolean
-  session: boolean
-  expirationDate?: number
+/**
+ * Một cookie của dòng sắp nhập (hộp Cookie của dòng). Giá trị chỉ gửi khi mở hộp. Cookie sai giữ
+ * nguyên như trong file để sửa được, kèm `error`.
+ */
+export interface AccountImportCookie extends CookieRecord {
+  /** Mã trong dòng, không đổi khi sửa: cookie sai có thể trùng tên hoặc không có tên. */
+  id: number
   /** Lý do cookie này sai (chữ tiếng Anh của bộ kiểm tra); không có = đúng. */
   error?: string
 }
@@ -567,6 +561,13 @@ export interface AccountImportRow {
   duplicateOfStt?: string
   /** Không có tên đăng nhập, cookie nhận dạng hay cookie phiên để so: nhập mà không kiểm tra trùng. */
   noDuplicateCheck: boolean
+}
+
+/** Kết quả sau khi sửa cookie của một dòng sắp nhập: main kiểm tra lại dòng và so trùng cả file. */
+export interface AccountImportCookieEdit {
+  cookies: AccountImportCookie[]
+  /** Mọi dòng của phiên: sửa một dòng có thể làm dòng khác hết trùng hoặc thành trùng. */
+  rows: AccountImportRow[]
 }
 
 export interface AccountImportPreview {

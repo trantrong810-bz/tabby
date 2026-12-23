@@ -5,20 +5,27 @@
 import {
   buildErrorRowsTsv,
   buildImportSampleCsv,
+  clearDuplicate,
   duplicateKeys,
   markDuplicates,
   parseImportRows,
+  replaceRowCookies,
   toPreviewRow,
   type ExistingAccountSignals,
   type ParsedImportRow,
 } from '../shared/account-import'
+import { cookieId, formatCookies, MAX_IMPORT_COOKIES } from '../shared/cookies'
 import { NotFoundError } from '../shared/ipc-contract'
+import { ValidationError } from '../shared/validation'
 import type { AccountImportController } from './ipc'
 import type {
   Account,
+  AccountImportCookie,
+  AccountImportCookieEdit,
   AccountImportPreview,
   AccountImportRowResult,
   AccountType,
+  CookieExportFormat,
   CookieImportResult,
   CookieRecord,
   NewAccount,
@@ -43,6 +50,15 @@ export interface AccountImportDeps {
   /** Hộp lưu file; false nếu hủy. */
   saveSampleFile(text: string): Promise<boolean>
   writeClipboard(text: string): Promise<void>
+  copyCookieText(text: string): Promise<void>
+  /** Hộp chọn file cookie; null nếu hủy. */
+  readCookieFile(): Promise<CookieRecord[] | null>
+  /** Hộp lưu file, rồi `read` và ghi; null nếu hủy. */
+  saveCookieFile(
+    name: string,
+    format: CookieExportFormat,
+    read: () => Promise<{ text: string; count: number }>,
+  ): Promise<number | null>
   language(): 'vi' | 'en'
   newSessionId(): string
   /** Dữ liệu tài khoản đổi: giao diện tải lại. */
@@ -54,6 +70,10 @@ interface ImportSession {
   rows: Map<number, ParsedImportRow>
   done: Map<number, AccountImportRowResult>
   touched: number
+  /** Tín hiệu so trùng của tài khoản đã có, đọc lúc xem trước. */
+  existing: ExistingAccountSignals[]
+  /** Lần xóa cookie gần nhất, để hoàn tác. */
+  removed: { index: number; cookies: AccountImportCookie[] } | null
 }
 
 export interface AccountImporter extends AccountImportController {
@@ -103,7 +123,8 @@ export function createAccountImporter(deps: AccountImportDeps): AccountImporter 
     const typeIds = new Set(
       rows.filter((r) => r.status === 'valid' && r.typeId !== null).map((r) => r.typeId!),
     )
-    markDuplicates(rows, types, await existingSignals(typeIds))
+    const existing = await existingSignals(typeIds)
+    markDuplicates(rows, types, existing)
     // Một phiên một lúc: xem trước file mới thì bỏ phiên cũ.
     sessions.clear()
     const sessionId = deps.newSessionId()
@@ -111,8 +132,63 @@ export function createAccountImporter(deps: AccountImportDeps): AccountImporter 
       rows: new Map(rows.map((r) => [r.index, r])),
       done: new Map(),
       touched: now(),
+      existing,
+      removed: null,
     })
     return { sessionId, rows: rows.map(toPreviewRow) }
+  }
+
+  /** Dòng còn sửa được: đã nhập rồi thì cookie nằm ở tài khoản, sửa ở đây không còn tác dụng. */
+  const editableRow = (s: ImportSession, index: number): ParsedImportRow => {
+    const r = row(s, index)
+    if (s.done.has(index)) throw new ValidationError('index', 'row is already imported')
+    return r
+  }
+
+  /** Thay cookie của dòng, kiểm tra lại dòng và so trùng lại cả file. */
+  const applyCookies = (
+    s: ImportSession,
+    r: ParsedImportRow,
+    cookies: AccountImportCookie[],
+  ): AccountImportCookieEdit => {
+    if (cookies.length > MAX_IMPORT_COOKIES)
+      throw new ValidationError('cookies', 'has too many cookies')
+    replaceRowCookies(r, cookies)
+    const rows = [...s.rows.values()]
+    // Dòng đã nhập giữ kết quả và đứng trước: dòng sửa sau trùng với nó, không phải ngược lại.
+    const done = rows.filter((x) => s.done.has(x.index))
+    const rest = rows.filter((x) => !s.done.has(x.index))
+    rest.forEach(clearDuplicate)
+    markDuplicates([...done, ...rest], deps.listTypes(), s.existing)
+    return { cookies: r.cookies, rows: rows.map(toPreviewRow) }
+  }
+
+  const nextId = (cookies: AccountImportCookie[], s: ImportSession): number =>
+    Math.max(0, ...cookies.map((c) => c.id), ...(s.removed?.cookies ?? []).map((c) => c.id)) + 1
+
+  const addCookies = (
+    sessionId: string,
+    index: number,
+    records: CookieRecord[],
+  ): AccountImportCookieEdit & { imported: number } => {
+    const s = session(sessionId)
+    const r = editableRow(s, index)
+    // Trùng trong chính phần nhập vào: cookie sau thắng, như khi trình duyệt đặt lần lượt.
+    const fresh = new Map(records.map((c) => [cookieId(c), c]))
+    const kept = r.cookies.filter((c) => c.error !== undefined || !fresh.has(cookieId(c)))
+    const first = nextId(r.cookies, s)
+    const added = [...fresh.values()].map((c, i) => ({ ...c, id: first + i }))
+    return { ...applyCookies(s, r, [...kept, ...added]), imported: added.length }
+  }
+
+  const pickCookies = (
+    r: ParsedImportRow,
+    ids: number[],
+    format: CookieExportFormat,
+  ): { text: string; count: number } => {
+    const wanted = new Set(ids)
+    const picked = r.cookies.filter((c) => wanted.has(c.id))
+    return { text: formatCookies(picked, format), count: picked.length }
   }
 
   return {
@@ -125,6 +201,70 @@ export function createAccountImporter(deps: AccountImportDeps): AccountImporter 
 
     cookies(sessionId, index) {
       return row(session(sessionId), index).cookies
+    },
+
+    saveCookie(sessionId, index, cookie, id) {
+      const s = session(sessionId)
+      const r = editableRow(s, index)
+      if (id !== null && !r.cookies.some((c) => c.id === id))
+        throw new NotFoundError(`cookie ${id}`)
+      const saved: AccountImportCookie = { ...cookie, id: id ?? nextId(r.cookies, s) }
+      // Trùng một cookie đúng khác của dòng: thay cookie đó, như khi trình duyệt đặt cookie.
+      const others = r.cookies.filter(
+        (c) => c.id === id || c.error !== undefined || cookieId(c) !== cookieId(saved),
+      )
+      return applyCookies(
+        s,
+        r,
+        id === null ? [...others, saved] : others.map((c) => (c.id === id ? saved : c)),
+      )
+    },
+
+    removeCookies(sessionId, index, ids) {
+      const s = session(sessionId)
+      const r = editableRow(s, index)
+      const gone = new Set(ids)
+      s.removed = { index, cookies: r.cookies.filter((c) => gone.has(c.id)) }
+      return applyCookies(
+        s,
+        r,
+        r.cookies.filter((c) => !gone.has(c.id)),
+      )
+    },
+
+    undoRemoveCookies(sessionId, index) {
+      const s = session(sessionId)
+      const r = editableRow(s, index)
+      const back = s.removed?.index === index ? s.removed.cookies : []
+      s.removed = null
+      const ids = new Set(back.filter((c) => c.error === undefined).map(cookieId))
+      // Mã tăng dần theo thứ tự trong file: cookie về đúng chỗ cũ.
+      const all = [
+        ...r.cookies.filter((c) => c.error !== undefined || !ids.has(cookieId(c))),
+        ...back,
+      ].sort((a, b) => a.id - b.id)
+      return applyCookies(s, r, all)
+    },
+
+    addCookies,
+
+    async addCookiesFile(sessionId, index) {
+      editableRow(session(sessionId), index)
+      const records = await deps.readCookieFile()
+      return records === null ? null : addCookies(sessionId, index, records)
+    },
+
+    async exportCookiesText(sessionId, index, ids, format) {
+      const { text, count } = pickCookies(row(session(sessionId), index), ids, format)
+      await deps.copyCookieText(text)
+      return count
+    },
+
+    exportCookiesFile(sessionId, index, ids, format) {
+      const r = row(session(sessionId), index)
+      return deps.saveCookieFile(`tabby-cookies-row-${index}`, format, () =>
+        Promise.resolve(pickCookies(r, ids, format)),
+      )
     },
 
     async importRow(sessionId, index) {

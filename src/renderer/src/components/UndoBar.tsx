@@ -14,9 +14,12 @@ export interface UndoBarProps {
   /** Khôi phục những gì vừa xóa. */
   onUndo: () => Promise<unknown>
   onDismiss: () => void
+  /** Chữ khi hoàn tác lỗi và chú thích khi rê chuột; mặc định nói về Thùng rác. */
+  failedText?: string
+  hint?: string
 }
 
-export function UndoBar({ message, onUndo, onDismiss }: UndoBarProps) {
+export function UndoBar({ message, onUndo, onDismiss, failedText, hint }: UndoBarProps) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -32,8 +35,11 @@ export function UndoBar({ message, onUndo, onDismiss }: UndoBarProps) {
 
   return (
     <div className="undo-bar" role="status">
-      <span className="undo-bar-text" title={failed ? undefined : `${message} ${t('undo.hint')}`}>
-        {failed ? t('undo.failed') : message}
+      <span
+        className="undo-bar-text"
+        title={failed ? undefined : `${message} ${hint ?? t('undo.hint')}`.trim()}
+      >
+        {failed ? (failedText ?? t('undo.failed')) : message}
       </span>
       {!failed && (
         <button

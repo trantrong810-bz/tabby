@@ -126,7 +126,8 @@ const Row = memo(function Row({ row, result, onOpenAccount, onViewCookies, types
         {row.notes}
       </td>
       <td>
-        {row.cookieCount > 0 && (
+        {/* Cả dòng chưa có cookie cũng mở được: thêm hoặc nhập cookie cho dòng đó. */}
+        {(row.cookieCount > 0 || !result) && (
           <button
             type="button"
             className="link-button"

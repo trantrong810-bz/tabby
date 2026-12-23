@@ -30,7 +30,6 @@ import {
   validateTabLifecycleSettings,
   validateBulkAccountPatch,
   validateAccountColumns,
-  validateCookieFormat,
   ValidationError,
 } from '../shared/validation'
 import type {
@@ -38,7 +37,6 @@ import type {
   AccountColumnKey,
   AddressSuggestions,
   CookieExportFormat,
-  CookieFormat,
   CookieImportResult,
   CookieKey,
   CookieRecord,
@@ -48,8 +46,8 @@ import type { Security } from './security'
 import {
   parseCookieImport,
   validateCookieExportFormat,
-  validateCookieQuery,
-  validateCookieSites,
+  validateCookieIds,
+  validateCookieKeys,
   validateCookieKey,
   validateCookieRecord,
 } from '../shared/cookies'
@@ -68,6 +66,7 @@ import { validateImportDecisions, validateImportToken, validateProxyInput } from
 import type { DownloadManager } from './downloads'
 import type {
   AccountImportCookie,
+  AccountImportCookieEdit,
   AccountImportPreview,
   AccountImportRowResult,
 } from '../shared/types'
@@ -174,26 +173,22 @@ export interface AddressController {
 export interface CookiesController {
   counts(typeId: number): Promise<Record<number, number>>
   /** Ném NotFoundError nếu tài khoản không có hoặc đã xóa. Trả số cookie đã chép. */
-  copy(accountId: number, format: CookieFormat): Promise<number>
+  copy(accountId: number, format: CookieExportFormat): Promise<number>
+  /** Như `copy`, lưu ra file; null nếu hủy. */
+  copyToFile(accountId: number, format: CookieExportFormat): Promise<number | null>
   /** Hộp Cookie trên tab. Mọi hàm ném NotFoundError nếu tài khoản không có hoặc đã xóa. */
   list(accountId: number): Promise<CookieRecord[]>
   save(accountId: number, cookie: CookieRecord, original: CookieKey | null): Promise<void>
-  remove(accountId: number, key: CookieKey): Promise<void>
+  remove(accountId: number, keys: CookieKey[]): Promise<number>
+  undoRemove(accountId: number): Promise<CookieImportResult>
   importRecords(accountId: number, records: CookieRecord[]): Promise<CookieImportResult>
   /** Hộp chọn file (≤ 2 MB), rồi nhập; null nếu hủy. */
   importFile(accountId: number): Promise<CookieImportResult | null>
-  /** `sites` = tên miền gốc của các trang đã chọn; null = mọi cookie; `query` = chữ ở ô tìm. */
-  exportText(
-    accountId: number,
-    sites: string[] | null,
-    format: CookieExportFormat,
-    query: string,
-  ): Promise<number>
+  exportText(accountId: number, keys: CookieKey[], format: CookieExportFormat): Promise<number>
   exportFile(
     accountId: number,
-    sites: string[] | null,
+    keys: CookieKey[],
     format: CookieExportFormat,
-    query: string,
   ): Promise<number | null>
 }
 
@@ -209,6 +204,36 @@ export interface AccountImportController {
   previewText(text: string): Promise<AccountImportPreview>
   previewFile(): Promise<AccountImportPreview | null>
   cookies(sessionId: string, index: number): AccountImportCookie[]
+  saveCookie(
+    sessionId: string,
+    index: number,
+    cookie: CookieRecord,
+    id: number | null,
+  ): AccountImportCookieEdit
+  removeCookies(sessionId: string, index: number, ids: number[]): AccountImportCookieEdit
+  undoRemoveCookies(sessionId: string, index: number): AccountImportCookieEdit
+  addCookies(
+    sessionId: string,
+    index: number,
+    records: CookieRecord[],
+  ): AccountImportCookieEdit & { imported: number }
+  /** Hộp chọn file (≤ 2 MB); null nếu hủy. */
+  addCookiesFile(
+    sessionId: string,
+    index: number,
+  ): Promise<(AccountImportCookieEdit & { imported: number }) | null>
+  exportCookiesText(
+    sessionId: string,
+    index: number,
+    ids: number[],
+    format: CookieExportFormat,
+  ): Promise<number>
+  exportCookiesFile(
+    sessionId: string,
+    index: number,
+    ids: number[],
+    format: CookieExportFormat,
+  ): Promise<number | null>
   importRow(sessionId: string, index: number): Promise<AccountImportRowResult>
   copyErrors(sessionId: string, reasons: Record<number, string>): Promise<number>
   saveSample(): Promise<boolean>
@@ -355,7 +380,10 @@ export function registerIpc(
   handle(IPC.accountColumnsSet, (keys) => columns.set(validateAccountColumns(keys)))
   handle(IPC.accountsCookieCounts, (typeId) => cookies.counts(validateId(typeId, 'typeId')))
   handle(IPC.accountsCopyCookies, (id, format) =>
-    cookies.copy(validateId(id), validateCookieFormat(format)),
+    cookies.copy(validateId(id), validateCookieExportFormat(format)),
+  )
+  handle(IPC.accountsSaveCookies, (id, format) =>
+    cookies.copyToFile(validateId(id), validateCookieExportFormat(format)),
   )
   handle(IPC.cookiesList, (id) => cookies.list(validateId(id)))
   handle(IPC.cookiesSave, (id, cookie, original) =>
@@ -365,25 +393,24 @@ export function registerIpc(
       original === null || original === undefined ? null : validateCookieKey(original),
     ),
   )
-  handle(IPC.cookiesRemove, (id, key) => cookies.remove(validateId(id), validateCookieKey(key)))
+  handle(IPC.cookiesRemove, (id, keys) => cookies.remove(validateId(id), validateCookieKeys(keys)))
+  handle(IPC.cookiesUndoRemove, (id) => cookies.undoRemove(validateId(id)))
   handle(IPC.cookiesImportText, (id, text) =>
     cookies.importRecords(validateId(id), parseCookieImport(text)),
   )
   handle(IPC.cookiesImportFile, (id) => cookies.importFile(validateId(id)))
-  handle(IPC.cookiesExportText, (id, sites, format, query) =>
+  handle(IPC.cookiesExportText, (id, keys, format) =>
     cookies.exportText(
       validateId(id),
-      validateCookieSites(sites),
+      validateCookieKeys(keys),
       validateCookieExportFormat(format),
-      validateCookieQuery(query),
     ),
   )
-  handle(IPC.cookiesExportFile, (id, sites, format, query) =>
+  handle(IPC.cookiesExportFile, (id, keys, format) =>
     cookies.exportFile(
       validateId(id),
-      validateCookieSites(sites),
+      validateCookieKeys(keys),
       validateCookieExportFormat(format),
-      validateCookieQuery(query),
     ),
   )
   // Nhập tài khoản: chữ dán vào kiểm tra cỡ trong parser (≤ 20 MB); dòng là số thứ tự 1–5000.
@@ -394,6 +421,51 @@ export function registerIpc(
   handle(IPC.accountImportPreviewFile, () => accountImport.previewFile())
   handle(IPC.accountImportCookies, (sessionId, index) =>
     accountImport.cookies(validateImportSessionId(sessionId), validateImportIndex(index)),
+  )
+  // Hộp Cookie của một dòng chưa nhập: cookie kiểm tra như ở hộp Cookie của tài khoản.
+  handle(IPC.accountImportCookieSave, (sessionId, index, cookie, id) =>
+    accountImport.saveCookie(
+      validateImportSessionId(sessionId),
+      validateImportIndex(index),
+      validateCookieRecord(cookie),
+      id === null || id === undefined ? null : validateId(id),
+    ),
+  )
+  handle(IPC.accountImportCookiesRemove, (sessionId, index, ids) =>
+    accountImport.removeCookies(
+      validateImportSessionId(sessionId),
+      validateImportIndex(index),
+      validateCookieIds(ids),
+    ),
+  )
+  handle(IPC.accountImportCookiesUndoRemove, (sessionId, index) =>
+    accountImport.undoRemoveCookies(validateImportSessionId(sessionId), validateImportIndex(index)),
+  )
+  handle(IPC.accountImportCookiesImportText, (sessionId, index, text) =>
+    accountImport.addCookies(
+      validateImportSessionId(sessionId),
+      validateImportIndex(index),
+      parseCookieImport(text),
+    ),
+  )
+  handle(IPC.accountImportCookiesImportFile, (sessionId, index) =>
+    accountImport.addCookiesFile(validateImportSessionId(sessionId), validateImportIndex(index)),
+  )
+  handle(IPC.accountImportCookiesExportText, (sessionId, index, ids, format) =>
+    accountImport.exportCookiesText(
+      validateImportSessionId(sessionId),
+      validateImportIndex(index),
+      validateCookieIds(ids),
+      validateCookieExportFormat(format),
+    ),
+  )
+  handle(IPC.accountImportCookiesExportFile, (sessionId, index, ids, format) =>
+    accountImport.exportCookiesFile(
+      validateImportSessionId(sessionId),
+      validateImportIndex(index),
+      validateCookieIds(ids),
+      validateCookieExportFormat(format),
+    ),
   )
   handle(IPC.accountImportRow, (sessionId, index) =>
     accountImport.importRow(validateImportSessionId(sessionId), validateImportIndex(index)),

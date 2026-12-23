@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import { useFloating, type Point } from '../floating'
 
 export interface MenuEntry {
@@ -6,6 +6,10 @@ export interface MenuEntry {
   onSelect: () => void
   danger?: boolean
   disabled?: boolean
+  /** Kẻ ngang phía trên mục này. */
+  separator?: boolean
+  /** Phím tắt hiện bên phải, ví dụ `Delete`. */
+  shortcut?: string
 }
 
 interface MenuListProps {
@@ -90,19 +94,27 @@ export function MenuList({
       onMouseDown={(event) => event.stopPropagation()}
     >
       {items.map((item) => (
-        <button
-          key={item.label}
-          type="button"
-          role="menuitem"
-          className={`menu-item${item.danger ? ' menu-item-danger' : ''}`}
-          disabled={item.disabled}
-          onClick={() => {
-            onClose()
-            item.onSelect()
-          }}
-        >
-          {item.label}
-        </button>
+        <Fragment key={item.label}>
+          {item.separator && <div className="menu-separator" role="separator" />}
+          <button
+            type="button"
+            role="menuitem"
+            aria-keyshortcuts={item.shortcut}
+            className={`menu-item${item.danger ? ' menu-item-danger' : ''}`}
+            disabled={item.disabled}
+            onClick={() => {
+              onClose()
+              item.onSelect()
+            }}
+          >
+            {item.label}
+            {item.shortcut && (
+              <span className="menu-item-shortcut" aria-hidden="true">
+                {item.shortcut}
+              </span>
+            )}
+          </button>
+        </Fragment>
       ))}
     </div>
   )

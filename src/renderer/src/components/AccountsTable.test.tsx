@@ -37,7 +37,7 @@ async function setup(
     onDelete: vi.fn(),
     onSaveCell: vi.fn().mockResolvedValue(undefined),
     onMenu: vi.fn(),
-    onCopyCookies: vi.fn(),
+    onExportCookies: vi.fn(),
     onResize: vi.fn(),
   }
   const status = props.status ?? {}
@@ -138,7 +138,7 @@ describe('AccountsTable', () => {
   })
 
   it('shows cookie counts and copies in the chosen format', async () => {
-    const { user, onCopyCookies } = await setup({
+    const { user, onExportCookies } = await setup({
       columns: ['cookies'],
       cookies: { 12: 12, 13: 0 },
     })
@@ -146,12 +146,22 @@ describe('AccountsTable', () => {
     expect(screen.getByText('Chưa có')).toBeTruthy()
     expect(
       screen.getByRole<HTMLButtonElement>('button', {
-        name: 'Copy cookie của #13 (Acc 13) - user13',
+        name: 'Chép hoặc lưu cookie của #13 (Acc 13) - user13',
       }).disabled,
     ).toBe(true)
-    await user.click(screen.getByRole('button', { name: 'Copy cookie của #12 (Acc 12) - user12' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Copy dạng Cookie:' }))
-    expect(onCopyCookies).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), 'header')
+    await user.click(
+      screen.getByRole('button', { name: 'Chép hoặc lưu cookie của #12 (Acc 12) - user12' }),
+    )
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+      'Chép JSON',
+      'Chép cookies.txt',
+      'Chép dạng header',
+      'Lưu file JSON…',
+      'Lưu file cookies.txt…',
+    ])
+    await user.click(screen.getByRole('menuitem', { name: 'Lưu file cookies.txt…' }))
+    const account = expect.objectContaining({ id: 12 }) as unknown
+    expect(onExportCookies).toHaveBeenCalledWith(account, 'file', 'netscape')
   })
 
   it('shows the type name in the "Loại" column', async () => {

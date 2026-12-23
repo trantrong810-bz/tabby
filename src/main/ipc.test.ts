@@ -116,9 +116,11 @@ function setup() {
   const cookies = {
     counts: vi.fn(() => Promise.resolve({ 3: 12 })),
     copy: vi.fn(() => Promise.resolve(12)),
+    copyToFile: vi.fn(() => Promise.resolve(null)),
     list: vi.fn(() => Promise.resolve([])),
     save: vi.fn(() => Promise.resolve()),
-    remove: vi.fn(() => Promise.resolve()),
+    remove: vi.fn(() => Promise.resolve(1)),
+    undoRemove: vi.fn(() => Promise.resolve({ imported: 1, failed: 0 })),
     importRecords: vi.fn(() => Promise.resolve({ imported: 1, failed: 0 })),
     importFile: vi.fn(() => Promise.resolve(null)),
     exportText: vi.fn(() => Promise.resolve(2)),
@@ -159,6 +161,13 @@ function setup() {
     previewText: vi.fn(() => Promise.resolve({ sessionId: SESSION, rows: [] })),
     previewFile: vi.fn(() => Promise.resolve(null)),
     cookies: vi.fn(() => []),
+    saveCookie: vi.fn(() => ({ cookies: [], rows: [] })),
+    removeCookies: vi.fn(() => ({ cookies: [], rows: [] })),
+    undoRemoveCookies: vi.fn(() => ({ cookies: [], rows: [] })),
+    addCookies: vi.fn(() => ({ cookies: [], rows: [], imported: 0 })),
+    addCookiesFile: vi.fn(() => Promise.resolve(null)),
+    exportCookiesText: vi.fn(() => Promise.resolve(1)),
+    exportCookiesFile: vi.fn(() => Promise.resolve(null)),
     importRow: vi.fn(() => Promise.resolve({ ok: true as const, accountId: 9, cookiesFailed: 0 })),
     copyErrors: vi.fn(() => Promise.resolve(1)),
     saveSample: vi.fn(() => Promise.resolve(true)),
@@ -227,6 +236,38 @@ describe('account import channels', () => {
     expect(accountImport.copyErrors).toHaveBeenCalledWith(SESSION, { 2: 'x' })
     await call(IPC.accountImportDiscard, 'app://ok', SESSION)
     expect(accountImport.discard).toHaveBeenCalledWith(SESSION)
+  })
+
+  it('edits and exports the cookies of a row, checking every input', async () => {
+    const { call, accountImport } = setup()
+    const cookie = { name: 'sid', value: 'v', domain: 'muse.ai' }
+    const full = expect.objectContaining({ name: 'sid', path: '/', session: true }) as unknown
+    await call(IPC.accountImportCookieSave, 'app://ok', SESSION, 3, cookie, null)
+    expect(accountImport.saveCookie).toHaveBeenCalledWith(SESSION, 3, full, null)
+    await call(IPC.accountImportCookieSave, 'app://ok', SESSION, 3, cookie, 2)
+    expect(accountImport.saveCookie).toHaveBeenLastCalledWith(SESSION, 3, full, 2)
+    expect(() =>
+      call(IPC.accountImportCookieSave, 'app://ok', SESSION, 3, { ...cookie, name: 'a b' }, 2),
+    ).toThrow(/name/)
+    await call(IPC.accountImportCookiesRemove, 'app://ok', SESSION, 3, [1, 2])
+    expect(accountImport.removeCookies).toHaveBeenCalledWith(SESSION, 3, [1, 2])
+    expect(() => call(IPC.accountImportCookiesRemove, 'app://ok', SESSION, 3, ['1'])).toThrow(/ids/)
+    await call(IPC.accountImportCookiesUndoRemove, 'app://ok', SESSION, 3)
+    expect(accountImport.undoRemoveCookies).toHaveBeenCalledWith(SESSION, 3)
+    await call(IPC.accountImportCookiesImportText, 'app://ok', SESSION, 3, JSON.stringify(cookie))
+    expect(accountImport.addCookies).toHaveBeenCalledWith(SESSION, 3, [full])
+    expect(() =>
+      call(IPC.accountImportCookiesImportText, 'app://ok', SESSION, 3, 'garbage'),
+    ).toThrow(/text/)
+    await call(IPC.accountImportCookiesImportFile, 'app://ok', SESSION, 3)
+    expect(accountImport.addCookiesFile).toHaveBeenCalledWith(SESSION, 3)
+    await call(IPC.accountImportCookiesExportText, 'app://ok', SESSION, 3, [1], 'json')
+    expect(accountImport.exportCookiesText).toHaveBeenCalledWith(SESSION, 3, [1], 'json')
+    await call(IPC.accountImportCookiesExportFile, 'app://ok', SESSION, 3, [1], 'netscape')
+    expect(accountImport.exportCookiesFile).toHaveBeenCalledWith(SESSION, 3, [1], 'netscape')
+    expect(() =>
+      call(IPC.accountImportCookiesExportText, 'app://ok', SESSION, 3, [1], 'xml'),
+    ).toThrow(/format/)
   })
 
   it('rejects bad input before it reaches the importer', () => {
@@ -669,6 +710,9 @@ describe('update channels', () => {
     await expect(call(IPC.accountsCopyCookies, 'app://ok', 3, 'header')).resolves.toBe(12)
     expect(cookies.copy).toHaveBeenCalledWith(3, 'header')
     expect(() => call(IPC.accountsCopyCookies, 'app://ok', 3, 'xml')).toThrow(/format/)
+    await call(IPC.accountsSaveCookies, 'app://ok', 3, 'netscape')
+    expect(cookies.copyToFile).toHaveBeenCalledWith(3, 'netscape')
+    expect(() => call(IPC.accountsSaveCookies, 'app://ok', 3, 'xml')).toThrow(/format/)
     expect(() => call(IPC.accountsCookieCounts, 'app://ok', -1)).toThrow(/typeId/)
   })
 
@@ -698,13 +742,12 @@ describe('update channels', () => {
     expect(() => call(IPC.cookiesSave, 'app://ok', 3, { ...cookie, name: 'a b' }, null)).toThrow(
       /name/,
     )
-    await call(IPC.cookiesRemove, 'app://ok', 3, { name: 'sid', domain: 'muse.ai', path: '/' })
-    expect(cookies.remove).toHaveBeenCalledWith(3, {
-      name: 'sid',
-      domain: 'muse.ai',
-      path: '/',
-      secure: false,
-    })
+    const key = { name: 'sid', domain: 'muse.ai', path: '/', secure: false }
+    await call(IPC.cookiesRemove, 'app://ok', 3, [key])
+    expect(cookies.remove).toHaveBeenCalledWith(3, [key])
+    expect(() => call(IPC.cookiesRemove, 'app://ok', 3, [])).toThrow(/keys/)
+    await call(IPC.cookiesUndoRemove, 'app://ok', 3)
+    expect(cookies.undoRemove).toHaveBeenCalledWith(3)
     await call(IPC.cookiesImportText, 'app://ok', 3, JSON.stringify([cookie]))
     expect(cookies.importRecords).toHaveBeenCalledWith(3, [
       expect.objectContaining({ name: 'sid' }),
@@ -712,15 +755,12 @@ describe('update channels', () => {
     expect(() => call(IPC.cookiesImportText, 'app://ok', 3, 'garbage')).toThrow(/text/)
     await call(IPC.cookiesImportFile, 'app://ok', 3)
     expect(cookies.importFile).toHaveBeenCalledWith(3)
-    await call(IPC.cookiesExportText, 'app://ok', 3, [' muse.ai ', 'muse.ai'], 'netscape')
-    expect(cookies.exportText).toHaveBeenCalledWith(3, ['muse.ai'], 'netscape', '')
-    await call(IPC.cookiesExportText, 'app://ok', 3, null, 'json', 'c_user')
-    expect(cookies.exportText).toHaveBeenLastCalledWith(3, null, 'json', 'c_user')
-    expect(() => call(IPC.cookiesExportText, 'app://ok', 3, null, 'json', 7)).toThrow(/query/)
-    expect(() => call(IPC.cookiesExportText, 'app://ok', 3, null, 'xml')).toThrow(/format/)
-    expect(() => call(IPC.cookiesExportText, 'app://ok', 3, 'muse.ai', 'json')).toThrow(/sites/)
-    await call(IPC.cookiesExportFile, 'app://ok', 3, null, 'json', 'xs')
-    expect(cookies.exportFile).toHaveBeenCalledWith(3, null, 'json', 'xs')
+    await call(IPC.cookiesExportText, 'app://ok', 3, [key], 'netscape')
+    expect(cookies.exportText).toHaveBeenCalledWith(3, [key], 'netscape')
+    expect(() => call(IPC.cookiesExportText, 'app://ok', 3, [key], 'xml')).toThrow(/format/)
+    expect(() => call(IPC.cookiesExportText, 'app://ok', 3, null, 'json')).toThrow(/keys/)
+    await call(IPC.cookiesExportFile, 'app://ok', 3, [key], 'json')
+    expect(cookies.exportFile).toHaveBeenCalledWith(3, [key], 'json')
     expect(() => call(IPC.cookiesList, 'app://ok', 0)).toThrow(/id/)
   })
 
