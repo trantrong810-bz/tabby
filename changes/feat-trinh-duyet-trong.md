@@ -9,6 +9,7 @@ bump: minor
 - Tài khoản vừa lưu được cập nhật đăng nhập liên tục cho tới khi đóng trình duyệt đó
 - App hỏi trước khi đóng hoặc đổi tài khoản nếu còn tab chưa lưu; tắt app thì lần sau mở lại vẫn còn
 - Thêm tài khoản bằng tay giờ nằm ở Quản lý tài khoản
+- Bấm Esc trong hộp Thêm tài khoản không còn đóng luôn màn Quản lý tài khoản
 
 ## Developer
 
@@ -17,4 +18,5 @@ bump: minor
 - `TabManager.show`, `restore`, `onOpened`, `onClosed`: a saved account goes to the tab it came from until it gets its own browser
 - `cookieEditor.mirror` copies one site's cookies between partitions; only a SHA-256 of the identity cookie is stored
 - `typeForUrl` in `src/shared/type-match.ts`; new `SaveAccount`, `SaveTypeDialog`, `UnsavedTabsDialog`
+- `AccountsScreen` ignores Escape while any dialog is open
 - e2e `scripts/e2e/trinh-duyet-trong.mjs`; older batch-specific e2e scripts that add accounts from the sidebar are not updated

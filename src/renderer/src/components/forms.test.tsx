@@ -76,6 +76,15 @@ describe('account forms', () => {
     })
   })
 
+  it('Escape in the add form leaves the accounts screen open', async () => {
+    const user = userEvent.setup()
+    await renderApp()
+    await openAddForm(user)
+    await screen.findByRole('dialog', { name: 'Thêm tài khoản' })
+    await user.keyboard('{Escape}')
+    expect(document.querySelector('.accounts-screen')).toBeTruthy()
+  })
+
   it('adds an account type with the entered data', async () => {
     const user = userEvent.setup()
     await renderApp()

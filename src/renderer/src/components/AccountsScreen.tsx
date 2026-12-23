@@ -403,8 +403,9 @@ export function AccountsScreen({
   // Esc: đóng bảng lọc/cột, rồi bỏ chọn, rồi mới đóng màn (ô đang sửa và menu tự xử lý trước).
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      // Hộp nhập và hộp Cookie tự xử lý Esc của chúng.
+      // Hộp nhập và hộp Cookie tự xử lý Esc của chúng; hộp do App mở (Thêm, Sửa, Xóa) cũng vậy.
       if (
+        document.querySelector('dialog[open]') !== null ||
         event.key !== 'Escape' ||
         pending !== null ||
         importOpen ||
