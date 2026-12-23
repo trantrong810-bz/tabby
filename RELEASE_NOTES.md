@@ -1,5 +1,14 @@
 # Ghi chú phát hành
 
+## 0.47.0 — 2026-12-23
+
+- Thanh bên giờ chỉ hiện các tài khoản đang mở, xếp dưới từng loại và có số thứ tự; tài khoản chưa mở nằm ở Quản lý tài khoản
+- Có ô chọn tài khoản cạnh thanh địa chỉ: đổi sang tài khoản khác ngay tại chỗ, tài khoản cũ không bị đăng xuất
+- App hỏi trước khi đổi tài khoản làm đóng các tab phụ; tắt hoặc bật lại lời hỏi ở Cài đặt › Chung
+- "Chọn tất cả kết quả" ở Ctrl+K giờ chọn trong Quản lý tài khoản
+- Đăng nhập được lưu xuống ổ đĩa sau vài giây, tắt máy đột ngột cũng ít bị mất
+- Cột Cookie ở Quản lý tài khoản tự cập nhật số
+
 ## 0.46.0 — 2026-12-23
 
 - Hộp Cookie mới: bấm để chọn một hoặc nhiều dòng, bấm chuột phải để sửa, chép, lưu ra file hoặc xóa
