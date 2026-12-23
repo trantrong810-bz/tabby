@@ -7,8 +7,15 @@ import type {
   AccountImportRow,
   AccountType,
   CookieRecord,
+  CookieSameSite,
 } from './types'
-import { belongsToSite, cookieSiteOf, MAX_IMPORT_COOKIES, validateCookieRecord } from './cookies'
+import {
+  belongsToSite,
+  cookieSiteOf,
+  MAX_IMPORT_COOKIES,
+  toCookieJson,
+  validateCookieRecord,
+} from './cookies'
 import { MAX_ACCOUNT_PASSWORD, MAX_NOTES, ValidationError } from './validation'
 
 /** Cả file / chữ dán: tối đa 20 MB, 5000 dòng dữ liệu. */
@@ -195,17 +202,22 @@ function asText(v: unknown): string {
       : ''
 }
 
-/** Cookie như trong file, để hiện cả khi sai. */
-function rawCookie(item: unknown): AccountImportCookie {
+const SAME_SITES: readonly CookieSameSite[] = ['unspecified', 'no_restriction', 'lax', 'strict']
+
+/** Cookie như trong file, để hiện và sửa được cả khi sai. */
+function rawCookie(item: unknown): CookieRecord {
   const o = typeof item === 'object' && item !== null ? (item as Record<string, unknown>) : {}
   const exp = typeof o.expirationDate === 'number' ? o.expirationDate : undefined
+  const domain = asText(o.domain)
   return {
     name: asText(o.name),
     value: asText(o.value),
-    domain: asText(o.domain),
+    domain,
+    hostOnly: typeof o.hostOnly === 'boolean' ? o.hostOnly : !domain.startsWith('.'),
     path: asText(o.path) || '/',
     secure: o.secure === true,
     httpOnly: o.httpOnly === true,
+    sameSite: SAME_SITES.find((v) => v === o.sameSite) ?? 'unspecified',
     session: o.session === true || exp === undefined,
     ...(exp === undefined ? {} : { expirationDate: exp }),
   }
@@ -256,19 +268,14 @@ export function parseImportCookies(text: string): ImportCookiesResult {
         expirationDate: o.expirationDate,
       })
       records.push(r)
-      cookies.push({
-        name: r.name,
-        value: r.value,
-        domain: r.domain,
-        path: r.path,
-        secure: r.secure,
-        httpOnly: r.httpOnly,
-        session: r.session,
-        ...(r.expirationDate === undefined ? {} : { expirationDate: r.expirationDate }),
-      })
+      cookies.push({ ...r, id: cookies.length + 1 })
     } catch (err) {
       badCount++
-      cookies.push({ ...rawCookie(item), error: err instanceof Error ? err.message : 'invalid' })
+      cookies.push({
+        ...rawCookie(item),
+        id: cookies.length + 1,
+        error: err instanceof Error ? err.message : 'invalid',
+      })
     }
   }
   if (badCount > 0) return { records, cookies, error: 'badCookies', badCount }
@@ -319,27 +326,65 @@ export function parseImportRows(text: unknown, types: readonly AccountType[]): P
       records: parsed.records,
       cookies: parsed.cookies,
     }
-    const fail = (error: AccountImportError, detail?: string): ParsedImportRow => {
-      row.status = 'error'
-      row.error = error
-      if (detail !== undefined) row.errorDetail = detail
-      return row
-    }
-    if (row.stt === '') return fail('missingStt')
-    if (row.stt.length > MAX_STT) return fail('badField', 'stt')
-    if (row.label.length > MAX_LABEL) return fail('badField', 'label')
-    if (row.typeName === '') return fail('missingType')
-    if (row.typeName.length > MAX_TYPE_NAME || !type) return fail('unknownType')
-    if (row.username.length > MAX_USERNAME) return fail('badField', 'username')
-    if (row.password.length > MAX_ACCOUNT_PASSWORD) return fail('badField', 'password')
-    if (row.notes.length > MAX_NOTES) return fail('badField', 'notes')
-    if (cookieText === '') {
-      if (row.username === '' || !row.hasPassword) return fail('missingLogin')
-    } else if (parsed.error) {
-      return fail(parsed.error, parsed.badCount === undefined ? undefined : String(parsed.badCount))
-    }
-    return row
+    return checkRow(row, parsed)
   })
+}
+
+/**
+ * Kiểm tra một dòng từ đầu (bỏ kết quả lần trước, kể cả so trùng). `cookies` = lỗi của cột Cookies.
+ */
+function checkRow(
+  row: ParsedImportRow,
+  cookies: Pick<ImportCookiesResult, 'error' | 'badCount'>,
+): ParsedImportRow {
+  row.status = 'valid'
+  row.noDuplicateCheck = false
+  delete row.error
+  delete row.errorDetail
+  delete row.duplicateOfAccount
+  delete row.duplicateOfStt
+  const fail = (error: AccountImportError, detail?: string): ParsedImportRow => {
+    row.status = 'error'
+    row.error = error
+    if (detail !== undefined) row.errorDetail = detail
+    return row
+  }
+  if (row.stt === '') return fail('missingStt')
+  if (row.stt.length > MAX_STT) return fail('badField', 'stt')
+  if (row.label.length > MAX_LABEL) return fail('badField', 'label')
+  if (row.typeName === '') return fail('missingType')
+  if (row.typeName.length > MAX_TYPE_NAME || row.typeId === null) return fail('unknownType')
+  if (row.username.length > MAX_USERNAME) return fail('badField', 'username')
+  if (row.password.length > MAX_ACCOUNT_PASSWORD) return fail('badField', 'password')
+  if (row.notes.length > MAX_NOTES) return fail('badField', 'notes')
+  if (cookies.error)
+    return fail(
+      cookies.error,
+      cookies.badCount === undefined ? undefined : String(cookies.badCount),
+    )
+  if (row.cookies.length === 0 && (row.username === '' || !row.hasPassword))
+    return fail('missingLogin')
+  return row
+}
+
+/**
+ * Thay cookie của một dòng chưa nhập (người dùng thêm, sửa, xóa trong hộp Cookie của dòng) rồi kiểm
+ * tra lại dòng. Ô Cookies gốc đổi theo để "Chép dòng lỗi" chép đúng dữ liệu đang thấy.
+ */
+export function replaceRowCookies(row: ParsedImportRow, cookies: AccountImportCookie[]): void {
+  row.cookies = cookies
+  row.cookieCount = cookies.length
+  row.records = cookies.filter((c) => c.error === undefined).map(toRecord)
+  row.cells = [...row.cells.slice(0, 6), cookies.length === 0 ? '' : toCookieJson(cookies)]
+  const badCount = cookies.length - row.records.length
+  checkRow(row, badCount > 0 ? { error: 'badCookies', badCount } : {})
+}
+
+function toRecord(cookie: AccountImportCookie): CookieRecord {
+  const record: Partial<AccountImportCookie> = { ...cookie }
+  delete record.id
+  delete record.error
+  return record as CookieRecord
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -407,6 +452,13 @@ export function markDuplicates(
     for (const key of keys) seen.set(key, { stt: row.stt })
   }
   return rows
+}
+
+/** Bỏ kết quả so trùng cũ của một dòng, để so lại sau khi cookie của dòng nào đó đổi. */
+export function clearDuplicate(row: ParsedImportRow): void {
+  if (row.status === 'duplicate') row.status = 'valid'
+  delete row.duplicateOfAccount
+  delete row.duplicateOfStt
 }
 
 /** Bản gửi giao diện: bỏ mật khẩu, ô gốc và cookie. */

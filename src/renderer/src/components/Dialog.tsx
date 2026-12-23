@@ -6,6 +6,8 @@ import { CloseIcon } from './icons'
 interface DialogProps {
   title: string
   onClose: () => void
+  /** Phím Esc làm việc khác thay cho đóng (hộp Cookie: bỏ chọn hàng trước). */
+  onEscape?: () => void
   /** Nội dung phần body (phần duy nhất cuộn được). */
   children: ReactNode
   /** Nhóm nút ở footer, luôn hiện ở đáy hộp thoại. */
@@ -27,6 +29,7 @@ const FOCUSABLE_ANY = 'input, select, textarea, button'
 export function Dialog({
   title,
   onClose,
+  onEscape,
   children,
   footer,
   onSubmit,
@@ -92,7 +95,7 @@ export function Dialog({
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        ;(onEscape ?? onClose)()
       }}
     >
       <div className="dialog-header" data-shadow={scrolled.top || undefined}>

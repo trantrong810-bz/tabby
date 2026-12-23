@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { clickRow, contextRow, EMPTY_SELECTION, moveRow, type RowSelection } from './row-selection'
+import {
+  clickRow,
+  contextRow,
+  EMPTY_SELECTION,
+  moveRow,
+  toggleRow,
+  type RowSelection,
+} from './row-selection'
 
 const order = [5, 3, 9, 1, 7]
 const ids = (s: RowSelection): number[] => [...s.ids]
@@ -41,5 +48,20 @@ describe('row selection', () => {
     expect(ids(moveRow(down, order, 'ArrowUp', true))).toEqual([3, 9])
     expect(ids(moveRow(one, order, 'End', true))).toEqual([3, 9, 1, 7])
     expect(moveRow(EMPTY_SELECTION, [], 'ArrowDown')).toBe(EMPTY_SELECTION)
+  })
+
+  it('Ctrl moves the current row and leaves the selection alone', () => {
+    const moved = moveRow(one, order, 'ArrowDown', false, 10, true)
+    expect(ids(moved)).toEqual([3])
+    expect(moved.cursor).toBe(9)
+    expect(ids(toggleRow(moved, 9))).toEqual([3, 9])
+    expect(ids(toggleRow(toggleRow(moved, 9), 9))).toEqual([3])
+    expect(moveRow(one, order, 'End', false, 10, true).cursor).toBe(7)
+  })
+
+  it('Ctrl+Shift adds a range to what is already selected', () => {
+    const far = toggleRow(moveRow(one, order, 'End', false, 10, true), 7)
+    const more = moveRow(far, order, 'ArrowUp', true, 10, true)
+    expect(ids(more).sort()).toEqual([1, 3, 7])
   })
 })

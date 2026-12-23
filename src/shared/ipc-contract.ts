@@ -3,6 +3,7 @@ import type {
   Account,
   AccountColumnKey,
   AccountImportCookie,
+  AccountImportCookieEdit,
   AccountImportPreview,
   AccountImportRowResult,
   AccountLifecyclePatch,
@@ -13,7 +14,6 @@ import type {
   AddressSuggestions,
   BulkAccountPatch,
   CookieExportFormat,
-  CookieFormat,
   CookieImportResult,
   CookieKey,
   CookieRecord,
@@ -61,10 +61,14 @@ export const IPC = {
   accountsCookieCounts: 'accounts:cookieCounts',
   /** Main tự chép cookie vào clipboard (không tự xóa). */
   accountsCopyCookies: 'accounts:copyCookies',
+  /** Như trên, lưu ra file. */
+  accountsSaveCookies: 'accounts:saveCookies',
   /** Hộp Cookie trên tab (chủ dự án duyệt 2026-12-21): giao diện xem/sửa được giá trị cookie. */
   cookiesList: 'cookies:list',
   cookiesSave: 'cookies:save',
   cookiesRemove: 'cookies:remove',
+  /** Hoàn tác lần xóa cookie gần nhất (main giữ cookie đã xóa trong bộ nhớ tới khi khóa app). */
+  cookiesUndoRemove: 'cookies:undoRemove',
   cookiesImportText: 'cookies:importText',
   cookiesImportFile: 'cookies:importFile',
   cookiesExportText: 'cookies:exportText',
@@ -76,6 +80,13 @@ export const IPC = {
   accountImportPreviewText: 'accountImport:previewText',
   accountImportPreviewFile: 'accountImport:previewFile',
   accountImportCookies: 'accountImport:cookies',
+  accountImportCookieSave: 'accountImport:cookieSave',
+  accountImportCookiesRemove: 'accountImport:cookiesRemove',
+  accountImportCookiesUndoRemove: 'accountImport:cookiesUndoRemove',
+  accountImportCookiesImportText: 'accountImport:cookiesImportText',
+  accountImportCookiesImportFile: 'accountImport:cookiesImportFile',
+  accountImportCookiesExportText: 'accountImport:cookiesExportText',
+  accountImportCookiesExportFile: 'accountImport:cookiesExportFile',
   accountImportRow: 'accountImport:row',
   accountImportCopyErrors: 'accountImport:copyErrors',
   accountImportSaveSample: 'accountImport:saveSample',
@@ -300,36 +311,78 @@ export type AccApi = {
   /** Số cookie (của tên miền trang chủ loại) cho mọi tài khoản của loại: accountId → số. */
   getCookieCounts: (typeId: number) => Promise<Record<number, number>>
   /** Chép cookie của tài khoản vào clipboard theo dạng chọn; trả số cookie đã chép. */
-  copyCookies: (accountId: number, format: CookieFormat) => Promise<number>
+  copyCookies: (accountId: number, format: CookieExportFormat) => Promise<number>
+  /** Như `copyCookies`, main mở hộp lưu file rồi ghi; null nếu hủy. */
+  saveAccountCookiesFile: (accountId: number, format: CookieExportFormat) => Promise<number | null>
   /** Mọi cookie của tài khoản (có giá trị), xếp theo tên miền rồi tên. */
   listCookies: (accountId: number) => Promise<CookieRecord[]>
   /** Thêm/sửa một cookie; `original` = cookie trước khi sửa (null = thêm mới). */
   saveCookie: (accountId: number, cookie: CookieRecord, original: CookieKey | null) => Promise<void>
-  removeCookie: (accountId: number, key: CookieKey) => Promise<void>
+  /** Xóa các cookie còn trong phiên; trả số cookie đã xóa. */
+  removeCookies: (accountId: number, keys: CookieKey[]) => Promise<number>
+  /** Đặt lại các cookie của lần xóa gần nhất ở tài khoản này. */
+  undoRemoveCookies: (accountId: number) => Promise<CookieImportResult>
   /** Nhập từ chữ dán vào (JSON Cookie-Editor hoặc Netscape cookies.txt). */
   importCookiesText: (accountId: number, text: string) => Promise<CookieImportResult>
   /** Main mở hộp chọn file rồi nhập; null nếu hủy. */
   importCookiesFile: (accountId: number) => Promise<CookieImportResult | null>
-  /** Main chép cookie của các trang đã chọn (`sites` = tên miền gốc, null = mọi cookie), khớp chữ tìm `query` ('' = không tìm), vào clipboard. */
+  /** Main đọc lại các cookie `keys` trong phiên rồi chép vào clipboard; trả số cookie. */
   exportCookiesText: (
     accountId: number,
-    sites: string[] | null,
+    keys: CookieKey[],
     format: CookieExportFormat,
-    query: string,
   ) => Promise<number>
   /** Main mở hộp lưu file rồi ghi; trả số cookie, null nếu hủy. */
   exportCookiesFile: (
     accountId: number,
-    sites: string[] | null,
+    keys: CookieKey[],
     format: CookieExportFormat,
-    query: string,
   ) => Promise<number | null>
   /** Hộp nhập tài khoản: đọc chữ dán vào (CSV hoặc bảng Excel), so trùng, mở phiên nhập mới. */
   previewAccountImportText: (text: string) => Promise<AccountImportPreview>
   /** Main mở hộp chọn file (.csv, .tsv, .txt ≤ 20 MB) rồi đọc như trên; null nếu hủy. */
   previewAccountImportFile: () => Promise<AccountImportPreview | null>
-  /** Cookie của một dòng (có giá trị) cho hộp xem cookie; chỉ xem. */
+  /** Cookie của một dòng (có giá trị) cho hộp Cookie của dòng. */
   getAccountImportCookies: (sessionId: string, index: number) => Promise<AccountImportCookie[]>
+  /** Thêm (`id` null) hoặc sửa một cookie của dòng chưa nhập. Không đổi file của người dùng. */
+  saveAccountImportCookie: (
+    sessionId: string,
+    index: number,
+    cookie: CookieRecord,
+    id: number | null,
+  ) => Promise<AccountImportCookieEdit>
+  removeAccountImportCookies: (
+    sessionId: string,
+    index: number,
+    ids: number[],
+  ) => Promise<AccountImportCookieEdit>
+  /** Đặt lại cookie của lần xóa gần nhất ở dòng này. */
+  undoRemoveAccountImportCookies: (
+    sessionId: string,
+    index: number,
+  ) => Promise<AccountImportCookieEdit>
+  /** Thêm cookie vào dòng (cùng tên, tên miền, đường dẫn thì thay); `imported` = số cookie đọc được. */
+  importAccountImportCookiesText: (
+    sessionId: string,
+    index: number,
+    text: string,
+  ) => Promise<AccountImportCookieEdit & { imported: number }>
+  importAccountImportCookiesFile: (
+    sessionId: string,
+    index: number,
+  ) => Promise<(AccountImportCookieEdit & { imported: number }) | null>
+  exportAccountImportCookiesText: (
+    sessionId: string,
+    index: number,
+    ids: number[],
+    format: CookieExportFormat,
+  ) => Promise<number>
+  exportAccountImportCookiesFile: (
+    sessionId: string,
+    index: number,
+    ids: number[],
+    format: CookieExportFormat,
+  ) => Promise<number | null>
   /** Nhập một dòng hợp lệ: tạo tài khoản, lưu mật khẩu mã hóa, nạp cookie. Không mở tab. */
   importAccountRow: (sessionId: string, index: number) => Promise<AccountImportRowResult>
   /** Main chép các dòng lỗi (ô gốc, kể cả mật khẩu) + lý do vào clipboard; trả số dòng. */

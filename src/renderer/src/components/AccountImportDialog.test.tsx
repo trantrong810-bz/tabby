@@ -219,12 +219,40 @@ describe('AccountImportDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Nhập tài khoản' })).toBeTruthy()
   })
 
-  it('opens the read-only cookie viewer from the cookie count', async () => {
+  it('opens the cookies of a row from the cookie count', async () => {
     const { user } = await setup()
     await check(user)
-    await user.click(screen.getByRole('button', { name: 'Xem cookie dòng 1' }))
+    await user.click(screen.getByRole('button', { name: 'Mở cookie dòng 1' }))
     expect(window.api.getAccountImportCookies).toHaveBeenCalledWith(SESSION, 1)
     expect(await screen.findByRole('dialog', { name: 'Cookie dòng 1' })).toBeTruthy()
+  })
+
+  it('shows the new state of every row after a cookie of one row was deleted', async () => {
+    const { user } = await setup()
+    await check(user)
+    const cookie = {
+      id: 4,
+      name: 'c_user',
+      value: '1',
+      domain: '.facebook.com',
+      hostOnly: false,
+      path: '/',
+      secure: true,
+      httpOnly: false,
+      sameSite: 'lax' as const,
+      session: true,
+    }
+    vi.mocked(window.api.getAccountImportCookies).mockResolvedValue([cookie])
+    vi.mocked(window.api.removeAccountImportCookies).mockResolvedValue({
+      cookies: [],
+      rows: [row(1, { status: 'error', error: 'missingLogin' })],
+    })
+    await user.click(screen.getByRole('button', { name: 'Mở cookie dòng 1' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Cookie dòng 1' })
+    await user.click(await within(dialog).findByText('c_user'))
+    await user.keyboard('{Delete}')
+    expect(window.api.removeAccountImportCookies).toHaveBeenCalledWith(SESSION, 1, [4])
+    expect(await within(dialog).findByText(/Trạng thái của dòng: Lỗi/)).toBeTruthy()
   })
 
   it('copies error rows with their reasons through main', async () => {

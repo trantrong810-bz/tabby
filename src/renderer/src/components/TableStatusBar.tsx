@@ -7,8 +7,12 @@ interface TableStatusBarProps {
   selected: number
   onSelectAll?: () => void
   onClear: () => void
+  /** Chú thích thay cho câu mặc định khi có hàng đang chọn. */
+  hint?: string
+  /** Tin vừa xong, ví dụ "Đã chép 2 cookie.": hiện thay chú thích, không đẩy bảng xuống. */
+  message?: string | null
   /** Các nút cho hàng đang chọn. */
-  children: ReactNode
+  children?: ReactNode
 }
 
 /**
@@ -20,6 +24,8 @@ export function TableStatusBar({
   selected,
   onSelectAll,
   onClear,
+  hint,
+  message = null,
   children,
 }: TableStatusBarProps) {
   const { t } = useTranslation()
@@ -28,13 +34,17 @@ export function TableStatusBar({
       <span className="selection-bar-count" aria-live="polite">
         {selected > 0 ? t('selection.count', { count: selected }) : total}
       </span>
-      <span className="table-status-hint">
-        {selected === 0
-          ? t('selection.hintNone')
-          : selected === 1
-            ? t('selection.hintOne')
-            : t('selection.hintMany')}
-      </span>
+      {message !== null ? (
+        <span className="table-status-hint table-status-message" role="status">
+          {message}
+        </span>
+      ) : (
+        <span className="table-status-hint">
+          {selected === 0
+            ? t('selection.hintNone')
+            : (hint ?? t(selected === 1 ? 'selection.hintOne' : 'selection.hintMany'))}
+        </span>
+      )}
       {selected > 0 ? (
         <>
           {children}

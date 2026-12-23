@@ -2,18 +2,9 @@
 // Editor (hộp Cookie trên tab, chủ dự án duyệt 2026-12-21): giao diện xem, sửa, nhập, xuất được giá
 // trị cookie của đúng tài khoản đang mở. Không ghi log giá trị, MCP không có tool cookie.
 import type { Cookie, CookiesGetFilter, CookiesSetDetails } from 'electron'
-import {
-  belongsToSite,
-  cookieSiteOf,
-  filterCookiesBySites,
-  filterCookiesByText,
-  toCookieHeader,
-  toCookieJson,
-  toNetscape,
-} from '../shared/cookies'
+import { belongsToSite, cookieSiteOf, cookieId, formatCookies } from '../shared/cookies'
 import type {
   CookieExportFormat,
-  CookieFormat,
   CookieImportResult,
   CookieKey,
   CookieRecord,
@@ -42,14 +33,14 @@ export function createCookieReader(deps: CookieReaderDeps) {
     async read(
       uid: string,
       homeUrl: string,
-      format: CookieFormat,
+      format: CookieExportFormat,
     ): Promise<{ text: string; count: number }> {
-      if (format === 'json') {
-        const list = await siteCookies(uid, homeUrl)
-        return { text: toCookieJson(list), count: list.length }
-      }
-      const list = await deps.fromPartition(partitionFor(uid)).cookies.get({ url: homeUrl })
-      return { text: toCookieHeader(list), count: list.length }
+      // Dạng header là đúng những cookie trình duyệt gửi tới trang chủ.
+      const list =
+        format === 'header'
+          ? await deps.fromPartition(partitionFor(uid)).cookies.get({ url: homeUrl })
+          : await siteCookies(uid, homeUrl)
+      return { text: formatCookies(list, format), count: list.length }
     },
   }
 }
@@ -89,7 +80,7 @@ function cookieUrl(c: { domain: string; path: string; secure: boolean }): string
   return `${c.secure ? 'https' : 'http'}://${c.domain.replace(/^\./, '')}${c.path}`
 }
 
-/** `records`/`key` đã qua validateCookieRecord / validateCookieKey (shared/cookies.ts). */
+/** `records`, `keys` đã qua kiểm tra ở shared/cookies.ts. */
 export function createCookieEditor(deps: CookieEditorDeps) {
   const jar = (uid: string) => deps.fromPartition(partitionFor(uid)).cookies
   const list = async (uid: string): Promise<CookieRecord[]> =>
@@ -115,6 +106,25 @@ export function createCookieEditor(deps: CookieEditorDeps) {
     }
     return jar(uid).set(details)
   }
+  const setAll = async (uid: string, records: CookieRecord[]): Promise<CookieImportResult> => {
+    let imported = 0
+    let failed = 0
+    for (const r of records) {
+      try {
+        await set(uid, r)
+        imported++
+      } catch {
+        failed++
+      }
+    }
+    return { imported, failed }
+  }
+  /** Các cookie `keys` đang có trong phiên, đúng thứ tự giao diện gửi. */
+  const pick = async (uid: string, keys: CookieKey[]): Promise<CookieRecord[]> => {
+    const byId = new Map((await list(uid)).map((c) => [cookieId(c), c]))
+    return keys.flatMap((key) => byId.get(cookieId(key)) ?? [])
+  }
+  let removed: { uid: string; records: CookieRecord[] } | null = null
   return {
     list,
     /** `original` = cookie trước khi sửa; đổi tên/tên miền/đường dẫn thì xóa cookie cũ. */
@@ -128,36 +138,32 @@ export function createCookieEditor(deps: CookieEditorDeps) {
         await jar(uid).remove(cookieUrl(original), original.name)
       await set(uid, record)
     },
-    async remove(uid: string, key: CookieKey): Promise<void> {
-      await jar(uid).remove(cookieUrl(key), key.name)
+    /** Xóa các cookie `keys` còn trong phiên, giữ bản gốc để hoàn tác; trả số cookie đã xóa. */
+    async remove(uid: string, keys: CookieKey[]): Promise<number> {
+      const found = await pick(uid, keys)
+      for (const c of found) await jar(uid).remove(cookieUrl(c), c.name)
+      if (found.length > 0) removed = { uid, records: found }
+      return found.length
     },
-    async importRecords(uid: string, records: CookieRecord[]): Promise<CookieImportResult> {
-      let imported = 0
-      let failed = 0
-      for (const r of records) {
-        try {
-          await set(uid, r)
-          imported++
-        } catch {
-          failed++
-        }
-      }
-      return { imported, failed }
+    /** Đặt lại cookie của lần xóa gần nhất, nếu lần đó là của tài khoản này. */
+    async undoRemove(uid: string): Promise<CookieImportResult> {
+      if (removed?.uid !== uid) return { imported: 0, failed: 0 }
+      const { records } = removed
+      removed = null
+      return setAll(uid, records)
     },
+    /** Khóa app: không giữ giá trị cookie đã xóa trong bộ nhớ nữa. */
+    forgetRemoved(): void {
+      removed = null
+    },
+    importRecords: setAll,
     async exportText(
       uid: string,
-      sites: string[] | null,
+      keys: CookieKey[],
       format: CookieExportFormat,
-      query = '',
     ): Promise<{ text: string; count: number }> {
-      const picked = filterCookiesByText(filterCookiesBySites(await list(uid), sites), query)
-      const text =
-        format === 'json'
-          ? toCookieJson(picked)
-          : format === 'netscape'
-            ? toNetscape(picked)
-            : toCookieHeader(picked)
-      return { text, count: picked.length }
+      const picked = await pick(uid, keys)
+      return { text: formatCookies(picked, format), count: picked.length }
     },
   }
 }

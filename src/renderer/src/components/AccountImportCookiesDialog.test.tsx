@@ -2,94 +2,75 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { describe, expect, it, vi } from 'vitest'
-import type { AccountImportCookie } from '../../../shared/types'
+import type { AccountImportRow } from '../../../shared/types'
 import { initI18n } from '../i18n'
+import { createMockApi } from '../test-api'
+import { cookieItem } from '../test-cookies'
 import { AccountImportCookiesDialog } from './AccountImportCookiesDialog'
 
-// Task 2 của docs/plans/nhap-tai-khoan.md: hộp chỉ xem cookie của một dòng trong file nhập.
-const cookies: AccountImportCookie[] = [
-  {
-    name: 'c_user',
-    value: '100042',
-    domain: '.facebook.com',
-    path: '/',
-    secure: true,
-    httpOnly: false,
-    session: false,
-    expirationDate: 1893456000,
-  },
-  {
-    name: 'xs',
-    value: 'abc',
-    domain: '.facebook.com',
-    path: '/',
-    secure: true,
-    httpOnly: true,
-    session: true,
-  },
-  {
-    name: 'bad name',
-    value: '1',
-    domain: '.facebook.com',
-    path: '/',
-    secure: false,
-    httpOnly: false,
-    session: true,
-    error: 'name: is not a valid cookie name',
-  },
-]
+const row = {
+  index: 6,
+  stt: '7',
+  status: 'error',
+  error: 'badCookies',
+  errorDetail: '1',
+  cookieCount: 2,
+} as unknown as AccountImportRow
+const good = cookieItem(1, { name: 'c_user' })
+const bad = cookieItem(2, { name: 'bad name', error: 'name: is not a valid cookie name' })
 
-async function renderDialog(list: AccountImportCookie[] | null) {
+async function setup(readOnly = false) {
+  window.api = createMockApi({
+    getAccountImportCookies: vi.fn().mockResolvedValue([good, bad]),
+    removeAccountImportCookies: vi.fn().mockResolvedValue({ cookies: [good], rows: [row] }),
+  })
   const i18n = await initI18n()
-  const onClose = vi.fn()
+  const onRows = vi.fn()
   render(
     <I18nextProvider i18n={i18n}>
-      <AccountImportCookiesDialog stt="7" cookies={list} onClose={onClose} />
+      <AccountImportCookiesDialog
+        sessionId="s1"
+        row={row}
+        readOnly={readOnly}
+        onRows={onRows}
+        onClose={vi.fn()}
+      />
     </I18nextProvider>,
   )
-  return onClose
+  await screen.findByText('c_user')
+  return { onRows, user: userEvent.setup() }
 }
 
+const footer = () =>
+  Array.from(
+    screen.getByRole('dialog', { name: 'Cookie dòng 7' }).querySelectorAll('.dialog-footer button'),
+  ).map((b) => b.textContent)
+
 describe('AccountImportCookiesDialog', () => {
-  it('lists each cookie with name, value, domain, path, expiry and flags', async () => {
-    await renderDialog(cookies)
-    const dialog = screen.getByRole('dialog', { name: 'Cookie dòng 7' })
-    const table = within(dialog).getByRole('table')
-    for (const head of ['Tên', 'Giá trị', 'Tên miền', 'Đường dẫn', 'Hết hạn', 'Cờ'])
-      expect(within(table).getByRole('columnheader', { name: head })).toBeTruthy()
-    const rows = within(table).getAllByRole('row').slice(1)
-    expect(rows).toHaveLength(3)
-    expect(within(rows[0]!).getByText('c_user')).toBeTruthy()
-    expect(within(rows[0]!).getByText('100042')).toBeTruthy()
-    expect(within(rows[0]!).getByText('Secure')).toBeTruthy()
-    expect(within(rows[0]!).getByText(/2030/)).toBeTruthy()
-    expect(within(rows[1]!).getByText('Hết khi đóng phiên')).toBeTruthy()
-    expect(within(rows[1]!).getByText('Secure · HttpOnly')).toBeTruthy()
+  it('finds the wrong cookie, deletes it, and gives back the checked rows', async () => {
+    const { user, onRows } = await setup()
+    expect(footer()).toEqual(['Thêm cookie', 'Nhập', 'Xuất', 'Đóng'])
+    expect(screen.getByText('bad name').closest('tr')!.textContent).toContain('Tên không hợp lệ')
+    await user.click(screen.getByRole('button', { name: 'Lọc cookie' }))
+    const panel = screen.getByRole('group', { name: 'Lọc cookie' })
+    await user.click(within(panel).getByRole('button', { name: 'Lỗi 1' }))
+    expect(screen.queryByText('c_user')).toBeNull()
+    await user.click(screen.getByText('bad name'))
+    await user.keyboard('{Delete}')
+    expect(window.api.removeAccountImportCookies).toHaveBeenCalledWith('s1', 6, [2])
+    expect(onRows).toHaveBeenCalledWith([row])
+    expect(await screen.findByText('Đã xóa 1 cookie.')).toBeTruthy()
   })
 
-  it('shows the reason on the row of a bad cookie', async () => {
-    await renderDialog(cookies)
-    const row = screen.getByText('bad name').closest('tr')!
-    expect(row.textContent).toContain('Lỗi: name: is not a valid cookie name')
-  })
-
-  it('is read only: no box to type in and no edit or delete button', async () => {
-    await renderDialog(cookies)
-    const dialog = screen.getByRole('dialog')
-    expect(within(dialog).queryAllByRole('textbox')).toHaveLength(0)
-    expect(
-      within(dialog)
-        .getAllByRole('button')
-        .map((b) => b.textContent?.trim() || b.getAttribute('aria-label')),
-    ).toEqual(expect.not.arrayContaining(['Sửa', 'Xóa']))
-  })
-
-  it('says when the row has no cookie, and closes', async () => {
-    const user = userEvent.setup()
-    const onClose = await renderDialog([])
-    expect(screen.getByText('Dòng này không có cookie.')).toBeTruthy()
-    const closes = screen.getAllByRole('button', { name: 'Đóng' })
-    await user.click(closes[closes.length - 1]!)
-    expect(onClose).toHaveBeenCalled()
+  it('only views and exports a row that was already imported', async () => {
+    const { user } = await setup(true)
+    expect(footer()).toEqual(['Xuất', 'Đóng'])
+    await user.click(screen.getByText('bad name'))
+    await user.keyboard('{Delete}{Enter}')
+    expect(window.api.removeAccountImportCookies).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { name: 'Sửa cookie' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Hàng đang chọn' }).textContent).toContain(
+      'Chuột phải để xuất',
+    )
   })
 })

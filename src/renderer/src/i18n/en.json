@@ -367,7 +367,9 @@
     "all": "Select all",
     "hintNone": "Click to select a row, right-click for actions",
     "hintOne": "Right-click for actions, click a cell again or press F2 to edit",
-    "hintMany": "Right-click for actions on the selected rows"
+    "hintMany": "Right-click for actions on the selected rows",
+    "hintRows": "Right-click for actions, Delete to remove",
+    "hintReadOnly": "Right-click to export"
   },
   "trash": {
     "title": "Trash",
@@ -559,9 +561,7 @@
     "cookieCount_one": "1 cookie",
     "cookieCount_other": "{{count}} cookies",
     "noCookies": "None",
-    "copyCookies": "Copy cookies of {{name}}",
-    "copyJson": "Copy as JSON",
-    "copyHeader": "Copy as Cookie:",
+    "copyCookies": "Copy or save cookies of {{name}}",
     "copied_one": "Copied 1 cookie.",
     "copied_other": "Copied {{count}} cookies.",
     "copyFailed": "Could not copy cookies. Try again.",
@@ -598,7 +598,8 @@
     "reloadTabHint": "The open page needs a reload to use the new cookies.",
     "recentFilter_one": "Just imported: 1 account",
     "recentFilter_other": "Just imported: {{count}} accounts",
-    "recentFilterClear": "Stop showing only just imported accounts"
+    "recentFilterClear": "Stop showing only just imported accounts",
+    "savedCookies": "Saved {{count}} cookies to a file."
   },
   "activity": {
     "label": "Features",
@@ -629,13 +630,8 @@
   "cookies": {
     "button": "Account cookies",
     "title": "Cookies: {{name}}",
-    "filter": "Filter by page",
     "search": "Search cookies",
     "searchPlaceholder": "Search by name, domain, value…",
-    "allCookies": "All cookies",
-    "allPages": "All open pages",
-    "noPage": "No page chosen",
-    "pagesMore": "{{first}}, +{{count}} pages",
     "loading": "Reading cookies…",
     "count": "{{count}} cookies",
     "none": "No cookies match.",
@@ -672,7 +668,6 @@
     "httpOnly": "HttpOnly (hidden from page scripts)",
     "saved": "Cookie saved.",
     "saveFailed": "Couldn't save the cookie. Check the name, value, domain and expiry.",
-    "removeFailed": "Couldn't delete the cookie. Try again.",
     "importTitle": "Import cookies",
     "paste": "Paste cookies (JSON or cookies.txt)",
     "importHint": "Reads the JSON of the Cookie-Editor / EditThisCookie extensions and Netscape cookies.txt files. Cookies with the same name are overwritten.",
@@ -690,7 +685,38 @@
     "savedFile": "Saved {{count}} cookies to a file.",
     "exportFailed": "Couldn't export cookies. Try again.",
     "emptyTitle": "No cookies yet",
-    "emptyHint": "Cookies appear when the site saves your sign-in. Click “Add cookie” or “Import” to add them by hand."
+    "emptyHint": "Cookies appear when the site saves your sign-in. Click “Add cookie” or “Import” to add them by hand.",
+    "filterMenu": "Filter cookies",
+    "groupPages": "Open pages",
+    "groupDomains": "Domain",
+    "groupExpiry": "Expiry",
+    "groupValidity": "Check",
+    "expirySession": "Session",
+    "expiryDated": "Has an expiry date",
+    "validityOk": "Valid",
+    "validityBad": "Error",
+    "pageChip": "Page: {{name}}",
+    "tableLabel": "Cookie list",
+    "exportCount_one": "Export 1 cookie",
+    "exportCount_other": "Export {{count}} cookies",
+    "deleteCount_one": "Delete 1 cookie",
+    "deleteCount_other": "Delete {{count}} cookies",
+    "copyValue": "Copy value",
+    "valueCopied": "Cookie value copied.",
+    "copyFailed": "Couldn't copy. Try again.",
+    "removed_one": "Deleted 1 cookie.",
+    "removed_other": "Deleted {{count}} cookies.",
+    "removeFailed": "Couldn't delete the cookie. Try again.",
+    "undoFailed": "Couldn't undo. Add the cookies again with Import.",
+    "error": {
+      "name": "Invalid name (empty, or has spaces or special characters)",
+      "value": "Invalid value (special characters or too long)",
+      "domain": "Invalid domain",
+      "path": "Path must start with /",
+      "secure": "SameSite=None needs Secure",
+      "expirationDate": "Invalid expiry date",
+      "other": "Invalid cookie"
+    }
   },
   "proxies": {
     "title": "Proxy manager",
@@ -875,7 +901,7 @@
     "yes": "Yes",
     "no": "No",
     "openAccount": "Open account #{{id}} in the table",
-    "viewCookies": "View cookies of row {{stt}}",
+    "viewCookies": "Open cookies of row {{stt}}",
     "status": {
       "valid": "Valid",
       "error": "Error: {{reason}}",
@@ -920,17 +946,6 @@
     "confirmCloseOk": "Stop and close",
     "close": "Close",
     "cookiesTitle": "Cookies of row {{stt}}",
-    "cookiesEmpty": "This row has no cookies.",
-    "cookie": {
-      "name": "Name",
-      "value": "Value",
-      "domain": "Domain",
-      "path": "Path",
-      "expires": "Expires",
-      "flags": "Flags",
-      "session": "Ends with the session",
-      "error": "Error: {{reason}}"
-    },
     "searchLabel": "Filter rows",
     "searchPlaceholder": "Filter by No., name, type, username, notes, status…",
     "filterMenu": "Row filters",
@@ -951,7 +966,10 @@
       "notesNo": "No notes"
     },
     "shown": "Showing {{shown}} of {{total}} rows",
-    "noMatch": "No rows match the filters."
+    "noMatch": "No rows match the filters.",
+    "cookiesNoteBad": "This row has {{count}} cookies with errors, so it can't be imported yet. Fix or delete them and the row is checked again. Your CSV file does not change.",
+    "cookiesNoteStatus": "Row status: {{status}}. Editing cookies here does not change your CSV file.",
+    "cookiesNoteReadOnly": "This row can no longer be edited. You can only view and export its cookies."
   },
   "accountExport": {
     "button": "Export accounts",

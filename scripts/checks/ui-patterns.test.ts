@@ -11,9 +11,6 @@ const components = readdirSync(join(root, 'components'))
   .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'))
   .map((f) => ({ file: f, src: readFileSync(join(root, 'components', f), 'utf8') }))
 
-/** Menu chọn nhiều mục (giữ menu mở khi bấm), không phải menu lệnh: được tự vẽ. */
-const CHECKBOX_MENUS = new Set(['CookieDialog.tsx'])
-
 describe('UI patterns (đợt 3)', () => {
   it('every <select> uses the shared .input look (or sits in <Field>, which adds it)', () => {
     const bad: string[] = []
@@ -29,7 +26,7 @@ describe('UI patterns (đợt 3)', () => {
 
   it('command menus use MenuList (focus, arrow keys, Esc) instead of hand-made role="menu"', () => {
     const bad = components
-      .filter(({ file }) => file !== 'MenuList.tsx' && !CHECKBOX_MENUS.has(file))
+      .filter(({ file }) => file !== 'MenuList.tsx')
       .filter(({ src }) => /role="menu"|className="menu-item/.test(src))
       .map(({ file }) => file)
     expect(bad).toEqual([])

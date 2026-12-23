@@ -347,18 +347,39 @@ describe('AccountsScreen', () => {
     expect(await screen.findByText('7 cookie')).toBeTruthy()
     expect(window.api.getCookieCounts).toHaveBeenCalledWith(1)
     expect(window.api.getCookieCounts).toHaveBeenCalledWith(2)
-    await user.click(screen.getByRole('button', { name: 'Copy cookie của #1 (Lan) - user1' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Copy dạng JSON' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Chép hoặc lưu cookie của #1 (Lan) - user1' }),
+    )
+    await user.click(screen.getByRole('menuitem', { name: 'Chép JSON' }))
     expect(window.api.copyCookies).toHaveBeenCalledWith(1, 'json')
     expect((await screen.findByRole('status', { name: '' })).textContent).toBe('Đã chép 5 cookie.')
+  })
+
+  it('saves the cookies of an account to a file, and says nothing when it is canceled', async () => {
+    const { user } = await setup()
+    await screen.findByText('5 cookie')
+    const open = async () => {
+      await user.click(
+        screen.getByRole('button', { name: 'Chép hoặc lưu cookie của #1 (Lan) - user1' }),
+      )
+      await user.click(screen.getByRole('menuitem', { name: 'Lưu file cookies.txt…' }))
+    }
+    await open()
+    expect(window.api.saveAccountCookiesFile).toHaveBeenCalledWith(1, 'netscape')
+    expect(screen.queryByText(/Đã lưu/)).toBeNull()
+    vi.mocked(window.api.saveAccountCookiesFile).mockResolvedValueOnce(5)
+    await open()
+    expect(await screen.findByText('Đã lưu 5 cookie ra file.')).toBeTruthy()
   })
 
   it('tells when copying cookies fails', async () => {
     const { user } = await setup()
     vi.mocked(window.api.copyCookies).mockRejectedValueOnce(new Error('x'))
     await screen.findByText('5 cookie')
-    await user.click(screen.getByRole('button', { name: 'Copy cookie của #1 (Lan) - user1' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Copy dạng JSON' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Chép hoặc lưu cookie của #1 (Lan) - user1' }),
+    )
+    await user.click(screen.getByRole('menuitem', { name: 'Chép JSON' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Không chép được cookie. Thử lại.')
   })
 

@@ -1,12 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type {
-  Account,
-  AccountColumnKey,
-  AccountType,
-  CookieFormat,
-  ProxyServer,
-} from '../../../shared/types'
+import type { Account, AccountColumnKey, AccountType, ProxyServer } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import type { RowContext, SortState } from '../accounts-table'
 import { formatMemory } from '../format'
@@ -22,6 +16,7 @@ import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { CellEditor } from './CellEditor'
 import { EmptyState } from './EmptyState'
 import { CheckIcon, CopyIcon } from './icons'
+import { cookieExportItems, type OnCookieExport } from '../cookie-export'
 import { MenuList, type MenuEntry } from './MenuList'
 import { TypeIcon } from './TypeIcon'
 
@@ -50,7 +45,7 @@ export interface AccountsTableProps {
   /** Bảng không có hàng nào: chưa có tài khoản, hay bộ lọc không khớp. */
   empty?: { title: string; hint?: string }
   /** Chép cookie của tài khoản (cột Cookie). */
-  onCopyCookies?: (account: Account, format: CookieFormat) => void
+  onExportCookies?: (account: Account, ...args: Parameters<OnCookieExport>) => void
   /** Bấm số cookie: mở hộp Cookie đầy đủ của tài khoản (xem, sửa, nhập, xuất). */
   onOpenCookies?: (account: Account) => void
   /** Vị trí cuộn lúc mở (khôi phục trạng thái làm việc). */
@@ -79,7 +74,7 @@ export function AccountsTable({
   menuItems,
   onSaveCell,
   empty,
-  onCopyCookies,
+  onExportCookies,
   onOpenCookies,
   initialScrollTop,
   onScrollChange,
@@ -300,7 +295,7 @@ export function AccountsTable({
                     : t('accounts.noCookies')}
               </span>
             )}
-            {onCopyCookies && (
+            {onExportCookies && (
               <span className="row-menu">
                 <button
                   type="button"
@@ -319,10 +314,7 @@ export function AccountsTable({
                     className="menu"
                     floating
                     onClose={() => setOpenMenu(null)}
-                    items={(['json', 'header'] as const).map((format) => ({
-                      label: t(format === 'json' ? 'accounts.copyJson' : 'accounts.copyHeader'),
-                      onSelect: () => onCopyCookies(account, format),
-                    }))}
+                    items={cookieExportItems(t, (...args) => onExportCookies(account, ...args))}
                   />
                 )}
               </span>

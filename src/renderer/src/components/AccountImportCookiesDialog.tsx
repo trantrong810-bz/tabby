@@ -1,85 +1,47 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AccountImportCookie } from '../../../shared/types'
-import { Dialog } from './Dialog'
-import { EmptyState } from './EmptyState'
+import type { AccountImportRow } from '../../../shared/types'
+import { importRowCookieSource } from '../cookie-source'
+import { importStatusText } from './AccountImportTable'
+import { CookieManagerDialog } from './CookieManagerDialog'
 
 export interface AccountImportCookiesDialogProps {
-  /** Stt của dòng trong file (tiêu đề "Cookie dòng {stt}"). */
-  stt: string
-  /** Cookie của dòng; null = đang tải. Chỉ xem, không sửa. */
-  cookies: AccountImportCookie[] | null
+  sessionId: string
+  /** Dòng đang mở, bản mới nhất (đổi sau mỗi lần sửa cookie). */
+  row: AccountImportRow
+  /** Đang nhập hoặc đã nhập: chỉ xem và xuất. */
+  readOnly: boolean
+  /** Mọi dòng của phiên sau khi sửa cookie. */
+  onRows: (rows: AccountImportRow[]) => void
   onClose: () => void
 }
 
-function cookieFlags(cookie: AccountImportCookie): string {
-  const flags: string[] = []
-  if (cookie.secure) flags.push('Secure')
-  if (cookie.httpOnly) flags.push('HttpOnly')
-  return flags.join(' · ')
-}
-
 /**
- * Hộp chỉ xem cookie của một dòng trong file nhập tài khoản (docs/plans/nhap-tai-khoan.md, task 2):
- * mỗi cookie một hàng (tên, giá trị, tên miền, đường dẫn, hết hạn, cờ Secure/HttpOnly), cookie sai
- * hiện lý do ngay tại hàng đó. Giá trị chỉ sống trong hộp này.
+ * Hộp Cookie của một dòng trong file nhập tài khoản. Sửa ở đây chỉ đổi dữ liệu sắp nhập (main giữ),
+ * không đổi file của người dùng; main kiểm tra lại dòng sau mỗi lần sửa (chủ dự án, 2026-12-23).
  */
 export function AccountImportCookiesDialog({
-  stt,
-  cookies,
+  sessionId,
+  row,
+  readOnly,
+  onRows,
   onClose,
 }: AccountImportCookiesDialogProps) {
-  const { t, i18n } = useTranslation()
-
+  const { t } = useTranslation()
+  const [source] = useState(() => importRowCookieSource(sessionId, row.index, onRows))
+  const note = readOnly
+    ? t('accountImport.cookiesNoteReadOnly')
+    : row.error === 'badCookies'
+      ? t('accountImport.cookiesNoteBad', { count: Number(row.errorDetail) })
+      : t('accountImport.cookiesNoteStatus', { status: importStatusText(t, row, undefined) })
   return (
-    <Dialog
-      title={t('accountImport.cookiesTitle', { stt })}
+    <CookieManagerDialog
+      title={t('accountImport.cookiesTitle', { stt: row.stt })}
+      source={source}
+      validity
+      readOnly={readOnly}
+      note={note}
       onClose={onClose}
-      bodyClassName="account-import-cookies"
-      footer={
-        <button type="button" className="btn" onClick={onClose}>
-          {t('accountImport.close')}
-        </button>
-      }
-    >
-      {cookies === null ? null : cookies.length === 0 ? (
-        <EmptyState title={t('accountImport.cookiesEmpty')} />
-      ) : (
-        <table className="table">
-          <thead>
-            <tr>
-              <th>{t('accountImport.cookie.name')}</th>
-              <th>{t('accountImport.cookie.value')}</th>
-              <th>{t('accountImport.cookie.domain')}</th>
-              <th>{t('accountImport.cookie.path')}</th>
-              <th>{t('accountImport.cookie.expires')}</th>
-              <th>{t('accountImport.cookie.flags')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {cookies.map((cookie, index) => (
-              <tr key={`${cookie.domain}|${cookie.path}|${cookie.name}|${index}`}>
-                <td>
-                  {cookie.name}
-                  {cookie.error && (
-                    <div className="field-error">
-                      {t('accountImport.cookie.error', { reason: cookie.error })}
-                    </div>
-                  )}
-                </td>
-                <td title={cookie.value}>{cookie.value}</td>
-                <td>{cookie.domain}</td>
-                <td>{cookie.path}</td>
-                <td>
-                  {cookie.session || cookie.expirationDate === undefined
-                    ? t('accountImport.cookie.session')
-                    : new Date(cookie.expirationDate * 1000).toLocaleString(i18n.language)}
-                </td>
-                <td>{cookieFlags(cookie)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </Dialog>
+    />
   )
 }

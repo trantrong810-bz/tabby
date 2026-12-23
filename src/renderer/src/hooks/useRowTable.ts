@@ -79,8 +79,10 @@ const takesText = (target: EventTarget): boolean =>
 
 /**
  * Bảng quản lý hoạt động như danh sách file của Windows (sửa giao diện đợt 4, mục 19–21): bấm / Ctrl /
- * Shift để chọn, ↑ ↓ Home End PageUp PageDown để duyệt, Ctrl+A chọn hết, Enter hoặc nhấp đúp mở (bảng tài khoản: không), Delete
- * xóa, F2 hoặc bấm lại vào ô để sửa, chuột phải (hoặc phím Menu, Shift+F10) mở menu.
+ * Shift để chọn, ↑ ↓ Home End PageUp PageDown để duyệt, Ctrl + phím di chuyển chỉ đổi hàng đang đứng
+ * (không đổi phần đã chọn), Space chọn / bỏ chọn hàng đang đứng, Ctrl+A chọn hết, Enter hoặc nhấp
+ * đúp mở (bảng tài khoản: không), Delete xóa, F2 hoặc bấm lại vào ô để sửa, chuột phải (hoặc phím
+ * Menu, Shift+F10) mở menu.
  */
 export function useRowTable<K extends string>({
   order,
@@ -165,11 +167,11 @@ export function useRowTable<K extends string>({
     if (takesText(event.target)) return
     cancelTimer()
     const ctrl = event.ctrlKey || event.metaKey
-    if (isMoveKey(event.key) && !ctrl && !event.altKey) {
+    if (isMoveKey(event.key) && !event.altKey) {
       event.preventDefault()
       const height = tableRef.current?.parentElement?.clientHeight ?? 0
       const page = Math.max(1, Math.floor(height / TABLE_ROW_HEIGHT) - 2)
-      const next = moveRow({ ...selection, cursor }, order, event.key, event.shiftKey, page)
+      const next = moveRow({ ...selection, cursor }, order, event.key, event.shiftKey, page, ctrl)
       onSelection(next)
       if (next.cursor !== null) reveal(next.cursor)
       return
@@ -192,6 +194,10 @@ export function useRowTable<K extends string>({
       if (ids.length > 0) onDelete(ids)
     } else if (event.key === 'F2' && cursor !== null) {
       event.preventDefault()
+      if (editable.length === 0) {
+        onOpen?.(cursor)
+        return
+      }
       const key = editable.find((k) => k === lastKey.current) ?? editable[0]
       if (key !== undefined) beginEdit(cursor, key)
     }

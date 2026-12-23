@@ -428,6 +428,13 @@ select.input {
   background: var(--color-surface-hover);
 }
 
+.menu-item-shortcut {
+  margin-left: auto;
+  padding-left: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .menu-item-danger {
   color: var(--color-danger);
 }
@@ -3527,6 +3534,10 @@ h3 {
   white-space: nowrap;
 }
 
+.table-status-message {
+  color: var(--color-success);
+}
+
 .accounts-table :is(th, td).col-check {
   text-align: center;
 }
@@ -3715,125 +3726,118 @@ html.lock-overlay #root {
   pointer-events: none;
 }
 
-/* Hộp Cookie trên tab tài khoản: rộng hơn hộp thường để đủ chỗ cho bảng. */
+/* Hộp Cookie: cao cố định, chỉ bảng cuộn; thanh trạng thái chạy hết bề ngang hộp. Chọn hàng, lọc hay
+   báo tin không làm hộp đổi cỡ (docs/plans/hop-cookie-chon-dong.md). */
 .dialog:has(.cookie-body) {
   width: min(960px, 94vw);
+  height: min(640px, 90vh);
 }
 
-.cookie-body {
-  min-height: 360px;
+.dialog-body.cookie-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  overflow: visible;
+}
+
+.cookie-body > :is(p, .filter-chips-row) {
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cookie-body > p.notice {
+  padding: var(--space-2) var(--space-3);
 }
 
 .cookie-toolbar {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
-/* Ô tìm chiếm phần còn lại của thanh, ô lọc theo trang giữ độ rộng. */
 .cookie-search {
   flex: 1;
   min-width: 160px;
 }
 
-.cookie-toolbar .hint {
-  flex: none;
-  white-space: nowrap;
-}
-
-/* Ô lọc theo trang: danh sách chọn nổi đè lên bảng, không đẩy bảng xuống. */
-.cookie-picker {
-  position: relative;
-}
-
-.cookie-picker-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 300px;
-  max-width: 420px;
-  justify-content: space-between;
-}
-
-.cookie-picker-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cookie-picker-menu {
-  top: calc(100% + 4px);
-  right: auto;
-  left: 0;
+.cookie-toolbar .filter-panel {
   z-index: 20;
-  width: 360px;
-  max-height: 320px;
+  width: 340px;
   overflow-y: auto;
 }
 
-.cookie-picker-item {
+.cookie-toolbar .filter-panel > * {
+  flex: none;
+}
+
+.cookie-list {
   display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cookie-list > .empty-state {
+  margin: auto;
+}
+
+.cookie-none {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--space-2);
-  width: 100%;
-}
-
-.cookie-picker-item::before {
-  content: '';
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-  border: var(--border-width) solid var(--color-border-strong);
-  border-radius: 3px;
-  font-size: 11px;
-  line-height: 1;
-}
-
-.cookie-picker-item[aria-checked='true']::before {
-  content: '✓';
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-accent-text);
-}
-
-.cookie-picker-item[aria-checked='mixed']::before {
-  content: '–';
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.cookie-picker-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cookie-picker-site {
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.cookie-picker-count {
-  margin-left: auto;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
+  margin: auto;
 }
 
 .cookie-table-wrap {
-  overflow-x: auto;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 
 .cookie-table td {
-  max-width: 220px;
+  max-width: 180px;
+}
+
+/* Dấu ✓ của hàng đang chọn nằm trong lề trái của ô tên, như cột ID ở bảng quản lý. */
+.accounts-table.cookie-table :is(td.cookie-name, th:first-child) {
+  position: relative;
+  padding-left: var(--space-6);
+}
+
+.accounts-table.cookie-table th:first-child {
+  position: sticky;
+}
+
+.cookie-name > svg {
+  position: absolute;
+  top: 50%;
+  left: var(--space-2);
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  color: var(--color-accent);
+}
+
+/* Lý do cookie sai nằm dưới tên mà hàng vẫn cao 36px (bảng cuộn theo chiều cao hàng cố định). */
+.cookie-name-text,
+.cookie-error {
+  display: block;
   overflow: hidden;
+  line-height: 16px;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.cookie-error {
+  color: var(--color-danger);
+  font-size: var(--font-size-xs);
+  line-height: 14px;
+}
+
+.cookie-table td:has(.cookie-error) {
+  max-width: 320px;
 }
 
 .cookie-table .cookie-value {
@@ -3842,10 +3846,23 @@ html.lock-overlay #root {
   font-size: var(--font-size-sm);
 }
 
-.cookie-table .col-actions {
-  width: 1%;
-  text-align: right;
-  white-space: nowrap;
+.cookie-body > :is(.table-status-bar, .undo-bar) {
+  flex: none;
+  box-sizing: border-box;
+  height: 44px;
+  margin: 0 calc(-1 * var(--space-5));
+  padding: 0 var(--space-5);
+}
+
+.cookie-body > .undo-bar > .undo-bar-text {
+  flex: 0 1 auto;
+  margin-right: var(--space-2);
+  font-size: inherit;
+  font-weight: var(--font-weight-semibold);
+}
+
+.cookie-body > .undo-bar > :last-child {
+  margin-left: auto;
 }
 
 .cookie-value-input,
@@ -3861,6 +3878,7 @@ html.lock-overlay #root {
   position: relative;
 }
 
+/* Thực đơn mở lên trên, vì nút Xuất ở đáy hộp. */
 .cookie-export-menu {
   top: auto;
   bottom: 100%;
@@ -4392,8 +4410,7 @@ details[open] > summary.disclosure > svg {
 }
 
 /* Hộp nhập tài khoản (docs/plans/nhap-tai-khoan.md): rộng như hộp Cookie để đủ 9 cột. */
-.dialog:has(.account-import-body),
-.dialog:has(.account-import-cookies) {
+.dialog:has(.account-import-body) {
   width: min(960px, 94vw);
 }
 
@@ -4420,8 +4437,7 @@ details[open] > summary.disclosure > svg {
   color: var(--color-text-muted);
 }
 
-.account-import-table-wrap,
-.account-import-cookies {
+.account-import-table-wrap {
   overflow-x: auto;
 }
 
@@ -4432,8 +4448,7 @@ details[open] > summary.disclosure > svg {
 
 /* Ghi chú và giá trị cookie dài: cắt về một dòng, rê chuột xem đủ (title). Trạng thái thì không cắt:
    lý do lỗi là điều người dùng cần đọc. */
-.account-import-table td.account-import-cut,
-.account-import-cookies td {
+.account-import-table td.account-import-cut {
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
