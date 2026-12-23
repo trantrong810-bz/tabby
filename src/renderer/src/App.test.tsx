@@ -68,7 +68,7 @@ describe('App', () => {
       </I18nextProvider>,
     )
     expect(await screen.findByRole('heading', { name: 'Tabby', level: 1 })).toBeTruthy()
-    expect(await screen.findByText('Chưa có loại tài khoản nào.')).toBeTruthy()
+    expect(await screen.findByText(/^Chưa có loại tài khoản nào/)).toBeTruthy()
     expect(screen.getByText('Chưa mở tài khoản nào')).toBeTruthy()
   })
 
@@ -113,7 +113,7 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
     await user.selectOptions(screen.getByLabelText('Ngôn ngữ'), 'en')
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
-    expect(await screen.findByRole('heading', { name: 'Account types' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Browsers' })).toBeTruthy()
   })
 
   it('only selects an account on click, and opens it on double click', async () => {
@@ -239,7 +239,7 @@ describe('App', () => {
     expect(window.api.navigateTab).toHaveBeenCalledWith(10, 'muse.ai')
     const row = screen.getByRole('img', { name: 'đang mở' }).closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('menuitem', { name: 'Đóng tab' }))
+    await user.click(within(row).getByRole('menuitem', { name: 'Đóng' }))
     expect(window.api.closeTab).toHaveBeenCalledWith(10)
   })
 
@@ -311,7 +311,7 @@ describe('App', () => {
       </I18nextProvider>,
     )
     await screen.findByTestId('tab-area')
-    await user.click(screen.getAllByRole('button', { name: 'Thêm loại tài khoản' })[0]!)
+    await user.click(screen.getByRole('button', { name: 'Thùng rác' }))
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
   })
 
@@ -564,7 +564,6 @@ describe('App', () => {
         '#2 (Shop 2)',
         '#1 (Shop 1)',
       ])
-      expect(document.querySelector('.type-count')!.textContent).toBe('3')
     })
 
     it('switches at once without other tabs, and hides the page while the list is open', async () => {
@@ -603,6 +602,26 @@ describe('App', () => {
       await pick(/Shop 2/)
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(window.api.switchAccount).toHaveBeenCalledWith(1, 2)
+    })
+
+    it('goes from a sidebar row to the account manager with that account selected', async () => {
+      const { user } = await setup(0)
+      fireEvent.contextMenu(await screen.findByText('#1 (Shop 1)'))
+      await user.click(screen.getByRole('menuitem', { name: 'Tới quản lý tài khoản' }))
+      const screenEl = screen.getByRole('region', { name: 'Quản lý tài khoản' })
+      const picked = screenEl.querySelectorAll('tbody tr.selected')
+      expect([...picked].map((tr) => tr.querySelector('.col-id')!.textContent)).toEqual(['#1'])
+    })
+
+    it('closes the selected browsers from the bar under the list, and deletes nothing', async () => {
+      const { user } = await setup(0)
+      await user.keyboard('{Control>}')
+      await user.click(await screen.findByText('#1 (Shop 1)'))
+      await user.keyboard('{/Control}')
+      const bar = screen.getByRole('region', { name: 'Trình duyệt đang chọn' })
+      await user.click(within(bar).getByRole('button', { name: 'Đóng' }))
+      expect(window.api.closeTab).toHaveBeenCalledWith(1)
+      expect(within(bar).queryByRole('button', { name: 'Xóa' })).toBeNull()
     })
 
     it('selects every quick search result in the account manager', async () => {
@@ -659,15 +678,16 @@ describe('App', () => {
         }
         const closeFromMenu = async (): Promise<void> => {
           fireEvent.contextMenu(document.querySelector('.blank-label')!)
-          await user.click(screen.getByRole('menuitem', { name: 'Đóng tab' }))
+          await user.click(screen.getByRole('menuitem', { name: 'Đóng' }))
         }
         return { user, pick, closeFromMenu }
       }
 
-      it('opens from the + next to a type, leaving the management screen', async () => {
+      it('opens from the + and the type list, leaving the management screen', async () => {
         const { user } = await setup(0)
         await user.click(await screen.findByRole('button', { name: 'Quản lý tài khoản' }))
         await user.click(screen.getByRole('button', { name: 'Mở trình duyệt mới' }))
+        await user.click(screen.getByRole('menuitem', { name: 'Facebook' }))
         expect(window.api.openBlankBrowser).toHaveBeenCalledWith(1)
         expect(screen.queryByRole('region', { name: 'Quản lý tài khoản' })).toBeNull()
       })

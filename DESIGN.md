@@ -139,7 +139,7 @@ Segoe UI Variable (có sẵn trên Windows 11), không tải font ngoài. Cỡ g
 ## Layout
 
 - Bội số 4 px (`--space-1` … `--space-6` = 4, 8, 12, 16, 24, 32).
-- Thanh bên rộng 264 px: logo + nút thêm, ô tìm (mở Ctrl+K), "Đang mở" (tab dọc), "Tất cả tài khoản" (nhóm theo loại), chân: RAM, khóa, cài đặt.
+- Thanh bên rộng 264 px: logo, ô tìm (mở Ctrl+K), "Trình duyệt riêng" (nút +, danh sách phẳng theo số thứ tự), chân: RAM.
 - Không có thanh tab ngang. Vùng nội dung: thanh địa chỉ 40 px rồi trang web.
 - Cửa sổ nhỏ nhất 900×600: không tràn, không chồng chữ; chữ dài cắt bằng "…".
 

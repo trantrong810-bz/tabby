@@ -208,12 +208,10 @@ await step('chỉ có tài khoản chạy nền', async () => {
   await wait()
 })
 
-await step('menu loại', async () => {
-  const head = page.locator('.type-row').first()
-  await head.hover()
-  await head.getByRole('button', { name: T('sidebar.moreActions') }).click()
+await step('menu nút +', async () => {
+  await page.locator('.open-blank').first().click()
   await wait(300)
-  await shot('03-menu-loai', BIG)
+  await shot('03-menu-mo-trinh-duyet', BIG)
   await esc()
 })
 // Từ 0.47.0 thanh bên chỉ hiện tài khoản đang mở: mở qua API để kịch bản chạy được trên cả bản cũ.
@@ -276,12 +274,12 @@ await step('hỏi trước khi đổi tài khoản', async () => {
   await esc()
 })
 await step('trình duyệt trống', async () => {
-  await page.locator('.type-row').first().hover()
   await page.locator('.open-blank').first().click()
+  await page.getByRole('menuitem').first().click()
   await wait(900)
   await shot('09c-trinh-duyet-trong')
   await page.locator('.account-item.viewing').click({ button: 'right' })
-  await page.getByRole('menuitem', { name: T('sidebar.closeTab') }).click()
+  await page.getByRole('menuitem', { name: T('sidebar.menu.close') }).click()
   await wait(300)
   await shot('09d-hoi-khi-chua-luu')
   await page.getByRole('button', { name: T('unsavedTabs.close') }).click()
@@ -302,11 +300,16 @@ await step('ctrl k', async () => {
   await shot('11-ctrl-k')
   await esc()
 })
-await step('thêm/sửa loại', async () => {
-  await page
-    .getByRole('button', { name: T('sidebar.addType') })
-    .first()
-    .click()
+await step('loại tài khoản', async () => {
+  await btn('activity.accounts').click()
+  await page.getByRole('button', { name: T('accountTypes.title'), exact: true }).click()
+  await wait(300)
+  await shot('12a-loai-tai-khoan')
+  await page.locator('.type-manager-menu .btn').first().click()
+  await wait(200)
+  await shot('12b-menu-loai')
+  await esc()
+  await page.getByRole('button', { name: T('sidebar.addType'), exact: true }).click()
   await wait(300)
   await page
     .locator('.dialog-footer button[type="submit"]')
@@ -314,7 +317,8 @@ await step('thêm/sửa loại', async () => {
     .catch(() => {})
   await wait(300)
   await shot('12-them-loai-loi')
-  await esc()
+  await esc(2)
+  await btn('activity.accounts').click()
 })
 await step('quản lý tài khoản', async () => {
   await btn('activity.accounts').click()

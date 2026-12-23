@@ -17,8 +17,8 @@ export interface AccountMenuHandlers {
 }
 
 /**
- * Menu chuột phải của tài khoản, dùng chung cho thanh bên và bảng Quản lý tài khoản, để hai nơi luôn có
- * cùng mục, cùng thứ tự, cùng chữ. Đang chọn nhiều thì menu tác dụng lên cả nhóm và ghi rõ số lượng
+ * Menu chuột phải của tài khoản ở bảng Quản lý tài khoản (thanh bên có menu riêng, `browser-menu.ts`).
+ * Đang chọn nhiều thì menu tác dụng lên cả nhóm và ghi rõ số lượng
  * (sửa giao diện đợt 4, mục 7A). "Bật" (chạy nền) chỉ có khi còn tài khoản chưa mở; "Đi tới" chỉ có khi
  * chọn một; "Đóng tab" chỉ có khi có tab đang mở.
  */

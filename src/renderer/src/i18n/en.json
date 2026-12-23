@@ -9,11 +9,9 @@
     "en": "English"
   },
   "sidebar": {
-    "empty": "No account types yet.",
+    "empty": "No account types yet. Add one in Manage accounts, “Account types” button.",
     "addType": "Add account type",
     "moreActions": "More actions",
-    "collapse": "Collapse",
-    "expand": "Expand",
     "ram": "RAM {{value}}",
     "filter": "Filter accounts",
     "filterPlaceholder": "Filter by name, notes, tags…",
@@ -31,13 +29,19 @@
     "filterAlwaysOn": "Always on",
     "filterTypes": "Account types",
     "closeTab": "Close tab",
-    "manageType": "Manage accounts",
     "open": "Open",
-    "typesHeading": "Account types",
     "slot": "Browser no. {{slot}}",
     "filterBrowsers": "Filter open browsers",
     "openBlank": "Open a new browser",
-    "blank": "Empty"
+    "blank": "Empty",
+    "browsersHeading": "Browsers",
+    "noBrowsers": "No browser is open. Click + to open a new one, or open an account in Manage accounts.",
+    "menu": {
+      "manage": "Go to Manage accounts",
+      "close": "Close",
+      "closeMany_one": "Close 1 browser",
+      "closeMany_other": "Close {{count}} browsers"
+    }
   },
   "main": {
     "emptyTitle": "No account open yet",
@@ -47,7 +51,7 @@
   "intro": {
     "title": "Welcome to Tabby",
     "lead": "Open unlimited accounts at once and switch between them without signing in again.",
-    "step1": "Add an account type in the left sidebar, then press + next to it to open a browser and sign in.",
+    "step1": "Click + in the left sidebar, pick an account type to open a browser, then sign in.",
     "step2": "Press “Save account” to keep it. Open it again from Manage accounts: right-click the account, then “Go to”.",
     "step3": "Press Ctrl+K to quickly find an account or command."
   },
@@ -362,7 +366,7 @@
     "stay": "Stay"
   },
   "selection": {
-    "label": "Selected accounts",
+    "label": "Selected browsers",
     "count_one": "1 selected",
     "count_other": "{{count}} selected",
     "clear": "Clear",
@@ -1031,5 +1035,13 @@
     "message": "You will lose the sign-ins in these tabs:",
     "close": "Close without saving",
     "switch": "Switch without saving"
+  },
+  "accountTypes": {
+    "title": "Account types",
+    "count_one": "1 account",
+    "count_other": "{{count}} accounts",
+    "more": "Actions for {{name}}",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   }
 }

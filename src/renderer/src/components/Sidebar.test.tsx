@@ -54,13 +54,8 @@ interface RenderOptions {
   accounts?: Account[]
   selectedAccountId?: number | null
   onSelectAccount?: (account: Account) => void
-  onAddType?: () => void
   onOpenBlank?: (type: AccountType) => void
-  onEditType?: (type: AccountType) => void
-  onDeleteType?: (type: AccountType) => void
-  onEditAccount?: (accounts: Account[]) => void
-  onDeleteAccount?: (accounts: Account[]) => void
-  onManageType?: (type: AccountType) => void
+  onManageAccounts?: (accounts: Account[]) => void
   tabStatusFor?: (accountId: number) => TabStatus | null
 }
 
@@ -71,13 +66,10 @@ async function renderSidebar(options: RenderOptions = {}) {
     accounts: options.accounts ?? [],
     selectedAccountId: options.selectedAccountId ?? null,
     onSelectAccount: options.onSelectAccount ?? vi.fn(),
-    onAddType: options.onAddType ?? vi.fn(),
     onOpenBlank: options.onOpenBlank ?? vi.fn(),
-    onEditType: options.onEditType ?? vi.fn(),
-    onDeleteType: options.onDeleteType ?? vi.fn(),
-    onEditAccount: options.onEditAccount ?? vi.fn(),
-    onDeleteAccount: options.onDeleteAccount ?? vi.fn(),
-    onManageType: options.onManageType,
+    onCloseBrowsers: vi.fn(),
+    onSetAlwaysOn: vi.fn(),
+    onManageAccounts: options.onManageAccounts ?? vi.fn(),
     slotFor: (id: number) => id,
     tabStatusFor: options.tabStatusFor,
   }
@@ -102,35 +94,59 @@ describe('Sidebar', () => {
     vi.useRealTimers()
   })
 
-  it('groups accounts under the correct type', async () => {
-    const type = makeType({ id: 1, name: 'Facebook' })
-    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
-
-    await renderSidebar({ types: [type], accounts: [account] })
-
-    expect(screen.getByText('Facebook')).toBeTruthy()
-    expect(screen.getByText('#10 (acc1) - u1')).toBeTruthy()
+  it('lists open browsers of every type by number, with the type icon before the ID', async () => {
+    const slots: Record<number, number> = { 10: 2, 20: 1 }
+    const i18n = await initI18n()
+    const { props, rerender } = await renderSidebar()
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <Sidebar
+          {...props}
+          types={[makeType(), makeType({ id: 2, name: 'Muse' })]}
+          accounts={[makeAccount(), makeAccount({ id: 20, typeId: 2 }), makeAccount({ id: 30 })]}
+          slotFor={(id) => slots[id] ?? null}
+          blanks={[makeTab(-1, { slot: 3, blank: { typeId: 1, saved: {} } })]}
+        />
+      </I18nextProvider>,
+    )
+    const rows = [...document.querySelectorAll('.account-row')]
+    expect(rows.map((el) => el.querySelector('.account-label')!.textContent)).toEqual([
+      '#20 (acc1) - user1',
+      '#10 (acc1) - user1',
+      'Trống',
+    ])
+    // Trình duyệt "Trống" chưa có tài khoản nên không có icon.
+    expect(rows.map((el) => el.querySelector('.type-icon') !== null)).toEqual([true, true, false])
+    expect(rows[0]!.querySelector('.type-icon')!.previousElementSibling!.className).toBe('row-slot')
+    expect(rows[0]!.getAttribute('title')).toBe('Muse: #20 (acc1) - user1')
+    expect(document.querySelector('.type-row')).toBeNull()
   })
 
-  it('collapses and expands a type to hide and show its accounts', async () => {
-    const type = makeType({ id: 1, name: 'Facebook' })
-    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
+  it('has only the four agreed items on right click, and two for an empty browser', async () => {
+    const onManageAccounts = vi.fn()
     const user = userEvent.setup()
+    const { props, rerender } = await renderSidebar({
+      types: [makeType()],
+      accounts: [makeAccount()],
+      onManageAccounts,
+    })
+    const items = () => screen.getAllByRole('menuitem').map((el) => el.textContent)
+    await user.pointer({ keys: '[MouseRight]', target: screen.getByText('#10 (acc1) - user1') })
+    expect(items()).toEqual(['Tới quản lý tài khoản', 'Đi tới', 'Đóng', 'Bật luôn chạy'])
+    await user.click(screen.getByRole('menuitem', { name: 'Tới quản lý tài khoản' }))
+    expect(onManageAccounts).toHaveBeenCalledWith([expect.objectContaining({ id: 10 })])
+    rerender(
+      <I18nextProvider i18n={await initI18n()}>
+        <Sidebar {...props} blanks={[makeTab(-1, { blank: { typeId: 1, saved: {} } })]} />
+      </I18nextProvider>,
+    )
+    await user.pointer({ keys: '[MouseRight]', target: screen.getByText('Trống') })
+    expect(items()).toEqual(['Đi tới', 'Đóng'])
+  })
 
-    await renderSidebar({ types: [type], accounts: [account] })
-    expect(screen.getByText('#10 (acc1) - user1')).toBeTruthy()
-
-    const collapse = screen.getByRole('button', { name: /Facebook/ })
-    expect(collapse.getAttribute('title')).toBe('Thu gọn')
-    expect(collapse.getAttribute('aria-expanded')).toBe('true')
-    await user.click(collapse)
-    expect(screen.queryByText('#10 (acc1) - user1')).toBeNull()
-
-    const expand = screen.getByRole('button', { name: /Facebook/ })
-    expect(expand.getAttribute('title')).toBe('Mở rộng')
-    expect(expand.getAttribute('aria-expanded')).toBe('false')
-    await user.click(expand)
-    expect(screen.getByText('#10 (acc1) - user1')).toBeTruthy()
+  it('says how to open a browser when none is open', async () => {
+    await renderSidebar({ types: [makeType()], accounts: [] })
+    expect(screen.getByText(/^Chưa mở trình duyệt nào/)).toBeTruthy()
   })
 
   it('a click only selects an account; double click, Enter, the Open button or right-click › Đi tới opens it', async () => {
@@ -158,9 +174,7 @@ describe('Sidebar', () => {
     expect(onSelectAccount).toHaveBeenCalledTimes(3)
 
     await user.pointer({ keys: '[MouseRight]', target: label })
-    const menuOpen = document.querySelector<HTMLElement>('.menu .menu-item')!
-    expect(menuOpen.textContent).toBe('Đi tới')
-    await user.click(menuOpen)
+    await user.click(screen.getByRole('menuitem', { name: 'Đi tới' }))
     expect(onSelectAccount).toHaveBeenCalledTimes(4)
     expect(onSelectAccount).toHaveBeenLastCalledWith(account)
   })
@@ -182,59 +196,25 @@ describe('Sidebar', () => {
     expect(within(otherRow).getByRole('button', { name: 'Mở' })).toBeTruthy()
   })
 
-  it('shows the empty state and an add-type button when there are no types', async () => {
-    const onAddType = vi.fn()
-    const user = userEvent.setup()
-
-    await renderSidebar({ types: [], accounts: [], onAddType })
-
-    expect(screen.getByText('Chưa có loại tài khoản nào.')).toBeTruthy()
-    await user.click(screen.getByText('Thêm loại tài khoản'))
-    expect(onAddType).toHaveBeenCalled()
+  it('has no add-type button; without types it points to the account manager', async () => {
+    await renderSidebar({ types: [], accounts: [] })
+    expect(screen.getByText(/^Chưa có loại tài khoản nào.*Quản lý tài khoản/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Thêm loại tài khoản' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mở trình duyệt mới' })).toBeNull()
   })
 
-  it('routes the + and ⋯ buttons to the correct handlers', async () => {
-    const type = makeType({ id: 1, name: 'Facebook' })
-    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
-    const onAddType = vi.fn()
+  it('opens an empty browser of the type picked from the + menu', async () => {
+    const types = [makeType(), makeType({ id: 2, name: 'Muse' })]
     const onOpenBlank = vi.fn()
-    const onEditType = vi.fn()
-    const onDeleteType = vi.fn()
     const user = userEvent.setup()
-
-    await renderSidebar({
-      types: [type],
-      accounts: [account],
-      onAddType,
-      onOpenBlank,
-      onEditType,
-      onDeleteType,
-    })
-
-    await user.click(screen.getByLabelText('Thêm loại tài khoản'))
-    expect(onAddType).toHaveBeenCalled()
-
-    await user.click(screen.getByLabelText('Mở trình duyệt mới'))
-    expect(onOpenBlank).toHaveBeenCalledWith(type)
-
-    await user.click(screen.getAllByRole('button', { name: 'Thao tác khác' })[0]!)
-    await user.click(screen.getByRole('menuitem', { name: 'Sửa' }))
-    expect(onEditType).toHaveBeenCalledWith(type)
-
-    await user.click(screen.getAllByRole('button', { name: 'Thao tác khác' })[0]!)
-    await user.click(screen.getByRole('menuitem', { name: 'Xóa' }))
-    expect(onDeleteType).toHaveBeenCalledWith(type)
-  })
-
-  it('opens account management for a type from its menu', async () => {
-    const type = makeType({ id: 1, name: 'Facebook' })
-    const onManageType = vi.fn()
-    const user = userEvent.setup()
-    await renderSidebar({ types: [type], onManageType })
-    const row = screen.getByText('Facebook').closest('li')!
-    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Quản lý tài khoản' }))
-    expect(onManageType).toHaveBeenCalledWith(type)
+    await renderSidebar({ types, onOpenBlank })
+    await user.click(screen.getByRole('button', { name: 'Mở trình duyệt mới' }))
+    const items = screen.getAllByRole('menuitem')
+    expect(items.map((el) => el.lastChild!.textContent)).toEqual(['Facebook', 'Muse'])
+    expect(items.every((el) => el.querySelector('.type-icon'))).toBe(true)
+    await user.click(items[1]!)
+    expect(onOpenBlank).toHaveBeenCalledWith(types[1])
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
   it('mixes empty browsers with accounts by number, and finds them with the filter', async () => {
@@ -270,7 +250,7 @@ describe('Sidebar', () => {
           `${el.querySelector('.row-slot [aria-hidden]')!.textContent} ${el.querySelector('.account-label')!.textContent}`,
       )
     show('')
-    expect(labels()).toEqual(['1 #1 (A)', '2 Trống', '3 #3 (C)', '4 Trống'])
+    expect(labels()).toEqual(['1 #1 (A)', '2 Trống', '3 #3 (C)', '4 Trống', '5 Trống'])
     const user = userEvent.setup()
     await user.click(screen.getByText('#1 (A)'))
     await user.keyboard('{ArrowDown}{Enter}')
@@ -282,9 +262,9 @@ describe('Sidebar', () => {
       true,
     )
     show('trong')
-    expect(labels()).toEqual(['2 Trống', '4 Trống'])
+    expect(labels()).toEqual(['2 Trống', '4 Trống', '5 Trống'])
     show('dang nhap')
-    expect(labels()).toHaveLength(2)
+    expect(labels()).toHaveLength(3)
     show('A')
     expect(labels()).toContain('1 #1 (A)')
   })

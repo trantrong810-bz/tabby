@@ -58,6 +58,7 @@ async function setup(
     onEditAccount: vi.fn(),
     onDataChanged: vi.fn(),
     onTrashAccounts: vi.fn().mockResolvedValue(undefined),
+    onManageTypes: vi.fn(),
     onAddAccount: vi.fn(),
     onClose: vi.fn(),
     onOpenProxy: vi.fn(),
