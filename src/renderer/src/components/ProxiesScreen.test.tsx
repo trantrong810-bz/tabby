@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { describe, expect, it, vi } from 'vitest'
 import type { AppApi } from '../../../shared/ipc-contract'
-import type { ProxyImportPreview, ProxyServer } from '../../../shared/types'
+import type { ProxyImportPreview, ProxyServer, TabState } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import { createMockApi } from '../test-api'
-import { makeAccount, makeProxy } from '../test-accounts'
+import { makeAccount, makeProxy, makeTab } from '../test-accounts'
 import { ProxiesScreen } from './ProxiesScreen'
 
 const proxies: ProxyServer[] = [
@@ -30,7 +30,12 @@ const accounts = [
 ]
 
 async function setup(
-  opts: { api?: Partial<AppApi>; initialEditId?: number | null; pinEnabled?: boolean } = {},
+  opts: {
+    api?: Partial<AppApi>
+    initialSelectId?: number | null
+    blanks?: TabState[]
+    pinEnabled?: boolean
+  } = {},
 ) {
   window.api = createMockApi(opts.api)
   const i18n = await initI18n()
@@ -40,7 +45,8 @@ async function setup(
       <ProxiesScreen
         proxies={proxies}
         accounts={accounts}
-        initialEditId={opts.initialEditId ?? null}
+        initialSelectId={opts.initialSelectId ?? null}
+        blanks={opts.blanks}
         pinEnabled={opts.pinEnabled ?? true}
         {...props}
       />
@@ -72,8 +78,53 @@ describe('ProxiesScreen', () => {
     expect(onShowAccounts).toHaveBeenCalledWith(1)
   })
 
-  it('opens the edit dialog of a proxy straight away when asked', async () => {
-    await setup({ initialEditId: 1 })
+  it('comes from an account with its proxy row selected, without a dialog', async () => {
+    await setup({ initialSelectId: 2 })
+    expect(row('JP-01').getAttribute('aria-selected')).toBe('true')
+    expect(row('VN-01').getAttribute('aria-selected')).toBe('false')
+    expect(document.activeElement).toBe(screen.getByRole('grid'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('a double click edits that cell only; Enter on a row does nothing', async () => {
+    const updateProxy = vi.fn().mockResolvedValue(proxies[0])
+    const { user } = await setup({ api: { updateProxy } })
+    await user.dblClick(screen.getByText('VN-01'))
+    const box = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tên: VN-01' })
+    await user.clear(box)
+    await user.type(box, 'VN-09{Enter}')
+    expect(updateProxy).toHaveBeenCalledWith(1, expect.objectContaining({ name: 'VN-09' }))
+    // Ô chỉ xem (trạng thái, IP…): nhấp đúp không làm gì.
+    await user.dblClick(screen.getByText('203.0.113.4'))
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('names the empty browsers using a proxy before deleting it', async () => {
+    const blank = (id: number, slot: number, proxyId: number | null) =>
+      makeTab(id, { slot, blank: { typeId: 1, saved: {}, proxyId } })
+    const { user } = await setup({ blanks: [blank(-1, 4, 2), blank(-2, 5, null)] })
+    await user.click(screen.getByText('JP-01'))
+    await user.keyboard('{Delete}')
+    const dialog = screen.getByRole('dialog', { name: 'Xóa proxy “JP-01”?' })
+    expect(within(dialog).getByText('Chưa có tài khoản nào dùng proxy này.')).toBeTruthy()
+    expect(
+      within(dialog)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Trình duyệt số 4'])
+    expect(within(dialog).getByText(/tất cả chuyển về “Không dùng proxy”/)).toBeTruthy()
+  })
+
+  const openEdit = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+    await user.pointer({ keys: '[MouseRight]', target: screen.getByText('VN-01') })
+    await user.click(screen.getByRole('menuitem', { name: 'Sửa' }))
+  }
+
+  it('opens the edit dialog only from the right-click menu', async () => {
+    const { user } = await setup()
+    await openEdit(user)
     const dialog = screen.getByRole('dialog', { name: 'Sửa proxy “VN-01”' })
     expect(within(dialog).getByLabelText<HTMLInputElement>('Host').value).toBe('vn1.proxy.test')
     expect(within(dialog).getByLabelText<HTMLTextAreaElement>(/Ghi chú/).rows).toBe(4)
@@ -85,7 +136,8 @@ describe('ProxiesScreen', () => {
 
   it('saves an edit without sending a password when the field is left empty', async () => {
     const updateProxy = vi.fn().mockResolvedValue(proxies[0])
-    const { user } = await setup({ api: { updateProxy }, initialEditId: 1 })
+    const { user } = await setup({ api: { updateProxy } })
+    await openEdit(user)
     const dialog = screen.getByRole('dialog', { name: 'Sửa proxy “VN-01”' })
     await user.clear(within(dialog).getByLabelText(/^Tên \(/))
     await user.type(within(dialog).getByLabelText(/^Tên \(/), 'VN-02')

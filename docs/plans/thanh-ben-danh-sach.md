@@ -5,7 +5,7 @@ Chủ dự án yêu cầu và duyệt ảnh mẫu ngày 2026-12-23 (chọn 1A 2A
 ## Yêu cầu
 
 - Bỏ dòng loại tài khoản. Thanh bên liệt kê thẳng các trình duyệt riêng, theo số thứ tự.
-- Icon loại đứng trước ID. Trình duyệt "Trống" chưa có tài khoản nên **không có icon** (để trống chỗ đó cho chữ thẳng hàng).
+- Icon loại đứng trước ID. Trình duyệt "Trống" chưa có tài khoản nên **không có icon** (để trống chỗ đó cho chữ thẳng hàng). Đã thay ngày 2026-12-24: có icon của loại chọn lúc mở (`proxy-moi-trinh-duyet.md`).
 - Chuột phải một dòng chỉ có: **Tới quản lý tài khoản, Đi tới, Đóng, Bật luôn chạy** (hoặc Tắt luôn chạy). "Trống" chỉ có Đi tới, Đóng.
 - **1A**: một nút + cạnh tiêu đề "Trình duyệt riêng", bấm thì chọn loại để mở trình duyệt "Trống" ở trang chủ loại đó.
 - Thanh bên không có nút Thêm loại tài khoản (chủ dự án nhắc lại khi đang làm).

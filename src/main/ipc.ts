@@ -106,6 +106,8 @@ export type TabController = Pick<
 export interface BlankController {
   open(typeId: number): number
   save(browserId: number, pageId: number, typeId: number): Promise<number>
+  /** Ném NotFoundError nếu không có trình duyệt hoặc proxy đó. */
+  setProxy(browserId: number, proxyId: number | null): Promise<void>
 }
 
 /** Đo RAM: lần đo mới nhất và xuất CSV (main tự mở hộp thoại lưu). */
@@ -399,30 +401,33 @@ export function registerIpc(
   handle(IPC.accountsSaveCookies, (id, format) =>
     cookies.copyToFile(validateId(id), validateCookieExportFormat(format)),
   )
-  handle(IPC.cookiesList, (id) => cookies.list(validateId(id)))
+  // Hộp Cookie mở được cả ở trình duyệt "Trống" (id âm).
+  handle(IPC.cookiesList, (id) => cookies.list(validateBrowserId(id)))
   handle(IPC.cookiesSave, (id, cookie, original) =>
     cookies.save(
-      validateId(id),
+      validateBrowserId(id),
       validateCookieRecord(cookie),
       original === null || original === undefined ? null : validateCookieKey(original),
     ),
   )
-  handle(IPC.cookiesRemove, (id, keys) => cookies.remove(validateId(id), validateCookieKeys(keys)))
-  handle(IPC.cookiesUndoRemove, (id) => cookies.undoRemove(validateId(id)))
-  handle(IPC.cookiesImportText, (id, text) =>
-    cookies.importRecords(validateId(id), parseCookieImport(text)),
+  handle(IPC.cookiesRemove, (id, keys) =>
+    cookies.remove(validateBrowserId(id), validateCookieKeys(keys)),
   )
-  handle(IPC.cookiesImportFile, (id) => cookies.importFile(validateId(id)))
+  handle(IPC.cookiesUndoRemove, (id) => cookies.undoRemove(validateBrowserId(id)))
+  handle(IPC.cookiesImportText, (id, text) =>
+    cookies.importRecords(validateBrowserId(id), parseCookieImport(text)),
+  )
+  handle(IPC.cookiesImportFile, (id) => cookies.importFile(validateBrowserId(id)))
   handle(IPC.cookiesExportText, (id, keys, format) =>
     cookies.exportText(
-      validateId(id),
+      validateBrowserId(id),
       validateCookieKeys(keys),
       validateCookieExportFormat(format),
     ),
   )
   handle(IPC.cookiesExportFile, (id, keys, format) =>
     cookies.exportFile(
-      validateId(id),
+      validateBrowserId(id),
       validateCookieKeys(keys),
       validateCookieExportFormat(format),
     ),
@@ -532,6 +537,12 @@ export function registerIpc(
       validateBrowserId(browserId, 'browserId'),
       validateId(pageId, 'pageId'),
       validateId(typeId, 'typeId'),
+    ),
+  )
+  handle(IPC.tabsSetBlankProxy, (browserId, proxyId) =>
+    blanks.setProxy(
+      validateBrowserId(browserId, 'browserId'),
+      proxyId === null ? null : validateId(proxyId, 'proxyId'),
     ),
   )
   handle(IPC.tabsClose, (id) => tabs.close(validateBrowserId(id)))

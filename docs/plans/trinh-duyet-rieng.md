@@ -42,7 +42,7 @@ Chủ dự án bàn và chốt ngày 2026-12-23, "Làm đi". Làm trong 2 đợt
 - 4.4. Lưu rồi thì nút thành "Đã lưu #17".
 - 4.5. Đóng hoặc đổi tài khoản khi còn tab chưa lưu thì hỏi trước, ghi rõ tab nào.
 - 4.6. Tắt app mà chưa lưu thì lần sau mở lại vẫn còn.
-- 4.7. Chưa gắn proxy nên dùng IP thật của máy.
+- 4.7. Chưa gắn proxy nên dùng IP thật của máy. Từ 2026-12-24 chọn được proxy cho trình duyệt "Trống" (`proxy-moi-trinh-duyet.md`).
 
 ## 5. Cookie
 

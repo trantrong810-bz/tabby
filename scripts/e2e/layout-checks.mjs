@@ -54,6 +54,9 @@ function collect(limits) {
         if (overlap(kids[i], kids[j]))
           problems.push(`thanh công cụ: ${name(kids[i])} đè lên ${name(kids[j])}`)
     if (toolbar.scrollWidth > toolbar.clientWidth + 1) problems.push('thanh công cụ bị tràn ngang')
+    for (const svg of toolbar.querySelectorAll('button > svg'))
+      if (visible(svg) && svg.getBoundingClientRect().width < 12)
+        problems.push(`thanh công cụ: icon của ${name(svg.parentElement)} bị bóp`)
   }
 
   // 3. Tab trang không co lại quá hẹp.

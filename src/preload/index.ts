@@ -107,6 +107,8 @@ const api: AppApi = {
   openBlankBrowser: (typeId) => ipcRenderer.invoke(IPC.tabsOpenBlank, typeId),
   saveAccountFromPage: (browserId, pageId, typeId) =>
     ipcRenderer.invoke(IPC.tabsSaveAccount, browserId, pageId, typeId),
+  setBlankProxy: (browserId, proxyId) =>
+    ipcRenderer.invoke(IPC.tabsSetBlankProxy, browserId, proxyId),
   closeTab: (id) => ipcRenderer.invoke(IPC.tabsClose, id),
   activateTab: (id) => ipcRenderer.invoke(IPC.tabsActivate, id),
   navigateTab: (id, url) => ipcRenderer.invoke(IPC.tabsNavigate, id, url),

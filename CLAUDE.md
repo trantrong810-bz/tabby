@@ -35,6 +35,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-23: **trình duyệt riêng** (`docs/plans/trinh-duyet-rieng.md`), xong cả hai đợt. 0.47.0: thanh bên chỉ hiện trình duyệt đang mở, ô chọn tài khoản cạnh thanh địa chỉ. 0.48.0: nút + mở trình duyệt "Trống" (id âm, `src/main/blank-browsers.ts`), nút Lưu tài khoản ở từng tab. Thêm tài khoản bằng tay chỉ còn ở Quản lý tài khoản.
 - 2026-12-23: **trang web toàn màn hình** (`docs/plans/trang-toan-man-hinh.md`): video YouTube và mọi trang khác phủ kín màn hình, Esc để thoát; trang nền không tự chiếm màn hình được.
 - 2026-12-23: **thanh bên là danh sách trình duyệt riêng** (0.49.0, `docs/plans/thanh-ben-danh-sach.md`): không còn dòng loại, xếp theo số, icon loại trước ID; loại quản lý ở Quản lý tài khoản › Loại tài khoản.
+- 2026-12-24: **nút proxy và cookie ở mọi trình duyệt riêng** (`docs/plans/proxy-moi-trinh-duyet.md`), kể cả "Trống"; "Trống" có icon loại; thanh bên: nền xanh là đang mở, viền xanh là đang chọn, không còn nút trong hàng; Quản lý proxy sửa ngay trong ô.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn

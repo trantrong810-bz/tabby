@@ -26,6 +26,8 @@ export interface BlankRecord {
   pages: BlankPage[]
   activePageId: number
   links: SavedLink[]
+  /** Proxy chọn cho cả trình duyệt; null = không dùng. */
+  proxyId: number | null
 }
 
 export interface BlankBrowsersDeps {
@@ -62,7 +64,15 @@ function isRecord(v: unknown): v is BlankRecord {
 function load(text: string | null): BlankRecord[] {
   try {
     const data: unknown = JSON.parse(text ?? '[]')
-    return Array.isArray(data) ? data.filter(isRecord) : []
+    if (!Array.isArray(data)) return []
+    return data.filter(isRecord).map((record) => ({
+      ...record,
+      // Bản lưu cũ không có proxyId, hoặc giá trị không dùng được: coi như không dùng proxy.
+      proxyId:
+        Number.isSafeInteger(record.proxyId) && (record.proxyId as number) > 0
+          ? (record.proxyId as number)
+          : null,
+    }))
   } catch {
     return []
   }
@@ -97,10 +107,40 @@ export class BlankBrowsers {
       pages: [],
       activePageId: 0,
       links: [],
+      proxyId: null,
     }
     this.records.set(record.id, record)
     this.store()
     return record
+  }
+
+  /** Đổi proxy của trình duyệt và ghi lại; false nếu không có trình duyệt đó hoặc proxy không đổi. */
+  setProxy(id: number, proxyId: number | null): boolean {
+    const record = this.records.get(id)
+    if (!record || record.proxyId === proxyId) return false
+    record.proxyId = proxyId
+    this.store()
+    return true
+  }
+
+  /** Id các trình duyệt đang dùng proxy. */
+  usingProxy(proxyId: number): number[] {
+    return this.list()
+      .filter((record) => record.proxyId === proxyId)
+      .map((record) => record.id)
+  }
+
+  /** Các proxy vừa bị xóa: trình duyệt đang dùng về "không dùng proxy". Trả id trình duyệt bị đổi. */
+  dropProxies(proxyIds: readonly number[]): number[] {
+    const dropped: number[] = []
+    for (const record of this.records.values()) {
+      if (record.proxyId !== null && proxyIds.includes(record.proxyId)) {
+        record.proxyId = null
+        dropped.push(record.id)
+      }
+    }
+    if (dropped.length > 0) this.store()
+    return dropped
   }
 
   /** Nhớ các tab để mở lại lần sau; gọi mỗi khi trạng thái tab đổi. */
@@ -138,7 +178,7 @@ export class BlankBrowsers {
       const link = links.find((l) => (type ? l.typeId === type.id : l.pageId === page.id))
       saved[page.id] = link?.accountId ?? null
     }
-    return { typeId: record.typeId, saved }
+    return { typeId: record.typeId, saved, proxyId: record.proxyId }
   }
 
   /** Trang để tới khi người dùng mở tài khoản đã lưu; null nếu tài khoản không còn đi theo đây. */

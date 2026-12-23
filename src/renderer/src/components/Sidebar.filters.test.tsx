@@ -215,7 +215,7 @@ describe('Sidebar account rows', () => {
   it('closes a browser from the row menu', async () => {
     const { onCloseBrowsers, user } = await setup()
     const row = screen.getByText('Shop A', { exact: false }).closest('li')!
-    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
+    await user.pointer({ keys: '[MouseRight]', target: within(row).getByRole('button') })
     await user.click(within(row).getByRole('menuitem', { name: 'Đóng' }))
     expect(onCloseBrowsers).toHaveBeenCalledWith([accounts[0]])
   })

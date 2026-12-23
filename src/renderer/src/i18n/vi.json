@@ -11,7 +11,6 @@
   "sidebar": {
     "empty": "Chưa có loại tài khoản nào. Thêm ở Quản lý tài khoản, nút “Loại tài khoản”.",
     "addType": "Thêm loại tài khoản",
-    "moreActions": "Thao tác khác",
     "ram": "RAM {{value}}",
     "filter": "Lọc tài khoản",
     "filterPlaceholder": "Lọc theo tên, ghi chú, nhãn…",
@@ -29,7 +28,6 @@
     "filterAlwaysOn": "Luôn chạy",
     "filterTypes": "Loại tài khoản",
     "closeTab": "Đóng tab",
-    "open": "Mở",
     "slot": "Trình duyệt số {{slot}}",
     "filterBrowsers": "Lọc trình duyệt đang mở",
     "openBlank": "Mở trình duyệt mới",
@@ -635,7 +633,7 @@
     }
   },
   "cookies": {
-    "button": "Cookie của tài khoản",
+    "button": "Cookie của trình duyệt này",
     "title": "Cookie: {{name}}",
     "search": "Tìm cookie",
     "searchPlaceholder": "Tìm theo tên, tên miền, giá trị…",
@@ -813,7 +811,10 @@
       "usedOne_other": "Có {{count}} tài khoản đang dùng proxy này:",
       "usedMany_one": "Có 1 tài khoản đang dùng các proxy này:",
       "usedMany_other": "Có {{count}} tài khoản đang dùng các proxy này:",
-      "after": "Sau khi xóa, các tài khoản này chuyển về “Không dùng proxy” và tab đang mở sẽ tải lại.",
+      "after": "Sau khi xóa, tất cả chuyển về “Không dùng proxy” và tab đang mở sẽ tải lại.",
+      "usedBlanks_one": "Có 1 trình duyệt “Trống” đang dùng:",
+      "usedBlanks_other": "Có {{count}} trình duyệt “Trống” đang dùng:",
+      "blank": "Trình duyệt số {{slot}}",
       "unusedOne": "Chưa có tài khoản nào dùng proxy này.",
       "unusedMany": "Chưa có tài khoản nào dùng các proxy này."
     },
@@ -1009,6 +1010,16 @@
     "current": "đang xem",
     "openAt": "mở ở số {{slot}}",
     "buttonBlank": "Chọn tài khoản cho trình duyệt này"
+  },
+  "proxyPicker": {
+    "button": "Proxy của trình duyệt này: {{name}}",
+    "none": "Không proxy",
+    "label": "Chọn proxy cho trình duyệt này",
+    "search": "Tìm proxy",
+    "searchPlaceholder": "Tìm theo ID, tên, địa chỉ…",
+    "current": "đang dùng",
+    "bad": "lỗi",
+    "manage": "Quản lý proxy…"
   },
   "switchAccount": {
     "title": "Đổi sang {{name}}?",

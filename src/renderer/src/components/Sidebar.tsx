@@ -14,7 +14,7 @@ import { accountDisplayName } from '../../../shared/account-name'
 import { accountMatches, normalizeText } from '../../../shared/text'
 import { browserRows, type BrowserRow } from '../browser-list'
 import { browserMenuItems } from '../browser-menu'
-import { CheckIcon, CloseIcon, FilterIcon, MoreIcon, PinIcon, PlusIcon } from './icons'
+import { CheckIcon, CloseIcon, FilterIcon, PinIcon, PlusIcon } from './icons'
 import { FilterPanel } from './FilterPanel'
 import { MenuList, type MenuEntry } from './MenuList'
 import { TypeIcon } from './TypeIcon'
@@ -50,7 +50,7 @@ interface SidebarProps {
   /** Báo các tài khoản đang khớp bộ lọc: App chỉ đếm và đóng trong số này (đợt 4, mục 6A). */
   onMatchingChange?: (ids: ReadonlySet<number>) => void
   onSelectAccount: (account: Account) => void
-  /** Trình duyệt "Trống" đang mở (`tab.blank` có giá trị), không thuộc loại nào. */
+  /** Trình duyệt "Trống" đang mở (`tab.blank` có giá trị), chưa thuộc tài khoản nào. */
   blanks?: readonly TabState[]
   /** Nút +: mở trình duyệt "Trống" ở trang chủ của loại vừa chọn. */
   onOpenBlank: (type: AccountType) => void
@@ -81,8 +81,8 @@ function StatusDot({ status }: { status: TabStatus | null }) {
 
 /**
  * Thanh bên tối: tên app, phần giữa (children), rồi "Trình duyệt riêng": mọi trình duyệt đang mở (kể cả
- * ngủ, chạy nền) trong một danh sách, xếp theo số thứ tự, có icon loại trước ID. Trình duyệt "Trống" chưa
- * có tài khoản nên không có icon. Tài khoản chưa mở và loại tài khoản nằm ở màn Quản lý tài khoản.
+ * ngủ, chạy nền) trong một danh sách, xếp theo số thứ tự, có icon loại trước ID. Trình duyệt "Trống" có
+ * icon của loại chọn lúc mở. Nền xanh: đang mở ở khung phải; viền xanh: đang chọn. Tài khoản chưa mở và loại tài khoản nằm ở màn Quản lý tài khoản.
  * Danh sách chỉ vẽ phần đang nhìn thấy.
  * Bấm: chọn. Bấm đúp, Enter: đi tới. Ctrl+bấm: chọn/bỏ chọn. Shift+bấm: chọn một dải. Ctrl+A: chọn mọi
  * tài khoản đang hiện. Esc: bỏ chọn. ↑/↓: duyệt, Shift+↑/↓: chọn thêm.
@@ -113,7 +113,7 @@ export function Sidebar(props: SidebarProps) {
   const { t } = useTranslation()
   const blankName = t('sidebar.blank')
   const [openMenu, setOpenMenu] = useState<string | null>(null)
-  /** Điểm bấm chuột phải của menu tài khoản đang mở; null = mở bằng nút ⋯. */
+  /** Điểm bấm chuột phải của menu đang mở. */
   const [menuAt, setMenuAt] = useState<Point | null>(null)
   // Tài khoản đang được chọn bằng một cú bấm (chỉ tô sáng, chưa mở): rà soát UI 2026-12-21, mục 6.
   const [focusedId, setFocusedId] = useState<number | null>(null)
@@ -182,12 +182,13 @@ export function Sidebar(props: SidebarProps) {
     [accounts, filter, typeFilters, statusFilters, tabStatusFor],
   )
 
-  /** Trình duyệt "Trống" khớp bộ lọc: tìm theo chữ "Trống" và tiêu đề trang; không thuộc loại nào. */
+  /** Trình duyệt "Trống" khớp bộ lọc: tìm theo chữ "Trống" và tiêu đề trang; loại là loại chọn lúc mở. */
   const shownBlanks = useMemo(() => {
     const q = normalizeText(filter.trim())
     return blanks.filter((tab) => {
       if (q !== '' && !normalizeText(`${blankName} ${tab.title}`).includes(q)) return false
-      if (typeFilters.size > 0 || statusFilters.has('alwaysOn')) return false
+      if (typeFilters.size > 0 && !typeFilters.has(tab.blank?.typeId ?? 0)) return false
+      if (statusFilters.has('alwaysOn')) return false
       return (
         !statusFilters.has('sleeping') || tab.status === 'sleeping' || tab.status === 'unloaded'
       )
@@ -287,7 +288,7 @@ export function Sidebar(props: SidebarProps) {
       select(next)
       return
     }
-    // Bấm một lần chỉ chọn tài khoản; mở bằng bấm đúp, Enter, nút Mở hoặc chuột phải › Mở.
+    // Bấm một lần chỉ chọn tài khoản; mở bằng bấm đúp, Enter hoặc chuột phải › Đi tới.
     if (selectedIds.size > 0) select([])
     setFocusedId(account.id)
   }
@@ -349,40 +350,24 @@ export function Sidebar(props: SidebarProps) {
     }
   }
 
-  const renderMenu = (
-    key: string,
-    items: MenuEntry[],
-    onOpen?: () => void,
-    hideOpenButton = false,
-  ) => (
-    <div className="row-menu" data-open-menu={openMenu === key ? '' : undefined}>
-      {onOpen && !hideOpenButton && (
-        <button type="button" className="btn btn-sm open-account" onClick={onOpen}>
-          {t('sidebar.open')}
-        </button>
-      )}
-      <button
-        type="button"
-        className="btn btn-icon btn-sm more-actions"
-        aria-label={t('sidebar.moreActions')}
-        title={t('sidebar.moreActions')}
-        aria-haspopup="menu"
-        aria-expanded={openMenu === key}
-        onClick={() => toggleMenu(key)}
-      >
-        <MoreIcon />
-      </button>
-      {openMenu === key && (
+  /** Menu chuột phải (cả phím Menu, Shift+F10). Đóng thì trả bàn phím về hàng nếu nó đang ở menu. */
+  const renderMenu = (key: string, rowKey: string, items: MenuEntry[]) =>
+    openMenu === key && (
+      <div className="row-menu" data-open-menu="">
         <MenuList
           className="menu"
           floating
           at={menuAt}
           items={items}
-          onClose={() => setOpenMenu(null)}
+          onClose={() => {
+            const row = listRef.current?.querySelector<HTMLElement>(`[data-row-key="${rowKey}"]`)
+            if (row?.contains(document.activeElement))
+              row.querySelector<HTMLElement>('.nav-row')?.focus({ preventScroll: true })
+            setOpenMenu(null)
+          }}
         />
-      )}
-    </div>
-  )
+      </div>
+    )
 
   /** Hàng trình duyệt "Trống": bấm, bấm đúp, Enter và chuột phải như tài khoản, nhưng chỉ mở và đóng. */
   const renderBlank = (key: string, tab: TabState) => {
@@ -395,6 +380,8 @@ export function Sidebar(props: SidebarProps) {
       setOpenMenu(null)
       onSelectBlank?.(tab)
     }
+    // Loại đã chọn lúc bấm nút +.
+    const type = typeById.get(tab.blank?.typeId ?? 0)
     const title = tab.title.trim() === '' ? blankName : `${blankName}: ${tab.title}`
     return (
       <li
@@ -431,19 +418,15 @@ export function Sidebar(props: SidebarProps) {
             <span className="sr-only">{t('sidebar.slot', { slot: tab.slot })}</span>
             <span aria-hidden="true">{tab.slot}</span>
           </span>
-          <span className="row-icon-gap" aria-hidden="true" />
+          {type ? <TypeIcon type={type} /> : <span className="row-icon-gap" aria-hidden="true" />}
+          {type && <span className="sr-only">{type.name}</span>}
           <span className="nav-row-label account-label blank-label">{blankName}</span>
           <StatusDot status={tab.status} />
         </button>
-        {renderMenu(
-          menuKey,
-          [
-            { label: t('accounts.goTo'), onSelect: open },
-            { label: t('sidebar.menu.close'), onSelect: () => onCloseBlank?.(tab) },
-          ],
-          open,
-          current,
-        )}
+        {renderMenu(menuKey, key, [
+          { label: t('accounts.goTo'), onSelect: open },
+          { label: t('sidebar.menu.close'), onSelect: () => onCloseBlank?.(tab) },
+        ])}
       </li>
     )
   }
@@ -523,15 +506,13 @@ export function Sidebar(props: SidebarProps) {
         </button>
         {renderMenu(
           menuKey,
+          row.key,
           browserMenuItems(t, picked ? accounts.filter((a) => selectedIds.has(a.id)) : [account], {
             onManage: onManageAccounts,
             onOpen: openAccount,
             onClose: onCloseBrowsers,
             onSetAlwaysOn,
           }),
-          () => openAccount(account),
-          // Tài khoản đang mở và đang xem thì không cần nút "Mở" (rà soát giao diện đợt 2, mục 9A).
-          viewing,
         )}
       </li>
     )

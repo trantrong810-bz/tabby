@@ -163,10 +163,10 @@ if (group === 'list') {
     await shot('01-menu-hang-cuoi')
     await page.keyboard.press('Escape')
   })
-  await step('menu nut 3 cham', async () => {
-    const last = page.locator('.account-item').nth(20)
-    await last.hover()
-    await last.getByRole('button', { name: T('sidebar.moreActions') }).click()
+  await step('menu bang ban phim', async () => {
+    await page.locator('.account-item').nth(20).locator('.account-row').click()
+    await page.keyboard.press('Shift+F10')
+    await page.locator('.menu-list').waitFor()
     await wait()
     await shot('02-menu-nut')
     await page.keyboard.press('Escape')

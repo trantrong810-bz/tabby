@@ -86,7 +86,7 @@ function setup() {
     onFavicon,
     onVisit,
     onTitle,
-    blankState: () => ({ typeId: 1, saved: {} }),
+    blankState: () => ({ typeId: 1, saved: {}, proxyId: null }),
     savedIn: (id) => saved[id] ?? null,
     onOpened,
     onClosed,
@@ -883,7 +883,10 @@ describe('TabManager with empty browsers', () => {
     const { tabs, onOpened, onClosed } = setup()
     tabs.open(1)
     tabs.open(-1)
-    expect(tabs.snapshot().tabs.map((t) => t.blank)).toEqual([null, { typeId: 1, saved: {} }])
+    expect(tabs.snapshot().tabs.map((t) => t.blank)).toEqual([
+      null,
+      { typeId: 1, saved: {}, proxyId: null },
+    ])
     expect(onOpened.mock.calls).toEqual([[1], [-1]])
     tabs.activate(1)
     tabs.unload(-1)

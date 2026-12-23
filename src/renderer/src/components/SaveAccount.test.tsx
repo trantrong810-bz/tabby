@@ -37,7 +37,7 @@ const page = (id: number, url: string, home = false) => ({
 })
 const blankTab = (patch: Partial<TabState> = {}): TabState =>
   makeTab(-1, {
-    blank: { typeId: 2, saved: { 1: null, 2: null, 3: 17 } },
+    blank: { typeId: 2, saved: { 1: null, 2: null, 3: 17 }, proxyId: null },
     pages: [
       page(1, 'https://www.facebook.com/', true),
       page(2, 'https://mail.test/inbox?x=1'),

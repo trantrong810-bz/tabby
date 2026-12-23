@@ -30,8 +30,8 @@ describe('browserRows', () => {
   it('lists every open browser of every type by number, without closed accounts', () => {
     const slots: Record<number, number> = { 1: 10, 2: 2, 4: 1 }
     const blanks = [
-      makeTab(-2, { slot: 11, blank: { typeId: 1, saved: {} } }),
-      makeTab(-1, { slot: 3, blank: { typeId: 2, saved: {} } }),
+      makeTab(-2, { slot: 11, blank: { typeId: 1, saved: {}, proxyId: null } }),
+      makeTab(-1, { slot: 3, blank: { typeId: 2, saved: {}, proxyId: null } }),
     ]
     const rows = browserRows(accounts, blanks, (id) => slots[id] ?? null)
     expect(rows.map((r) => [r.kind, r.key, r.slot])).toEqual([

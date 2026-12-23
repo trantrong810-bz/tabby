@@ -105,7 +105,7 @@ describe('Sidebar', () => {
           types={[makeType(), makeType({ id: 2, name: 'Muse' })]}
           accounts={[makeAccount(), makeAccount({ id: 20, typeId: 2 }), makeAccount({ id: 30 })]}
           slotFor={(id) => slots[id] ?? null}
-          blanks={[makeTab(-1, { slot: 3, blank: { typeId: 1, saved: {} } })]}
+          blanks={[makeTab(-1, { slot: 3, blank: { typeId: 1, saved: {}, proxyId: null } })]}
         />
       </I18nextProvider>,
     )
@@ -115,8 +115,9 @@ describe('Sidebar', () => {
       '#10 (acc1) - user1',
       'Trống',
     ])
-    // Trình duyệt "Trống" chưa có tài khoản nên không có icon.
-    expect(rows.map((el) => el.querySelector('.type-icon') !== null)).toEqual([true, true, false])
+    // Trình duyệt "Trống" có icon của loại chọn lúc mở.
+    expect(rows.map((el) => el.querySelector('.type-icon') !== null)).toEqual([true, true, true])
+    expect(rows[2]!.textContent).toContain('Facebook')
     expect(rows[0]!.querySelector('.type-icon')!.previousElementSibling!.className).toBe('row-slot')
     expect(rows[0]!.getAttribute('title')).toBe('Muse: #20 (acc1) - user1')
     expect(document.querySelector('.type-row')).toBeNull()
@@ -137,7 +138,10 @@ describe('Sidebar', () => {
     expect(onManageAccounts).toHaveBeenCalledWith([expect.objectContaining({ id: 10 })])
     rerender(
       <I18nextProvider i18n={await initI18n()}>
-        <Sidebar {...props} blanks={[makeTab(-1, { blank: { typeId: 1, saved: {} } })]} />
+        <Sidebar
+          {...props}
+          blanks={[makeTab(-1, { blank: { typeId: 1, saved: {}, proxyId: null } })]}
+        />
       </I18nextProvider>,
     )
     await user.pointer({ keys: '[MouseRight]', target: screen.getByText('Trống') })
@@ -149,7 +153,7 @@ describe('Sidebar', () => {
     expect(screen.getByText(/^Chưa mở trình duyệt nào/)).toBeTruthy()
   })
 
-  it('a click only selects an account; double click, Enter, the Open button or right-click › Đi tới opens it', async () => {
+  it('a click only selects an account; double click, Enter or right-click › Đi tới opens it', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
     const onSelectAccount = vi.fn()
@@ -170,30 +174,39 @@ describe('Sidebar', () => {
     await user.keyboard('{Enter}')
     expect(onSelectAccount).toHaveBeenCalledTimes(2)
 
-    await user.click(screen.getByRole('button', { name: 'Mở' }))
-    expect(onSelectAccount).toHaveBeenCalledTimes(3)
-
     await user.pointer({ keys: '[MouseRight]', target: label })
     await user.click(screen.getByRole('menuitem', { name: 'Đi tới' }))
-    expect(onSelectAccount).toHaveBeenCalledTimes(4)
+    expect(onSelectAccount).toHaveBeenCalledTimes(3)
     expect(onSelectAccount).toHaveBeenLastCalledWith(account)
   })
 
-  it('hides the Open button on the account that is open and being viewed', async () => {
+  it('has no buttons on a row, marks the one being viewed apart from the selected one', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
-    const viewing = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
-    const other = makeAccount({ id: 11, typeId: 1, label: 'acc2' })
+    const user = userEvent.setup()
     await renderSidebar({
       types: [type],
-      accounts: [viewing, other],
+      accounts: [
+        makeAccount({ id: 10, typeId: 1, label: 'acc1' }),
+        makeAccount({ id: 11, typeId: 1, label: 'acc2' }),
+      ],
       selectedAccountId: 10,
-      tabStatusFor: (id) => (id === 10 ? 'active' : null),
+      tabStatusFor: () => 'active',
     })
-    const viewingRow = screen.getByText('#10 (acc1) - user1').closest('li')!
-    const otherRow = screen.getByText('#11 (acc2) - user1').closest('li')!
-    expect(viewingRow.className).toContain('viewing')
-    expect(within(viewingRow).queryByRole('button', { name: 'Mở' })).toBeNull()
-    expect(within(otherRow).getByRole('button', { name: 'Mở' })).toBeTruthy()
+    const viewing = screen.getByText('#10 (acc1) - user1').closest('li')!
+    const other = screen.getByText('#11 (acc2) - user1').closest('li')!
+    await user.click(within(other).getByRole('button'))
+    expect(within(viewing).getAllByRole('button')).toHaveLength(1)
+    expect(within(other).getAllByRole('button')).toHaveLength(1)
+    expect(within(viewing).getByRole('button').getAttribute('aria-current')).toBe('true')
+    expect(viewing.className).not.toContain('focused')
+    expect(other.className).toContain('focused')
+    expect(within(other).getByRole('button').getAttribute('aria-current')).toBeNull()
+    // Đóng menu bằng Esc thì bàn phím về lại đúng hàng.
+    await user.pointer({ keys: '[MouseRight]', target: within(other).getByRole('button') })
+    expect(document.activeElement!.getAttribute('role')).toBe('menuitem')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(within(other).getByRole('button'))
   })
 
   it('has no add-type button; without types it points to the account manager', async () => {
@@ -220,7 +233,11 @@ describe('Sidebar', () => {
   it('mixes empty browsers with accounts by number, and finds them with the filter', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     const blank = (id: number, slot: number, typeId = 1) =>
-      makeTab(id, { slot, title: 'Đăng nhập Facebook', blank: { typeId, saved: {} } })
+      makeTab(id, {
+        slot,
+        title: 'Đăng nhập Facebook',
+        blank: { typeId, saved: {}, proxyId: null },
+      })
     const { props, rerender } = await renderSidebar({
       types: [type],
       accounts: [

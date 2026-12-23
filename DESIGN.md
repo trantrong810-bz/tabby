@@ -119,7 +119,7 @@ Nguồn đúng của giá trị: `:root` trong `src/renderer/src/styles.css` (fr
 
 Bàn làm việc yên tĩnh cho người mở hàng chục tài khoản cả ngày. Khung Tabby tối và lùi lại phía sau, trang web của tài khoản sáng và chiếm gần hết màn hình. Một màu nhấn duy nhất, xanh mòng két, chỉ dùng cho hành động chính và mục đang chọn. Không gradient, không hiệu ứng trang trí, không hoạt ảnh ngoài phản hồi thao tác.
 
-**Quy tắc Một mục sáng.** Trong thanh bên, chỉ tab đang xem có nền màu nhấn. Người dùng không bao giờ phải đoán mình đang ở tài khoản nào.
+**Quy tắc Một mục sáng.** Trong thanh bên, chỉ tab đang xem có nền màu nhấn; hàng đang chọn chỉ có viền. Người dùng không bao giờ phải đoán mình đang ở tài khoản nào.
 
 **Quy tắc Tìm trước, cuộn sau.** Ctrl+K mở bảng tìm nhanh ở mọi màn: tài khoản (`ID (tên) - tên đăng nhập`), lệnh và mục cài đặt. Danh sách là đường phụ.
 
