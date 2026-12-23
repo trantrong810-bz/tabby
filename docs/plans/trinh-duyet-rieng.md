@@ -16,7 +16,7 @@ Chủ dự án bàn và chốt ngày 2026-12-23, "Làm đi". Làm trong 2 đợt
 - 2.2. Mỗi dòng: số thứ tự (mờ, đầu dòng), ID, tên.
 - 2.3. Số đếm chung cả thanh bên, giữ nguyên tới khi đóng; cái mở sau lấy **số trống nhỏ nhất**; trong loại xếp theo số. Chỉ dùng cho phiên chạy app.
 - 2.4. Bấm tên loại hay mũi tên: thu gọn / mở rộng.
-- 2.5. (Đợt 2) Nút + cạnh loại: mở trình duyệt mới chưa có ID, vào trang chủ của loại.
+- 2.5. (Đợt 2) Nút + cạnh loại: mở trình duyệt mới chưa có ID, vào trang chủ của loại. Ở thanh bên dòng này ghi **"Trống"** (tiếng Anh: "Empty") sau số thứ tự.
 - 2.6. Tài khoản đang ngủ, hoặc bị app đóng để trả RAM, vẫn hiện với chấm mờ. Người dùng tự đóng thì mới mất.
 - 2.7. Giữ ô lọc (lọc trong các trình duyệt đang mở). Bỏ kéo thả tài khoản, vẫn kéo thả loại. "Chọn tất cả kết quả" ở Ctrl+K chọn ở Quản lý tài khoản.
 - 2.8. Tiêu đề "Tất cả tài khoản" đổi thành "Loại tài khoản".
