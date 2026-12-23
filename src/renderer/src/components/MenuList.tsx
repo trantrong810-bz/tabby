@@ -1,8 +1,19 @@
-import { Fragment, useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { useFloating, type Point } from '../floating'
 
 export interface MenuEntry {
+  /** Khi hai mục có thể trùng chữ (ví dụ tên loại); mặc định là `label`. */
+  key?: string
   label: string
+  /** Icon trước chữ. */
+  icon?: ReactNode
   onSelect: () => void
   danger?: boolean
   disabled?: boolean
@@ -94,7 +105,7 @@ export function MenuList({
       onMouseDown={(event) => event.stopPropagation()}
     >
       {items.map((item) => (
-        <Fragment key={item.label}>
+        <Fragment key={item.key ?? item.label}>
           {item.separator && <div className="menu-separator" role="separator" />}
           <button
             type="button"
@@ -107,6 +118,7 @@ export function MenuList({
               item.onSelect()
             }}
           >
+            {item.icon}
             {item.label}
             {item.shortcut && (
               <span className="menu-item-shortcut" aria-hidden="true">

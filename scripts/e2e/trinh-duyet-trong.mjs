@@ -96,12 +96,11 @@ const [work, shop] = await page.evaluate(
   [WORK, SHOP],
 )
 await page.reload()
-await page.waitForSelector('.type-row')
+await page.waitForSelector('.open-blank')
 
 const openEmpty = async () => {
-  const row = page.locator('.type-row', { hasText: 'Công việc' })
-  await row.hover()
-  await row.getByRole('button', { name: 'Mở trình duyệt mới' }).click()
+  await page.getByRole('button', { name: 'Mở trình duyệt mới' }).click()
+  await page.getByRole('menuitem', { name: 'Công việc' }).click()
 }
 await openEmpty()
 await until(async () => (await blankTab())?.title === '[]')
@@ -134,7 +133,7 @@ const [homePage, shopPage] = (await blankTab()).pages.map((p) => p.id)
 // Đóng khi còn tab chưa lưu.
 const closeRow = async () => {
   await page.locator('.account-row', { hasText: 'Trống' }).click({ button: 'right' })
-  await page.getByRole('menuitem', { name: 'Đóng tab' }).click()
+  await page.getByRole('menuitem', { name: 'Đóng' }).click()
 }
 await closeRow()
 const ask = page.getByRole('dialog', { name: 'Đóng trình duyệt khi chưa lưu tài khoản?' })
@@ -179,7 +178,7 @@ check('and the account keeps its own sign-in', (await uidCookie(first)) === '127
 // Tắt app rồi mở lại.
 await app.close()
 await start()
-await page.waitForSelector('.type-row')
+await page.waitForSelector('.open-blank')
 await until(async () => (await tabs()).tabs.length === 1)
 const again = await blankTab()
 check(
@@ -212,7 +211,7 @@ check(
 // Trang không thuộc loại nào: hỏi loại, tạo loại mới.
 await page.evaluate((id) => window.api.removeAccountType(id), shop.id)
 await page.reload()
-await page.waitForSelector('.type-row')
+await page.waitForSelector('.open-blank')
 await openEmpty()
 await until(async () => (await blankTab())?.loading === false)
 await go((await blankTab()).id, `${SHOP}login?u=dung`)

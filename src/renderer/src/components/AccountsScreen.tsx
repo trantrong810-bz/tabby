@@ -54,7 +54,7 @@ import { CloseIcon, FilterIcon, ReloadIcon } from './icons'
 export interface AccountsScreenProps {
   types: AccountType[]
   accounts: Account[]
-  /** Mở từ một loại ở thanh bên: chọn sẵn chip loại đó. null = giữ bộ lọc đã nhớ. */
+  /** Chọn sẵn chip loại này. null = giữ bộ lọc đã nhớ. */
   initialTypeId: number | null
   /** Danh sách proxy dùng chung (cột Proxy, bộ lọc Proxy). */
   proxies: ProxyServer[]
@@ -63,7 +63,7 @@ export interface AccountsScreenProps {
    * null = giữ bộ lọc đã nhớ.
    */
   initialProxyId?: number | null
-  /** "Chọn tất cả kết quả" ở Ctrl+K: tìm sẵn chữ này, bỏ mọi bộ lọc, chọn sẵn các tài khoản. */
+  /** "Chọn tất cả kết quả" ở Ctrl+K, "Tới quản lý tài khoản" ở thanh bên: tìm sẵn chữ này, bỏ mọi bộ lọc, chọn sẵn các tài khoản. */
   initialSearch?: { text: string; ids: number[] } | null
   /** "Mở proxy" ở menu chuột phải: mở màn Quản lý proxy với hộp sửa proxy đó. */
   onOpenProxy?: (proxyId: number) => void
@@ -77,6 +77,8 @@ export interface AccountsScreenProps {
   onTrashAccounts: (accounts: Account[]) => Promise<void>
   /** "Thêm tài khoản": mở hộp thêm, chọn sẵn loại nếu bộ lọc đang chỉ một loại (null = loại đầu). */
   onAddAccount: (typeId: number | null) => void
+  /** Nút "Loại tài khoản": App mở hộp thêm, sửa, xóa, sắp xếp loại. */
+  onManageTypes: () => void
   /** Dữ liệu đã đổi (sửa/xóa hàng loạt): App tải lại danh sách. */
   onDataChanged: () => void | Promise<void>
   onClose: () => void
@@ -127,6 +129,7 @@ export function AccountsScreen({
   onEditAccount,
   onTrashAccounts,
   onAddAccount,
+  onManageTypes,
   onDataChanged,
   onClose,
   pinEnabled = true,
@@ -527,6 +530,9 @@ export function AccountsScreen({
         </header>
         <div className="empty-state">
           <p>{t('accounts.empty')}</p>
+          <button type="button" className="btn" onClick={onManageTypes}>
+            {t('accountTypes.title')}
+          </button>
         </div>
       </section>
     )
@@ -637,6 +643,9 @@ export function AccountsScreen({
             <ReloadIcon />
           </button>
         )}
+        <button type="button" className="btn accounts-columns" onClick={onManageTypes}>
+          {t('accountTypes.title')}
+        </button>
         <button type="button" className="btn accounts-columns" onClick={() => setImportOpen(true)}>
           {t('accountImport.button')}
         </button>
@@ -789,6 +798,7 @@ export function AccountsScreen({
         proxies={proxies}
         ctx={ctx}
         initialScrollTop={saved.scrollTop}
+        revealId={initialSearch?.ids[0] ?? null}
         onScrollChange={onScrollChange}
         widths={widths}
         onResize={(key, width) => {

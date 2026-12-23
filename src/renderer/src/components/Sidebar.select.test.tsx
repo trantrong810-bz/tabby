@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -57,7 +57,6 @@ async function setup(accounts: Account[] = ACCOUNTS) {
   const i18n = await initI18n()
   const spies = {
     onSelectAccount: vi.fn(),
-    onReorderTypes: vi.fn(),
     selection: [] as number[][],
   }
   function Harness() {
@@ -77,13 +76,10 @@ async function setup(accounts: Account[] = ACCOUNTS) {
           setPicked(ids)
         }}
         onSelectAccount={spies.onSelectAccount}
-        onAddType={vi.fn()}
         onOpenBlank={vi.fn()}
-        onEditType={vi.fn()}
-        onDeleteType={vi.fn()}
-        onEditAccount={vi.fn()}
-        onDeleteAccount={vi.fn()}
-        onReorderTypes={spies.onReorderTypes}
+        onCloseBrowsers={vi.fn()}
+        onSetAlwaysOn={vi.fn()}
+        onManageAccounts={vi.fn()}
       />
     )
   }
@@ -99,7 +95,7 @@ const row = (name: string) =>
   screen.getByRole('button', { name: new RegExp(`#\\d+ \\(${name}\\)`) })
 const lastSelection = (spies: { selection: number[][] }) => spies.selection.at(-1)
 
-describe('Sidebar selection, filter and ordering', () => {
+describe('Sidebar selection and filter', () => {
   beforeEach(() => {
     window.api = createMockApi()
   })
@@ -148,26 +144,6 @@ describe('Sidebar selection, filter and ordering', () => {
     expect(lastSelection(spies)).toEqual([11, 12, 13, 21])
     await user.keyboard('{Escape}')
     expect(lastSelection(spies)).toEqual([])
-  })
-
-  it('moves a type with Alt+arrow keys', async () => {
-    const user = userEvent.setup()
-    const spies = await setup()
-    screen.getByRole('button', { name: /^Muse/ }).focus()
-    await user.keyboard('{Alt>}{ArrowUp}{/Alt}')
-    expect(spies.onReorderTypes).toHaveBeenCalledWith([2, 1])
-  })
-
-  it('reorders types by drag and drop', async () => {
-    const spies = await setup()
-    const row = (name: RegExp) => screen.getByRole('button', { name }).closest('li')!
-    const dataTransfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' }
-    act(() => {
-      fireEvent.dragStart(row(/^Muse/), { dataTransfer })
-      fireEvent.dragOver(row(/^Facebook/), { dataTransfer, clientY: -1 })
-      fireEvent.drop(row(/^Facebook/), { dataTransfer, clientY: -1 })
-    })
-    expect(spies.onReorderTypes).toHaveBeenCalledWith([2, 1])
   })
 
   it('renders only the rows in view for a long list', async () => {

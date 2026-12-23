@@ -854,84 +854,85 @@ select.input {
   list-style: none;
 }
 
-.type-row,
 .account-item {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.type-toggle {
-  font-weight: var(--font-weight-semibold);
-}
-
-.type-toggle svg {
-  flex-shrink: 0;
-  width: 12px;
-  height: 12px;
-  color: var(--color-text-muted);
-}
-
-.type-row .open-blank,
 .row-menu .more-actions {
   opacity: 0;
 }
 
-/* Hàng loại: nút + và ⋯ nổi trên mép phải (không chiếm chỗ khi ẩn), số đếm sát lề phải. Rê chuột hoặc
-   focus vào hàng thì số đếm nhường chỗ cho hai nút; tên loại chỉ bị cắt lúc đó (rà soát giao diện
-   đợt 3, mục 7: trước đây tên luôn bị cắt dù bên phải còn trống). */
-.type-row > .open-blank,
-.type-row > .row-menu {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  margin: auto 0;
-  height: var(--control-height-sm);
-  pointer-events: none;
-}
-
-/* Menu đang mở nổi trên các hàng bên dưới (không dùng transform: nó tạo lớp xếp chồng riêng, menu bị
-   các hàng sau đè lên). */
-.type-row > .row-menu[data-open-menu] {
-  z-index: 20;
-}
-
-.type-row > .row-menu {
-  right: 2px;
-}
-
-.type-row > .open-blank {
-  right: calc(2px + var(--control-height-sm));
-}
-
-.type-row:is(:hover, :focus-within) > :is(.open-blank, .row-menu),
-.type-row > .row-menu[data-open-menu] {
-  pointer-events: auto;
-}
-
-.type-row:is(:hover, :focus-within) .more-actions {
-  opacity: 1;
-}
-
-.type-row .type-count {
-  margin-left: auto;
-}
-
-.type-row:is(:hover, :focus-within) > .type-toggle {
-  padding-right: calc(2 * var(--control-height-sm) + var(--space-2));
-}
-
-.type-row:is(:hover, :focus-within) .type-count {
-  display: none;
-}
-
-.type-row:hover .open-blank,
-.type-row:hover .more-actions,
 .account-item:hover .more-actions,
-.open-blank:focus-visible,
 .more-actions:focus-visible,
 .more-actions[aria-expanded='true'] {
   opacity: 1;
+}
+
+/* Tiêu đề "Trình duyệt riêng" và nút + */
+.browsers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 2px;
+}
+
+.browsers-empty {
+  padding: var(--space-2) var(--space-3);
+}
+
+/* Trình duyệt "Trống" không có icon loại: chừa chỗ để chữ thẳng hàng. */
+.row-icon-gap {
+  flex: none;
+  width: 16px;
+}
+
+/* Hộp Loại tài khoản */
+.type-manager-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.type-manager-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.type-manager-row:hover,
+.type-manager-row:focus-within {
+  background: var(--color-surface-hover);
+}
+
+.type-manager-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.type-manager-count {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.type-manager-menu {
+  position: relative;
+}
+
+.type-manager-menu .menu-list {
+  z-index: 20;
+}
+
+.type-manager-empty {
+  margin: 0;
+  color: var(--color-text-muted);
 }
 
 /* Số thứ tự trình duyệt riêng: cột rộng cố định để tên thẳng hàng */
@@ -967,14 +968,6 @@ select.input {
   top: 100%;
   right: 0;
   z-index: 10;
-}
-
-.sidebar-empty-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2);
 }
 
 .sidebar-empty {
@@ -1476,7 +1469,6 @@ select.input {
   padding-left: var(--space-3);
 }
 
-.type-row > .nav-row,
 .account-item > .nav-row {
   flex: 1;
   width: auto;
@@ -2525,26 +2517,6 @@ h3 {
   height: 14px;
 }
 
-.drop-before::after,
-.drop-after::after {
-  position: absolute;
-  right: var(--space-1);
-  left: var(--space-1);
-  height: 2px;
-  border-radius: var(--radius-full);
-  background: var(--sidebar-focus);
-  content: '';
-  pointer-events: none;
-}
-
-.drop-before::after {
-  top: -1px;
-}
-
-.drop-after::after {
-  bottom: -1px;
-}
-
 .selection-bar {
   display: flex;
   align-items: center;
@@ -2566,12 +2538,6 @@ h3 {
 .selection-bar .btn {
   height: var(--control-height-sm);
   padding: 0 var(--space-2);
-}
-
-.selection-bar .btn-delete {
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-danger);
 }
 
 /* Hộp Thùng rác: khung như hộp Cài đặt */

@@ -1,4 +1,4 @@
-import type { Account, ProxyServer, TabState } from '../../shared/types'
+import type { Account, AccountType, ProxyServer, TabState } from '../../shared/types'
 
 /** Tài khoản mẫu cho test. */
 export function makeAccount(id: number, patch: Partial<Account> = {}): Account {
@@ -60,6 +60,26 @@ export function makeTab(id: number, patch: Partial<TabState> = {}): TabState {
     pages: [{ id: 1, home: true, url, title: 'Facebook', loading: false }],
     activePageId: 1,
     zoom: 1,
+    ...patch,
+  }
+}
+
+/** Loại tài khoản mẫu cho test. */
+export function makeType(id: number, patch: Partial<AccountType> = {}): AccountType {
+  return {
+    id,
+    name: `Loại ${id}`,
+    homeUrl: 'https://example.com/',
+    color: null,
+    icon: null,
+    autoIcon: null,
+    iconBg: null,
+    sortOrder: id,
+    mcpEnabled: false,
+    mcpPageControl: false,
+    aiNotes: '',
+    identityCookie: '',
+    updatedAt: '2026-12-20T00:00:00.000Z',
     ...patch,
   }
 }

@@ -70,11 +70,11 @@ function collect(limits) {
       problems.push('vùng cuộn thanh bên chạy đè lên phần đầu')
   }
 
-  // 5. Tên loại không bị cắt khi hàng không được rê chuột (nút +/⋯ đang ẩn) mà vẫn còn chỗ.
-  for (const row of document.querySelectorAll('.type-row')) {
-    if (!visible(row) || row.matches(':hover, :focus-within')) continue
-    const label = row.querySelector('.type-name')
-    const count = row.querySelector('.type-count')
+  // 5. Tên loại ở hộp Loại tài khoản không bị cắt khi vẫn còn chỗ.
+  for (const row of document.querySelectorAll('.type-manager-row')) {
+    if (!visible(row)) continue
+    const label = row.querySelector('.type-manager-name')
+    const count = row.querySelector('.type-manager-count')
     if (!label || label.scrollWidth <= label.clientWidth + 1) continue
     const free =
       row.getBoundingClientRect().right -

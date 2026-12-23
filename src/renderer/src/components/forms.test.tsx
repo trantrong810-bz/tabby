@@ -51,7 +51,21 @@ async function renderApp(): Promise<void> {
       <App />
     </I18nextProvider>,
   )
-  await screen.findByText('Facebook')
+  await screen.findByRole('button', { name: 'Mở trình duyệt mới' })
+}
+
+/** Loại tài khoản quản lý trong hộp mở từ màn Quản lý tài khoản. */
+async function openTypes(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Quản lý tài khoản' }))
+  await user.click(await screen.findByRole('button', { name: 'Loại tài khoản' }))
+  return screen.getByRole('dialog', { name: 'Loại tài khoản' })
+}
+
+/** Sửa tài khoản: chuột phải ở bảng Quản lý tài khoản. */
+async function openEditForm(user: ReturnType<typeof userEvent.setup>, id: number) {
+  await user.click(screen.getByRole('button', { name: 'Quản lý tài khoản' }))
+  await user.pointer({ keys: '[MouseRight]', target: await screen.findByText(`#${id}`) })
+  await user.click(screen.getByRole('menuitem', { name: 'Sửa' }))
 }
 
 /** Thêm tài khoản bằng tay chỉ còn ở màn Quản lý tài khoản. */
@@ -88,7 +102,8 @@ describe('account forms', () => {
   it('adds an account type with the entered data', async () => {
     const user = userEvent.setup()
     await renderApp()
-    await user.click(screen.getAllByRole('button', { name: 'Thêm loại tài khoản' })[0]!)
+    const list = await openTypes(user)
+    await user.click(within(list).getByRole('button', { name: 'Thêm loại tài khoản' }))
     const dialog = screen.getByRole('dialog', { name: 'Thêm loại tài khoản' })
     await user.type(within(dialog).getByLabelText('Tên loại'), 'Muse')
     const url = within(dialog).getByLabelText('Trang chủ')
@@ -100,15 +115,14 @@ describe('account forms', () => {
       homeUrl: 'https://muse.ai',
       identityCookie: '',
     })
-    expect(screen.queryByRole('dialog')).toBeNull()
+    // Lưu xong thì về lại hộp Loại tài khoản.
+    expect(screen.getAllByRole('dialog')).toEqual([list])
   })
 
   it('edits an account', async () => {
     const user = userEvent.setup()
     await renderApp()
-    const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
-    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('menuitem', { name: 'Sửa' }))
+    await openEditForm(user, 10)
     const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
     expect(within(dialog).queryByLabelText('Loại')).toBeNull()
     const label = within(dialog).getByLabelText('Tên hiển thị (không bắt buộc)')
@@ -194,9 +208,7 @@ describe('account forms', () => {
     })
     const user = userEvent.setup()
     await renderApp()
-    const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
-    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('menuitem', { name: 'Sửa' }))
+    await openEditForm(user, 10)
     const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))
     expect(d.getByText('Đã lưu mật khẩu. Để trống để giữ nguyên.')).toBeTruthy()
     expect(d.getByText('Đã lưu khóa 2FA. Để trống để giữ nguyên.')).toBeTruthy()
@@ -208,12 +220,11 @@ describe('account forms', () => {
   it('moves a type to the Trash at once and offers to undo', async () => {
     const user = userEvent.setup()
     await renderApp()
-    const typeRow = screen.getByText('Facebook').closest<HTMLElement>('.type-row')!
-    await user.click(within(typeRow).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(typeRow).getByRole('menuitem', { name: 'Xóa' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    const list = await openTypes(user)
+    await user.click(within(list).getByRole('button', { name: 'Thao tác với Facebook' }))
+    await user.click(within(list).getByRole('menuitem', { name: 'Xóa' }))
     expect(window.api.removeAccountType).toHaveBeenCalledWith(1)
-    expect(await screen.findByText('Đã xóa loại “Facebook”.')).toBeTruthy()
+    expect(await within(list).findByText('Đã xóa loại “Facebook”.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Hoàn tác' }))
     await waitFor(() => expect(window.api.restoreAccountType).toHaveBeenCalledWith(1))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Hoàn tác' })).toBeNull())
@@ -227,7 +238,8 @@ describe('account forms', () => {
     )
     const user = userEvent.setup()
     await renderApp()
-    await user.click(screen.getAllByRole('button', { name: 'Thêm loại tài khoản' })[0]!)
+    const list = await openTypes(user)
+    await user.click(within(list).getByRole('button', { name: 'Thêm loại tài khoản' }))
     const dialog = screen.getByRole('dialog', { name: 'Thêm loại tài khoản' })
     await user.type(within(dialog).getByLabelText('Tên loại'), 'Bad')
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
@@ -235,15 +247,13 @@ describe('account forms', () => {
       'textContent',
       'Trang chủ phải là địa chỉ http:// hoặc https:// hợp lệ.',
     )
-    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Thêm loại tài khoản' })).toBeTruthy()
   })
 
   it('pins an account and sets its own sleep and close minutes', async () => {
     const user = userEvent.setup()
     await renderApp()
-    const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
-    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('menuitem', { name: 'Sửa' }))
+    await openEditForm(user, 10)
     const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))
     expect(
       await d.findByText('Để trống để theo Cài đặt chung: ngủ sau 20 phút, đóng sau 60 phút.'),
@@ -280,9 +290,7 @@ describe('account forms', () => {
     vi.mocked(window.api.updateAccounts).mockResolvedValue(1)
     const user = userEvent.setup()
     await renderApp()
-    const row = screen.getByText('#10 (Tài khoản 1)').closest('li')!
-    await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('menuitem', { name: 'Sửa' }))
+    await openEditForm(user, 10)
     const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
     const proxy = within(dialog).getByRole('combobox', { name: 'Proxy' })
     await within(dialog).findByRole('option', { name: 'VN-01' })

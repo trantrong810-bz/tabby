@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.49.0 — 2026-12-23
+
+### Developer
+
+- Replace the per-type sidebar tree with a flat, slot-ordered list (`browserRows`) and `browserMenuItems`
+- Add `AccountTypesDialog` (list, reorder, edit, delete with undo) opened from `AccountsScreen`
+- `MenuList` entries accept `icon` and `key`; `AccountsTable` scrolls to `revealId`
+- Remove sidebar type drag, collapse and add-type controls; update e2e and layout checks
+
+### Commits
+
+#### Features
+
+- 7a3277f feat(sidebar): list private browsers directly, without account types
+
 ## 0.48.0 — 2026-12-23
 
 ### Developer

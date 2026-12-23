@@ -14,14 +14,13 @@ import { AccountPicker } from './components/AccountPicker'
 import { SaveAccount } from './components/SaveAccount'
 import { UnsavedTabsDialog } from './components/UnsavedTabsDialog'
 import { SwitchAccountDialog } from './components/SwitchAccountDialog'
+import { AccountTypesDialog } from './components/AccountTypesDialog'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { PageStrip } from './components/PageStrip'
 import { AddressBar } from './components/AddressBar'
 import { SettingsScreen, type SettingsSection } from './components/SettingsScreen'
 import { McpScreen } from './components/McpScreen'
 import { MetricsPanel } from './components/MetricsPanel'
-import { BulkEditDialog } from './components/BulkEditDialog'
-import { commonTypeId } from './accounts-table'
 import { AccountsScreen } from './components/AccountsScreen'
 import { ProxiesScreen } from './components/ProxiesScreen'
 import { CookieDialog } from './components/CookieDialog'
@@ -31,7 +30,7 @@ import { TabArea } from './components/TabArea'
 import { IntroScreen } from './components/IntroScreen'
 import { TabSettings } from './components/TabSettings'
 import { CommandPalette, type PaletteCommand } from './components/CommandPalette'
-import { CookieIcon, SearchIcon, TrashIcon } from './components/icons'
+import { CookieIcon, SearchIcon } from './components/icons'
 import { DownloadsDialog } from './components/DownloadsDialog'
 import { useDownloads } from './hooks/useDownloads'
 import { TrashDialog } from './components/TrashDialog'
@@ -54,9 +53,7 @@ import { useUpdateState } from './hooks/useUpdateState'
 import { accountDisplayName, accountShortName } from '../../shared/account-name'
 
 type Modal =
-  | { kind: 'type'; type?: AccountType }
-  | { kind: 'account'; typeId?: number; account?: Account }
-  | { kind: 'bulk'; ids: number[] }
+  { kind: 'type'; type?: AccountType } | { kind: 'account'; typeId?: number; account?: Account }
 
 /** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
 export default function App() {
@@ -124,7 +121,7 @@ function UnlockedApp({
   // Lọc thanh bên và chọn nhiều (Ctrl/Shift + bấm, Ctrl+A).
   const [filter, setFilter] = useState('')
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
-  // Tài khoản đang khớp bộ lọc thanh bên; tài khoản bị ẩn không bị đếm hay xóa theo (đợt 4, mục 6A).
+  // Tài khoản đang khớp bộ lọc thanh bên; tài khoản bị ẩn không bị đếm hay đóng theo (đợt 4, mục 6A).
   const [matching, setMatching] = useState<ReadonlySet<number> | null>(null)
   // Màn Quản lý tài khoản (thay vùng trang web); typeId null = loại đầu tiên.
   /** Hộp Cookie đang mở cho tài khoản này (đổi tab thì tự ẩn). */
@@ -133,9 +130,11 @@ function UnlockedApp({
   const [accountsScreen, setAccountsScreen] = useState<{
     typeId: number | null
     proxyId?: number
-    /** "Chọn tất cả kết quả" ở Ctrl+K; n đổi mỗi lần để màn dựng lại với lựa chọn mới. */
+    /** "Chọn tất cả kết quả" ở Ctrl+K, "Tới quản lý tài khoản" ở thanh bên; n đổi mỗi lần để màn dựng lại với lựa chọn mới. */
     search?: { text: string; ids: number[]; n: number }
   } | null>(null)
+  /** Hộp Loại tài khoản (mở từ màn Quản lý tài khoản). */
+  const [typesOpen, setTypesOpen] = useState(false)
   // Màn Quản lý proxy; editId: mở từ tên proxy ở bảng tài khoản (mở sẵn hộp sửa).
   const [proxyScreen, setProxyScreen] = useState<{ editId: number | null; n: number } | null>(null)
 
@@ -208,6 +207,15 @@ function UnlockedApp({
       await reload()
     })
   }
+
+  const undoBar = undo && (
+    <UndoBar
+      key={undo.id}
+      message={undo.message}
+      onUndo={undo.restore}
+      onDismiss={() => setUndo(null)}
+    />
+  )
 
   const [paletteOpen, setPaletteOpen] = useState(false)
   // Ctrl+L / F6 / Alt+D: tăng để AddressBar nhảy vào ô địa chỉ.
@@ -290,6 +298,14 @@ function UnlockedApp({
     setAccountsScreen(null)
     setProxyScreen((prev) => ({ editId, n: (prev?.n ?? 0) + 1 }))
   }
+  /** Mở màn Quản lý tài khoản với các tài khoản này được chọn sẵn; bỏ bộ lọc để thấy đủ. */
+  const manageAccounts = (ids: number[], text = ''): void => {
+    setProxyScreen(null)
+    setAccountsScreen((prev) => ({
+      typeId: null,
+      search: { text, ids, n: (prev?.search?.n ?? 0) + 1 },
+    }))
+  }
   const activeFeature: Feature | null = settingsOpen
     ? 'settings'
     : downloadsOpen
@@ -354,10 +370,6 @@ function UnlockedApp({
   )
   const pickedSet = useMemo(() => new Set(pickedIds), [pickedIds])
 
-  const reorder = (work: Promise<void>): void => {
-    void work.catch(() => undefined).then(() => reload())
-  }
-
   const commands: PaletteCommand[] = [
     { id: 'add-type', label: t('sidebar.addType'), run: () => setModal({ kind: 'type' }) },
     // Không dùng mã PIN thì không có khóa app.
@@ -374,6 +386,7 @@ function UnlockedApp({
   const cookieOpen = activeTab !== null && cookieFor === activeTab.id
   const pageHidden =
     modal !== null ||
+    typesOpen ||
     whatsNew !== null ||
     showUpdate ||
     paletteOpen ||
@@ -403,12 +416,10 @@ function UnlockedApp({
           selectedAccountId={snapshot.activeId}
           slotFor={slotFor}
           tabStatusFor={tabStatusFor}
-          onCloseTab={(list) => {
+          onCloseBrowsers={(list) => {
             for (const a of list) void window.api.closeTab(a.id)
           }}
-          onTurnOnAccount={(list) => {
-            for (const a of list) void window.api.openTabInBackground(a.id)
-          }}
+          onManageAccounts={(list) => manageAccounts(list.map((a) => a.id))}
           onSetAlwaysOn={(list, alwaysOn) => {
             void window.api
               .updateAccounts(
@@ -424,7 +435,6 @@ function UnlockedApp({
             setProxyScreen(null)
             void window.api.openTab(account.id)
           }}
-          onAddType={() => setModal({ kind: 'type' })}
           blanks={blanks}
           onOpenBlank={(type) => {
             setAccountsScreen(null)
@@ -440,30 +450,11 @@ function UnlockedApp({
             if (unsavedPages(tab).length > 0) setLeaving({ from: tab.id, to: null })
             else closeBrowser(tab.id)
           }}
-          onEditType={(type) => setModal({ kind: 'type', type })}
-          onDeleteType={(type) => {
-            void trashType(type)
-          }}
-          onManageType={(type) => {
-            setProxyScreen(null)
-            setAccountsScreen({ typeId: type.id })
-          }}
-          onEditAccount={(list) =>
-            setModal(
-              list.length === 1
-                ? { kind: 'account', account: list[0] }
-                : { kind: 'bulk', ids: list.map((a) => a.id) },
-            )
-          }
-          onDeleteAccount={(list) => {
-            void trashAccounts(list)
-          }}
           filter={filter}
           onFilterChange={setFilter}
           selectedIds={pickedSet}
           onSelectionChange={setPicked}
           onMatchingChange={setMatching}
-          onReorderTypes={(ids) => reorder(window.api.reorderAccountTypes(ids))}
         >
           <button
             type="button"
@@ -483,27 +474,19 @@ function UnlockedApp({
             </span>
             <button
               type="button"
-              className="btn btn-delete"
+              className="btn"
               onClick={() => {
-                void trashAccounts(accounts.filter((a) => pickedSet.has(a.id)))
+                for (const id of pickedIds) void window.api.closeTab(id)
               }}
             >
-              <TrashIcon />
-              {t('common.delete')}
+              {t('sidebar.menu.close')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setPicked(new Set())}>
               {t('selection.clear')}
             </button>
           </div>
         )}
-        {undo && (
-          <UndoBar
-            key={undo.id}
-            message={undo.message}
-            onUndo={undo.restore}
-            onDismiss={() => setUndo(null)}
-          />
-        )}
+        {!typesOpen && undoBar}
         <div className="sidebar-footer">
           <span className="sidebar-ram">
             {metricsSample
@@ -532,6 +515,7 @@ function UnlockedApp({
             onEditAccount={(account) => setModal({ kind: 'account', account })}
             onTrashAccounts={trashAccounts}
             onAddAccount={(typeId) => setModal({ kind: 'account', typeId: typeId ?? undefined })}
+            onManageTypes={() => setTypesOpen(true)}
             onDataChanged={reload}
             onClose={closeAccountsScreen}
             pinEnabled={vault.pinEnabled}
@@ -729,14 +713,31 @@ function UnlockedApp({
             void window.api.openTab(account.id)
           }}
           onSelectResults={(query, found) => {
-            const ids = found.map((account) => account.id)
-            setProxyScreen(null)
-            setAccountsScreen((prev) => ({
-              typeId: null,
-              search: { text: query, ids, n: (prev?.search?.n ?? 0) + 1 },
-            }))
+            manageAccounts(
+              found.map((account) => account.id),
+              query,
+            )
           }}
           onClose={() => setPaletteOpen(false)}
+        />
+      )}
+      {typesOpen && (
+        <AccountTypesDialog
+          types={types}
+          countFor={(typeId) => accounts.filter((a) => a.typeId === typeId).length}
+          onAdd={() => setModal({ kind: 'type' })}
+          onEdit={(type) => setModal({ kind: 'type', type })}
+          onDelete={(type) => {
+            void trashType(type)
+          }}
+          onReorder={(ids) => {
+            void window.api
+              .reorderAccountTypes(ids)
+              .catch(() => undefined)
+              .then(() => reload())
+          }}
+          onClose={() => setTypesOpen(false)}
+          undo={undoBar}
         />
       )}
       {modal?.kind === 'type' && (
@@ -757,20 +758,6 @@ function UnlockedApp({
           proxies={proxies}
           onDone={done}
           onCancel={close}
-        />
-      )}
-      {modal?.kind === 'bulk' && (
-        <BulkEditDialog
-          count={modal.ids.length}
-          types={types}
-          proxies={proxies}
-          currentTypeId={commonTypeId(accounts, modal.ids)}
-          onSubmit={async (patch) => {
-            const n = await window.api.updateAccounts(modal.ids, patch)
-            void reload()
-            return n
-          }}
-          onClose={close}
         />
       )}
       {downloadsOpen && (

@@ -54,14 +54,13 @@ const accounts = await page.evaluate(async (home) => {
   return out
 }, home)
 await page.reload()
-await page.waitForSelector('.type-row')
+await page.waitForSelector('.open-blank')
 
 const rows = () =>
   page.evaluate(() =>
-    [...document.querySelectorAll('.type-row, .account-item')].map((li) =>
-      li.matches('.type-row')
-        ? li.querySelector('.type-name').textContent
-        : `${li.querySelector('.row-slot [aria-hidden]').textContent} ${li.querySelector('.account-label').textContent}`,
+    [...document.querySelectorAll('.account-item')].map(
+      (li) =>
+        `${li.querySelector('.row-slot [aria-hidden]').textContent} ${li.querySelector('.account-label').textContent}`,
     ),
   )
 const tabs = () => page.evaluate(() => window.api.listTabs())
@@ -84,18 +83,13 @@ const titleOf = async (id, want) => {
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const name = (label) => `#${accounts[label].id} (${label})`
-// Bỏ các loại có sẵn khi cài mới.
-const mine = async () => {
-  const all = await rows()
-  return all.slice(all.indexOf('Công việc'))
-}
 const picker = page.locator('.picker-button')
 const pick = async (label) => {
   await picker.click()
   await page.locator(`.picker-option[title="${name(label)}"]`).click()
 }
 
-check('no closed account in the sidebar', same(await mine(), ['Công việc', 'Bán hàng']))
+check('no closed account in the sidebar', same(await rows(), []))
 await page.getByRole('button', { name: 'Quản lý tài khoản', exact: true }).first().click()
 await page
   .locator('.accounts-table td.col-id', { hasText: `#${accounts.A.id}` })
@@ -107,14 +101,8 @@ await page.evaluate((id) => window.api.openTabInBackground(id), accounts.S.id)
 await until(async () => (await tabs()).tabs.length === 3)
 check(
   'open accounts are numbered across types',
-  same(await mine(), [
-    'Công việc',
-    `1 ${name('A')}`,
-    `2 ${name('B')}`,
-    'Bán hàng',
-    `3 ${name('S')}`,
-  ]),
-  JSON.stringify(await mine()),
+  same(await rows(), [`1 ${name('A')}`, `2 ${name('B')}`, `3 ${name('S')}`]),
+  JSON.stringify(await rows()),
 )
 await page.evaluate((id) => window.api.closeTab(id), accounts.B.id)
 await until(async () => (await tabs()).tabs.length === 2)
@@ -173,17 +161,66 @@ check(
   (await titleOf(accounts.A.id, '[login=an]')) === '[login=an]',
 )
 
-// Khác loại: dòng chuyển nhóm, giữ số. B lấy lại số trống nhỏ nhất.
+// Khác loại: dòng giữ số. B lấy lại số trống nhỏ nhất.
 await page.evaluate((id) => window.api.closeTab(id), accounts.S.id)
 await pick('S')
 await until(async () => (await tabs()).activeId === accounts.S.id)
 await page.evaluate((id) => window.api.openTabInBackground(id), accounts.B.id)
 await until(async () => (await tabs()).tabs.length === 2)
 check(
-  'switching type moves the row and keeps its number; free number is reused',
-  same(await mine(), ['Công việc', `2 ${name('B')}`, 'Bán hàng', `1 ${name('S')}`]),
-  JSON.stringify(await mine()),
+  'switching type keeps the row number; free number is reused',
+  same(await rows(), [`1 ${name('S')}`, `2 ${name('B')}`]),
+  JSON.stringify(await rows()),
 )
+
+// Chuột phải: đúng 4 mục; "Tới quản lý tài khoản" chọn sẵn tài khoản đó.
+await page.locator('.account-item', { hasText: name('B') }).click({ button: 'right' })
+check(
+  'row menu has the four items',
+  same(await page.getByRole('menuitem').allInnerTexts(), [
+    'Tới quản lý tài khoản',
+    'Đi tới',
+    'Đóng',
+    'Bật luôn chạy',
+  ]),
+)
+await page.getByRole('menuitem', { name: 'Tới quản lý tài khoản' }).click()
+await page.locator('.accounts-table tr.selected').waitFor()
+check(
+  'the account is selected in the manager',
+  same(await page.locator('.accounts-table tr.selected .col-id').allInnerTexts(), [
+    `#${accounts.B.id}`,
+  ]),
+  String(await page.locator('.accounts-table tr.selected .col-id').allInnerTexts()),
+)
+await page.keyboard.press('Escape')
+await page.keyboard.press('Escape')
+await page.locator('.accounts-table').waitFor({ state: 'detached' })
+
+// Hộp Loại tài khoản: đưa lên, xóa rồi hoàn tác ngay trong hộp.
+await page.getByRole('button', { name: 'Quản lý tài khoản', exact: true }).first().click()
+await page.getByRole('button', { name: 'Loại tài khoản', exact: true }).click()
+const typeNames = () => page.locator('.type-manager-name').allInnerTexts()
+const typeAction = async (type, action) => {
+  await page.getByRole('button', { name: `Thao tác với ${type}` }).click()
+  await page.getByRole('menuitem', { name: action }).click()
+}
+await typeAction('Bán hàng', 'Đưa lên')
+check(
+  'a type moves up',
+  Boolean(await until(async () => (await typeNames()).slice(-2)[0] === 'Bán hàng')),
+  String(await typeNames()),
+)
+await typeAction('Công việc', 'Xóa')
+await until(async () => !(await typeNames()).includes('Công việc'))
+await page.locator('dialog .undo-bar-action').click()
+check(
+  'a deleted type comes back from the undo bar in the dialog',
+  Boolean(await until(async () => (await typeNames()).includes('Công việc'))),
+)
+await page.keyboard.press('Escape')
+await page.keyboard.press('Escape')
+await page.evaluate((id) => window.api.openTabInBackground(id), accounts.B.id)
 
 // Cột Cookie tự đổi khi bảng đang mở.
 await page.getByRole('button', { name: 'Quản lý tài khoản', exact: true }).first().click()

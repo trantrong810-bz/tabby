@@ -1,5 +1,5 @@
 import { accountMatches } from '../../shared/text'
-import type { Account, AccountType } from '../../shared/types'
+import type { Account, AccountType, TabState } from '../../shared/types'
 
 /** Một nhóm trong ô chọn tài khoản: loại và các tài khoản khớp chữ tìm. */
 export interface PickerGroup {
@@ -7,28 +7,28 @@ export interface PickerGroup {
   accounts: Account[]
 }
 
-/** Trình duyệt đang mở theo loại, trong loại xếp theo số thứ tự. Tài khoản chưa mở thì bỏ. */
-export function openByType(
+/** Một dòng ở thanh bên: trình duyệt của tài khoản, hoặc trình duyệt "Trống" (id âm). */
+export type BrowserRow =
+  | { kind: 'account'; key: string; slot: number; account: Account }
+  | { kind: 'blank'; key: string; slot: number; tab: TabState }
+
+/** Mọi trình duyệt đang mở, xếp theo số thứ tự. Tài khoản chưa mở thì bỏ. */
+export function browserRows(
   accounts: readonly Account[],
+  blanks: readonly TabState[],
   slotFor: (accountId: number) => number | null,
-): Map<number, Account[]> {
-  const groups = new Map<number, { account: Account; slot: number }[]>()
+): BrowserRow[] {
+  const rows: BrowserRow[] = []
   for (const account of accounts) {
     const slot = slotFor(account.id)
     if (slot === null) continue
-    const list = groups.get(account.typeId)
-    if (list) list.push({ account, slot })
-    else groups.set(account.typeId, [{ account, slot }])
+    rows.push({ kind: 'account', key: `a${account.id}`, slot, account })
   }
-  const result = new Map<number, Account[]>()
-  for (const [typeId, list] of groups) {
-    list.sort((a, b) => a.slot - b.slot)
-    result.set(
-      typeId,
-      list.map((item) => item.account),
-    )
+  for (const tab of blanks) {
+    rows.push({ kind: 'blank', key: `a${tab.id}`, slot: tab.slot, tab })
   }
-  return result
+  rows.sort((a, b) => a.slot - b.slot)
+  return rows
 }
 
 /** Tài khoản của mọi loại cho ô chọn, theo thứ tự loại; loại không còn tài khoản khớp thì bỏ. */
