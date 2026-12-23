@@ -57,6 +57,7 @@ async function setup(exportAccountsFile = vi.fn().mockResolvedValue(SAVED), pinE
         onEditAccount={vi.fn()}
         onDataChanged={vi.fn()}
         onTrashAccounts={vi.fn().mockResolvedValue(undefined)}
+        onManageTypes={vi.fn()}
         onAddAccount={vi.fn()}
         onClose={vi.fn()}
         pinEnabled={pinEnabled}

@@ -9,11 +9,9 @@
     "en": "English"
   },
   "sidebar": {
-    "empty": "Chưa có loại tài khoản nào.",
+    "empty": "Chưa có loại tài khoản nào. Thêm ở Quản lý tài khoản, nút “Loại tài khoản”.",
     "addType": "Thêm loại tài khoản",
     "moreActions": "Thao tác khác",
-    "collapse": "Thu gọn",
-    "expand": "Mở rộng",
     "ram": "RAM {{value}}",
     "filter": "Lọc tài khoản",
     "filterPlaceholder": "Lọc theo tên, ghi chú, nhãn…",
@@ -31,13 +29,19 @@
     "filterAlwaysOn": "Luôn chạy",
     "filterTypes": "Loại tài khoản",
     "closeTab": "Đóng tab",
-    "manageType": "Quản lý tài khoản",
     "open": "Mở",
-    "typesHeading": "Loại tài khoản",
     "slot": "Trình duyệt số {{slot}}",
     "filterBrowsers": "Lọc trình duyệt đang mở",
     "openBlank": "Mở trình duyệt mới",
-    "blank": "Trống"
+    "blank": "Trống",
+    "browsersHeading": "Trình duyệt riêng",
+    "noBrowsers": "Chưa mở trình duyệt nào. Bấm + để mở trình duyệt mới, hoặc mở tài khoản ở Quản lý tài khoản.",
+    "menu": {
+      "manage": "Tới quản lý tài khoản",
+      "close": "Đóng",
+      "closeMany_one": "Đóng 1 trình duyệt",
+      "closeMany_other": "Đóng {{count}} trình duyệt"
+    }
   },
   "main": {
     "emptyTitle": "Chưa mở tài khoản nào",
@@ -47,7 +51,7 @@
   "intro": {
     "title": "Chào mừng đến với Tabby",
     "lead": "Mở không giới hạn số tài khoản cùng lúc, dễ dàng chuyển đổi mà không phải đăng nhập lại.",
-    "step1": "Thêm loại tài khoản ở thanh bên trái, rồi bấm + cạnh loại để mở trình duyệt và đăng nhập.",
+    "step1": "Bấm + ở thanh bên trái, chọn loại tài khoản để mở trình duyệt rồi đăng nhập.",
     "step2": "Bấm “Lưu tài khoản” để giữ lại. Mở lại từ Quản lý tài khoản: chuột phải vào tài khoản, chọn “Đi tới”.",
     "step3": "Bấm Ctrl+K để tìm nhanh tài khoản hoặc lệnh."
   },
@@ -362,7 +366,7 @@
     "stay": "Ở lại"
   },
   "selection": {
-    "label": "Tài khoản đang chọn",
+    "label": "Trình duyệt đang chọn",
     "count_one": "Đã chọn 1",
     "count_other": "Đã chọn {{count}}",
     "clear": "Bỏ chọn",
@@ -1031,5 +1035,13 @@
     "message": "Đăng nhập ở các tab này sẽ mất:",
     "close": "Đóng, không lưu",
     "switch": "Đổi, không lưu"
+  },
+  "accountTypes": {
+    "title": "Loại tài khoản",
+    "count_one": "1 tài khoản",
+    "count_other": "{{count}} tài khoản",
+    "more": "Thao tác với {{name}}",
+    "moveUp": "Đưa lên",
+    "moveDown": "Đưa xuống"
   }
 }

@@ -57,7 +57,7 @@ const [one, two] = await page.evaluate(async (home) => {
   return [(await make('Một')).id, (await make('Hai')).id]
 }, home)
 await page.reload()
-await page.waitForSelector('.type-row')
+await page.waitForSelector('.sidebar-content')
 
 /** Cửa sổ và các view trang web (thứ tự mở). */
 const state = () =>

@@ -58,12 +58,10 @@ async function setup(accounts: Account[] = ACCOUNTS) {
   const i18n = await initI18n()
   const spies = {
     onSelectAccount: vi.fn(),
-    onDeleteAccount: vi.fn(),
-    onEditAccount: vi.fn(),
-    onTurnOnAccount: vi.fn(),
+    onCloseBrowsers: vi.fn(),
+    onManageAccounts: vi.fn(),
     onSetAlwaysOn: vi.fn(),
     onMatchingChange: vi.fn(),
-    onReorderTypes: vi.fn(),
     selection: [] as number[][],
   }
   function Harness() {
@@ -83,16 +81,11 @@ async function setup(accounts: Account[] = ACCOUNTS) {
           setPicked(ids)
         }}
         onSelectAccount={spies.onSelectAccount}
-        onAddType={vi.fn()}
         onOpenBlank={vi.fn()}
-        onEditType={vi.fn()}
-        onDeleteType={vi.fn()}
-        onEditAccount={spies.onEditAccount}
-        onDeleteAccount={spies.onDeleteAccount}
-        onTurnOnAccount={spies.onTurnOnAccount}
+        onCloseBrowsers={spies.onCloseBrowsers}
+        onManageAccounts={spies.onManageAccounts}
         onSetAlwaysOn={spies.onSetAlwaysOn}
         onMatchingChange={spies.onMatchingChange}
-        onReorderTypes={spies.onReorderTypes}
       />
     )
   }
@@ -133,15 +126,16 @@ describe('Sidebar keyboard and multi-account menu', () => {
     expect(lastSelection(spies)).toEqual([11, 12, 13])
   })
 
-  it('deletes the clicked row with Delete', async () => {
+  it('ignores Delete: accounts are deleted in the account manager', async () => {
     const user = userEvent.setup()
     const spies = await setup()
     await user.click(row('Bình'))
     await user.keyboard('{Delete}')
-    expect(spies.onDeleteAccount).toHaveBeenCalledWith([expect.objectContaining({ id: 12 })])
+    expect(row('Bình')).toBeTruthy()
+    expect(spies.onCloseBrowsers).not.toHaveBeenCalled()
   })
 
-  it('shows a bulk delete item for a multi-selection context menu', async () => {
+  it('closes every selected browser for a multi-selection context menu', async () => {
     const user = userEvent.setup()
     const spies = await setup()
     await user.keyboard('{Control>}')
@@ -149,8 +143,8 @@ describe('Sidebar keyboard and multi-account menu', () => {
     await user.click(row('Chi'))
     await user.keyboard('{/Control}')
     fireEvent.contextMenu(row('Chi'))
-    await user.click(screen.getByText('Xóa 2 tài khoản'))
-    expect(spies.onDeleteAccount).toHaveBeenCalledWith([
+    await user.click(screen.getByText('Đóng 2 trình duyệt'))
+    expect(spies.onCloseBrowsers).toHaveBeenCalledWith([
       expect.objectContaining({ id: 11 }),
       expect.objectContaining({ id: 13 }),
     ])
@@ -164,9 +158,9 @@ describe('Sidebar keyboard and multi-account menu', () => {
     await user.click(row('Chi'))
     await user.keyboard('{/Control}')
     fireEvent.contextMenu(row('Bình'))
-    expect(screen.queryByText(/Xóa \d+ tài khoản/)).toBeNull()
-    await user.click(screen.getByText('Xóa'))
-    expect(spies.onDeleteAccount).toHaveBeenCalledWith([expect.objectContaining({ id: 12 })])
+    expect(screen.queryByText(/Đóng \d+ trình duyệt/)).toBeNull()
+    await user.click(screen.getByRole('menuitem', { name: 'Đóng' }))
+    expect(spies.onCloseBrowsers).toHaveBeenCalledWith([expect.objectContaining({ id: 12 })])
   })
 
   it('reports matching accounts while filtering', async () => {
@@ -178,7 +172,7 @@ describe('Sidebar keyboard and multi-account menu', () => {
     expect([...(last ?? [])].sort((a, b) => a - b)).toEqual([11, 21])
   })
 
-  it('sets the full display name as the row title', async () => {
+  it('sets the type and full display name as the row title', async () => {
     await setup()
     const cases: [string, Account][] = [
       ['An', ACCOUNTS[0]],
@@ -187,7 +181,9 @@ describe('Sidebar keyboard and multi-account menu', () => {
       ['Dũng', ACCOUNTS[3]],
     ]
     for (const [name, account] of cases) {
-      expect(row(name).getAttribute('title')).toBe(accountDisplayName(account))
+      expect(row(name).getAttribute('title')).toBe(
+        `${account.typeId === 1 ? 'Facebook' : 'Muse'}: ${accountDisplayName(account)}`,
+      )
     }
   })
 })

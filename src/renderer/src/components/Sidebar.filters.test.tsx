@@ -55,7 +55,7 @@ const slots: Record<number, number> = { 10: 3, 11: 1, 20: 2 }
 
 async function setup() {
   const i18n = await initI18n()
-  const onCloseTab = vi.fn()
+  const onCloseBrowsers = vi.fn()
   function Harness() {
     const [filter, setFilter] = useState('')
     return (
@@ -65,16 +65,13 @@ async function setup() {
         selectedAccountId={null}
         slotFor={(id) => slots[id] ?? null}
         tabStatusFor={(id) => statuses[id] ?? null}
-        onCloseTab={onCloseTab}
+        onCloseBrowsers={onCloseBrowsers}
+        onSetAlwaysOn={vi.fn()}
+        onManageAccounts={vi.fn()}
         filter={filter}
         onFilterChange={setFilter}
         onSelectAccount={vi.fn()}
-        onAddType={vi.fn()}
         onOpenBlank={vi.fn()}
-        onEditType={vi.fn()}
-        onDeleteType={vi.fn()}
-        onEditAccount={vi.fn()}
-        onDeleteAccount={vi.fn()}
       />
     )
   }
@@ -83,7 +80,7 @@ async function setup() {
       <Harness />
     </I18nextProvider>,
   )
-  return { onCloseTab, user: userEvent.setup() }
+  return { onCloseBrowsers, user: userEvent.setup() }
 }
 
 const shownAccounts = () =>
@@ -193,26 +190,17 @@ describe('Sidebar filters', () => {
 })
 
 describe('Sidebar account rows', () => {
-  it('shows every type with its total, but only open browsers, by number', async () => {
+  it('shows only open browsers, by number across types', async () => {
     await setup()
-    expect(screen.getByRole('heading', { name: 'Loại tài khoản' })).toBeTruthy()
-    expect([...document.querySelectorAll('.type-count')].map((el) => el.textContent)).toEqual([
-      '2',
-      '2',
-    ])
-    expect(shownAccounts()).toEqual(['#11 (Shop B)', '#10 (Shop A)', '#20 (Kênh C)'])
+    expect(screen.getByRole('heading', { name: 'Trình duyệt riêng' })).toBeTruthy()
+    expect(shownAccounts()).toEqual(['#11 (Shop B)', '#20 (Kênh C)', '#10 (Shop A)'])
     expect(
       [...document.querySelectorAll('.row-slot [aria-hidden]')].map((el) => el.textContent),
-    ).toEqual(['1', '3', '2'])
-    expect(screen.getByRole('button', { name: /^Trình duyệt số 3 ?#10 \(Shop A\)/ })).toBeTruthy()
-  })
-
-  it('lets only types be dragged', async () => {
-    await setup()
-    const draggable = (selector: string) =>
-      [...document.querySelectorAll(selector)].map((li) => li.getAttribute('draggable'))
-    expect(draggable('.type-row')).toEqual(['true', 'true'])
-    expect(draggable('.account-item')).toEqual([null, null, null])
+    ).toEqual(['1', '2', '3'])
+    // Tên loại chỉ hiện bằng icon nên phải đọc được bằng trình đọc màn hình.
+    expect(
+      screen.getByRole('button', { name: /^Trình duyệt số 3 ?Facebook ?#10 \(Shop A\)/ }),
+    ).toBeTruthy()
   })
 
   it('shows the tab state on each row and a pin for always-on accounts', async () => {
@@ -224,11 +212,11 @@ describe('Sidebar account rows', () => {
     expect(within(row('Kênh C')).getByRole('img', { name: 'đã đóng' })).toBeTruthy()
   })
 
-  it('closes an open tab from the row menu', async () => {
-    const { onCloseTab, user } = await setup()
+  it('closes a browser from the row menu', async () => {
+    const { onCloseBrowsers, user } = await setup()
     const row = screen.getByText('Shop A', { exact: false }).closest('li')!
     await user.click(within(row).getByRole('button', { name: 'Thao tác khác' }))
-    await user.click(within(row).getByRole('menuitem', { name: 'Đóng tab' }))
-    expect(onCloseTab).toHaveBeenCalledWith([accounts[0]])
+    await user.click(within(row).getByRole('menuitem', { name: 'Đóng' }))
+    expect(onCloseBrowsers).toHaveBeenCalledWith([accounts[0]])
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountType } from '../../shared/types'
-import { openByType, pickerGroups } from './browser-list'
-import { makeAccount } from './test-accounts'
+import { browserRows, pickerGroups } from './browser-list'
+import { makeAccount, makeTab } from './test-accounts'
 
 const type = (id: number, name: string): AccountType => ({
   id,
@@ -26,14 +26,23 @@ const accounts = [
   makeAccount(4, { label: 'Shop D' }),
 ]
 
-describe('openByType', () => {
-  it('keeps only open accounts, by type, ordered by number', () => {
-    const slots: Record<number, number> = { 1: 4, 2: 3, 4: 1 }
-    const map = openByType(accounts, (id) => slots[id] ?? null)
-    expect([...map].map(([id, list]) => [id, list.map((a) => a.id)])).toEqual([
-      [1, [4, 1]],
-      [2, [2]],
+describe('browserRows', () => {
+  it('lists every open browser of every type by number, without closed accounts', () => {
+    const slots: Record<number, number> = { 1: 10, 2: 2, 4: 1 }
+    const blanks = [
+      makeTab(-2, { slot: 11, blank: { typeId: 1, saved: {} } }),
+      makeTab(-1, { slot: 3, blank: { typeId: 2, saved: {} } }),
+    ]
+    const rows = browserRows(accounts, blanks, (id) => slots[id] ?? null)
+    expect(rows.map((r) => [r.kind, r.key, r.slot])).toEqual([
+      ['account', 'a4', 1],
+      ['account', 'a2', 2],
+      ['blank', 'a-1', 3],
+      ['account', 'a1', 10],
+      ['blank', 'a-2', 11],
     ])
+    expect(rows[2]).toMatchObject({ tab: blanks[1] })
+    expect(rows[1]).toMatchObject({ account: accounts[1] })
   })
 })
 

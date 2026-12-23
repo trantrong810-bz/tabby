@@ -69,7 +69,10 @@ describe('UI patterns (đợt 3)', () => {
 
   it('management tables have no ⋯ button, actions column or select column', () => {
     const bad = components
-      .filter(({ file }) => file !== 'MenuList.tsx' && file !== 'Sidebar.tsx')
+      // Thanh bên và hộp Loại tài khoản là danh sách, không phải bảng (ảnh mẫu duyệt 2026-12-23).
+      .filter(
+        ({ file }) => !['MenuList.tsx', 'Sidebar.tsx', 'AccountTypesDialog.tsx'].includes(file),
+      )
       .filter(({ src }) => /<MoreIcon\s*\/>/.test(src))
       .map(({ file }) => file)
     expect(bad).toEqual([])

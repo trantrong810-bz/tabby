@@ -1,5 +1,7 @@
 # Trình duyệt riêng: thanh bên mới, ô chọn tài khoản, lưu tài khoản từ tab
 
+> Từ 0.49.0 thanh bên không còn dòng loại và nhóm theo loại (mục 2 và 3.7): xem `thanh-ben-danh-sach.md`.
+
 Chủ dự án bàn và chốt ngày 2026-12-23, "Làm đi". Làm trong 2 đợt, mỗi đợt một PR và một bản minor (dự kiến 0.47.0 và 0.48.0; chưa lên 1.0.0).
 
 - **Đợt 1**: mục 2, 3, 5 (nút + vẫn mở hộp Thêm tài khoản như cũ).

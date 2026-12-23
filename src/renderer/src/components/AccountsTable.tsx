@@ -50,6 +50,8 @@ export interface AccountsTableProps {
   onOpenCookies?: (account: Account) => void
   /** Vị trí cuộn lúc mở (khôi phục trạng thái làm việc). */
   initialScrollTop?: number
+  /** Lúc mở thì cuộn tới tài khoản này thay cho `initialScrollTop`. */
+  revealId?: number | null
   /** Báo vị trí cuộn mỗi khi cuộn. */
   onScrollChange?: (top: number) => void
   /** Độ rộng cột đã kéo (px); không có = tự động. */
@@ -77,6 +79,7 @@ export function AccountsTable({
   onExportCookies,
   onOpenCookies,
   initialScrollTop,
+  revealId = null,
   onScrollChange,
   widths = {},
   onResize,
@@ -139,8 +142,11 @@ export function AccountsTable({
     const scroller = scrollRef.current
     if (restored.current || !scroller || accounts.length === 0) return
     restored.current = true
-    if (initialScrollTop && initialScrollTop > 0) scroller.scrollTop = initialScrollTop
-  }, [accounts.length, initialScrollTop])
+    const at = revealId === null ? -1 : accounts.findIndex((a) => a.id === revealId)
+    // Để tài khoản nằm khoảng giữa bảng, thấy được cả hàng xung quanh.
+    if (at >= 0) scroller.scrollTop = Math.max(0, at * TABLE_ROW_HEIGHT - scroller.clientHeight / 2)
+    else if (initialScrollTop && initialScrollTop > 0) scroller.scrollTop = initialScrollTop
+  }, [accounts, initialScrollTop, revealId])
 
   useEffect(() => {
     const scroller = scrollRef.current
