@@ -11,6 +11,9 @@ const UID3 = '33333333-3333-4333-8333-333333333333'
 class FakeWebContents extends EventEmitter {
   url = ''
   openHandler: ((d: { url: string; disposition?: string }) => unknown) | null = null
+  executeJavaScriptInIsolatedWorld = vi.fn<
+    (world: number, scripts: { code: string }[]) => Promise<void>
+  >(() => Promise.resolve())
   loadURL = vi.fn((url: string) => {
     this.url = url
     return Promise.resolve()
@@ -47,6 +50,16 @@ function fakeView(partition: string) {
   }
 }
 
+function fakeHost() {
+  return {
+    addView: vi.fn(),
+    removeView: vi.fn(),
+    publish: vi.fn(),
+    fullArea: vi.fn(() => ({ x: 0, y: 0, width: 1920, height: 1080 })),
+    exitFullScreen: vi.fn(),
+  }
+}
+
 function setup() {
   const onFavicon = vi.fn()
   const onVisit = vi.fn()
@@ -55,7 +68,7 @@ function setup() {
   const onClosed = vi.fn()
   const saved: Record<number, { browserId: number; pageId: number }> = {}
   const views: ReturnType<typeof fakeView>[] = []
-  const host = { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() }
+  const host = fakeHost()
   const accounts: Record<number, { uid: string; homeUrl: string }> = {
     1: { uid: UID1, homeUrl: 'https://www.facebook.com/' },
     2: { uid: UID2, homeUrl: 'https://muse.ai/' },
@@ -294,7 +307,7 @@ describe('TabManager sleep and unload', () => {
     const clock = { now: 1_000 }
     const setFrozen = vi.fn()
     const views: ReturnType<typeof fakeView>[] = []
-    const host = { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() }
+    const host = fakeHost()
     const tabs = new TabManager({
       host,
       createView: (partition) => {
@@ -595,7 +608,7 @@ describe('TabManager pages: sleep and unload', () => {
     const setFrozen = vi.fn()
     const views: ReturnType<typeof fakeView>[] = []
     const tabs = new TabManager({
-      host: { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() },
+      host: fakeHost(),
       createView: (p) => {
         const v = fakeView(p)
         views.push(v)
@@ -659,7 +672,7 @@ describe('TabManager zoom', () => {
       }),
     }
     const views: ReturnType<typeof fakeView>[] = []
-    const host = { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() }
+    const host = fakeHost()
     const tabs = new TabManager({
       host,
       createView: (partition) => {
@@ -726,7 +739,7 @@ describe('TabManager with a per-account proxy', () => {
       code === -130 ? `data:text/html;charset=utf-8,proxy-error:${url}` : null,
     )
     const tabs = new TabManager({
-      host: { addView: vi.fn(), removeView: vi.fn(), publish: vi.fn() },
+      host: fakeHost(),
       createView: (partition) => {
         const v = fakeView(partition)
         views.push(v)
@@ -932,5 +945,88 @@ describe('TabManager with empty browsers', () => {
     expect(views).toHaveLength(1)
     expect(views[0]!.webContents.loadURL).toHaveBeenCalledWith('https://muse.ai/')
     expect(tabs.openPage(-1, FB)).toBe(9)
+  })
+})
+
+describe('full screen pages', () => {
+  const area = { x: 260, y: 80, width: 800, height: 600 }
+  const whole = { x: 0, y: 0, width: 1920, height: 1080 }
+
+  function watching() {
+    const ctx = setup()
+    ctx.tabs.open(2)
+    ctx.tabs.open(1)
+    ctx.tabs.setArea(area)
+    const [other, view] = ctx.views as [(typeof ctx.views)[0], (typeof ctx.views)[0]]
+    view.webContents.emit('enter-html-full-screen')
+    const exits = view.webContents.executeJavaScriptInIsolatedWorld
+    return { ...ctx, other, view, exits }
+  }
+
+  it('fills the window while the page is full screen, then goes back to its area', () => {
+    const { tabs, view, other, host } = watching()
+    expect(view.setBounds).toHaveBeenLastCalledWith(whole)
+    expect(tabs.visiblePage()?.area).toEqual(whole)
+    expect(other.setVisible).toHaveBeenLastCalledWith(false)
+    // Cửa sổ phóng to: giao diện báo vùng mới, trang vẫn chiếm hết.
+    const wide = { x: 260, y: 80, width: 1660, height: 1000 }
+    tabs.setArea(wide)
+    expect(view.setBounds).toHaveBeenLastCalledWith(whole)
+    host.fullArea.mockReturnValue({ ...whole, height: 1100 })
+    tabs.windowResized()
+    expect(view.setBounds).toHaveBeenLastCalledWith({ ...whole, height: 1100 })
+    view.webContents.emit('leave-html-full-screen')
+    expect(view.setBounds).toHaveBeenLastCalledWith(wide)
+    expect(view.setVisible).toHaveBeenLastCalledWith(true)
+  })
+
+  it('leaves when a dialog hides the page', () => {
+    const { tabs, view, exits } = watching()
+    tabs.setArea(null)
+    expect(exits).toHaveBeenCalledTimes(1)
+    expect(exits.mock.calls[0]![1][0]!.code).toContain('exitFullscreen')
+    expect(view.setVisible).toHaveBeenLastCalledWith(false)
+    tabs.setArea(area)
+    expect(view.setBounds).toHaveBeenLastCalledWith(area)
+  })
+
+  it('leaves when another account or page is shown, or when asked to', () => {
+    const first = watching()
+    first.tabs.activate(2)
+    expect(first.exits).toHaveBeenCalledTimes(1)
+    expect(first.other.setBounds).toHaveBeenLastCalledWith(area)
+
+    const second = watching()
+    second.tabs.openPage(1, 'https://example.com/')
+    expect(second.exits).toHaveBeenCalledTimes(1)
+
+    const third = watching()
+    third.tabs.exitFullScreen()
+    expect(third.exits).toHaveBeenCalledTimes(1)
+    expect(third.view.setBounds).toHaveBeenLastCalledWith(area)
+    third.tabs.exitFullScreen()
+    expect(third.exits).toHaveBeenCalledTimes(1)
+  })
+
+  it('shrinks the window when the full screen tab is closed', () => {
+    const { tabs, other, host } = watching()
+    tabs.close(1)
+    expect(host.exitFullScreen).toHaveBeenCalledTimes(1)
+    expect(other.setBounds).toHaveBeenLastCalledWith(area)
+    tabs.close(2)
+    expect(host.exitFullScreen).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets only the page on screen, or a popup, go full screen', () => {
+    const { tabs, view, other } = watching()
+    const allowed = (wc: unknown) => tabs.canGoFullScreen(wc as never)
+    expect(allowed(view.webContents)).toBe(true)
+    expect(allowed(other.webContents)).toBe(false)
+    expect(allowed(new FakeWebContents())).toBe(true)
+    other.webContents.emit('enter-html-full-screen')
+    expect(other.webContents.executeJavaScriptInIsolatedWorld).toHaveBeenCalledTimes(1)
+    expect(view.setBounds).toHaveBeenLastCalledWith(whole)
+    tabs.setArea(null)
+    expect(allowed(view.webContents)).toBe(false)
   })
 })

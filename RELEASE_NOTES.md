@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.50.0 — 2026-12-23
+
+- Bấm nút toàn màn hình trong trang web (YouTube, Facebook và mọi trang khác) thì trang phủ kín cả màn hình, không còn thanh bên và thanh địa chỉ; bấm Esc để về như cũ
+- Đang xem toàn màn hình mà chuyển tài khoản, bấm Ctrl+K hoặc Ctrl+L thì app tự thoát toàn màn hình
+- Trang đang chạy nền không tự chiếm màn hình được
+
 ## 0.49.0 — 2026-12-23
 
 - Thanh bên giờ là danh sách các trình duyệt riêng đang mở, xếp theo số thứ tự, không còn chia theo loại tài khoản
