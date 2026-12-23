@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.50.0 — 2026-12-23
+
+### Developer
+
+- `FullScreen` (`src/main/full-screen.ts`) tracks the page in HTML full screen; `TabManager` gives its view the whole content area and makes it leave once it is no longer on screen
+- `setupAccountSession` takes `canGoFullScreen`: tab pages that are not on screen are denied the `fullscreen` permission, popups keep it
+- `TabHost` gains `fullArea` and `exitFullScreen`; the lock overlay and the full screen page follow `contentView` `bounds-changed` instead of the window `resize` event
+- e2e `scripts/e2e/trang-toan-man-hinh.mjs` (needs a window manager on Linux)
+
+### Commits
+
+#### Features
+
+- 1bc2ee0 feat(tabs): let web pages fill the whole screen
+
 ## 0.49.0 — 2026-12-23
 
 ### Developer
