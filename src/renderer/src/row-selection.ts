@@ -53,13 +53,18 @@ export type MoveKey = 'ArrowUp' | 'ArrowDown' | 'Home' | 'End' | 'PageUp' | 'Pag
 const MOVE_KEYS: readonly string[] = ['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']
 export const isMoveKey = (key: string): key is MoveKey => MOVE_KEYS.includes(key)
 
-/** Phím di chuyển: chọn hàng mới; Shift thì kéo dài đoạn từ hàng neo. Danh sách rỗng thì giữ nguyên. */
+/**
+ * Phím di chuyển: chọn hàng mới; Shift thì kéo dài đoạn từ hàng neo (thêm Ctrl thì giữ phần đã
+ * chọn); Ctrl không Shift thì chỉ dời hàng đang đứng, không đổi phần đã chọn. Danh sách rỗng thì
+ * giữ nguyên.
+ */
 export function moveRow(
   sel: RowSelection,
   order: readonly number[],
   key: MoveKey,
   shift = false,
   page = 10,
+  ctrl = false,
 ): RowSelection {
   if (order.length === 0) return sel
   const last = order.length - 1
@@ -73,5 +78,6 @@ export function moveRow(
     PageDown: at + page,
   }
   const id = order[Math.max(0, Math.min(last, step[key]))]!
-  return clickRow(sel, order, id, { shift })
+  if (ctrl && !shift) return { ...sel, cursor: id }
+  return clickRow(sel, order, id, { shift, ctrl })
 }
