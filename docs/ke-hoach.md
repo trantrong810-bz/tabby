@@ -17,7 +17,7 @@ Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là
 
 | Nhóm | Tính năng | Bản đầu tiên |
 |---|---|---|
-| Tổ chức | Thanh bên trái: cây Loại tài khoản → danh sách tài khoản; thêm, sửa, xóa (vào Thùng rác, khôi phục được), đổi tên, kéo thả sắp xếp | Có |
+| Tổ chức | Thanh bên trái: cây Loại tài khoản → trình duyệt riêng đang mở (2026-12-23, `docs/plans/trinh-duyet-rieng.md`); mọi tài khoản ở màn Quản lý tài khoản; thêm, sửa, xóa (vào Thùng rác, khôi phục được), đổi tên, kéo thả sắp xếp | Có |
 | Tổ chức | Chọn nhiều tài khoản (ô tick, Ctrl/Shift + bấm, "Chọn tất cả" theo loại hoặc kết quả tìm) để xóa hàng loạt; trong Thùng rác chọn nhiều để khôi phục hoặc xóa vĩnh viễn | Có |
 | Tổ chức | Mỗi loại có trang chủ mặc định (vd facebook.com, muse.ai), biểu tượng, màu riêng; thêm loại mới chỉ cần nhập tên và địa chỉ | Có |
 | Tổ chức | Mỗi tài khoản có ID số tự nhiên app tự cấp, tăng dần, không bao giờ cấp lại; tên hiển thị không bắt buộc; tên hiện dạng `ID (tên hiển thị) - tên đăng nhập` (bỏ phần trống) | Có |
