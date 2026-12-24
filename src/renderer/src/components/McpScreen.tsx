@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountType, McpAuditEntry, McpStatus } from '../../../shared/types'
+import type { AccountType, McpAuditEntry, McpStatus } from '../../../shared/types'
 import { McpAuditLog } from './McpAuditLog'
 import { McpScope } from './McpScope'
 import { McpSettings } from './McpSettings'
@@ -11,13 +11,12 @@ type McpTab = 'settings' | 'scope' | 'audit'
 
 export interface McpScreenProps {
   types: AccountType[]
-  accounts: Account[]
-  /** Gọi sau khi bật/tắt MCP cho loại/tài khoản để App tải lại danh sách. */
+  /** Gọi sau khi bật/tắt MCP cho loại để App tải lại danh sách. */
   onDataChanged: () => void
 }
 
-/** Mục MCP cho AI: 3 tab con (cài đặt, tài khoản agent được thấy, nhật ký). Mở là vào tab cài đặt. */
-export function McpScreen({ types, accounts, onDataChanged }: McpScreenProps) {
+/** Mục MCP cho AI: 3 tab con (cài đặt, loại tài khoản agent được thấy, nhật ký). Mở là vào tab cài đặt. */
+export function McpScreen({ types, onDataChanged }: McpScreenProps) {
   const { t } = useTranslation()
   const { guard } = useContext(SettingsDirtyContext)
   const [status, setStatus] = useState<McpStatus | null>(null)
@@ -102,7 +101,6 @@ export function McpScreen({ types, accounts, onDataChanged }: McpScreenProps) {
         {tab === 'scope' && (
           <McpScope
             types={types}
-            accounts={accounts}
             onSetTypeMcp={(typeId, enabled) => {
               void window.api.setAccountTypeMcp(typeId, enabled).then(onDataChanged)
             }}
@@ -111,9 +109,6 @@ export function McpScreen({ types, accounts, onDataChanged }: McpScreenProps) {
             }}
             onSetTypeAiNotes={(typeId, notes) => {
               void window.api.setAccountTypeAiNotes(typeId, notes).then(onDataChanged)
-            }}
-            onSetAccountMcp={(accountId, enabled) => {
-              void window.api.setAccountMcp(accountId, enabled).then(onDataChanged)
             }}
           />
         )}

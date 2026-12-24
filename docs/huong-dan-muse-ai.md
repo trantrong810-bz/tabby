@@ -9,7 +9,7 @@ Extension chạy bên trong Chrome và dùng API `chrome.debugger` của Chrome.
 ## Bật một lần
 
 1. Cài đặt › **MCP cho AI**: bật **MCP server**, chép đoạn cấu hình vào Claude Code hoặc Claude Desktop (như trước).
-2. Mọi loại đã bật sẵn cho AI (từ 2026-12-24), không phải tích gì. Không muốn AI thấy loại hay tài khoản nào thì bỏ tích ở mục **Tài khoản agent được thấy**; muốn AI chỉ xem, không bấm và gõ thì bỏ tích **Cho AI thao tác trên trang** dưới loại đó.
+2. Mọi loại đã bật sẵn cho AI (từ 2026-12-24), không phải tích gì. Không muốn AI thấy loại nào thì bỏ tích cột **Agent được thấy** ở mục **Tài khoản agent được thấy**; không muốn AI thấy một tài khoản thì bỏ tích cột **Cho AI thấy (MCP)** ở **Quản lý tài khoản**. Muốn AI chỉ xem, không bấm và gõ thì bỏ tích cột **Thao tác trên trang** của loại đó.
 3. (Từ 0.33.0) Viết **Ghi chú cho AI** cho loại Muse: mẫu và cách viết ở `docs/huong-dan-ghi-chu-ai.md`.
 
 ## Câu lệnh mẫu cho Claude

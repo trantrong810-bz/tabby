@@ -369,6 +369,7 @@ export type AccountColumnKey =
   | 'notes'
   | 'status'
   | 'alwaysOn'
+  | 'mcp'
   | 'cookies'
   | 'secrets'
   | 'memory'

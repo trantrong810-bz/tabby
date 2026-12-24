@@ -37,7 +37,7 @@ async function setup(types: AccountType[] = [fb]) {
   const onDataChanged = vi.fn()
   render(
     <I18nextProvider i18n={i18n}>
-      <McpScreen types={types} accounts={[]} onDataChanged={onDataChanged} />
+      <McpScreen types={types} onDataChanged={onDataChanged} />
     </I18nextProvider>,
   )
   const user = userEvent.setup()
@@ -91,7 +91,7 @@ describe('McpScreen', () => {
     const { user, onDataChanged } = await setup()
     await screen.findByText('Đang tắt')
     await user.click(screen.getByRole('tab', { name: 'Tài khoản agent được thấy' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Facebook' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Agent được thấy: Facebook' }))
     expect(window.api.setAccountTypeMcp).toHaveBeenCalledWith(1, true)
     await waitFor(() => expect(onDataChanged).toHaveBeenCalled())
   })
@@ -100,7 +100,7 @@ describe('McpScreen', () => {
     const { user, onDataChanged } = await setup([{ ...fb, mcpEnabled: true }])
     await screen.findByText('Đang tắt')
     await user.click(screen.getByRole('tab', { name: 'Tài khoản agent được thấy' }))
-    await user.click(screen.getByRole('checkbox', { name: 'Cho AI thao tác trên trang: Facebook' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Thao tác trên trang: Facebook' }))
     expect(window.api.setAccountTypePageControl).toHaveBeenCalledWith(1, true)
     await waitFor(() => expect(onDataChanged).toHaveBeenCalled())
   })

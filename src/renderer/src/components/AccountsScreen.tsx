@@ -403,6 +403,17 @@ export function AccountsScreen({
       .catch(() => showNotice('error', t('accounts.bulk.failed')))
   }
 
+  /** Cho / không cho AI thấy. Lỗi giữa chừng vẫn tải lại để ô tick đúng với dữ liệu đã lưu. */
+  const setMcp = (list: Account[], enabled: boolean): void => {
+    void Promise.allSettled(list.map((a) => window.api.setAccountMcp(a.id, enabled))).then(
+      (results) => {
+        if (results.some((r) => r.status === 'rejected'))
+          showNotice('error', t('accounts.mcpFailed'))
+        return onDataChanged()
+      },
+    )
+  }
+
   // Esc: đóng bảng lọc/cột, rồi bỏ chọn, rồi mới đóng màn (ô đang sửa và menu tự xử lý trước).
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -816,6 +827,7 @@ export function AccountsScreen({
             .then(onDataChanged)
             .catch(() => undefined)
         }}
+        onToggleMcp={(a) => setMcp([a], !a.mcpEnabled)}
         onDelete={trash}
         menuItems={(list) =>
           accountMenuItems(t, list, (id) => statusFor(id) !== null, {
@@ -824,6 +836,7 @@ export function AccountsScreen({
             onEdit: edit,
             onCloseTab: closeTabs,
             onSetAlwaysOn: setAlwaysOn,
+            onSetMcp: setMcp,
             onDelete: trash,
             onOpenProxy,
             onExport: exportAccounts,

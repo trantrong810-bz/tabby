@@ -60,6 +60,24 @@ describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
     expect(handlers.onDelete).toHaveBeenLastCalledWith(list)
   })
 
+  it('lets AI see the picked accounts, or hides them when AI already sees all of them', () => {
+    const onSetMcp = vi.fn()
+    const pick = (list: Account[]) =>
+      accountMenuItems(t, list, () => false, { ...handlers, onSetMcp })
+    const seen = { ...account, mcpEnabled: true }
+    const hidden = { ...account, id: 8, mcpEnabled: false }
+    const labels = pick([seen]).map((i) => i.label)
+    expect(labels.indexOf('accounts.mcpOff')).toBe(labels.indexOf('accounts.alwaysOnOn') + 1)
+    pick([seen])
+      .find((i) => i.label === 'accounts.mcpOff')
+      ?.onSelect()
+    expect(onSetMcp).toHaveBeenLastCalledWith([seen], false)
+    pick([seen, hidden])
+      .find((i) => i.label === 'accounts.mcpOn')
+      ?.onSelect()
+    expect(onSetMcp).toHaveBeenLastCalledWith([seen, hidden], true)
+  })
+
   it('offers "Mở proxy" for one account that has a proxy', () => {
     const onOpenProxy = vi.fn()
     const items = accountMenuItems(t, [{ ...account, proxyId: 4 }], () => false, {

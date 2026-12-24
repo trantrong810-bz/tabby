@@ -15,6 +15,7 @@ import { TABLE_ROW_HEIGHT, useRowTable } from '../hooks/useRowTable'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { CellEditor } from './CellEditor'
 import { EmptyState } from './EmptyState'
+import { InfoTip } from './InfoTip'
 import { CheckIcon, CopyIcon } from './icons'
 import { cookieExportItems, type OnCookieExport } from '../cookie-export'
 import { MenuList, type MenuEntry } from './MenuList'
@@ -36,6 +37,8 @@ export interface AccountsTableProps {
   types?: AccountType[]
   proxies?: ProxyServer[]
   onToggleAlwaysOn: (account: Account) => void
+  /** Ô tick cột "Cho AI thấy (MCP)". */
+  onToggleMcp: (account: Account) => void
   /** Phím Delete. */
   onDelete: (accounts: Account[]) => void
   /** Menu chuột phải cho các tài khoản đang chọn. */
@@ -72,6 +75,7 @@ export function AccountsTable({
   types = [],
   proxies = [],
   onToggleAlwaysOn,
+  onToggleMcp,
   onDelete,
   menuItems,
   onSaveCell,
@@ -276,6 +280,25 @@ export function AccountsTable({
             onDoubleClick={(event) => event.stopPropagation()}
           />
         )
+      case 'mcp': {
+        const type = ctx.typeFor?.(account.typeId)
+        const off = type?.mcpEnabled === false
+        const box = (
+          <input
+            type="checkbox"
+            className="table-check"
+            aria-label={t('accounts.mcpToggle', { name: accountDisplayName(account) })}
+            title={off ? undefined : t('accounts.col.mcp')}
+            checked={account.mcpEnabled}
+            disabled={off}
+            onChange={() => onToggleMcp(account)}
+            onDoubleClick={(event) => event.stopPropagation()}
+          />
+        )
+        if (!off) return box
+        const name = ctx.typeNameFor?.(account.typeId) ?? type?.name ?? ''
+        return <span title={t('accounts.mcpTypeOff', { type: name })}>{box}</span>
+      }
       case 'cookies': {
         const n = ctx.cookiesFor?.(account.id) ?? null
         const key = `cookie:${account.id}`
@@ -350,6 +373,7 @@ export function AccountsTable({
     if (key === 'id') return 'num col-id'
     if (key === 'memory') return 'num col-memory'
     if (key === 'alwaysOn') return 'col-check col-alwaysOn'
+    if (key === 'mcp') return 'col-check col-mcp'
     return `col-${key}`
   }
 
@@ -411,7 +435,7 @@ export function AccountsTable({
                 key={key}
                 scope="col"
                 aria-sort={ariaSort(key)}
-                className={`col-head${numeric(key) ? ' num' : ''}${key === 'id' ? ' col-id' : ''}${key === 'alwaysOn' ? ' col-check' : ''}`}
+                className={`col-head${numeric(key) ? ' num' : ''}${key === 'id' ? ' col-id' : ''}${key === 'alwaysOn' || key === 'mcp' ? ' col-check' : ''}`}
                 style={sizeStyle(key)}
                 onClick={() => onSort(key)}
               >
@@ -422,6 +446,9 @@ export function AccountsTable({
                     <span aria-hidden="true">{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>
                   )}
                 </button>
+                {key === 'mcp' && (
+                  <InfoTip label={t('accounts.mcpInfoLabel')} text={t('accounts.mcpInfo')} />
+                )}
                 {onResize && (
                   <span
                     className="col-resize"

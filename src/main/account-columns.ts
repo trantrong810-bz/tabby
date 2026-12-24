@@ -36,6 +36,25 @@ export function writeAccountColumns(
 }
 
 const PROXY_ADDED_KEY = 'accountColumns.proxyAdded'
+const MCP_ADDED_KEY = 'accountColumns.mcpAdded'
+
+/** Chèn `key` sau `after` (không có thì thêm cuối) một lần, đánh dấu bằng `doneKey`. */
+function addColumnOnce(
+  get: (key: string) => string | null,
+  set: (key: string, value: string) => void,
+  doneKey: string,
+  key: AccountColumnKey,
+  after: AccountColumnKey,
+): void {
+  if (get(doneKey) !== null) return
+  set(doneKey, '1')
+  if (get(KEY) === null) return
+  const keys = readAccountColumns(get)
+  if (keys.includes(key)) return
+  const at = keys.indexOf(after)
+  keys.splice(at >= 0 ? at + 1 : keys.length, 0, key)
+  writeAccountColumns(set, keys)
+}
 
 /**
  * Bản 0.34 thêm cột Proxy: bảng đã lưu cột riêng thì chèn cột Proxy sau "Tên đăng nhập" một lần
@@ -45,12 +64,15 @@ export function addProxyColumnOnce(
   get: (key: string) => string | null,
   set: (key: string, value: string) => void,
 ): void {
-  if (get(PROXY_ADDED_KEY) !== null) return
-  set(PROXY_ADDED_KEY, '1')
-  if (get(KEY) === null) return
-  const keys = readAccountColumns(get)
-  if (keys.includes('proxy')) return
-  const at = keys.indexOf('username')
-  keys.splice(at >= 0 ? at + 1 : keys.length, 0, 'proxy')
-  writeAccountColumns(set, keys)
+  addColumnOnce(get, set, PROXY_ADDED_KEY, 'proxy', 'username')
+}
+
+/**
+ * Cột "Cho AI thấy (MCP)" (0.54): bảng đã lưu cột riêng thì chèn sau "Luôn chạy" một lần, như cột Proxy.
+ */
+export function addMcpColumnOnce(
+  get: (key: string) => string | null,
+  set: (key: string, value: string) => void,
+): void {
+  addColumnOnce(get, set, MCP_ADDED_KEY, 'mcp', 'alwaysOn')
 }

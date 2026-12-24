@@ -195,10 +195,9 @@
     "copy": "Copy",
     "copied": "Copied",
     "scope": "Accounts the agent can see",
-    "scopeHint": "Every type is on by default. Untick a type or an account you do not want agents to see.",
+    "scopeHint": "Every type is on by default; untick the ones you do not want agents to see. Single accounts are switched in the “Visible to AI (MCP)” column of the account manager.",
     "noTypes": "No account types yet.",
-    "pageControl": "Let AI act on pages",
-    "pageControlHint": "AI can click, type, scroll and upload files on the page.",
+    "pageControlHint": "“Act on pages”: AI may click, type, scroll and upload files on the page.",
     "aiNotes": "Notes for AI",
     "aiNotesPlaceholder": "Example: Click “Create video”, wait for the video to appear, then download it.",
     "aiNotesHint": "AI reads these notes when it opens a tab: how to work with the site and what “done” looks like.",
@@ -228,7 +227,12 @@
     },
     "webNote": "ChatGPT and Grok on the web can't connect: they only accept MCP servers with a public Internet address, and Tabby only listens on this computer.",
     "portInvalid": "The port must be a number from 1024 to 65535.",
-    "auditEmptyHint": "When an AI agent calls a command through MCP, each call shows up here."
+    "auditEmptyHint": "When an AI agent calls a command through MCP, each call shows up here.",
+    "colNo": "No.",
+    "colType": "Account type",
+    "colVisible": "Visible to agents",
+    "colPage": "Act on pages",
+    "aiNotesAdd": "Add notes"
   },
   "update": {
     "title": "Update {{version}} available",
@@ -526,7 +530,8 @@
       "memory": "RAM",
       "updatedAt": "Last edited",
       "cookies": "Cookies",
-      "proxy": "Proxy"
+      "proxy": "Proxy",
+      "mcp": "Visible to AI (MCP)"
     },
     "status": {
       "active": "Viewing",
@@ -604,7 +609,14 @@
     "recentFilter_one": "Just imported: 1 account",
     "recentFilter_other": "Just imported: {{count}} accounts",
     "recentFilterClear": "Stop showing only just imported accounts",
-    "savedCookies": "Saved {{count}} cookies to a file."
+    "savedCookies": "Saved {{count}} cookies to a file.",
+    "mcpToggle": "Visible to AI (MCP): {{name}}",
+    "mcpTypeOff": "{{type}} is turned off for AI. Turn it back on in Settings › MCP for AI.",
+    "mcpOn": "Let AI see",
+    "mcpOff": "Hide from AI",
+    "mcpFailed": "Could not change it. Try again.",
+    "mcpInfoLabel": "About the Visible to AI (MCP) column",
+    "mcpInfo": "AI can never read saved sign-in details (username, password, 2FA, cookies). It may only control accounts as you instruct."
   },
   "activity": {
     "label": "Features",

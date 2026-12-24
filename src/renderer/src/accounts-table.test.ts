@@ -116,6 +116,13 @@ describe('sortAccounts', () => {
     expect(sortAccounts(list, null, ctx({})).map((a) => a.id)).toEqual([2, 3, 1])
     expect(list).toEqual(copy)
   })
+  it('sorts by the MCP box: accounts AI sees first', () => {
+    const mixed = [acc(1, { mcpEnabled: false }), acc(2), acc(3)]
+    const by = (dir: 'asc' | 'desc') =>
+      sortAccounts(mixed, { key: 'mcp', dir }, ctx({})).map((a) => a.id)
+    expect(by('asc')).toEqual([2, 3, 1])
+    expect(by('desc')).toEqual([1, 2, 3])
+  })
   it('groups by account type in sidebar order before the order inside each type', () => {
     const mixed = [
       acc(1, { typeId: 10, sortOrder: 1 }),

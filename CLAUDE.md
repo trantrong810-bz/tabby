@@ -46,6 +46,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-24: **nút proxy và cookie ở mọi trình duyệt riêng** (`docs/plans/proxy-moi-trinh-duyet.md`), kể cả "Trống"; "Trống" có icon loại; thanh bên: nền xanh là đang mở, viền xanh là đang chọn, không còn nút trong hàng; Quản lý proxy sửa ngay trong ô.
 - 2026-12-24: **"Tên hiển thị" của tài khoản đổi thành "Tên gợi nhớ"** (`docs/plans/ten-goi-nho.md`): code và MCP là `nickname`, cột trong SQLite vẫn là `label`.
 - 2026-12-24: **AI toàn quyền qua MCP** (`docs/plans/mcp-toan-quyen.md`), trừ đọc cookie, tên đăng nhập, mật khẩu: 58 tool, mọi loại bật sẵn (migration 18); tool quản lý ở `src/main/mcp/manage-tools.ts`, phạm vi AI thấy ở `src/main/mcp/scope.ts`.
+- 2026-12-24: **cột "Cho AI thấy (MCP)" ở Quản lý tài khoản** (`docs/plans/cot-mcp.md`), có chữ (i) (`InfoTip`); màn "Tài khoản agent được thấy" là bảng theo loại, không liệt kê tài khoản.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn

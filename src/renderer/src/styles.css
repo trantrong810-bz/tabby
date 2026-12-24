@@ -2233,7 +2233,7 @@ h3 {
   flex-direction: column;
 }
 
-.mcp-settings > div:not(.mcp-scope) {
+.mcp-settings > div {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -2241,7 +2241,7 @@ h3 {
   margin-bottom: var(--space-3);
 }
 
-.mcp-settings > div:not(.mcp-scope) > label {
+.mcp-settings > div > label {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -2317,44 +2317,67 @@ h3 {
   padding-top: var(--space-4);
 }
 
-.mcp-scope ul {
-  margin: var(--space-1) 0;
-  padding-left: var(--space-5);
-  list-style: none;
+/* Bảng "Tài khoản agent được thấy": một hàng mỗi loại, ghi chú mở ra ở hàng ngay dưới. */
+.mcp-scope {
+  width: 100%;
+  margin-bottom: var(--space-3);
+  border-collapse: collapse;
+  table-layout: fixed;
 }
 
-.mcp-scope li {
-  padding: 2px 0;
+.mcp-scope :is(th, td) {
+  height: 36px;
+  padding: 0 var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  text-align: left;
 }
 
-/* Danh sách tài khoản của một loại: thụt vào dưới tên loại. */
-.mcp-scope > div > div {
-  padding-left: var(--space-5);
-}
-
-/* Ô "Cho AI thao tác trên trang" dưới tên loại, thụt vào như danh sách tài khoản. */
-.mcp-page-control {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-left: var(--space-5);
-}
-
-.mcp-page-control-hint {
-  margin: 0 0 var(--space-1);
-  padding-left: calc(var(--space-5) + var(--space-5));
+.mcp-scope th {
+  border-bottom-color: var(--color-border);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
-/* Ô "Ghi chú cho AI" của loại, thẳng hàng với ô "Cho AI thao tác trên trang". */
-.mcp-scope > div > .mcp-ai-notes {
-  max-width: 560px;
-  margin: 0 0 var(--space-2);
+.mcp-scope th:first-child {
+  width: 44px;
+}
+
+.mcp-scope :is(th, td).col-check {
+  width: 138px;
+  text-align: center;
+}
+
+.mcp-scope-notes {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-scope-notes:disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.mcp-scope .mcp-notes-row > td {
+  padding: var(--space-2);
+  background: var(--color-surface-muted);
+}
+
+.mcp-ai-notes {
+  margin: 0;
 }
 
 .mcp-ai-notes textarea {
   resize: vertical;
+}
+
+.mcp-page-control-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 .mcp-note,
@@ -3666,6 +3689,66 @@ h3 {
 
 .accounts-table :is(th, td).col-check {
   text-align: center;
+}
+
+.table-check:disabled {
+  cursor: default;
+}
+
+/* Chữ (i) cạnh nhãn và câu giải thích nổi. */
+.info-tip {
+  display: inline-flex;
+  margin: -4px 0 -4px var(--space-1);
+  vertical-align: middle;
+}
+
+.info-tip-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: help;
+}
+
+.info-tip-button:hover {
+  color: var(--color-text);
+}
+
+.info-tip-button:focus-visible {
+  outline: var(--focus-ring);
+}
+
+.info-tip-button > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.info-tip-bubble {
+  z-index: 30;
+  width: 280px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height);
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+/* Tiêu đề cột dính tạo lớp riêng: nâng lên để cột ID không đè câu giải thích. */
+.accounts-table th:has(.info-tip-bubble) {
+  z-index: 4;
 }
 
 .table-check {

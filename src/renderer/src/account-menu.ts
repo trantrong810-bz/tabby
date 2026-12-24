@@ -9,6 +9,8 @@ export interface AccountMenuHandlers {
   onEdit: (accounts: Account[]) => void
   onCloseTab?: (accounts: Account[]) => void
   onSetAlwaysOn?: (accounts: Account[], alwaysOn: boolean) => void
+  /** Cho / không cho AI thấy các tài khoản (chỉ bảng). */
+  onSetMcp?: (accounts: Account[], enabled: boolean) => void
   onDelete: (accounts: Account[]) => void
   /** Mở proxy của tài khoản ở màn Quản lý proxy (chỉ bảng, chỉ một tài khoản có proxy). */
   onOpenProxy?: (proxyId: number) => void
@@ -35,7 +37,7 @@ export function accountMenuItems(
   const closed = all.filter((a) => !isOpen(a.id))
   const open = all.filter((a) => isOpen(a.id))
   const items: MenuEntry[] = []
-  const { onTurnOn, onCloseTab, onSetAlwaysOn, onOpenProxy, onExport } = h
+  const { onTurnOn, onCloseTab, onSetAlwaysOn, onSetMcp, onOpenProxy, onExport } = h
   if (closed.length > 0 && onTurnOn)
     items.push({
       label: single ? t('accounts.turnOn') : t('accounts.menu.turnOn', { count: closed.length }),
@@ -56,6 +58,13 @@ export function accountMenuItems(
     items.push({
       label: on ? t('accounts.alwaysOnOff') : t('accounts.alwaysOnOn'),
       onSelect: () => onSetAlwaysOn(all, !on),
+    })
+  }
+  if (onSetMcp) {
+    const on = all.every((a) => a.mcpEnabled)
+    items.push({
+      label: on ? t('accounts.mcpOff') : t('accounts.mcpOn'),
+      onSelect: () => onSetMcp(all, !on),
     })
   }
   const proxyId = first.proxyId

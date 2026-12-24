@@ -696,7 +696,6 @@ function UnlockedApp({
           mcp={
             <McpScreen
               types={types}
-              accounts={accounts}
               onDataChanged={() => {
                 void reload()
               }}
