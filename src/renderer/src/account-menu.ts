@@ -11,6 +11,9 @@ export interface AccountMenuHandlers {
   onSetAlwaysOn?: (accounts: Account[], alwaysOn: boolean) => void
   /** Cho / không cho AI sử dụng các tài khoản (chỉ bảng). */
   onSetMcp?: (accounts: Account[], enabled: boolean) => void
+  /** Đọc lại hạn mức của các tài khoản Muse trong nhóm đang chọn (chỉ bảng). */
+  onReadMuse?: (accounts: Account[]) => void
+  isMuse?: (account: Account) => boolean
   onDelete: (accounts: Account[]) => void
   /** Mở proxy của tài khoản ở màn Quản lý proxy (chỉ bảng, chỉ một tài khoản có proxy). */
   onOpenProxy?: (proxyId: number) => void
@@ -65,6 +68,17 @@ export function accountMenuItems(
     items.push({
       label: on ? t('accounts.mcpOff') : t('accounts.mcpOn'),
       onSelect: () => onSetMcp(all, !on),
+    })
+  }
+  const muse = h.isMuse ? all.filter(h.isMuse) : []
+  if (muse.length > 0 && h.onReadMuse) {
+    const { onReadMuse } = h
+    items.push({
+      label:
+        muse.length === 1
+          ? t('accounts.menu.readMuse')
+          : t('accounts.menu.readMuseMany', { count: muse.length }),
+      onSelect: () => onReadMuse(muse),
     })
   }
   const proxyId = first.proxyId

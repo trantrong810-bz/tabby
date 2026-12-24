@@ -3,6 +3,7 @@ import type {
   Account,
   AccountColumnKey,
   AccountType,
+  MuseUsage,
   ProxyServer,
   TabStatus,
 } from '../../shared/types'
@@ -40,6 +41,8 @@ export interface RowContext {
   memoryFor: (id: number) => number | null
   /** Số cookie của trang chủ loại; null = chưa đếm. */
   cookiesFor?: (id: number) => number | null
+  /** Số liệu Muse; undefined = không phải tài khoản Muse, hoặc chưa tải. */
+  museFor?: (id: number) => MuseUsage | undefined
   /** Tên loại (cột Loại). */
   typeNameFor?: (typeId: number) => string
   /** Loại (vẽ icon ở cột Loại; `mcpEnabled` false thì khóa ô cột MCP). */
@@ -134,6 +137,18 @@ function sortValue(
       return account.username?.trim() || null
     case 'proxy':
       return account.proxyId === null ? null : (ctx.proxyFor?.(account.proxyId)?.name ?? null)
+    case 'museQuota': {
+      const quota = ctx.museFor?.(account.id)?.quota
+      // Tăng dần = dùng ít trước; hết tuần thì xếp theo phần bổ sung đã dùng.
+      if (!quota || quota.weekUsed === null) return null
+      return quota.weekUsed < 100 ? quota.weekUsed : 100 + (quota.extraUsed ?? 100)
+    }
+    case 'museVideos': {
+      const usage = ctx.museFor?.(account.id)
+      return usage && usage.countingSince !== null ? usage.videosToday : null
+    }
+    case 'museTasks':
+      return ctx.museFor?.(account.id)?.tasksDone ?? null
     case 'tags':
       return account.tags.length > 0 ? account.tags.join(', ') : null
     case 'notes':

@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import type { Point } from '../floating'
+import type { RowLayout } from '../row-layout'
 import {
   clickRow,
   contextRow,
@@ -21,6 +22,8 @@ import {
 
 /** Chiều cao một hàng của bảng quản lý (px), khớp styles.css. */
 export const TABLE_ROW_HEIGHT = 36
+/** Hàng của tài khoản Muse khi có cột hạn mức, video hoặc tác vụ. */
+export const MUSE_ROW_HEIGHT = 92
 /** Bấm lại vào ô của hàng đang chọn: chờ chừng này để chắc không phải nhấp đúp (mở) rồi mới sửa. */
 export const EDIT_DELAY_MS = 400
 
@@ -32,6 +35,8 @@ export interface EditingCell<K extends string> {
 interface RowTableOptions<K extends string> {
   /** Id các hàng đang hiện, đúng thứ tự. */
   order: readonly number[]
+  /** Vị trí hàng khi các hàng cao thấp khác nhau; không có = mọi hàng cao TABLE_ROW_HEIGHT. */
+  layout?: RowLayout
   selection: RowSelection
   onSelection: (next: RowSelection) => void
   /** Các cột đang hiện sửa được, từ trái sang phải. */
@@ -86,6 +91,7 @@ const takesText = (target: EventTarget): boolean =>
  */
 export function useRowTable<K extends string>({
   order,
+  layout,
   selection,
   onSelection,
   editable,
@@ -116,8 +122,8 @@ export function useRowTable<K extends string>({
     const index = order.indexOf(id)
     if (!table || !scroller || index < 0) return
     const head = table.tHead?.offsetHeight ?? 0
-    const top = index * TABLE_ROW_HEIGHT
-    const bottom = head + top + TABLE_ROW_HEIGHT
+    const top = layout?.tops[index] ?? index * TABLE_ROW_HEIGHT
+    const bottom = head + (layout?.tops[index + 1] ?? top + TABLE_ROW_HEIGHT)
     if (top < scroller.scrollTop) scroller.scrollTop = top
     else if (scroller.clientHeight > 0 && bottom > scroller.scrollTop + scroller.clientHeight)
       scroller.scrollTop = bottom - scroller.clientHeight
@@ -170,7 +176,8 @@ export function useRowTable<K extends string>({
     if (isMoveKey(event.key) && !event.altKey) {
       event.preventDefault()
       const height = tableRef.current?.parentElement?.clientHeight ?? 0
-      const page = Math.max(1, Math.floor(height / TABLE_ROW_HEIGHT) - 2)
+      const averageRow = layout && order.length > 0 ? layout.total / order.length : TABLE_ROW_HEIGHT
+      const page = Math.max(1, Math.floor(height / averageRow) - 2)
       const next = moveRow({ ...selection, cursor }, order, event.key, event.shiftKey, page, ctrl)
       onSelection(next)
       if (next.cursor !== null) reveal(next.cursor)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ACCOUNT_COLUMN_KEYS,
   DEFAULT_ACCOUNT_COLUMNS,
+  MUSE_COLUMN_KEYS,
   columnAppliesTo,
   isAccountColumnKey,
 } from './account-columns'
@@ -14,6 +15,9 @@ describe('account columns', () => {
   })
 
   it('every current column applies to every account type', () => {
-    for (const key of ACCOUNT_COLUMN_KEYS) expect(columnAppliesTo(key, 7)).toBe(true)
+    for (const key of ACCOUNT_COLUMN_KEYS) {
+      expect(columnAppliesTo(key, true)).toBe(true)
+      expect(columnAppliesTo(key, false)).toBe(!MUSE_COLUMN_KEYS.includes(key))
+    }
   })
 })

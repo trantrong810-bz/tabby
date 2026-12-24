@@ -365,6 +365,9 @@ export type AccountColumnKey =
   | 'type'
   | 'username'
   | 'proxy'
+  | 'museQuota'
+  | 'museVideos'
+  | 'museTasks'
   | 'tags'
   | 'notes'
   | 'status'
@@ -640,3 +643,39 @@ export interface AiActivitySnapshot {
 
 /** Hai trang nhỏ nổi trên trang web: dòng báo ở giữa phía trên và bảng nổi góc dưới phải. */
 export type AiOverlayPart = 'pill' | 'panel'
+
+/** Hạn mức đọc ở Settings › General › Usage của muse.ai. null = trang không ghi. */
+export interface MuseQuota {
+  /** Phần trăm hạn mức tuần đã dùng, 0–100. */
+  weekUsed: number | null
+  /** Ngày đặt lại hạn mức tuần, YYYY-MM-DD. */
+  weekResetsOn: string | null
+  /** Phần trăm token bổ sung đã dùng; null = tài khoản không có token bổ sung. */
+  extraUsed: number | null
+  /** Số token bổ sung còn lại. */
+  extraLeft: number | null
+}
+
+/** Vì sao lần đọc cuối không ra số: chưa đăng nhập, trang không tải được, hoặc Muse đổi giao diện. */
+export type MuseReadError = 'signedOut' | 'offline' | 'unreadable'
+
+/** Theo dõi một tài khoản Muse (bảng Quản lý tài khoản, MCP). */
+export interface MuseUsage {
+  accountId: number
+  /** Số của lần đọc được gần nhất; null = chưa đọc được lần nào. */
+  quota: MuseQuota | null
+  /** Lần đọc được gần nhất (ISO). */
+  readAt: string | null
+  /** Lỗi của lần đọc cuối; null = lần cuối đọc được, hoặc chưa đọc. */
+  error: MuseReadError | null
+  /** Video Tabby thấy mới trong Library từ 0 giờ hôm nay, và trong 24 giờ qua. */
+  videosToday: number
+  videosDay: number
+  /** Tabby bắt đầu đếm video từ lúc này (ISO); null = chưa đọc được Library lần nào. */
+  countingSince: string | null
+  /** Lần tạo video do AI làm qua Tabby và báo lại. */
+  tasksDone: number
+  tasksFailed: number
+  /** Đang đọc hoặc đang chờ tới lượt. */
+  reading: boolean
+}

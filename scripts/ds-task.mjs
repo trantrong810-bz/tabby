@@ -46,6 +46,7 @@ const PROTECTED = [
   'src/main/type-icons.ts',
   'src/main/type-icons-setup.ts',
   'src/main/cookies.ts',
+  'src/main/muse-reader.ts',
 ]
 
 /** File chỉ Claude được sửa (đường dẫn tương đối, dấu "/"). */
@@ -187,7 +188,7 @@ async function chat(model, messages) {
   const res = await fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey()}` },
-    body: JSON.stringify({ model, messages, max_tokens: 16000, stream: false }),
+    body: JSON.stringify({ model, messages, max_tokens: 32000, stream: false }),
   })
   if (!res.ok) throw new Error(`DeepSeek HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`)
   const j = await res.json()

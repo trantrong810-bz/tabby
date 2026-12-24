@@ -3,6 +3,7 @@ import {
   createLockOverlayWebPreferences,
   createMainWindowOptions,
   createPopupWindowOptions,
+  createHiddenPageWebPreferences,
   createTabWebPreferences,
 } from './window-options'
 
@@ -59,6 +60,15 @@ describe('tab and popup web preferences', () => {
       sandbox: true,
       nodeIntegration: false,
       webviewTag: false,
+    })
+  })
+})
+
+describe('createHiddenPageWebPreferences', () => {
+  it('keeps every restriction of an account page and draws off screen', () => {
+    expect(createHiddenPageWebPreferences('persist:x')).toEqual({
+      ...createTabWebPreferences('persist:x'),
+      offscreen: true,
     })
   })
 })

@@ -8,6 +8,9 @@ export const ACCOUNT_COLUMN_KEYS: readonly AccountColumnKey[] = [
   'type',
   'username',
   'proxy',
+  'museQuota',
+  'museVideos',
+  'museTasks',
   'tags',
   'notes',
   'status',
@@ -26,6 +29,9 @@ export const DEFAULT_ACCOUNT_COLUMNS: readonly AccountColumnKey[] = [
   'type',
   'username',
   'proxy',
+  'museQuota',
+  'museVideos',
+  'museTasks',
   'tags',
   'status',
   'alwaysOn',
@@ -44,13 +50,17 @@ export function savedColumnKey(v: unknown): AccountColumnKey | null {
   return isAccountColumnKey(key) ? key : null
 }
 
+/** Cột chỉ dành cho tài khoản muse.ai. */
+export const MUSE_COLUMN_KEYS: readonly AccountColumnKey[] = [
+  'museQuota',
+  'museVideos',
+  'museTasks',
+]
+
 /**
- * Cột có nghĩa với tài khoản thuộc loại `typeId` không. Bảng hiện hợp cột của mọi loại; ô của loại
- * không có cột đó hiện "Không có". Hiện mọi cột dùng chung cho mọi loại; cột riêng của một loại
- * (ví dụ cột Muse) sẽ trả false cho loại khác.
+ * Cột có nghĩa với tài khoản này không. Bảng hiện hợp cột của mọi loại; ô của loại không có cột đó
+ * hiện "Không có".
  */
-export function columnAppliesTo(key: AccountColumnKey, typeId: number): boolean {
-  void key
-  void typeId
-  return true
+export function columnAppliesTo(key: AccountColumnKey, isMuse: boolean): boolean {
+  return isMuse || !MUSE_COLUMN_KEYS.includes(key)
 }

@@ -51,6 +51,14 @@ export function createTabWebPreferences(partition: string): WebPreferences {
   }
 }
 
+/**
+ * Trang ẩn Tabby tự đọc (main/muse-reader.ts): như trang của tài khoản, vẽ vào bộ nhớ thay vì cửa sổ.
+ * muse.ai chỉ dựng trang khi trình duyệt có vẽ; trang ẩn thường, hoặc khi cửa sổ Tabby bị che, thì trống.
+ */
+export function createHiddenPageWebPreferences(partition: string): WebPreferences {
+  return { ...createTabWebPreferences(partition), offscreen: true }
+}
+
 /** Cửa sổ popup (ví dụ "Đăng nhập bằng Google") mở từ một tab: cùng partition với tab đó. */
 export function createPopupWindowOptions(partition: string): BrowserWindowConstructorOptions {
   return {

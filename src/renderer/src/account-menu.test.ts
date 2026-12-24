@@ -87,4 +87,15 @@ describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
     items.find((i) => i.label === 'accounts.menu.openProxy')?.onSelect()
     expect(onOpenProxy).toHaveBeenCalledWith(4)
   })
+
+  it('offers to read the usage again for the Muse accounts only', () => {
+    const onReadMuse = vi.fn()
+    const isMuse = (a: Account) => a.id === 8
+    const list = [account, { ...account, id: 8 }]
+    const items = accountMenuItems(t, list, () => false, { ...handlers, onReadMuse, isMuse })
+    items.find((i) => i.label === 'accounts.menu.readMuse')?.onSelect()
+    expect(onReadMuse).toHaveBeenCalledWith([list[1]])
+    const other = accountMenuItems(t, [account], () => false, { ...handlers, onReadMuse, isMuse })
+    expect(other.some((i) => i.label.includes('readMuse'))).toBe(false)
+  })
 })

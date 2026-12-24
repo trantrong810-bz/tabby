@@ -20,6 +20,35 @@ CREATE TABLE IF NOT EXISTS proxies (
 CREATE UNIQUE INDEX IF NOT EXISTS proxies_identity ON proxies(protocol, host, port, username);
 `
 
+/**
+ * Theo dõi tài khoản Muse (migration 19). Không dùng tên muse_usage: bản thử của PR #54 đã tạo bảng đó.
+ * Lỗi của lần đọc cuối nằm riêng để vẫn giữ số cũ.
+ */
+const MUSE_TABLES = `
+CREATE TABLE IF NOT EXISTS muse_quota (
+  account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  week_used REAL,
+  week_resets_on TEXT,
+  extra_used REAL,
+  extra_left REAL,
+  read_at TEXT,
+  error TEXT,
+  counting_since TEXT
+);
+CREATE TABLE IF NOT EXISTS muse_videos (
+  account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  video_key TEXT NOT NULL,
+  seen_at TEXT NOT NULL,
+  counted INTEGER NOT NULL,
+  PRIMARY KEY (account_id, video_key)
+);
+CREATE TABLE IF NOT EXISTS muse_tasks (
+  account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  done INTEGER NOT NULL DEFAULT 0,
+  failed INTEGER NOT NULL DEFAULT 0
+);
+`
+
 export const MIGRATIONS: string[] = [
   `
 CREATE TABLE account_types (
@@ -243,6 +272,8 @@ UPDATE account_types SET mcp_enabled = 1, mcp_page_control = 1,
   updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
   WHERE mcp_enabled = 0 OR mcp_page_control = 0;
 `,
+  // 19 (2026-12-25): theo dõi hạn mức, video và tác vụ của tài khoản Muse.
+  MUSE_TABLES,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */

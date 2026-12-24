@@ -8,6 +8,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Tiếp theo
 
+- [ ] **Trang mở lúc cửa sổ Tabby bị che thì trống** (thấy trên máy chủ dự án 2026-12-25, bản 0.54.0): muse.ai chỉ dựng trang khi trình duyệt có vẽ, nên AI mở hoặc tải lại tab lúc Tabby bị cửa sổ khác che sẽ thấy trang trống tới khi Tabby hiện ra. Phần đọc hạn mức đã tránh được (vẽ vào bộ nhớ); tab thường thì chưa. Cùng lần đó `scroll_page` báo "Tabby is not running" hai lần dù app đang chạy, chưa rõ vì sao.
 - [ ] Chủ dự án thử **proxy riêng từng tài khoản** (0.34.0) với proxy thật: thêm proxy, gắn cho 1–2 tài khoản, xem IP ra ngoài ở màn Quản lý proxy; tắt proxy để thấy tab bị chặn.
 - [ ] Chủ dự án gửi số đo RAM thật (10/20/40 tab) để chỉnh mặc định trần RAM và chu kỳ luân phiên (đợt 4 đã làm với giá trị mặc định).
 - [ ] Chủ dự án thử Claude tạo ảnh/video trên muse.ai thật theo `docs/huong-dan-muse-ai.md` (0.32.0), báo chỗ nào AI bấm sai.
@@ -20,7 +21,6 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 - [ ] **Proxy, phần chưa làm** (proxy-dot-1): kiểm tra proxy tự động định kỳ; báo khi proxy chết lúc đang dùng (ngoài chấm "lỗi").
 
-- [ ] **Theo dõi tài khoản Muse ở Quản lý tài khoản** (chủ dự án chốt 2026-12-24, làm ngay sau dấu hiệu AI, xem `docs/quyet-dinh.md`): cột Hạn mức, Video, Tác vụ, Cookie. PR #54 (`feat/ql-tai-khoan-4`) đọc sai nguồn (API trả tiền, không phải gói dùng trên trang) nên không dùng tiếp, đóng khi việc này xong. Dùng migration 19 trở đi với `CREATE TABLE IF NOT EXISTS`: máy chủ dự án đã có bảng `muse_usage` do chạy bản thử.
 
 - [ ] **Thao tác trên trang, phần còn lại** (Muse đợt 1 chưa làm): thao tác trong iframe, kéo thả. (Dấu hiệu AI đang dùng tab: xong ở 0.55.0.)
 - [ ] **AI điều khiển trang, đợt B** (học theo Claude in Chrome, chờ chủ dự án duyệt sau khi thử 0.33.0): đọc lỗi console và yêu cầu mạng của tab (không lộ cookie/header đăng nhập); mỗi loại chọn "hỏi trước mỗi lần" hoặc "tự duyệt", nút có chữ như Xóa/Gửi/Thanh toán/Đăng luôn hỏi; giới hạn trang được vào theo loại.

@@ -5,6 +5,7 @@ import type {
   AiActivitySnapshot,
   DownloadEntry,
   MetricsSample,
+  MuseUsage,
   TabsSnapshot,
   UpdateState,
   VaultStatus,
@@ -32,6 +33,15 @@ const api: AppApi = {
     ipcRenderer.on(IPC_EVENTS.cookieCountChanged, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_EVENTS.cookieCountChanged, wrapped)
+    }
+  },
+  listMuseUsage: () => ipcRenderer.invoke(IPC.museList),
+  readMuseUsage: (ids) => ipcRenderer.invoke(IPC.museRead, ids),
+  onMuseUsage: (listener) => {
+    const wrapped = (_event: unknown, usage: MuseUsage): void => listener(usage)
+    ipcRenderer.on(IPC_EVENTS.museChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.museChanged, wrapped)
     }
   },
   copyCookies: (id, format) => ipcRenderer.invoke(IPC.accountsCopyCookies, id, format),

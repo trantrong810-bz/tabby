@@ -1,13 +1,20 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
-import type { Account, AccountColumnKey, AccountType, TabStatus } from '../../../shared/types'
+import type {
+  Account,
+  AccountColumnKey,
+  AccountType,
+  MuseUsage,
+  TabStatus,
+} from '../../../shared/types'
 import { initI18n } from '../i18n'
 import type { SortState } from '../accounts-table'
 import { AccountsTable } from './AccountsTable'
 import { makeAccount, makeProxy } from '../test-accounts'
+import { museUsage } from '../test-muse'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { EDIT_DELAY_MS } from '../hooks/useRowTable'
 
@@ -22,6 +29,8 @@ async function setup(
     selected?: Set<number>
     status?: Record<number, TabStatus>
     cookies?: Record<number, number>
+    muse?: Record<number, MuseUsage>
+    onOpenCookies?: (account: Account) => void
     appliesTo?: (account: Account, key: AccountColumnKey) => boolean
     typeNames?: Record<number, string>
     /** Loại đang tắt cho AI. */
@@ -70,6 +79,7 @@ async function setup(
           statusFor: (id) => status[id] ?? null,
           memoryFor: () => null,
           cookiesFor: (id) => props.cookies?.[id] ?? null,
+          museFor: (id) => props.muse?.[id],
           typeNameFor: (id) => props.typeNames?.[id] ?? '',
           typeFor: (id) =>
             props.typeNames?.[id]
@@ -82,6 +92,7 @@ async function setup(
               : undefined,
           appliesTo: props.appliesTo,
         }}
+        onOpenCookies={props.onOpenCookies}
         initialScrollTop={props.initialScrollTop}
         onScrollChange={props.onScrollChange}
         widths={props.widths ?? {}}
@@ -390,5 +401,37 @@ describe('AccountsTable', () => {
     await user.dblClick(cell(13, 'id'))
     await wait()
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+})
+
+describe('AccountsTable, Muse accounts', () => {
+  const muse = { 13: museUsage({ accountId: 13 }) }
+  const appliesTo = (a: Account, key: AccountColumnKey) => a.id === 13 || !key.startsWith('muse')
+
+  it('makes only the Muse row tall, and only while a Muse column is shown', async () => {
+    await setup({ columns: ['id', 'museQuota', 'museVideos', 'museTasks'], muse, appliesTo })
+    const row = (id: number) => screen.getByText(`#${id}`).closest('tr')!
+    expect(row(13).className).toBe('tall')
+    expect(row(12).className).toBe('')
+    expect(within(row(13)).getAllByRole('meter')).toHaveLength(2)
+    expect(within(row(12)).getAllByText('Không có')).toHaveLength(3)
+    cleanup()
+    await setup({ columns: ['id', 'cookies'], muse, appliesTo, cookies: { 12: 1, 13: 14 } })
+    expect(row(13).className).toBe('')
+  })
+
+  it('keeps the cookie count as the button that opens the cookie dialog', async () => {
+    const onOpenCookies = vi.fn()
+    const { user } = await setup({
+      columns: ['id', 'cookies'],
+      cookies: { 12: 1, 13: 14 },
+      muse,
+      appliesTo,
+      onOpenCookies,
+    })
+    const row = screen.getByText('#13').closest('tr')!
+    expect(within(row).getByText('Cookie tốt')).toBeTruthy()
+    await user.click(within(row).getByText(/14/))
+    expect(onOpenCookies).toHaveBeenCalledWith(expect.objectContaining({ id: 13 }))
   })
 })

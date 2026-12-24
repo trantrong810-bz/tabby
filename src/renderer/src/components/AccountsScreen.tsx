@@ -8,7 +8,13 @@ import type {
   ProxyServer,
   TabStatus,
 } from '../../../shared/types'
-import { DEFAULT_ACCOUNT_COLUMNS, columnAppliesTo } from '../../../shared/account-columns'
+import {
+  DEFAULT_ACCOUNT_COLUMNS,
+  MUSE_COLUMN_KEYS,
+  columnAppliesTo,
+} from '../../../shared/account-columns'
+import { isMuseUrl } from '../../../shared/muse'
+import { useMuseUsage } from '../hooks/useMuseUsage'
 import type { YesNo } from '../account-import-filter'
 import {
   EMPTY_HAS_FILTER,
@@ -180,6 +186,7 @@ export function AccountsScreen({
   const [pending, setPending] = useState<Pending>(null)
   const rootRef = useRef<HTMLElement>(null)
   const [cookieCounts, setCookieCounts] = useState<Record<number, number>>({})
+  const muse = useMuseUsage(accounts.map((a) => a.id).join(','))
   /** Hộp nhập tài khoản đang mở. */
   const [importOpen, setImportOpen] = useState(false)
   /** Hộp xuất: ID theo thứ tự bảng; 'selected' = hàng đang chọn, 'shown' = mọi hàng đang hiện. */
@@ -342,18 +349,33 @@ export function AccountsScreen({
   const typeNames = useMemo(() => new Map(types.map((type) => [type.id, type.name])), [types])
   const typeById = useMemo(() => new Map(types.map((type) => [type.id, type])), [types])
   const proxyById = useMemo(() => new Map(proxies.map((p) => [p.id, p])), [proxies])
+  const museTypeIds = useMemo(
+    () => new Set(types.filter((type) => isMuseUrl(type.homeUrl)).map((type) => type.id)),
+    [types],
+  )
+  const isMuse = useCallback(
+    (account: Account): boolean => museTypeIds.has(account.typeId),
+    [museTypeIds],
+  )
+  /** Không có tài khoản Muse nào thì ba cột Muse không hiện (vẫn giữ trong lựa chọn cột). */
+  const hasMuse = accounts.some(isMuse)
+  const shownColumns = useMemo(
+    () => (hasMuse ? columns : columns.filter((key) => !MUSE_COLUMN_KEYS.includes(key))),
+    [columns, hasMuse],
+  )
   const ctx: RowContext = useMemo(
     () => ({
       statusFor,
       memoryFor,
       cookiesFor: (id: number) => cookieCounts[id] ?? null,
+      museFor: (id: number) => muse[id],
       typeNameFor: (typeId: number) => typeNames.get(typeId) ?? '',
       typeFor: (typeId: number) => typeById.get(typeId),
       typeOrderFor: (typeId: number) => typeById.get(typeId)?.sortOrder ?? 0,
       proxyFor: (proxyId: number) => proxyById.get(proxyId),
-      appliesTo: (account: Account, key: AccountColumnKey) => columnAppliesTo(key, account.typeId),
+      appliesTo: (account: Account, key: AccountColumnKey) => columnAppliesTo(key, isMuse(account)),
     }),
-    [statusFor, memoryFor, cookieCounts, typeNames, typeById, proxyById],
+    [statusFor, memoryFor, cookieCounts, muse, isMuse, typeNames, typeById, proxyById],
   )
   const rows = useMemo(() => {
     const known = accounts.filter((a) => typeNames.has(a.typeId))
@@ -800,7 +822,7 @@ export function AccountsScreen({
       )}
       <AccountsTable
         accounts={rows}
-        columns={columns}
+        columns={shownColumns}
         sort={sort}
         onSort={(key) => setSort((prev) => nextSort(prev, key))}
         selection={selection}
@@ -837,6 +859,8 @@ export function AccountsScreen({
             onCloseTab: closeTabs,
             onSetAlwaysOn: setAlwaysOn,
             onSetMcp: setMcp,
+            onReadMuse: (picked) => void window.api.readMuseUsage(picked.map((a) => a.id)),
+            isMuse,
             onDelete: trash,
             onOpenProxy,
             onExport: exportAccounts,

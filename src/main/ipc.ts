@@ -67,6 +67,7 @@ import type {
   ProxyImportPreview,
   ProxyImportResult,
   ProxyInput,
+  MuseUsage,
   ProxyServer,
 } from '../shared/types'
 import { validateImportDecisions, validateImportToken, validateProxyInput } from '../shared/proxies'
@@ -126,6 +127,13 @@ export interface AiController {
   setSize(part: AiOverlayPart, size: { width: number; height: number }): void
   movePanel(dx: number, dy: number): void
   raisePanel(raised: boolean): void
+}
+
+/** Theo dõi tài khoản Muse (main/muse-watcher.ts). */
+export interface MuseController {
+  list(): MuseUsage[]
+  /** Đọc lại, chạy nền; bỏ qua id không phải tài khoản Muse. */
+  request(accountIds: number[]): void
 }
 
 /** Đo RAM: lần đo mới nhất và xuất CSV (main tự mở hộp thoại lưu). */
@@ -340,6 +348,7 @@ export function registerIpc(
   accountExport: AccountExportController,
   blanks: BlankController,
   ai: AiController,
+  muse: MuseController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -414,6 +423,8 @@ export function registerIpc(
   handle(IPC.accountColumnsGet, () => columns.get())
   handle(IPC.accountColumnsSet, (keys) => columns.set(validateAccountColumns(keys)))
   handle(IPC.accountsCookieCounts, (typeId) => cookies.counts(validateId(typeId, 'typeId')))
+  handle(IPC.museList, () => muse.list())
+  handle(IPC.museRead, (ids) => muse.request(validateIdList(ids)))
   handle(IPC.accountsCopyCookies, (id, format) =>
     cookies.copy(validateId(id), validateCookieExportFormat(format)),
   )

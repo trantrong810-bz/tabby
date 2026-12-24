@@ -34,6 +34,10 @@ colors:
   sidebar-danger: '#ff8a80'
   sidebar-focus: '#6cc3b9'
   sidebar-ai: '#ffb84d'
+  quota-week-out: '#e3c000'
+  quota-week-out-soft: '#fff6bf'
+  quota-week-out-ink: '#6b5a00'
+  quota-extra: '#3b7dd8'
   icon-ink: '#f6f8fa'
 typography:
   title:
@@ -136,6 +140,7 @@ Bàn làm việc yên tĩnh cho người mở hàng chục tài khoản cả ng�
 - **Nhấn:** `accent` cho nút chính, mục đang chọn, viền focus. `accent-soft` cho nền nhạt (chọn chữ, thông báo thông tin).
 - **Trạng thái:** `danger` (chữ lỗi), `danger-strong` (nút xóa), `success`, `warning`, mỗi màu có bản `-soft` làm nền thông báo. `running` là chấm "đang chạy".
 - **AI:** `ai` (cam) là màu đặc trưng của AI, dùng cho mọi dấu hiệu AI (điều khiển, chỉ xem, đã dừng) và không dùng việc khác: viền trang, khoanh tab, đầu bảng nổi; `ai-soft`/`ai-ink` là nền và chữ dòng báo, `ai-text` là chữ trên nền cam, `sidebar-ai` là icon trên nền tối.
+- **Hạn mức Muse:** `quota-week-out` (vàng) là hết hạn mức tuần nhưng còn token bổ sung, `-soft`/`-ink` là nền và chữ "Hết"; `quota-extra` (xanh dương) là thanh bổ sung. Hết cả hai dùng `danger-strong`. Không dùng cam: cam là của AI.
 - **Màu loại tài khoản** do người dùng chọn, chỉ hiện ở ô vuông 8 px đầu hàng (`.type-mark`); không dùng làm nền chữ.
 - Tương phản đã kiểm: chữ thường ≥ 4.5:1 trên nền của nó (chữ trắng trên `accent` 5.8:1, `sidebar-text-muted` trên `sidebar-bg` 6.4:1). Viền ô nhập (`.input`, select, textarea) dùng `border-strong` để đạt ≥ 3:1; `border` / `border-subtle` chỉ cho đường kẻ chia vùng. Trong vùng tối, `danger` đổi sang `sidebar-danger` (chữ "Xóa" trong menu thanh bên).
 

@@ -25,6 +25,7 @@ import type {
   McpAuditEntry,
   McpStatus,
   MetricsSample,
+  MuseUsage,
   NewAccount,
   NewAccountType,
   ProxyCheckResult,
@@ -61,6 +62,9 @@ export const IPC = {
   accountColumnsSet: 'accountColumns:set',
   /** Số cookie của trang chủ loại, theo tài khoản (không gửi giá trị cookie). */
   accountsCookieCounts: 'accounts:cookieCounts',
+  /** Theo dõi tài khoản Muse (hạn mức, video, tác vụ) và đọc lại từ trang. */
+  museList: 'muse:list',
+  museRead: 'muse:read',
   /** Main tự chép cookie vào clipboard (không tự xóa). */
   accountsCopyCookies: 'accounts:copyCookies',
   /** Như trên, lưu ra file. */
@@ -234,6 +238,8 @@ export const IPC_EVENTS = {
   downloadsChanged: 'downloads:changed',
   /** Số cookie của một tài khoản đang mở vừa đổi (accountId, số cookie). */
   cookieCountChanged: 'cookies:countChanged',
+  /** Số liệu một tài khoản Muse vừa đổi (đang đọc, đọc xong, AI báo kết quả). */
+  museChanged: 'muse:changed',
   /** Danh sách proxy đổi (kiểm tra xong, tab báo proxy lỗi): renderer tải lại. */
   proxiesChanged: 'proxies:changed',
   /** AI bắt đầu, đổi việc, xong hoặc bị dừng ở một tab. */
@@ -331,6 +337,12 @@ export type AccApi = {
   getCookieCounts: (typeId: number) => Promise<Record<number, number>>
   /** Cookie của tài khoản đang mở vừa đổi: số cookie mới, đếm như `getCookieCounts`. */
   onCookieCount: (listener: (accountId: number, count: number) => void) => () => void
+  /** Số liệu mọi tài khoản Muse. */
+  listMuseUsage: () => Promise<MuseUsage[]>
+  /** Đọc lại hạn mức và video (lần lượt, chạy nền); kết quả tới qua `onMuseUsage`. */
+  readMuseUsage: (accountIds: number[]) => Promise<void>
+  /** Trả hàm hủy đăng ký. */
+  onMuseUsage: (listener: (usage: MuseUsage) => void) => () => void
   /** Chép cookie của tài khoản vào clipboard theo dạng chọn; trả số cookie đã chép. */
   copyCookies: (accountId: number, format: CookieExportFormat) => Promise<number>
   /** Như `copyCookies`, main mở hộp lưu file rồi ghi; null nếu hủy. */
