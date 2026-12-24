@@ -85,7 +85,7 @@ import {
 } from './window-options'
 import { AiOverlay, type AiLayerName } from './ai-overlay'
 import { AiActivity } from './mcp/activity'
-import { AI_BORDER_COLORS } from '../shared/ai-colors'
+import { AI_COLOR } from '../shared/ai-colors'
 import { LockOverlay } from './lock-overlay'
 import { BLUR_BEHIND_LOCK } from '../shared/lock-options'
 import { accountDisplayName, accountShortName } from '../shared/account-name'
@@ -282,6 +282,7 @@ void app.whenReady().then(() => {
       // View trơn không có lớp vẽ riêng nên bị trang web phủ mất; bật làm mờ nền thì Electron tạo lớp
       // riêng cho nó (nền đục nên không thấy mờ). scripts/e2e/dau-hieu-ai.mjs kiểm màu viền thật.
       view.setBackgroundBlur(1)
+      view.setBackgroundColor(AI_COLOR)
     }
     aiViews.set(layer, view)
     return view
@@ -293,10 +294,6 @@ void app.whenReady().then(() => {
     },
     remove: (layer) => win.contentView.removeChildView(aiView(layer)),
     setBounds: (layer, rect) => aiView(layer).setBounds(rect),
-    setBorder: (mark) => {
-      for (const layer of ['top', 'bottom', 'left', 'right'] as const)
-        aiView(layer).setBackgroundColor(AI_BORDER_COLORS[mark])
-    },
   })
   const aiActivity = new AiActivity({
     nameOf: (id) => {

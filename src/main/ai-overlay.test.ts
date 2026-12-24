@@ -74,7 +74,6 @@ function setup() {
       rects.set(l, r)
       calls.push(`bounds ${l}`)
     },
-    setBorder: (m) => void calls.push(`border ${m}`),
   })
   overlay.setSize('pill', input.pillSize)
   overlay.setSize('panel', input.panelSize)
@@ -92,10 +91,9 @@ describe('AiOverlay', () => {
     expect(calls).toEqual([])
   })
 
-  it('adds the layers in order, border color first, then changes only what moved', () => {
+  it('adds the layers in order, then changes only what moved', () => {
     const { overlay, stack, calls } = setup()
     overlay.update(shown)
-    expect(calls[0]).toBe('border control')
     expect(stack).toEqual(['top', 'bottom', 'left', 'right', 'pill', 'panel'])
     calls.length = 0
     overlay.update(shown)
@@ -111,7 +109,6 @@ describe('AiOverlay', () => {
     expect(stack).toEqual(['panel'])
     calls.length = 0
     overlay.update({ page, mark: 'view' })
-    expect(calls).toContain('border view')
     expect(stack).toEqual(['top', 'bottom', 'left', 'right', 'pill', 'panel'])
     overlay.update({ mark: null, panel: false })
     expect(stack).toEqual([])

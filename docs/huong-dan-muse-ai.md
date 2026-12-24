@@ -44,7 +44,7 @@ Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng 
 - Ô mật khẩu trên trang không bao giờ trả giá trị cho AI. Không có tool đọc cookie, tên đăng nhập hay mật khẩu đã lưu. AI còn quản lý được tài khoản, proxy, Thùng rác…: xem `docs/huong-dan-ghi-chu-ai.md`.
 - Chữ đọc từ trang là nội dung không tin cậy (trang có thể chứa câu lừa AI); tool đánh dấu rõ điều này.
 - Chưa làm: thao tác trong khung nhúng (iframe), kéo thả.
-- **Nhìn ra AI đang dùng tab nào** (từ 0.55.0): bảng nổi góc dưới phải cửa sổ, icon trước chấm xanh ở thanh bên, tab trang được khoanh, viền quanh trang và dòng báo ở giữa phía trên. Cam là AI đang điều khiển, xám là AI chỉ đọc hoặc chụp ảnh. Dấu hiệu tắt 10 giây sau lệnh cuối.
+- **Nhìn ra AI đang dùng tab nào** (từ 0.55.0): bảng nổi góc dưới phải cửa sổ, icon trước chấm xanh ở thanh bên, tab trang được khoanh, viền quanh trang và dòng báo ở giữa phía trên. Mọi dấu hiệu AI đều là hình robot và màu cam; dòng báo ghi rõ AI đang điều khiển hay chỉ xem (đọc, chụp ảnh). Dấu hiệu tắt 10 giây sau lệnh cuối.
 - **Dừng AI**: bấm Dừng ở bảng nổi hoặc trong trang. Lệnh đang chạy bị ngắt (việc trang đã nhận, như nút vừa bấm, thì không rút lại được), mọi lệnh sau tới tab đó bị từ chối kèm lý do, kể cả đọc. AI không tự bật lại được; chỉ anh bấm "Cho AI tiếp tục", hoặc tắt rồi mở lại Tabby.
 - Tab đang ẩn sau tab khác vẫn thao tác và chụp ảnh được (từ 0.33.0). Tab đã bị đóng để trả RAM thì Claude mở lại bằng `open_account_tab` với `background: true`.
 - Đây vẫn là tự động hóa trên muse.ai; điều khoản sử dụng của muse.ai do anh tự cân nhắc.

@@ -5,7 +5,7 @@ Chủ dự án giao ngày 2026-12-24: "Cần có dấu hiệu để biết AI đ
 ## Phạm vi
 
 - **Bảng nổi** góc dưới phải, thấy ở mọi màn: các tab AI đang dùng, đang làm gì, nút Dừng từng tab và mọi tab; thu nhỏ, kéo đi chỗ khác được; bấm tên thì tới tab đó. Tự hiện, tự ẩn; còn tab bị dừng thì vẫn hiện. Trang đang phủ kín màn hình thì ẩn.
-- **Thanh bên**: một icon robot trước chấm xanh cho mọi trạng thái: cam (điều khiển), xám (chỉ xem), mờ (đã dừng). Chủ dự án sửa sau khi xem ảnh thật: "Chỉ dùng 1 loại icon duy nhất về AI".
+- **Thanh bên**: một icon robot trước chấm xanh cho mọi trạng thái: luôn màu cam, đã dừng thì mờ. Chủ dự án sửa sau khi xem ảnh thật: "Chỉ dùng 1 loại icon duy nhất về AI", "Cần có màu đặc trưng cho AI, dùng màu cam như hiện tại. Từ icon, khung khoanh…".
 - **Thanh tab trang**: khoanh đúng trang AI dùng, kể cả khi đang xem trang khác.
 - **Trong trang**: viền quanh trang và dòng báo ở giữa phía trên, nổi trên trang (trang không bị đẩy hay đổi cỡ).
 - Dấu hiệu ở lại 10 giây sau lệnh cuối. Đã điều khiển thì trong cùng đợt vẫn là "điều khiển" dù lệnh sau chỉ đọc.
@@ -40,7 +40,7 @@ Sửa `src/main/ai-overlay.ts` (khung và kiểu đã có, giữ nguyên các ex
 - `pill`: khi có `page` và `mark` khác null; giữa theo chiều ngang của trang, sát mép trên của trang (`y = page.y`); rộng không quá `page.width`.
 - `panel`: khi `input.panel`; góc dưới phải của `window`, dịch theo `panelOffset`: `x = window.width - width + offset.x`, `y = window.height - height - (raised ? PANEL_RAISE : 0) + offset.y`; luôn nằm trọn trong cửa sổ (kẹp về 0 khi cửa sổ nhỏ hơn bảng).
 - Lớp `AiOverlay`: giữ `input` hiện tại, bắt đầu không hiện gì. `update(patch)` gộp vào input rồi áp; `setSize(part, size)` đổi `pillSize`/`panelSize` rồi áp; `movePanel(dx, dy)` cộng vào `panelOffset` **sau khi kẹp**: offset lưu lại phải đúng vị trí đang hiện (kéo quá mép rồi kéo ngược lại thì bảng đi theo ngay).
-- Áp: lớp mới cần hiện thì `add` rồi `setBounds`; đang hiện mà vùng đổi thì chỉ `setBounds`; vùng không đổi thì không gọi gì; không cần nữa thì `remove`. Đổi `mark` thì gọi `setBorder(mark)` trước khi hiện viền (chỉ khi mark là `control`/`view` và khác lần trước).
+- Áp: lớp mới cần hiện thì `add` rồi `setBounds`; đang hiện mà vùng đổi thì chỉ `setBounds`; vùng không đổi thì không gọi gì; không cần nữa thì `remove`. (Lúc giao có thêm `setBorder(mark)` để đổi màu viền; đã bỏ khi mọi dấu hiệu dùng một màu cam.)
 - Thứ tự `add` luôn theo `AI_LAYERS` (viền, dòng báo, bảng). `raise()`: `remove` rồi `add` lại mọi lớp đang hiện theo thứ tự đó (gọi khi có trang mới chèn lên trên); không đổi vùng.
 
 ## Task 2: Bảng nổi, dòng báo, icon trạng thái

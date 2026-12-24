@@ -6,7 +6,7 @@ bump: minor
 
 - Khi AI đang dùng một tab, app hiện rõ ở mọi màn: bảng nổi góc dưới phải ghi AI đang dùng tab nào và đang làm gì, có thể thu nhỏ, kéo đi chỗ khác, bấm tên để tới tab đó
 - Danh sách trình duyệt riêng có biểu tượng AI đứng trước chấm xanh; tab trang AI đang dùng được khoanh lại
-- Trong trang AI đang dùng có viền bao quanh và dòng báo ở giữa phía trên: màu cam là AI đang điều khiển, màu xám là AI chỉ xem
+- Trong trang AI đang dùng có viền bao quanh và dòng báo ở giữa phía trên, ghi rõ AI đang điều khiển hay chỉ xem; mọi dấu hiệu AI đều dùng một hình robot và màu cam
 - Có nút Dừng AI cho từng tab hoặc mọi tab: AI không đọc hay bấm được gì ở tab đó cho tới khi bạn bấm "Cho AI tiếp tục" hoặc mở lại app
 
 ## Developer

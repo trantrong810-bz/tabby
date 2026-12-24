@@ -46,7 +46,6 @@ export interface AiOverlayDeps {
   add(layer: AiLayerName): void
   remove(layer: AiLayerName): void
   setBounds(layer: AiLayerName, rect: Rect): void
-  setBorder(mark: 'control' | 'view'): void
 }
 
 function roundRect(rect: Rect): Rect {
@@ -141,7 +140,6 @@ export class AiOverlay {
   }
 
   private readonly rects = new Map<AiLayerName, Rect>()
-  private lastBorder: 'control' | 'view' | null = null
 
   constructor(private readonly deps: AiOverlayDeps) {}
 
@@ -204,12 +202,6 @@ export class AiOverlay {
         this.deps.remove(layer)
         this.rects.delete(layer)
       }
-    }
-
-    const mark = this.state.page ? this.state.mark : null
-    if ((mark === 'control' || mark === 'view') && mark !== this.lastBorder) {
-      this.lastBorder = mark
-      this.deps.setBorder(mark)
     }
 
     for (const layer of AI_LAYERS) {

@@ -185,9 +185,9 @@ const pill = await overlay('pill')
 const panel = await overlay('panel')
 const t = (vi, english) => (en ? english : vi)
 check('pill says viewing', /AI đang xem|AI is viewing/.test(await pill.innerText('.ai-pill')))
-check('grey frame on the page tab', (await page.locator('.page-tab.ai-view').count()) === 1)
+check('frame on the page tab', (await page.locator('.page-tab.ai-view').count()) === 1)
 console.log(`RAM: ${ramBefore} MB before the AI works, ${await ram()} MB with the AI layers`)
-check('grey border is really painted', /^(8c959f ?){3}$/.test(await frameColors()))
+check('border is really painted when viewing', /^(e08a00 ?){3}$/.test(await frameColors()))
 await shot('sau-chi-xem')
 
 // AI điều khiển.
