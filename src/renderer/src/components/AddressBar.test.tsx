@@ -56,6 +56,22 @@ describe('AddressBar', () => {
     expect(onReload).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps what is being typed when the loading page changes its address', async () => {
+    const { rerender, user } = await setup()
+    const input = screen.getByLabelText<HTMLInputElement>('Địa chỉ trang')
+    await user.click(input)
+    // Chưa gõ gì: vẫn chọn hết địa chỉ mới, gõ là thay luôn.
+    rerender({ ...base, url: 'https://www.facebook.com/home' })
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length])
+    await user.keyboard('muse')
+    expect(input.value).toBe('muse')
+    rerender({ ...base, url: 'https://www.facebook.com/home?x=1' })
+    expect(input.value).toBe('muse')
+    // Sang trang khác thì hiện địa chỉ của trang đó.
+    rerender({ ...base, url: 'https://a.vn/', activePageId: 9 })
+    expect(input.value).toBe('https://a.vn/')
+  })
+
   it('navigates to the typed address on Enter', async () => {
     const { onNavigate, user } = await setup()
     const input = screen.getByLabelText('Địa chỉ trang')

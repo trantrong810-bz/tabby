@@ -507,6 +507,15 @@
       "custom": "Màu khác…"
     }
   },
+  "find": {
+    "label": "Tìm chữ trong trang",
+    "input": "Tìm trong trang",
+    "next": "Kết quả sau",
+    "previous": "Kết quả trước",
+    "close": "Đóng thanh tìm",
+    "none": "Không thấy",
+    "count": "{{active}}/{{matches}}"
+  },
   "pages": {
     "label": "Trang trong tài khoản",
     "home": "Trang chủ",

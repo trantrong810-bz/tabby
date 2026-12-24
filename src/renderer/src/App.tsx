@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type {
   Account,
   AccountType,
+  FindResult,
   PageState,
   TabState,
   TabStatus,
@@ -16,6 +17,7 @@ import { UnsavedTabsDialog } from './components/UnsavedTabsDialog'
 import { SwitchAccountDialog } from './components/SwitchAccountDialog'
 import { AccountTypesDialog } from './components/AccountTypesDialog'
 import { AccountTypeForm } from './components/AccountTypeForm'
+import { FindBar } from './components/FindBar'
 import { PageStrip } from './components/PageStrip'
 import { AddressBar } from './components/AddressBar'
 import { SettingsScreen, type SettingsSection } from './components/SettingsScreen'
@@ -228,6 +230,9 @@ function UnlockedApp({
   const [addressFocus, setAddressFocus] = useState(0)
   // Gợi ý hoặc menu chuột phải của ô địa chỉ đang mở: ẩn trang web để nó không che.
   const [addressPopup, setAddressPopup] = useState(false)
+  /** Thanh tìm đang mở cho trang nào; `n` tăng mỗi lần bấm Ctrl+F. */
+  const [find, setFind] = useState<{ browserId: number; pageId: number; n: number } | null>(null)
+  const [findResult, setFindResult] = useState<FindResult | null>(null)
   const [credentialPopup, setCredentialPopup] = useState(false)
   const [pickerPopup, setPickerPopup] = useState(false)
   const [proxyPopup, setProxyPopup] = useState(false)
@@ -257,7 +262,7 @@ function UnlockedApp({
     window.addEventListener('keydown', onKey)
     const unsubscribe = window.api.onShortcut((name) => {
       if (name === 'address') setAddressFocus((n) => n + 1)
-      else setPaletteOpen(true)
+      else if (name === 'palette') setPaletteOpen(true)
     })
     return () => {
       window.removeEventListener('keydown', onKey)
@@ -419,7 +424,7 @@ function UnlockedApp({
   ]
 
   const cookieOpen = activeTab !== null && cookieFor === activeTab.id
-  const pageHidden =
+  const dialogOpen =
     modal !== null ||
     typesOpen ||
     whatsNew !== null ||
@@ -428,7 +433,6 @@ function UnlockedApp({
     settingsOpen ||
     trashOpen ||
     downloadsOpen ||
-    addressPopup ||
     credentialPopup ||
     pickerPopup ||
     proxyPopup ||
@@ -436,6 +440,47 @@ function UnlockedApp({
     leavingPages.length > 0 ||
     savePopup ||
     cookieOpen
+  const pageHidden = dialogOpen || addressPopup
+
+  // Phím tắt như Chrome (docs/plans/phim-tat-chrome.md): chỉ khi đang ở vùng trang web, không có hộp nào mở.
+  const shownTab = accountsScreen || proxyScreen ? null : activeTab
+  const shortcutTab = dialogOpen ? null : shownTab
+  const shortcutId = shortcutTab?.id ?? null
+  const shortcutPage = shortcutTab?.activePageId ?? null
+  // Sang trang khác thì đóng thanh tìm, như Chrome (mỗi tab một thanh).
+  if (find && (find.browserId !== shownTab?.id || find.pageId !== shownTab.activePageId))
+    setFind(null)
+  const findOpen = find !== null
+  useEffect(
+    () =>
+      window.api.onShortcut((name) => {
+        if (shortcutId === null || shortcutPage === null) return
+        if (name === 'palette' || name === 'address') return
+        if (name === 'find') {
+          setFind((prev) => ({
+            browserId: shortcutId,
+            pageId: shortcutPage,
+            n: (prev?.n ?? 0) + 1,
+          }))
+          return
+        }
+        void window.api
+          .runPageShortcut(shortcutId, name)
+          .then((done) => {
+            if (!done) return
+            if (name === 'newPage') setAddressFocus((n) => n + 1)
+            // Con trỏ đã về trang web: ô đang gõ dở ở khung app thôi nhận chữ.
+            else if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+          })
+          .catch(() => undefined)
+      }),
+    [shortcutId, shortcutPage],
+  )
+  useEffect(() => window.api.onFindResult(setFindResult), [])
+  useEffect(() => {
+    if (!findOpen) return
+    return () => void window.api.stopFind(false).catch(() => undefined)
+  }, [findOpen])
 
   return (
     <div className="app">
@@ -668,6 +713,20 @@ function UnlockedApp({
                   <CredentialBar account={activeAccount} onPopupChange={setCredentialPopup} />
                 )}
               </div>
+            )}
+            {activeTab && find && (
+              <FindBar
+                key={find.pageId}
+                focusSignal={find.n}
+                result={findResult}
+                onFind={(text, forward) => {
+                  void window.api.findInPage(find.browserId, text, forward).catch(() => undefined)
+                }}
+                onClose={() => {
+                  void window.api.stopFind(true).catch(() => undefined)
+                  setFind(null)
+                }}
+              />
             )}
             {activeTab ? (
               <TabArea hidden={pageHidden} />

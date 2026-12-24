@@ -141,6 +141,13 @@ export interface BlankBrowser {
   proxyId: number | null
 }
 
+/** Kết quả tìm chữ trong trang (Ctrl+F). */
+export interface FindResult {
+  matches: number
+  /** Đang đứng ở chỗ thứ mấy, từ 1. */
+  active: number
+}
+
 export interface TabState {
   /** = accountId; số âm là trình duyệt "Trống". */
   id: number

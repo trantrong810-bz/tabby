@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.58.0 — 2026-12-25
+
+- Bấm Ctrl+F để tìm chữ trong trang; Enter tới chỗ sau, Shift+Enter về chỗ trước, Esc để đóng
+- Dùng phím tắt tab như Chrome: Ctrl+T mở tab mới, Ctrl+W đóng tab, Ctrl+Tab chuyển tab, Ctrl+Shift+T mở lại tab vừa đóng
+- Bấm Ctrl+W không còn làm tắt cả Tabby
+- Chữ bạn đang gõ ở ô địa chỉ không còn bị mất khi trang tải xong
+- Claude và AI agent có thể mở lại tab vừa đóng
+
 ## 0.57.0 — 2026-12-25
 
 - Chọn giao diện Hiện đại, Sáng, Tối hoặc theo Windows ở Cài đặt › Chung; bấm là đổi ngay và được nhớ cho lần sau

@@ -21,6 +21,7 @@ import type {
   CookieRecord,
   CopyField,
   DownloadEntry,
+  FindResult,
   LockSnapshot,
   McpAuditEntry,
   McpStatus,
@@ -127,6 +128,9 @@ export const IPC = {
   tabsOpenHomePage: 'tabs:openHomePage',
   tabsActivatePage: 'tabs:activatePage',
   tabsClosePage: 'tabs:closePage',
+  tabsPageShortcut: 'tabs:pageShortcut',
+  findStart: 'find:start',
+  findStop: 'find:stop',
   tabsZoom: 'tabs:zoom',
   tabsSetArea: 'tabs:setArea',
   tabsOpenTest: 'tabs:openTest',
@@ -238,6 +242,8 @@ export const IPC_EVENTS = {
   vaultChanged: 'vault:changed',
   /** Phím tắt bấm khi trang web của tab đang giữ bàn phím (main bắt rồi chuyển cho giao diện). */
   shortcut: 'app:shortcut',
+  /** Số chỗ khớp của lần tìm trong trang (FindResult), null khi thôi tìm hoặc trang vừa đổi. */
+  findResult: 'find:result',
   /** Danh sách tải đổi (lượt mới, tiến độ tối đa 2 lần/giây, xong, hủy). */
   downloadsChanged: 'downloads:changed',
   /** Số cookie của một tài khoản đang mở vừa đổi (accountId, số cookie). */
@@ -491,6 +497,17 @@ export interface TabsApi {
   activatePage: (accountId: number, pageId: number) => Promise<void>
   /** Đóng một trang; trang chủ không đóng được (main ném lỗi). */
   closePage: (accountId: number, pageId: number) => Promise<void>
+  /**
+   * Phím tắt tab trang của trình duyệt đang xem; làm xong thì con trỏ về trang (tab mới thì về khung app,
+   * cho ô địa chỉ). Trả false khi không có gì để làm (chỉ còn trang chủ, đủ số tab...).
+   */
+  runPageShortcut: (browserId: number, action: PageShortcut) => Promise<boolean>
+  /** Tìm chữ ở trang đang xem; cùng chữ thì tới chỗ sau/trước, chữ trống thì thôi tìm. */
+  findInPage: (browserId: number, text: string, forward: boolean) => Promise<void>
+  /** Thôi tìm; `focusPage`: đưa con trỏ về trang. */
+  stopFind: (focusPage: boolean) => Promise<void>
+  /** Trả hàm hủy đăng ký. */
+  onFindResult: (listener: (result: FindResult | null) => void) => () => void
   /** Phóng to ('in'), thu nhỏ ('out') hoặc về 100% ('reset') trang đang xem; mức được nhớ theo trang web. */
   zoomTab: (accountId: number, action: 'in' | 'out' | 'reset') => Promise<void>
   /** Vùng đặt trang web; null = ẩn trang (ví dụ khi đang mở hộp thoại). */
@@ -516,12 +533,25 @@ export interface TabsApi {
   getTabLifecycle: () => Promise<TabLifecycleSettings>
   /** Lưu và áp dụng ngay (lần kiểm tra kế tiếp, tối đa 30 giây). */
   setTabLifecycle: (settings: TabLifecycleSettings) => Promise<TabLifecycleSettings>
-  /** Phím tắt của app bấm trong trang web (hiện chỉ có Ctrl+K = 'palette'). Trả hàm hủy đăng ký. */
+  /** Phím tắt của app do main bắt. Trả hàm hủy đăng ký. */
   onShortcut: (listener: (name: AppShortcut) => void) => () => void
 }
 
 /** Phím tắt main chuyển cho giao diện. */
-export type AppShortcut = 'palette' | 'address'
+export type AppShortcut = 'palette' | 'address' | 'find' | PageShortcut
+
+/** Phím tắt tab trang như Chrome (src/main/shortcuts.ts, `pageShortcut`). */
+export const PAGE_SHORTCUTS = [
+  'newPage',
+  'closePage',
+  'nextPage',
+  'previousPage',
+  'reopenPage',
+] as const
+export type PageShortcut = (typeof PAGE_SHORTCUTS)[number]
+
+/** Chữ tìm trong trang dài tối đa. */
+export const MAX_FIND_TEXT = 500
 
 /** Đo RAM. */
 export interface MetricsApi {

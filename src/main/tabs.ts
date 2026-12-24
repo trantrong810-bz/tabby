@@ -1,7 +1,7 @@
 // Quản lý tab: mỗi tài khoản một WebContentsView với partition riêng.
 // Phần bảo mật (secureWebContents: popup, điều hướng) CHỈ CLAUDE sửa.
 import type { WebContents } from 'electron'
-import { NotFoundError } from '../shared/ipc-contract'
+import { NotFoundError, type PageShortcut } from '../shared/ipc-contract'
 import type {
   BlankBrowser,
   PageState,
@@ -11,6 +11,7 @@ import type {
   TabsSnapshot,
 } from '../shared/types'
 import { PAGE_RADIUS } from '../shared/theme'
+import { ClosedPages } from './closed-pages'
 import { FullScreen } from './full-screen'
 import { isWebUrl, partitionFor } from './partitions'
 import { PROXY_ERROR_PREFIX } from './proxy-error-page'
@@ -189,6 +190,8 @@ export class TabManager {
   /** Kích thước gần nhất của vùng trang; tab ẩn vẫn giữ cỡ này để MCP chụp ảnh được. */
   private lastArea: Rect = { x: 0, y: 0, width: 1280, height: 800 }
   private nextPageId = 1
+  /** Trang vừa đóng, để mở lại (Ctrl+Shift+T). */
+  private readonly closedPages = new ClosedPages()
   /** Trang đang chiếm cả màn hình (nút toàn màn hình của YouTube...). */
   private readonly fullScreen = new FullScreen<TabView>({
     exitPage: (view) => {
@@ -312,6 +315,7 @@ export class TabManager {
     this.create(toId, from.slot)
     this.tabs.delete(fromId)
     for (const page of from.pages) if (page.view) this.destroyView(page.view)
+    this.closedPages.forget(fromId)
     if (this.activeId === fromId) this.activeId = toId
     this.deps.onClosed?.(fromId)
     this.layout()
@@ -398,6 +402,8 @@ export class TabManager {
     const page = this.getPage(entry, pageId)
     if (page.home) throw new Error('the home page of an account cannot be closed')
     const index = entry.pages.indexOf(page)
+    const { url, title } = pageState(page)
+    if (isWebUrl(url)) this.closedPages.push(accountId, { url, title, index })
     entry.pages.splice(index, 1)
     if (page.view) this.destroyView(page.view)
     if (entry.activePageId === pageId) {
@@ -409,6 +415,41 @@ export class TabManager {
     }
     this.layout()
     this.publish()
+  }
+
+  /** Mở lại trang vừa đóng, đúng chỗ cũ, và chuyển sang. Trả null nếu không còn hoặc đã đủ MAX_PAGES. */
+  reopenPage(accountId: number): number | null {
+    const entry = this.get(accountId)
+    if (entry.pages.length >= MAX_PAGES) return null
+    const closed = this.closedPages.pop(accountId)
+    return closed ? this.addPage(accountId, entry, closed.url, false, closed) : null
+  }
+
+  /** Phím tắt tab trang như Chrome. Trả false nếu không có gì để làm. */
+  runPageShortcut(accountId: number, action: PageShortcut): boolean {
+    const entry = this.get(accountId)
+    const { pages } = entry
+    const index = pages.indexOf(activePage(entry))
+    switch (action) {
+      case 'newPage':
+        // Đủ số trang thì openPage tải đè lên trang đang xem: phím tắt không được làm vậy.
+        if (pages.length >= MAX_PAGES) return false
+        this.openHomePage(accountId)
+        return true
+      case 'closePage':
+        if (pages[index]!.home) return false
+        this.closePage(accountId, pages[index]!.id)
+        return true
+      case 'reopenPage':
+        return this.reopenPage(accountId) !== null
+      case 'nextPage':
+      case 'previousPage': {
+        if (pages.length < 2) return false
+        const step = action === 'nextPage' ? 1 : -1
+        this.activatePage(accountId, pages[(index + step + pages.length) % pages.length]!.id)
+        return true
+      }
+    }
   }
 
   /** Tài khoản vừa được ghim "luôn chạy": mở ở nền, đánh thức hoặc tải lại cho chạy ngay. */
@@ -481,6 +522,7 @@ export class TabManager {
     if (!entry) return
     this.tabs.delete(accountId)
     for (const page of entry.pages) if (page.view) this.destroyView(page.view)
+    this.closedPages.forget(accountId)
     this.deps.onClosed?.(accountId)
     if (this.activeId === accountId) this.activeId = [...this.tabs.keys()].at(-1) ?? null
     // Tab mới được chọn có thể đang ngủ hoặc đã đóng: đánh thức/tải lại.
@@ -683,9 +725,21 @@ export class TabManager {
     return page
   }
 
-  private addPage(accountId: number, entry: TabEntry, url: string, background: boolean): number {
-    const page: PageEntry = { id: this.nextPageId++, home: false, view: null, url, title: '' }
-    entry.pages.push(page)
+  private addPage(
+    accountId: number,
+    entry: TabEntry,
+    url: string,
+    background: boolean,
+    at: { index: number; title: string } = { index: entry.pages.length, title: '' },
+  ): number {
+    const page: PageEntry = {
+      id: this.nextPageId++,
+      home: false,
+      view: null,
+      url,
+      title: at.title,
+    }
+    entry.pages.splice(at.index, 0, page)
     if (!background) {
       entry.activePageId = page.id
       entry.lastUsedAt = this.now()

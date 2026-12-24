@@ -1,6 +1,13 @@
 // Đăng ký kênh IPC. Kiểm tra người gửi + dữ liệu vào ở đây. CHỈ CLAUDE sửa file này.
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
-import { IPC, IPC_WHEN_LOCKED, LockedError, type Repository } from '../shared/ipc-contract'
+import {
+  IPC,
+  IPC_WHEN_LOCKED,
+  LockedError,
+  MAX_FIND_TEXT,
+  PAGE_SHORTCUTS,
+  type Repository,
+} from '../shared/ipc-contract'
 import {
   validateBrowserIds,
   validateOffset,
@@ -106,6 +113,7 @@ export type TabController = Pick<
   | 'openHomePage'
   | 'activatePage'
   | 'closePage'
+  | 'runPageShortcut'
   | 'zoom'
   | 'setArea'
   | 'has'
@@ -117,6 +125,16 @@ export interface BlankController {
   save(browserId: number, pageId: number, typeId: number): Promise<number>
   /** Ném NotFoundError nếu không có trình duyệt hoặc proxy đó. */
   setProxy(browserId: number, proxyId: number | null): Promise<void>
+}
+
+/** Tìm chữ trong trang và con trỏ bàn phím (main/index.ts, main/page-find.ts). */
+export interface PageKeysController {
+  find(browserId: number, text: string, forward: boolean): void
+  stopFind(): void
+  /** Đưa con trỏ về trang đang xem. */
+  focusPage(): void
+  /** Giữ con trỏ ở khung app lúc tab vừa mở của trình duyệt này đang tải. */
+  focusAddress(browserId: number): void
 }
 
 /** Dấu hiệu AI và nút Dừng AI (main/mcp/activity.ts, main/ai-overlay.ts). */
@@ -352,6 +370,7 @@ export function registerIpc(
   ai: AiController,
   muse: MuseController,
   theme: Pick<ThemeController, 'state' | 'set'>,
+  pageKeys: PageKeysController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -596,6 +615,25 @@ export function registerIpc(
   handle(IPC.tabsClosePage, (id, pageId) =>
     tabs.closePage(validateBrowserId(id), validateId(pageId)),
   )
+  handle(IPC.tabsPageShortcut, (id, action) => {
+    const shortcut = PAGE_SHORTCUTS.find((name) => name === action)
+    if (!shortcut) throw new ValidationError('action', 'is not a page shortcut')
+    const browserId = validateBrowserId(id)
+    if (!tabs.runPageShortcut(browserId, shortcut)) return false
+    if (shortcut === 'newPage') pageKeys.focusAddress(browserId)
+    else pageKeys.focusPage()
+    return true
+  })
+  handle(IPC.findStart, (id, text, forward) => {
+    if (typeof text !== 'string' || text.length > MAX_FIND_TEXT)
+      throw new ValidationError('text', `must be text of at most ${MAX_FIND_TEXT} characters`)
+    pageKeys.find(validateBrowserId(id), text, validateBoolean(forward))
+  })
+  handle(IPC.findStop, (focusPage) => {
+    const focus = validateBoolean(focusPage)
+    pageKeys.stopFind()
+    if (focus) pageKeys.focusPage()
+  })
   handle(IPC.tabsZoom, (id, action) => {
     if (!isZoomAction(action)) throw new ValidationError('action', 'must be in, out or reset')
     tabs.zoom(validateBrowserId(id), action)

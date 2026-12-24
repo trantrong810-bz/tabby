@@ -1043,3 +1043,93 @@ describe('full screen pages', () => {
     expect(allowed(view.webContents)).toBe(false)
   })
 })
+
+describe('page shortcuts', () => {
+  const state = (tabs: TabManager, id = 1) => tabs.snapshot().tabs.find((t) => t.id === id)!
+  const urls = (tabs: TabManager, id = 1) => state(tabs, id).pages.map((p) => p.url)
+  const activeUrl = (tabs: TabManager) => state(tabs).url
+
+  it('Ctrl+Tab and Ctrl+Shift+Tab go round the pages', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    expect(tabs.runPageShortcut(1, 'nextPage')).toBe(false)
+    tabs.openPage(1, 'https://a.vn/', true)
+    tabs.openPage(1, 'https://b.vn/', true)
+    expect(tabs.runPageShortcut(1, 'nextPage')).toBe(true)
+    expect(activeUrl(tabs)).toBe('https://a.vn/')
+    tabs.runPageShortcut(1, 'nextPage')
+    tabs.runPageShortcut(1, 'nextPage')
+    expect(activeUrl(tabs)).toBe('https://www.facebook.com/')
+    tabs.runPageShortcut(1, 'previousPage')
+    expect(activeUrl(tabs)).toBe('https://b.vn/')
+  })
+
+  it('Ctrl+W closes the active page but never the home page or the browser', () => {
+    const { tabs, onClosed } = setup()
+    tabs.open(1)
+    tabs.openPage(1, 'https://a.vn/')
+    expect(tabs.runPageShortcut(1, 'closePage')).toBe(true)
+    expect(urls(tabs)).toEqual(['https://www.facebook.com/'])
+    expect(tabs.runPageShortcut(1, 'closePage')).toBe(false)
+    expect(tabs.has(1)).toBe(true)
+    expect(onClosed).not.toHaveBeenCalled()
+  })
+
+  it('Ctrl+T opens the home page, and does nothing with 10 pages instead of loading over one', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    expect(tabs.runPageShortcut(1, 'newPage')).toBe(true)
+    expect(urls(tabs)).toEqual(['https://www.facebook.com/', 'https://www.facebook.com/'])
+    for (let n = 3; n <= 10; n++) tabs.openPage(1, `https://x.vn/${n}`)
+    expect(tabs.runPageShortcut(1, 'newPage')).toBe(false)
+    expect(activeUrl(tabs)).toBe('https://x.vn/10')
+  })
+
+  it('Ctrl+Shift+T reopens closed pages at their old place, newest first', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    const a = tabs.openPage(1, 'https://a.vn/')
+    const b = tabs.openPage(1, 'https://b.vn/')
+    tabs.openPage(1, 'https://c.vn/')
+    tabs.closePage(1, a)
+    tabs.closePage(1, b)
+    expect(tabs.runPageShortcut(1, 'reopenPage')).toBe(true)
+    expect(activeUrl(tabs)).toBe('https://b.vn/')
+    tabs.runPageShortcut(1, 'reopenPage')
+    expect(urls(tabs)).toEqual([
+      'https://www.facebook.com/',
+      'https://a.vn/',
+      'https://b.vn/',
+      'https://c.vn/',
+    ])
+    expect(tabs.runPageShortcut(1, 'reopenPage')).toBe(false)
+  })
+
+  it('keeps the closed page for later when 10 pages are open', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    tabs.closePage(1, tabs.openPage(1, 'https://a.vn/'))
+    let last = 0
+    for (let n = 2; n <= 10; n++) last = tabs.openPage(1, `https://x.vn/${n}`)
+    expect(tabs.reopenPage(1)).toBeNull()
+    tabs.closePage(1, last)
+    tabs.runPageShortcut(1, 'reopenPage')
+    tabs.closePage(1, state(tabs).activePageId)
+    tabs.runPageShortcut(1, 'reopenPage')
+    expect(activeUrl(tabs)).toBe('https://x.vn/10')
+  })
+
+  it('forgets closed pages with their browser, so another account never gets them', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    tabs.closePage(1, tabs.openPage(1, 'https://a.vn/'))
+    tabs.close(1)
+    tabs.open(1)
+    expect(tabs.runPageShortcut(1, 'reopenPage')).toBe(false)
+    tabs.closePage(1, tabs.openPage(1, 'https://a.vn/'))
+    tabs.switchAccount(1, 2)
+    expect(tabs.runPageShortcut(2, 'reopenPage')).toBe(false)
+    tabs.switchAccount(2, 1)
+    expect(tabs.runPageShortcut(1, 'reopenPage')).toBe(false)
+  })
+})

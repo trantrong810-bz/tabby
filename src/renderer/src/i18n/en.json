@@ -507,6 +507,15 @@
       "custom": "Other color…"
     }
   },
+  "find": {
+    "label": "Find text in the page",
+    "input": "Find in page",
+    "next": "Next match",
+    "previous": "Previous match",
+    "close": "Close the find bar",
+    "none": "No matches",
+    "count": "{{active}}/{{matches}}"
+  },
   "pages": {
     "label": "Pages in this account",
     "home": "Home",

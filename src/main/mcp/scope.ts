@@ -68,6 +68,8 @@ export interface ToolDeps {
     openPage(accountId: number, url: string, background?: boolean): number
     activatePage(accountId: number, pageId: number): void
     closePage(accountId: number, pageId: number): void
+    /** Mở lại trang vừa đóng; null nếu không còn hoặc đã đủ số trang. */
+    reopenPage(accountId: number): number | null
     goBack(accountId: number): void
     goForward(accountId: number): void
     reload(accountId: number): void

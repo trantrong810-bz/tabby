@@ -50,6 +50,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-24: **dấu hiệu AI đang dùng tab và nút Dừng AI** (0.55.0, `docs/plans/dau-hieu-ai.md`): trạng thái và chặn ở `src/main/mcp/activity.ts`, lớp nổi trên trang ở `src/main/ai-overlay.ts`.
 - 2026-12-25: **theo dõi tài khoản Muse** (0.56.0, `docs/plans/theo-doi-muse.md`): cột Hạn mức, Video, Tác vụ ở Quản lý tài khoản; đọc ở trang ẩn (`src/main/muse-reader.ts`), 3 tool MCP ở `src/main/mcp/muse-tools.ts` (tổng 61).
 - 2026-12-25: **theme Sáng, Tối, Hiện đại** (0.57.0, `docs/plans/theme.md`): chọn ở Cài đặt › Chung, mặc định Hiện đại, thay hẳn "Than chì"; `src/main/theme.ts` giữ theme, màu ở bốn khối token đầu `styles.css`; 2 tool MCP (tổng 63).
+- 2026-12-25: **phím tắt như Chrome** (`docs/plans/phim-tat-chrome.md`): Ctrl+F (thanh tìm `FindBar`, `src/main/page-find.ts`), Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+T (`src/main/closed-pages.ts`); phím tab trang bắt trước trang, Ctrl+F qua mục menu ẩn để Google Sheets, Docs được dùng trước; tool `reopen_closed_page` (tổng 64).
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn

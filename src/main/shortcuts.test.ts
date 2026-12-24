@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { isAddressBarShortcut, isPaletteShortcut, type ShortcutInput } from './shortcuts'
+import {
+  isAddressBarShortcut,
+  isPaletteShortcut,
+  pageShortcut,
+  type ShortcutInput,
+} from './shortcuts'
 
 const key = (patch: Partial<ShortcutInput>): ShortcutInput => ({
   type: 'keyDown',
@@ -49,5 +54,27 @@ describe('isAddressBarShortcut', () => {
     expect(isAddressBarShortcut(k('l', { control: true, shift: true }))).toBe(false)
     expect(isAddressBarShortcut(k('F6', { control: true }))).toBe(false)
     expect(isAddressBarShortcut(k('d', { control: true }))).toBe(false)
+  })
+})
+
+describe('pageShortcut', () => {
+  it('names the tab shortcuts of Chrome', () => {
+    expect(pageShortcut(key({ key: 't' }))).toBe('newPage')
+    expect(pageShortcut(key({ key: 'T', shift: true }))).toBe('reopenPage')
+    expect(pageShortcut(key({ key: 'w' }))).toBe('closePage')
+    expect(pageShortcut(key({ key: 'W' }))).toBe('closePage')
+    expect(pageShortcut(key({ key: 'Tab' }))).toBe('nextPage')
+    expect(pageShortcut(key({ key: 'Tab', shift: true }))).toBe('previousPage')
+    expect(pageShortcut(key({ key: 't', control: false, meta: true }))).toBe('newPage')
+  })
+
+  it('ignores other keys, key up and extra modifiers', () => {
+    expect(pageShortcut(key({ key: 'f' }))).toBeNull()
+    expect(pageShortcut(key({ key: 't', type: 'keyUp' }))).toBeNull()
+    expect(pageShortcut(key({ key: 't', control: false }))).toBeNull()
+    expect(pageShortcut(key({ key: 'Tab', control: false }))).toBeNull()
+    expect(pageShortcut(key({ key: 'Tab', control: false, meta: true }))).toBeNull()
+    expect(pageShortcut(key({ key: 'w', shift: true }))).toBeNull()
+    for (const k of ['t', 'w', 'Tab']) expect(pageShortcut(key({ key: k, alt: true }))).toBeNull()
   })
 })

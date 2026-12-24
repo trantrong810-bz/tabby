@@ -105,6 +105,7 @@ function setup(answer: ApprovalResult = 'allowed') {
     openPage: vi.fn(() => 7),
     activatePage: vi.fn(),
     closePage: vi.fn(),
+    reopenPage: vi.fn((): number | null => 8),
     goBack: vi.fn(),
     goForward: vi.fn(),
     reload: vi.fn(),
@@ -815,6 +816,13 @@ describe('MCP management tools', () => {
     expect(tabCalls.activatePage).toHaveBeenCalledWith(a1.id, 5)
     await run('close_page', { account_id: a1.id, page_id: 5 })
     expect(tabCalls.closePage).toHaveBeenCalledWith(a1.id, 5)
+    expect((await run('reopen_closed_page', { account_id: a1.id })).json()).toMatchObject({
+      page_id: 8,
+      loaded: true,
+    })
+    tabCalls.reopenPage.mockReturnValueOnce(null)
+    const none = await run('reopen_closed_page', { account_id: a1.id })
+    expect(none.res.isError).toBe(true)
     await run('reload_tab', { account_id: a1.id })
     expect(tabCalls.reload).toHaveBeenCalledWith(a1.id)
     expect((await run('go_back', { account_id: a1.id })).text).toMatch(/no page to go back/)
@@ -828,6 +836,7 @@ describe('MCP management tools', () => {
     for (const id of [a2.id, m1.id, 999]) {
       for (const [name, args] of [
         ['open_page', { account_id: id, url: 'https://x/' }],
+        ['reopen_closed_page', { account_id: id }],
         ['reload_tab', { account_id: id }],
         ['switch_browser_account', { account_id: id, to_account_id: id }],
         ['set_account_secrets', { account_id: id, password: 'x' }],

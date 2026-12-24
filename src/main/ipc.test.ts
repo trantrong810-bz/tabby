@@ -60,6 +60,7 @@ function setup() {
     openHomePage: vi.fn(),
     activatePage: vi.fn(),
     closePage: vi.fn(),
+    runPageShortcut: vi.fn(() => true),
     zoom: vi.fn(),
     setArea: vi.fn(),
     has: vi.fn((id: number) => id === 11),
@@ -197,6 +198,7 @@ function setup() {
     raisePanel: vi.fn(),
   }
   const muse = { list: vi.fn(() => []), request: vi.fn() }
+  const pageKeys = { find: vi.fn(), stopFind: vi.fn(), focusPage: vi.fn(), focusAddress: vi.fn() }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -220,6 +222,7 @@ function setup() {
     ai,
     muse,
     theme,
+    pageKeys,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -227,6 +230,7 @@ function setup() {
     handlers,
     repo,
     tabs,
+    pageKeys,
     metrics,
     mcp,
     updates,
@@ -1011,5 +1015,33 @@ describe('Muse usage IPC', () => {
       expect(() => call(IPC.museRead, 'app://ok', bad)).toThrow(ValidationError)
     expect(() => call(IPC.museRead, 'https://muse.ai/', [3])).toThrow()
     expect(() => call(IPC.museList, 'https://muse.ai/')).toThrow()
+  })
+})
+
+describe('page shortcuts and find in page', () => {
+  it('run the shortcut, then put the cursor back in the page or in the app', () => {
+    const { call, tabs, pageKeys } = setup()
+    expect(call(IPC.tabsPageShortcut, 'app://ok', -1, 'nextPage')).toBe(true)
+    expect(tabs.runPageShortcut).toHaveBeenCalledWith(-1, 'nextPage')
+    expect(pageKeys.focusPage).toHaveBeenCalledTimes(1)
+    call(IPC.tabsPageShortcut, 'app://ok', 3, 'newPage')
+    expect(pageKeys.focusAddress).toHaveBeenCalledWith(3)
+    tabs.runPageShortcut.mockReturnValueOnce(false)
+    expect(call(IPC.tabsPageShortcut, 'app://ok', 3, 'closePage')).toBe(false)
+    expect(pageKeys.focusPage).toHaveBeenCalledTimes(1)
+    expect(() => call(IPC.tabsPageShortcut, 'app://ok', 3, 'quit')).toThrow(ValidationError)
+  })
+
+  it('check the text to find and focus the page only when asked', () => {
+    const { call, pageKeys } = setup()
+    call(IPC.findStart, 'app://ok', 3, 'an', false)
+    expect(pageKeys.find).toHaveBeenCalledWith(3, 'an', false)
+    for (const text of [null, 5, 'x'.repeat(501)])
+      expect(() => call(IPC.findStart, 'app://ok', 3, text, true)).toThrow(ValidationError)
+    call(IPC.findStop, 'app://ok', false)
+    expect(pageKeys.stopFind).toHaveBeenCalledTimes(1)
+    expect(pageKeys.focusPage).not.toHaveBeenCalled()
+    call(IPC.findStop, 'app://ok', true)
+    expect(pageKeys.focusPage).toHaveBeenCalledTimes(1)
   })
 })
