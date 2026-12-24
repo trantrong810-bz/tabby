@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.54.1 — 2026-12-25
+
+Release: urgent
+
+### Developer
+
+- Stdio bridge treats a missing `mcp.enabled` as on, like `McpController`; only `'0'` means off
+
+### Commits
+
+#### Fixes
+
+- 554167d fix(mcp): treat a never-set MCP switch as on in the stdio bridge
+
 ## 0.54.0 — 2026-12-24
 
 ### Developer
