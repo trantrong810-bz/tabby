@@ -134,15 +134,17 @@ describe('AccountsTable', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
   })
 
-  it('shows "Cho AI thấy (MCP)" as a box that toggles right in the table', async () => {
+  it('shows "Cho AI sử dụng (MCP)" as a box that toggles right in the table', async () => {
     const { user, onToggleMcp } = await setup({
       columns: ['id', 'mcp'],
       accounts: [makeAccount(12), makeAccount(13, { mcpEnabled: false })],
       typeNames: { 1: 'Facebook' },
     })
-    const on = screen.getByRole<HTMLInputElement>('checkbox', { name: /^Cho AI thấy \(MCP\): #12/ })
+    const on = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: /^Cho AI sử dụng \(MCP\): #12/,
+    })
     const off = screen.getByRole<HTMLInputElement>('checkbox', {
-      name: /^Cho AI thấy \(MCP\): #13/,
+      name: /^Cho AI sử dụng \(MCP\): #13/,
     })
     expect([on.checked, off.checked]).toEqual([true, false])
     expect([on.disabled, off.disabled]).toEqual([false, false])
@@ -155,7 +157,7 @@ describe('AccountsTable', () => {
 
   it('explains in the MCP header that AI never reads sign-in details, without sorting', async () => {
     const { user, onSort } = await setup({ columns: ['id', 'mcp'] })
-    await user.click(screen.getByRole('button', { name: 'Về cột Cho AI thấy (MCP)' }))
+    await user.click(screen.getByRole('button', { name: 'Về cột Cho AI sử dụng (MCP)' }))
     expect(screen.getByRole('tooltip').textContent).toMatch(
       /không bao giờ đọc được thông tin đăng nhập.*theo chỉ định/,
     )
@@ -169,7 +171,7 @@ describe('AccountsTable', () => {
       typeNames: { 1: 'Facebook' },
       typeMcpOff: [1],
     })
-    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: /^Cho AI thấy/ })
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: /^Cho AI sử dụng/ })
     expect([box.checked, box.disabled]).toEqual([true, true])
     expect(screen.getByTitle(/^Loại Facebook đang tắt cho AI/).contains(box)).toBe(true)
     await user.click(box)

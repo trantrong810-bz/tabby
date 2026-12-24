@@ -4,8 +4,8 @@ bump: minor
 
 ## User
 
-- Quản lý tài khoản có thêm cột "Cho AI thấy (MCP)": tick hoặc bỏ tick để cho hay không cho AI thấy từng tài khoản, tài khoản mới được tick sẵn
-- Chuột phải vào các tài khoản đang chọn để cho hoặc không cho AI thấy cùng lúc
+- Quản lý tài khoản có thêm cột "Cho AI sử dụng (MCP)": tick hoặc bỏ tick để cho hay không cho AI sử dụng từng tài khoản, tài khoản mới được tick sẵn
+- Chuột phải vào các tài khoản đang chọn để cho hoặc không cho AI sử dụng cùng lúc
 - Chữ (i) cạnh tên cột nhắc rằng AI không đọc được thông tin đăng nhập đã lưu và chỉ điều khiển theo chỉ định của bạn
 - Màn "Tài khoản agent được thấy" trong Cài đặt giờ là bảng theo loại tài khoản, gọn hơn; bấm vào ghi chú cho AI để xem hết và sửa
 

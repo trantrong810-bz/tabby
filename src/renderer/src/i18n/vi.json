@@ -195,7 +195,7 @@
     "copy": "Sao chép",
     "copied": "Đã sao chép",
     "scope": "Tài khoản agent được thấy",
-    "scopeHint": "Mọi loại bật sẵn; bỏ tích loại mà bạn không muốn agent thấy. Từng tài khoản thì bật, tắt ở cột “Cho AI thấy (MCP)” trong Quản lý tài khoản.",
+    "scopeHint": "Mọi loại bật sẵn; bỏ tích loại mà bạn không muốn agent thấy. Từng tài khoản thì bật, tắt ở cột “Cho AI sử dụng (MCP)” trong Quản lý tài khoản.",
     "noTypes": "Chưa có loại tài khoản nào.",
     "pageControlHint": "“Thao tác trên trang”: AI được bấm, gõ, cuộn và tải file lên trang.",
     "aiNotes": "Ghi chú cho AI",
@@ -531,7 +531,7 @@
       "updatedAt": "Sửa lần cuối",
       "cookies": "Cookie",
       "proxy": "Proxy",
-      "mcp": "Cho AI thấy (MCP)"
+      "mcp": "Cho AI sử dụng (MCP)"
     },
     "status": {
       "active": "Đang xem",
@@ -610,12 +610,12 @@
     "recentFilter_other": "Vừa nhập: {{count}} tài khoản",
     "recentFilterClear": "Bỏ lọc tài khoản vừa nhập",
     "savedCookies": "Đã lưu {{count}} cookie ra file.",
-    "mcpToggle": "Cho AI thấy (MCP): {{name}}",
+    "mcpToggle": "Cho AI sử dụng (MCP): {{name}}",
     "mcpTypeOff": "Loại {{type}} đang tắt cho AI. Bật lại ở Cài đặt › MCP cho AI.",
-    "mcpOn": "Cho AI thấy",
-    "mcpOff": "Không cho AI thấy",
+    "mcpOn": "Cho AI sử dụng",
+    "mcpOff": "Không cho AI sử dụng",
     "mcpFailed": "Không đổi được. Thử lại.",
-    "mcpInfoLabel": "Về cột Cho AI thấy (MCP)",
+    "mcpInfoLabel": "Về cột Cho AI sử dụng (MCP)",
     "mcpInfo": "AI không bao giờ đọc được thông tin đăng nhập đã lưu (tên đăng nhập, mật khẩu, 2FA, cookie). AI chỉ được điều khiển tài khoản theo chỉ định của bạn."
   },
   "activity": {

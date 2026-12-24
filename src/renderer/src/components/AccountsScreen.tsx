@@ -403,7 +403,7 @@ export function AccountsScreen({
       .catch(() => showNotice('error', t('accounts.bulk.failed')))
   }
 
-  /** Cho / không cho AI thấy. Lỗi giữa chừng vẫn tải lại để ô tick đúng với dữ liệu đã lưu. */
+  /** Cho / không cho AI sử dụng. Lỗi giữa chừng vẫn tải lại để ô tick đúng với dữ liệu đã lưu. */
   const setMcp = (list: Account[], enabled: boolean): void => {
     void Promise.allSettled(list.map((a) => window.api.setAccountMcp(a.id, enabled))).then(
       (results) => {

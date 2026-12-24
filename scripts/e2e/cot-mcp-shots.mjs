@@ -1,5 +1,5 @@
 /* global window, document */
-// Cột "Cho AI thấy (MCP)" ở Quản lý tài khoản và bảng loại ở Cài đặt › MCP cho AI: thử trên app thật, chụp ảnh.
+// Cột "Cho AI sử dụng (MCP)" ở Quản lý tài khoản và bảng loại ở Cài đặt › MCP cho AI: thử trên app thật, chụp ảnh.
 // Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/cot-mcp-shots.mjs [thư mục ảnh]
 // BEFORE=1: chạy trên bản cũ (chỉ chụp hai màn, không thử cột mới).
 import { _electron as electron } from 'playwright-core'
@@ -91,14 +91,14 @@ for (const [w, h] of [
 if (!before) {
   await size(1280, 760)
   await openAccounts()
-  const boxes = page.getByRole('checkbox', { name: /^Cho AI thấy \(MCP\)/ })
+  const boxes = page.getByRole('checkbox', { name: /^Cho AI sử dụng \(MCP\)/ })
   check((await boxes.count()) === 4, 'mỗi tài khoản một ô tick')
   for (let i = 0; i < 4; i++) check(await boxes.nth(i).isChecked(), `hàng ${i + 1} tick sẵn`)
   await boxes.nth(1).click()
   await page.waitForTimeout(300)
   check((await accounts()).filter((a) => !a.mcpEnabled).length === 1, 'bỏ tick là lưu ngay')
 
-  const info = page.getByRole('button', { name: 'Về cột Cho AI thấy (MCP)' })
+  const info = page.getByRole('button', { name: 'Về cột Cho AI sử dụng (MCP)' })
   await info.hover()
   await page.getByRole('tooltip').waitFor()
   // Câu giải thích phải nằm trên cùng, không bị bảng đè hay cắt.
@@ -122,7 +122,7 @@ if (!before) {
   await name('Shop giày').click({ button: 'right' })
   await page.waitForTimeout(200)
   await shot('chuot-phai')
-  await page.getByRole('menuitem', { name: 'Không cho AI thấy' }).click()
+  await page.getByRole('menuitem', { name: 'Không cho AI sử dụng' }).click()
   await page.waitForTimeout(400)
   check((await accounts()).filter((a) => !a.mcpEnabled).length === 3, 'chuột phải đổi cả nhóm')
 
@@ -137,7 +137,7 @@ if (!before) {
   await shot('loai-tat')
   await page.keyboard.press('Escape')
   await openAccounts()
-  const fb = page.getByRole('checkbox', { name: /^Cho AI thấy.*Shop quần áo/ })
+  const fb = page.getByRole('checkbox', { name: /^Cho AI sử dụng.*Shop quần áo/ })
   check(await fb.isDisabled(), 'loại tắt thì khóa ô của tài khoản')
   await shot('loai-tat-tai-khoan')
 }

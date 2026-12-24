@@ -9,7 +9,7 @@ export interface AccountMenuHandlers {
   onEdit: (accounts: Account[]) => void
   onCloseTab?: (accounts: Account[]) => void
   onSetAlwaysOn?: (accounts: Account[], alwaysOn: boolean) => void
-  /** Cho / không cho AI thấy các tài khoản (chỉ bảng). */
+  /** Cho / không cho AI sử dụng các tài khoản (chỉ bảng). */
   onSetMcp?: (accounts: Account[], enabled: boolean) => void
   onDelete: (accounts: Account[]) => void
   /** Mở proxy của tài khoản ở màn Quản lý proxy (chỉ bảng, chỉ một tài khoản có proxy). */

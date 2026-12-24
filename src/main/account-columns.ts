@@ -68,7 +68,7 @@ export function addProxyColumnOnce(
 }
 
 /**
- * Cột "Cho AI thấy (MCP)" (0.54): bảng đã lưu cột riêng thì chèn sau "Luôn chạy" một lần, như cột Proxy.
+ * Cột "Cho AI sử dụng (MCP)" (0.54): bảng đã lưu cột riêng thì chèn sau "Luôn chạy" một lần, như cột Proxy.
  */
 export function addMcpColumnOnce(
   get: (key: string) => string | null,

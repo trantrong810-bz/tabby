@@ -1,10 +1,10 @@
-# Cột "Cho AI thấy (MCP)" và bảng loại ở màn "Tài khoản agent được thấy"
+# Cột "Cho AI sử dụng (MCP)" và bảng loại ở màn "Tài khoản agent được thấy"
 
-Chủ dự án giao ngày 2026-12-24: "Màn quản lý tài khoản. Thêm 1 cột tick MCP. có/không cho phép AI agents được thấy", "Màn "tài khoản agent được thấy" cho thành bảng. STT, Loại tài khoản, Agent được thấy(tick chọn/không). Không hiện cụ thể từng tài khoản ở đây". Chọn 1B, "Mặc định mọi tài khoản đều tick MCP", cột tên "Cho AI thấy(MCP)", có chữ (i) nói AI không đọc được thông tin đăng nhập, chỉ điều khiển theo chỉ định. Một PR, bản minor.
+Chủ dự án giao ngày 2026-12-24: "Màn quản lý tài khoản. Thêm 1 cột tick MCP. có/không cho phép AI agents được thấy", "Màn "tài khoản agent được thấy" cho thành bảng. STT, Loại tài khoản, Agent được thấy(tick chọn/không). Không hiện cụ thể từng tài khoản ở đây". Chọn 1B, "Mặc định mọi tài khoản đều tick MCP", cột tên "Cho AI thấy(MCP)" rồi đổi thành "Cho AI sử dụng", có chữ (i) nói AI không đọc được thông tin đăng nhập, chỉ điều khiển theo chỉ định. Một PR, bản minor.
 
 ## Phạm vi
 
-- **Quản lý tài khoản**: cột **Cho AI thấy (MCP)** cạnh "Luôn chạy", ô tick lưu ngay (`setAccountMcp`). Loại đang tắt cho AI thì ô bị khóa, giữ lựa chọn của tài khoản, di chuột có câu giải thích. Tiêu đề cột có nút (i). Menu chuột phải có "Cho AI thấy" / "Không cho AI thấy" cho mọi hàng đang chọn. Bảng đã lưu cột riêng thì chèn cột mới một lần.
+- **Quản lý tài khoản**: cột **Cho AI sử dụng (MCP)** cạnh "Luôn chạy", ô tick lưu ngay (`setAccountMcp`). Loại đang tắt cho AI thì ô bị khóa, giữ lựa chọn của tài khoản, di chuột có câu giải thích. Tiêu đề cột có nút (i). Menu chuột phải có "Cho AI sử dụng" / "Không cho AI sử dụng" cho mọi hàng đang chọn. Bảng đã lưu cột riêng thì chèn cột mới một lần.
 - **Tài khoản agent được thấy**: bảng STT, Loại tài khoản, Agent được thấy, Thao tác trên trang, Ghi chú cho AI (1B). Ghi chú dài bị cắt trong ô, bấm vào thì mở ô soạn ở hàng ngay dưới. Không còn danh sách tài khoản.
 - **Mặc định**: tài khoản mới đã được tick sẵn (`createAccount` ghi `mcp_enabled = 1`, migration 2 bật mọi tài khoản cũ). Không thêm migration: tài khoản mà chủ dự án đã tự bỏ tick giữ nguyên, để AI không tự thấy lại.
 - Ngoài phạm vi: bộ lọc theo cột này.
@@ -39,7 +39,7 @@ Sửa `src/renderer/src/components/InfoTip.tsx`. Đọc: `src/renderer/src/float
 - `click` và `doubleClick` ở nút luôn `stopPropagation` (tiêu đề cột bấm là sắp xếp).
 - Đặt vị trí bằng `useFloating(bubbleRef, open)` để không bị vùng cuộn cắt.
 
-## Task 3: Cột "Cho AI thấy (MCP)" trong bảng tài khoản
+## Task 3: Cột "Cho AI sử dụng (MCP)" trong bảng tài khoản
 
 Sửa `src/renderer/src/components/AccountsTable.tsx`. Đọc: `src/renderer/src/components/InfoTip.tsx`. Test: `src/renderer/src/components/AccountsTable.test.tsx`.
 

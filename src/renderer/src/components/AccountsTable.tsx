@@ -37,7 +37,7 @@ export interface AccountsTableProps {
   types?: AccountType[]
   proxies?: ProxyServer[]
   onToggleAlwaysOn: (account: Account) => void
-  /** Ô tick cột "Cho AI thấy (MCP)". */
+  /** Ô tick cột "Cho AI sử dụng (MCP)". */
   onToggleMcp: (account: Account) => void
   /** Phím Delete. */
   onDelete: (accounts: Account[]) => void
