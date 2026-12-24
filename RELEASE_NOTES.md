@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.51.1 — 2026-12-24
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.51.0 — 2026-12-24
 
 - Chọn proxy ngay trên thanh công cụ ở mọi trình duyệt riêng, kể cả "Trống". Proxy áp dụng cho cả trình duyệt đó và được nhớ khi bạn tắt app
