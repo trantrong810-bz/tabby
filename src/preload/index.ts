@@ -2,6 +2,7 @@
 // Chỉ expose các hàm gọi kênh cố định; không expose ipcRenderer hay bất cứ API Node nào.
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
+  AiActivitySnapshot,
   DownloadEntry,
   MetricsSample,
   TabsSnapshot,
@@ -120,6 +121,27 @@ const api: AppApi = {
   closePage: (id, pageId) => ipcRenderer.invoke(IPC.tabsClosePage, id, pageId),
   zoomTab: (id, action) => ipcRenderer.invoke(IPC.tabsZoom, id, action),
   setTabArea: (rect) => ipcRenderer.invoke(IPC.tabsSetArea, rect),
+  getAiActivity: () => ipcRenderer.invoke(IPC.aiState),
+  onAiActivity: (listener) => {
+    const wrapped = (_event: unknown, snapshot: AiActivitySnapshot): void => listener(snapshot)
+    ipcRenderer.on(IPC_EVENTS.aiChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.aiChanged, wrapped)
+    }
+  },
+  stopAi: (ids) => ipcRenderer.invoke(IPC.aiStop, ids),
+  resumeAi: (ids) => ipcRenderer.invoke(IPC.aiResume, ids),
+  goToAiTab: (id) => ipcRenderer.invoke(IPC.aiGoTo, id),
+  onGoToAiTab: (listener) => {
+    const wrapped = (_event: unknown, id: number): void => listener(id)
+    ipcRenderer.on(IPC_EVENTS.aiGoTo, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.aiGoTo, wrapped)
+    }
+  },
+  setAiOverlaySize: (part, size) => ipcRenderer.invoke(IPC.aiOverlaySize, part, size),
+  moveAiPanel: (dx, dy) => ipcRenderer.invoke(IPC.aiMovePanel, dx, dy),
+  raiseAiPanel: (raised) => ipcRenderer.invoke(IPC.aiRaisePanel, raised),
   getTabLifecycle: () => ipcRenderer.invoke(IPC.tabsLifecycleGet),
   setTabLifecycle: (settings) => ipcRenderer.invoke(IPC.tabsLifecycleSet, settings),
   onTabsChanged: (listener) => {

@@ -2,6 +2,10 @@
 import type { IpcMain, IpcMainInvokeEvent } from 'electron'
 import { IPC, IPC_WHEN_LOCKED, LockedError, type Repository } from '../shared/ipc-contract'
 import {
+  validateBrowserIds,
+  validateOffset,
+  validateOverlayPart,
+  validateOverlaySize,
   validateAccountPatch,
   validateAccountTypePatch,
   validateBrowserId,
@@ -34,6 +38,8 @@ import {
   ValidationError,
 } from '../shared/validation'
 import type {
+  AiActivitySnapshot,
+  AiOverlayPart,
   Account,
   AccountColumnKey,
   AddressSuggestions,
@@ -108,6 +114,18 @@ export interface BlankController {
   save(browserId: number, pageId: number, typeId: number): Promise<number>
   /** Ném NotFoundError nếu không có trình duyệt hoặc proxy đó. */
   setProxy(browserId: number, proxyId: number | null): Promise<void>
+}
+
+/** Dấu hiệu AI và nút Dừng AI (main/mcp/activity.ts, main/ai-overlay.ts). */
+export interface AiController {
+  state(): AiActivitySnapshot
+  /** null = mọi tab. */
+  stop(browserIds: number[] | null): void
+  resume(browserIds: number[] | null): void
+  goTo(browserId: number): void
+  setSize(part: AiOverlayPart, size: { width: number; height: number }): void
+  movePanel(dx: number, dy: number): void
+  raisePanel(raised: boolean): void
 }
 
 /** Đo RAM: lần đo mới nhất và xuất CSV (main tự mở hộp thoại lưu). */
@@ -321,6 +339,7 @@ export function registerIpc(
   accountImport: AccountImportController,
   accountExport: AccountExportController,
   blanks: BlankController,
+  ai: AiController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -568,6 +587,17 @@ export function registerIpc(
     tabs.zoom(validateBrowserId(id), action)
   })
   handle(IPC.tabsSetArea, (rect) => tabs.setArea(validateRect(rect)))
+  handle(IPC.aiState, () => ai.state())
+  handle(IPC.aiStop, (ids) => ai.stop(validateBrowserIds(ids)))
+  handle(IPC.aiResume, (ids) => ai.resume(validateBrowserIds(ids)))
+  handle(IPC.aiGoTo, (id) => ai.goTo(validateBrowserId(id)))
+  handle(IPC.aiOverlaySize, (part, size) =>
+    ai.setSize(validateOverlayPart(part), validateOverlaySize(size)),
+  )
+  handle(IPC.aiMovePanel, (dx, dy) =>
+    ai.movePanel(validateOffset(dx, 'dx'), validateOffset(dy, 'dy')),
+  )
+  handle(IPC.aiRaisePanel, (raised) => ai.raisePanel(validateBoolean(raised)))
   handle(IPC.tabsLifecycleGet, () => lifecycle.get())
   handle(IPC.tabsLifecycleSet, (settings) => lifecycle.set(validateTabLifecycleSettings(settings)))
   handle(IPC.accountsSetLifecycle, (id, patch) => {

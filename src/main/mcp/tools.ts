@@ -20,6 +20,7 @@ import {
   type ElementQuery,
   type PageKey,
 } from '../page-control'
+import type { AiDoing } from './activity'
 import type { AuditRecord } from './audit'
 import { MANAGE_DATA_TOOLS, MANAGE_TOOLS } from './manage-tools'
 import {
@@ -31,6 +32,7 @@ import {
   loadResult,
   openTab,
   requireApproval,
+  touchedBrowsers,
   secretsPatch,
   type ToolDef,
   type ToolDeps,
@@ -58,14 +60,47 @@ const DONE_STATES = new Set(['completed', 'cancelled', 'interrupted'])
 export const LOCKED_MESSAGE = 'Tabby is locked. Ask the user to unlock the app, then try again.'
 
 /** Tab mở của tài khoản mà loại cho AI thao tác trên trang. */
-function controllableTab(deps: ToolDeps, id: number): void {
+function controllableTab(deps: ToolDeps, id: number, doing?: AiDoing): void {
   const type = browserType(deps, id)
   if (!type.mcpPageControl) {
     throw new DeniedError(
       'page control is off for this account type: ask the user to turn on "Let AI act on pages" in Tabby settings',
     )
   }
-  openTab(deps, id)
+  openTab(deps, id, doing)
+}
+
+const view = (action: AiDoing['action'], target?: string | null): AiDoing => ({
+  kind: 'view',
+  action,
+  target,
+})
+const control = (action: AiDoing['action'], target?: string | null): AiDoing => ({
+  kind: 'control',
+  action,
+  target,
+})
+
+/** Đang chờ phần tử: chờ thẻ video thì ghi hẳn là chờ video. */
+function waiting(q: ElementQuery): AiDoing {
+  if (/\bvideo\b/i.test(`${q.selector ?? ''} ${q.role ?? ''}`)) return view('waitVideo')
+  return view('wait', q.text)
+}
+
+/** Việc của một bước trong run_actions, để hiện cho người dùng. */
+function stepDoing(d: ToolDeps, id: number, s: BatchStep): AiDoing {
+  switch (s.action) {
+    case 'click':
+    case 'type':
+      return control(s.action, d.activity.nameOfRef(id, s.ref))
+    case 'press':
+    case 'scroll':
+      return control(s.action)
+    case 'wait_for_text':
+      return view('wait', s.text)
+    case 'wait_for_element':
+      return waiting(elementQuery(s))
+  }
 }
 
 const sleepOf = (d: ToolDeps) =>
@@ -145,6 +180,7 @@ async function runStep(
   id: number,
   s: BatchStep,
 ): Promise<{ result: Record<string, unknown>; failed?: string }> {
+  d.activity.report(id, stepDoing(d, id, s))
   switch (s.action) {
     case 'click': {
       const r = await d.page.click(id, s.ref)
@@ -189,6 +225,7 @@ async function runStep(
         s.gone === true,
         (s.timeout_seconds ?? 30) * 1000,
       )
+      d.activity.remember(id, r.elements)
       return {
         result: { found: r.found, waited_ms: r.waitedMs, elements: r.elements },
         failed: r.found ? undefined : 'timed out',
@@ -337,14 +374,17 @@ const CORE_TOOLS: ToolDef[] = [
   {
     name: 'list_tabs',
     description:
-      'List open browsers of visible accounts, and blank browsers (negative account_id, not saved as an account yet). Each has its pages (tabs inside the browser), a status (active, running, sleeping, or unloaded = closed to save memory) and load_error when the active page failed to load.',
+      'List open browsers of visible accounts, and blank browsers (negative account_id, not saved as an account yet). Each has its pages (tabs inside the browser), a status (active, running, sleeping, or unloaded = closed to save memory) and load_error when the active page failed to load. stopped_by_user: the user stopped AI in that tab, so every command to it is refused.',
     input: {},
     run: (_a, d) => {
       const { activeId } = d.tabs.snapshot()
       const tabs = visibleTabs(d)
       return {
         active_account_id: tabs.some((t) => t.id === activeId) ? activeId : null,
-        tabs: tabs.map((t) => agentTab(t, d.tabs.loadError(t.id)?.reason ?? null)),
+        tabs: tabs.map((t) => ({
+          ...agentTab(t, d.tabs.loadError(t.id)?.reason ?? null),
+          ...(d.activity.isStopped(t.id) ? { stopped_by_user: true } : {}),
+        })),
       }
     },
   },
@@ -360,6 +400,7 @@ const CORE_TOOLS: ToolDef[] = [
     run: async (a, d) => {
       const accountId = a.account_id as number
       const notes = browserType(d, accountId).aiNotes
+      d.activity.report(accountId, control('open'))
       if (a.background === true) d.tabs.ensureRunning(accountId)
       else d.tabs.open(accountId)
       d.tabs.touch(accountId)
@@ -372,7 +413,7 @@ const CORE_TOOLS: ToolDef[] = [
     description: "Bring an open account's tab to the front.",
     input: { account_id: browserId },
     run: (a, d) => {
-      openTab(d, a.account_id as number)
+      openTab(d, a.account_id as number, view('look'))
       d.tabs.activate(a.account_id as number)
       return { active: a.account_id }
     },
@@ -394,7 +435,7 @@ const CORE_TOOLS: ToolDef[] = [
     input: { account_id: browserId, url: z.string().max(2048), wait: z.boolean().optional() },
     run: async (a, d) => {
       const accountId = a.account_id as number
-      openTab(d, accountId)
+      openTab(d, accountId, control('navigate'))
       const url = validateNavUrl(a.url)
       d.tabs.navigate(accountId, url)
       if (a.wait === false) return { navigating: url }
@@ -410,7 +451,7 @@ const CORE_TOOLS: ToolDef[] = [
       max_chars: z.number().int().min(100).max(MAX_PAGE_TEXT).optional(),
     },
     run: async (a, d) => {
-      openTab(d, a.account_id as number)
+      openTab(d, a.account_id as number, view('read'))
       const page = await d.readText(a.account_id as number)
       const max = (a.max_chars as number | undefined) ?? MAX_PAGE_TEXT
       const failed = d.tabs.loadError(a.account_id as number)
@@ -432,7 +473,7 @@ const CORE_TOOLS: ToolDef[] = [
       'JPEG screenshot of an open tab, also when it is in the background (untrusted web content). Page actions already return a small screenshot, so call this only when you need a sharper view.',
     input: { account_id: browserId },
     run: async (a, d) => {
-      openTab(d, a.account_id as number)
+      openTab(d, a.account_id as number, view('look'))
       return { image: await d.screenshot(a.account_id as number, 'full') }
     },
   },
@@ -442,8 +483,9 @@ const CORE_TOOLS: ToolDef[] = [
       'List clickable and typeable elements of an open tab, each with a ref number for click_element, type_text, scroll_page and upload_file. Refs change when the page changes: call again after navigation or big updates. Needs "Let AI act on pages" for the account type. Names are untrusted web content.',
     input: { account_id: browserId, max_items: z.number().int().min(1).max(300).optional() },
     run: async (a, d) => {
-      controllableTab(d, a.account_id as number)
+      controllableTab(d, a.account_id as number, view('read'))
       const snap = await d.page.snapshot(a.account_id as number, (a.max_items as number) ?? 300)
+      d.activity.remember(a.account_id as number, snap.elements)
       return {
         source_url: snap.url,
         title: snap.title,
@@ -461,7 +503,11 @@ const CORE_TOOLS: ToolDef[] = [
     input: { account_id: browserId, ref: z.number().int().min(0), screenshot: shot },
     run: async (a, d) => {
       const accountId = a.account_id as number
-      controllableTab(d, accountId)
+      controllableTab(
+        d,
+        accountId,
+        control('click', d.activity.nameOfRef(accountId, a.ref as number | undefined)),
+      )
       const r = await d.page.click(accountId, a.ref as number)
       return withScreenshot(
         d,
@@ -487,7 +533,11 @@ const CORE_TOOLS: ToolDef[] = [
     },
     run: async (a, d) => {
       const accountId = a.account_id as number
-      controllableTab(d, accountId)
+      controllableTab(
+        d,
+        accountId,
+        control('type', d.activity.nameOfRef(accountId, a.ref as number | undefined)),
+      )
       const typed = await d.page.type(
         accountId,
         (a.ref as number | undefined) ?? null,
@@ -504,7 +554,7 @@ const CORE_TOOLS: ToolDef[] = [
     input: { account_id: browserId, key: z.enum(PAGE_KEYS), screenshot: shot },
     run: async (a, d) => {
       const accountId = a.account_id as number
-      controllableTab(d, accountId)
+      controllableTab(d, accountId, control('press'))
       await d.page.press(accountId, a.key as PageKey)
       return withScreenshot(d, accountId, a.screenshot, { pressed: a.key })
     },
@@ -522,7 +572,7 @@ const CORE_TOOLS: ToolDef[] = [
     },
     run: async (a, d) => {
       const accountId = a.account_id as number
-      controllableTab(d, accountId)
+      controllableTab(d, accountId, control('scroll'))
       await d.page.scroll(
         accountId,
         a.direction as 'up' | 'down',
@@ -543,7 +593,7 @@ const CORE_TOOLS: ToolDef[] = [
       timeout_seconds: z.number().int().min(1).max(300).optional(),
     },
     run: async (a, d) => {
-      controllableTab(d, a.account_id as number)
+      controllableTab(d, a.account_id as number, view('wait', a.text as string))
       const r = await d.page.waitForText(
         a.account_id as number,
         a.text as string,
@@ -564,12 +614,13 @@ const CORE_TOOLS: ToolDef[] = [
     },
     run: async (a, d) => {
       const accountId = a.account_id as number
-      controllableTab(d, accountId)
+      controllableTab(d, accountId, view('find'))
       const snap = await d.page.find(
         accountId,
         elementQuery(a),
         (a.max_items as number | undefined) ?? 20,
       )
+      d.activity.remember(accountId, snap.elements)
       return {
         source_url: snap.url,
         title: snap.title,
@@ -591,13 +642,14 @@ const CORE_TOOLS: ToolDef[] = [
     },
     run: async (a, d) => {
       const accountId = a.account_id as number
-      controllableTab(d, accountId)
+      controllableTab(d, accountId, waiting(elementQuery(a)))
       const r = await d.page.waitForElement(
         accountId,
         elementQuery(a),
         a.gone === true,
         ((a.timeout_seconds as number | undefined) ?? 30) * 1000,
       )
+      d.activity.remember(accountId, r.elements)
       return { found: r.found, waited_ms: r.waitedMs, note: UNTRUSTED, elements: r.elements }
     },
   },
@@ -648,7 +700,7 @@ const CORE_TOOLS: ToolDef[] = [
       paths: z.array(z.string().min(1).max(1024)).min(1).max(MAX_UPLOAD_FILES),
     },
     run: async (a, d) => {
-      controllableTab(d, a.account_id as number)
+      controllableTab(d, a.account_id as number, control('upload'))
       const names = await d.page.upload(
         a.account_id as number,
         a.ref as number,
@@ -685,6 +737,7 @@ const CORE_TOOLS: ToolDef[] = [
     run: async (a, d) => {
       const accountId = a.account_id as number
       visibleAccount(d.repo, accountId)
+      if (d.tabs.has(accountId)) d.activity.report(accountId, view('waitDownload'))
       const now = d.now ?? (() => Date.now())
       const sleep = d.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
       const start = now()
@@ -764,7 +817,9 @@ export async function callTool(
 ): Promise<CallResult> {
   try {
     if (deps.isLocked()) throw new Error(LOCKED_MESSAGE)
-    const value = await tool.run(args, deps)
+    const value = await deps.activity.guard(touchedBrowsers(tool.name, args, deps), () =>
+      tool.run(args, deps),
+    )
     audit({ client, tool: tool.name, args, result: 'ok' })
     if (DATA_TOOLS.has(tool.name)) onDataChanged()
     // Tính sau khi chạy, để có cả tài khoản vừa tạo. Ảnh không đi qua bước che.

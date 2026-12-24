@@ -596,3 +596,47 @@ export type AccountImportRowResult =
   | { ok: true; accountId: number; cookiesFailed: number }
   | { ok: false; reason: 'duplicate'; duplicateOfAccount: number }
   | { ok: false; reason: 'failed' }
+
+/** AI (MCP) đang làm gì trên một tab: điều khiển trang, hay chỉ đọc/chụp ảnh/chờ. */
+export type AiActivityKind = 'control' | 'view'
+
+export type AiAction =
+  | 'open'
+  | 'navigate'
+  | 'click'
+  | 'type'
+  | 'press'
+  | 'scroll'
+  | 'upload'
+  | 'zoom'
+  | 'read'
+  | 'look'
+  | 'find'
+  | 'wait'
+  | 'waitVideo'
+  | 'waitDownload'
+
+/** Một trình duyệt riêng AI đang dùng, hoặc đã bị người dùng dừng AI. */
+export interface AiTabActivity {
+  /** Id tài khoản, hoặc id âm của trình duyệt "Trống". */
+  browserId: number
+  /** Trang (tab trong trình duyệt) AI dùng lần cuối; null nếu chưa mở. */
+  pageId: number | null
+  /** Tên hiện cho người dùng; '' là trình duyệt "Trống". */
+  name: string
+  kind: AiActivityKind
+  action: AiAction
+  /** Tên ô/nút đang thao tác hoặc chữ đang chờ (đã cắt ngắn, từ trang web nên chỉ hiện dạng chữ). */
+  target: string | null
+  stopped: boolean
+}
+
+export interface AiActivitySnapshot {
+  /** Theo thứ tự AI bắt đầu dùng. */
+  tabs: AiTabActivity[]
+  /** Trình duyệt đang xem mà trang trước mặt là trang AI dùng (hoặc đã dừng AI): hiện dòng báo. */
+  shownId: number | null
+}
+
+/** Hai trang nhỏ nổi trên trang web: dòng báo ở giữa phía trên và bảng nổi góc dưới phải. */
+export type AiOverlayPart = 'pill' | 'panel'

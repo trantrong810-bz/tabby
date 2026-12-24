@@ -19,6 +19,7 @@ import { usernameHider } from '../hide-usernames'
 import type { DownloadsController, ProxiesController } from '../ipc'
 import type { PageControl } from '../page-control'
 import type { ZoomAction } from '../zoom'
+import type { AiActivity, AiDoing } from './activity'
 import type { ApprovalResult } from './approval'
 
 /** Quản lý app: cùng các đối tượng mà IPC của giao diện dùng. */
@@ -96,6 +97,8 @@ export interface ToolDeps {
     | 'waitForElement'
     | 'waitForLoad'
   >
+  /** Dấu hiệu AI trên giao diện và nút Dừng AI của người dùng. */
+  activity: AiActivity
   /** Danh sách tải chung (mới nhất trước). */
   downloads(): DownloadEntry[]
   /** Để test: chờ và đồng hồ. */
@@ -160,12 +163,39 @@ export function browserType(deps: ToolDeps, browserId: number): AccountType {
   return visibleType(deps.repo, blank.typeId)
 }
 
-/** Tab phải đang mở (kể cả đang ngủ hoặc đã đóng để trả RAM); trả loại của nó. */
-export function openTab(deps: ToolDeps, browserId: number): AccountType {
+/**
+ * Tab phải đang mở (kể cả đang ngủ hoặc đã đóng để trả RAM); trả loại của nó. `doing`: hiện cho
+ * người dùng thấy AI đang làm gì ở tab này.
+ */
+export function openTab(deps: ToolDeps, browserId: number, doing?: AiDoing): AccountType {
   const type = browserType(deps, browserId)
   if (!deps.tabs.has(browserId)) throw new NotFoundError(`tab ${browserId} is not open`)
   deps.tabs.touch(browserId)
+  if (doing) deps.activity.report(browserId, doing)
   return type
+}
+
+/** Các trình duyệt AI được thấy mà lệnh này chạm tới: người dùng đã dừng AI ở đó thì từ chối. */
+export function touchedBrowsers(
+  tool: string,
+  args: Record<string, unknown>,
+  deps: ToolDeps,
+): number[] {
+  const given = [
+    args.account_id,
+    args.to_account_id,
+    ...(Array.isArray(args.account_ids) ? (args.account_ids as unknown[]) : []),
+  ].filter((x) => typeof x === 'number')
+  if (tool === 'delete_account_type') {
+    given.push(...deps.repo.listAccounts(args.type_id as number).map((a) => a.id))
+    for (const t of deps.tabs.snapshot().tabs)
+      if (t.blank?.typeId === args.type_id) given.push(t.id)
+  }
+  if (given.length === 0) return []
+  const accounts = new Set(visibleScope(deps.repo).accounts.map((a) => a.id))
+  const blanks = new Set(visibleTabs(deps).map((t) => t.id))
+  // Thứ AI không được thấy: để tool tự trả "not found", không lộ là có.
+  return [...new Set(given)].filter((x) => accounts.has(x) || blanks.has(x))
 }
 
 /** Hỏi người dùng trên app; ném DeniedError nếu từ chối hoặc không trả lời. */

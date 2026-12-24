@@ -28,6 +28,11 @@ export function createLockOverlayWebPreferences(preloadPath: string): WebPrefere
   return { ...createMainWindowOptions(preloadPath).webPreferences, spellcheck: false }
 }
 
+/** Dòng báo và bảng nổi của AI: như lớp khóa, nhưng không giành con trỏ khi vừa tải. */
+export function createAiOverlayWebPreferences(preloadPath: string): WebPreferences {
+  return { ...createLockOverlayWebPreferences(preloadPath), focusOnNavigation: false }
+}
+
 /**
  * Trang web của tài khoản: partition riêng, không preload, không Node, sandbox.
  * Dùng cho cả tab lẫn popup (popup phải cùng partition với tab mở nó).

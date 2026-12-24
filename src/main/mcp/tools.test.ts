@@ -10,6 +10,7 @@ import type {
 } from '../../shared/types'
 import { openDatabase } from '../db'
 import { createRepository } from '../repository'
+import { AiActivity, STOPPED_MESSAGE } from './activity'
 import type { ApprovalResult } from './approval'
 import type { AuditRecord } from './audit'
 import { callTool, DATA_TOOLS, MAX_PAGE_TEXT, TOOLS, type ToolDeps, visibleScope } from './tools'
@@ -159,7 +160,13 @@ function setup(answer: ApprovalResult = 'allowed') {
     },
     app: () => ({ version: '1.2.3', update: null }),
   }
+  const activity = new AiActivity({
+    nameOf: (id) => (id < 0 || repo.listAccounts().some((a) => a.id === id) ? `#${id}` : null),
+    pageOf: (id) => (open.has(id) ? 5 : null),
+    onChanged: () => undefined,
+  })
   const deps: ToolDeps = {
+    activity,
     repo,
     tabs: {
       snapshot: () => ({
@@ -216,6 +223,7 @@ function setup(answer: ApprovalResult = 'allowed') {
   }
   return {
     repo,
+    activity,
     deps,
     audit,
     changed,
@@ -972,5 +980,89 @@ describe('MCP management tools', () => {
     )
     expect((await run('update_tab_settings', { sleep_after_minutes: 90 })).res.isError).toBe(true)
     expect((await run('get_app_info')).json()).toEqual({ version: '1.2.3', update: null })
+  })
+})
+
+describe('AI indicator and "Dừng AI"', () => {
+  const allow = (s: ReturnType<typeof setup>) => s.repo.setAccountTypePageControl(s.fb.id, true)
+
+  it('shows what each command does, with the name of the element', async () => {
+    const s = setup()
+    allow(s)
+    const at = { account_id: s.a1.id }
+    const last = () => s.activity.list().find((t) => t.browserId === s.a1.id)
+    await s.run('get_tab_text', at)
+    expect(last()).toMatchObject({ kind: 'view', action: 'read', pageId: 5 })
+    await s.run('get_page_elements', at)
+    await s.run('type_text', { ...at, ref: 0, text: 'bí mật' })
+    expect(last()).toMatchObject({ kind: 'control', action: 'type', target: 'Generate' })
+    expect(JSON.stringify(last())).not.toContain('bí mật')
+    await s.run('wait_for_element', { ...at, selector: 'main video' })
+    expect(last()).toMatchObject({ kind: 'control', action: 'waitVideo' })
+    await s.run('run_actions', { ...at, actions: [{ action: 'wait_for_text', text: 'Xong' }] })
+    expect(last()).toMatchObject({ action: 'wait', target: 'Xong' })
+  })
+
+  it('shows nothing for commands that were refused or do not touch a tab', async () => {
+    const s = setup()
+    await s.run('click_element', { account_id: s.a1.id, ref: 0 })
+    await s.run('get_tab_text', { account_id: s.a2.id })
+    await s.run('list_tabs')
+    await s.run('update_account', { account_id: s.a1.id, notes: 'x' })
+    expect(s.activity.list()).toEqual([])
+  })
+
+  it('refuses every tool on a stopped tab, reading included, and logs it', async () => {
+    const s = setup()
+    allow(s)
+    s.activity.stop([s.a1.id])
+    for (const tool of TOOLS) {
+      const args: Record<string, unknown> = {}
+      if ('account_id' in tool.input) args.account_id = s.a1.id
+      else if ('account_ids' in tool.input && tool.name !== 'delete_forever')
+        args.account_ids = [s.a1.id]
+      else if (tool.name === 'delete_account_type') args.type_id = s.fb.id
+      else continue
+      const r = await s.run(tool.name, args)
+      expect([tool.name, r.text]).toEqual([tool.name, `Denied: ${STOPPED_MESSAGE}`])
+      expect(s.audit.at(-1)).toMatchObject({ tool: tool.name, result: 'denied' })
+    }
+    expect(s.repo.listAccounts(s.fb.id)).toHaveLength(2)
+    const tabs = (await s.run('list_tabs')).json() as { tabs: Record<string, unknown>[] }
+    expect(tabs.tabs[0]).toMatchObject({ account_id: s.a1.id, stopped_by_user: true })
+  })
+
+  it('does not reveal accounts hidden from the AI, and has no tool to resume', async () => {
+    const s = setup()
+    s.activity.stop([s.a2.id])
+    expect((await s.run('get_tab_text', { account_id: s.a2.id })).text).toMatch(/not found/)
+    expect(TOOLS.filter((t) => /stop|resume/.test(t.name))).toEqual([])
+  })
+
+  it('stops a running batch between its steps', async () => {
+    const s = setup()
+    allow(s)
+    s.page.click.mockImplementationOnce(() => {
+      s.activity.stop([s.a1.id])
+      return Promise.resolve({ coveredBy: null })
+    })
+    const r = await s.run('run_actions', {
+      account_id: s.a1.id,
+      actions: [
+        { action: 'click', ref: 0 },
+        { action: 'press', key: 'Enter' },
+      ],
+    })
+    expect(r.text).toBe(`Denied: ${STOPPED_MESSAGE}`)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(s.page.press).not.toHaveBeenCalled()
+  })
+
+  it('"stop everywhere" also refuses new blank browsers', async () => {
+    const s = setup()
+    s.activity.report(s.a1.id, { kind: 'view', action: 'read' })
+    s.activity.stop(null)
+    expect((await s.run('open_blank_browser', { type_id: s.fb.id })).text).toMatch(/^Denied/)
+    expect(s.manage.openBlank).not.toHaveBeenCalled()
   })
 })

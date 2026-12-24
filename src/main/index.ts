@@ -8,6 +8,7 @@ import {
   safeStorage,
   session,
   shell,
+  View,
   WebContentsView,
   type NativeImage,
 } from 'electron'
@@ -35,7 +36,14 @@ import { randomUUID } from 'node:crypto'
 import { parseCookieImport } from '../shared/cookies'
 import { ValidationError } from '../shared/validation'
 import { IPC_EVENTS, NotFoundError } from '../shared/ipc-contract'
-import type { CookieExportFormat, CookieRecord, ProxyServer, Rect } from '../shared/types'
+import type {
+  AiActivitySnapshot,
+  AiOverlayPart,
+  CookieExportFormat,
+  CookieRecord,
+  ProxyServer,
+  Rect,
+} from '../shared/types'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import {
   cleanUserAgent,
@@ -70,13 +78,17 @@ import { registerTools, type ToolDeps } from './mcp/tools'
 import { isStdioBridge } from './mcp/stdio-bridge'
 import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
 import {
+  createAiOverlayWebPreferences,
   createLockOverlayWebPreferences,
   createMainWindowOptions,
   createTabWebPreferences,
 } from './window-options'
+import { AiOverlay, type AiLayerName } from './ai-overlay'
+import { AiActivity } from './mcp/activity'
+import { AI_BORDER_COLORS } from '../shared/ai-colors'
 import { LockOverlay } from './lock-overlay'
 import { BLUR_BEHIND_LOCK } from '../shared/lock-options'
-import { accountDisplayName } from '../shared/account-name'
+import { accountDisplayName, accountShortName } from '../shared/account-name'
 import { ProxyStore } from './proxy-store'
 import { ProxyManager, PROXY_ERROR_CODES } from './proxies'
 import { createProxyService } from './proxy-service'
@@ -88,6 +100,8 @@ const rendererUrl = process.env['ELECTRON_RENDERER_URL']
 const rendererFile = join(import.meta.dirname, '../renderer/index.html')
 const preloadFile = join(import.meta.dirname, '../preload/index.cjs')
 /** Kiểm tra bản mới lúc mở app (sau 10 giây) và mỗi 6 giờ. */
+/** AI nghỉ chừng này thì đóng hai trang nổi báo dấu hiệu AI để trả RAM. */
+const AI_PAGES_IDLE_MS = 60_000
 const UPDATE_FIRST_CHECK_MS = 10_000
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
 
@@ -215,18 +229,26 @@ void app.whenReady().then(() => {
     const [width = 0, height = 0] = win.getContentSize()
     return { x: 0, y: 0, width, height }
   }
+  /** Trang giao diện của app trong một view riêng, nền trong suốt (lớp khóa, dấu hiệu AI). */
+  const createOverlayPage = (
+    hash: string,
+    webPreferences: Electron.WebPreferences,
+  ): WebContentsView => {
+    const view = new WebContentsView({ webPreferences })
+    view.setBackgroundColor('#00000000')
+    view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    view.webContents.on('will-navigate', (event, url) => {
+      if (!isAppUrl(url, rendererUrl, rendererFile)) event.preventDefault()
+    })
+    if (rendererUrl) void view.webContents.loadURL(`${rendererUrl}#${hash}`)
+    else void view.webContents.loadFile(rendererFile, { hash })
+    return view
+  }
+  const createAiPage = (part: AiOverlayPart): WebContentsView =>
+    createOverlayPage(`ai-${part}`, createAiOverlayWebPreferences(preloadFile))
   const lockOverlay = new LockOverlay({
     createView: () => {
-      const view = new WebContentsView({
-        webPreferences: createLockOverlayWebPreferences(preloadFile),
-      })
-      view.setBackgroundColor('#00000000')
-      view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-      view.webContents.on('will-navigate', (event, url) => {
-        if (!isAppUrl(url, rendererUrl, rendererFile)) event.preventDefault()
-      })
-      if (rendererUrl) void view.webContents.loadURL(`${rendererUrl}#lock`)
-      else void view.webContents.loadFile(rendererFile, { hash: 'lock' })
+      const view = createOverlayPage('lock', createLockOverlayWebPreferences(preloadFile))
       overlayView = view
       return {
         setBounds: (rect) => view.setBounds(rect),
@@ -245,6 +267,88 @@ void app.whenReady().then(() => {
     windowFocused: () => !win.isDestroyed() && win.isFocused(),
   })
   win.on('focus', () => lockOverlay.windowFocused())
+  // Dấu hiệu AI (docs/plans/dau-hieu-ai.md): viền là 4 View màu, dòng báo và bảng nổi là hai trang giao
+  // diện nhỏ nền trong suốt. Nằm trên trang web, dưới lớp khóa; chỉ tạo khi AI dùng tab lần đầu.
+  const aiViews = new Map<AiLayerName, View>()
+  const aiPages = (): WebContentsView[] =>
+    [...aiViews.values()].filter((view) => view instanceof WebContentsView)
+  const aiView = (layer: AiLayerName): View => {
+    const known = aiViews.get(layer)
+    if (known) return known
+    let view: View
+    if (layer === 'pill' || layer === 'panel') view = createAiPage(layer)
+    else {
+      view = new View()
+      // View trơn không có lớp vẽ riêng nên bị trang web phủ mất; bật làm mờ nền thì Electron tạo lớp
+      // riêng cho nó (nền đục nên không thấy mờ). scripts/e2e/dau-hieu-ai.mjs kiểm màu viền thật.
+      view.setBackgroundBlur(1)
+    }
+    aiViews.set(layer, view)
+    return view
+  }
+  const aiOverlay = new AiOverlay({
+    add: (layer) => {
+      win.contentView.addChildView(aiView(layer))
+      lockOverlay.raise()
+    },
+    remove: (layer) => win.contentView.removeChildView(aiView(layer)),
+    setBounds: (layer, rect) => aiView(layer).setBounds(rect),
+    setBorder: (mark) => {
+      for (const layer of ['top', 'bottom', 'left', 'right'] as const)
+        aiView(layer).setBackgroundColor(AI_BORDER_COLORS[mark])
+    },
+  })
+  const aiActivity = new AiActivity({
+    nameOf: (id) => {
+      if (id < 0) return blanks.get(id) ? '' : null
+      const account = repo.listAccounts().find((a) => a.id === id)
+      return account ? accountShortName(account) : null
+    },
+    pageOf: (id) => tabs.activePageOf(id),
+    onChanged: () => refreshAi(),
+  })
+  let aiSnapshot: AiActivitySnapshot = { tabs: [], shownId: null }
+  // Hai trang nổi tốn khoảng 200 MB RAM: AI nghỉ đủ lâu thì đóng, lần sau tạo lại.
+  let aiIdle: NodeJS.Timeout | null = null
+  const closeAiPages = (): void => {
+    for (const part of ['pill', 'panel'] as const) {
+      const view = aiViews.get(part)
+      aiViews.delete(part)
+      if (view instanceof WebContentsView && !view.webContents.isDestroyed())
+        view.webContents.close()
+    }
+  }
+  /** Tính lại dấu hiệu AI: gọi khi AI đổi việc, đổi tab, đổi cỡ cửa sổ. */
+  const refreshAi = (): void => {
+    if (quitting || win.isDestroyed()) return
+    const list = aiActivity.list()
+    const active = tabs.activeBrowserId
+    const shown =
+      list.find(
+        (t) => t.browserId === active && (t.stopped || t.pageId === tabs.activePageOf(t.browserId)),
+      ) ?? null
+    const next = { tabs: list, shownId: shown?.browserId ?? null }
+    if (JSON.stringify(next) !== JSON.stringify(aiSnapshot)) {
+      aiSnapshot = next
+      for (const wc of [win.webContents, ...aiPages().map((view) => view.webContents)])
+        if (!wc.isDestroyed()) wc.send(IPC_EVENTS.aiChanged, next)
+    }
+    if (list.length > 0 && aiIdle) {
+      clearTimeout(aiIdle)
+      aiIdle = null
+    } else if (list.length === 0 && !aiIdle && aiPages().length > 0)
+      aiIdle = setTimeout(() => {
+        aiIdle = null
+        if (!quitting && !win.isDestroyed()) closeAiPages()
+      }, AI_PAGES_IDLE_MS)
+    aiOverlay.update({
+      window: windowArea(),
+      page: tabs.visiblePage()?.area ?? null,
+      mark: shown ? (shown.stopped ? 'stopped' : shown.kind) : null,
+      // Video toàn màn hình của tab khác: không che.
+      panel: list.length > 0 && !tabs.inFullScreen,
+    })
+  }
   // Icon loại tài khoản (favicon tự động, file tải lên); tạo sau khi có repo và notifyDataChanged.
   let typeIcons: TypeIconsSetup | null = null
   // Mức zoom trang theo tên miền (Ctrl + lăn chuột, Ctrl + =/−/0), lưu trong bảng settings.
@@ -321,6 +425,7 @@ void app.whenReady().then(() => {
       lastCopies.set(partition, copy)
     },
     onClosed: (id) => {
+      aiActivity.closed(id)
       const record = id < 0 && !quitting ? blanks.get(id) : null
       if (record) void blanks.remove(id).then(() => partitionCleaner.clear([record.uid]))
     },
@@ -335,6 +440,7 @@ void app.whenReady().then(() => {
     host: {
       addView: (view) => {
         win.contentView.addChildView(view as WebContentsView)
+        aiOverlay.raise()
         // Tab mở trong lúc khóa (luôn chạy, luân phiên) không được nằm trên lớp khóa.
         lockOverlay.raise()
       },
@@ -345,6 +451,7 @@ void app.whenReady().then(() => {
             if (tab.id < 0) blanks.remember(tab.id, tab.pages, tab.activePageId)
         if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.tabsChanged, snapshot)
       },
+      onLayout: () => refreshAi(),
       fullArea: windowArea,
       exitFullScreen: () => win.setFullScreen(false),
     },
@@ -419,6 +526,7 @@ void app.whenReady().then(() => {
   win.contentView.on('bounds-changed', () => {
     tabs.windowResized()
     lockOverlay.resize()
+    refreshAi()
   })
   // Ctrl + =/−/0 khi giao diện app đang giữ bàn phím (ô địa chỉ...): zoom trang đang xem như
   // Chrome, không để menu mặc định của Electron zoom cả giao diện app.
@@ -848,6 +956,7 @@ void app.whenReady().then(() => {
     },
   }
   const toolDeps: ToolDeps = {
+    activity: aiActivity,
     repo,
     tabs,
     readText: async (accountId) => {
@@ -1033,6 +1142,15 @@ void app.whenReady().then(() => {
       language: () => uiLanguage,
     }),
     blankController,
+    {
+      state: () => aiSnapshot,
+      stop: (ids) => aiActivity.stop(ids),
+      resume: (ids) => aiActivity.resume(ids),
+      goTo: (id) => win.webContents.send(IPC_EVENTS.aiGoTo, id),
+      setSize: (part, size) => aiOverlay.setSize(part, size),
+      movePanel: (dx, dy) => aiOverlay.movePanel(dx, dy),
+      raisePanel: (raised) => aiOverlay.update({ raised }),
+    },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()
