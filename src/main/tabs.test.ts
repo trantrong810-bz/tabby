@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import { NotFoundError } from '../shared/ipc-contract'
+import { PAGE_RADIUS } from '../shared/theme'
 import { secureWebContents, TabManager, TabUnloadedError, type TabView } from './tabs'
 
 const UID1 = '11111111-1111-4111-8111-111111111111'
@@ -47,6 +48,7 @@ function fakeView(partition: string) {
     webContents: new FakeWebContents(),
     setBounds: vi.fn(),
     setVisible: vi.fn(),
+    setBorderRadius: vi.fn(),
   }
 }
 
@@ -975,6 +977,7 @@ describe('full screen pages', () => {
   it('fills the window while the page is full screen, then goes back to its area', () => {
     const { tabs, view, other, host } = watching()
     expect(view.setBounds).toHaveBeenLastCalledWith(whole)
+    expect(view.setBorderRadius).toHaveBeenLastCalledWith(0)
     expect(tabs.visiblePage()?.area).toEqual(whole)
     expect(other.setVisible).toHaveBeenLastCalledWith(false)
     // Cửa sổ phóng to: giao diện báo vùng mới, trang vẫn chiếm hết.
@@ -986,6 +989,7 @@ describe('full screen pages', () => {
     expect(view.setBounds).toHaveBeenLastCalledWith({ ...whole, height: 1100 })
     view.webContents.emit('leave-html-full-screen')
     expect(view.setBounds).toHaveBeenLastCalledWith(wide)
+    expect(view.setBorderRadius).toHaveBeenLastCalledWith(PAGE_RADIUS)
     expect(view.setVisible).toHaveBeenLastCalledWith(true)
   })
 

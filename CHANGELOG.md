@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.57.0 — 2026-12-25
+
+### Developer
+
+- Add `ThemeController` (settings key `theme`, default `modern`), `theme:get`, `theme:set`, `theme:changed`; `theme:get` works while the app is locked
+- Split the CSS tokens into one block per theme (`[data-theme]`), with checks for missing tokens and text contrast
+- Hide the title bar (`titleBarOverlay`), round page views and draw the AI border as one frame under the page
+- Add MCP tools `get_app_theme` and `set_app_theme` (63 tools)
+- Add `scripts/e2e/theme.mjs` and a `THEME` option for the UI audit scripts
+
+### Commits
+
+#### Features
+
+- 4ab117b feat(ui): add light, dark and modern themes
+
 ## 0.56.0 — 2026-12-25
 
 ### Developer

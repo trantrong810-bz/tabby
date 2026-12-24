@@ -49,6 +49,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-24: **cột "Cho AI sử dụng (MCP)" ở Quản lý tài khoản** (`docs/plans/cot-mcp.md`), có chữ (i) (`InfoTip`); màn "Tài khoản agent được thấy" là bảng theo loại, không liệt kê tài khoản.
 - 2026-12-24: **dấu hiệu AI đang dùng tab và nút Dừng AI** (0.55.0, `docs/plans/dau-hieu-ai.md`): trạng thái và chặn ở `src/main/mcp/activity.ts`, lớp nổi trên trang ở `src/main/ai-overlay.ts`.
 - 2026-12-25: **theo dõi tài khoản Muse** (0.56.0, `docs/plans/theo-doi-muse.md`): cột Hạn mức, Video, Tác vụ ở Quản lý tài khoản; đọc ở trang ẩn (`src/main/muse-reader.ts`), 3 tool MCP ở `src/main/mcp/muse-tools.ts` (tổng 61).
+- 2026-12-25: **theme Sáng, Tối, Hiện đại** (0.57.0, `docs/plans/theme.md`): chọn ở Cài đặt › Chung, mặc định Hiện đại, thay hẳn "Than chì"; `src/main/theme.ts` giữ theme, màu ở bốn khối token đầu `styles.css`; 2 tool MCP (tổng 63).
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
@@ -67,7 +68,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 5. `docs/chien-luoc-ai.md` — chia việc Claude / DeepSeek, Superpowers, code-graph; danh sách file chỉ Claude được sửa (đang áp dụng).
 6. `docs/quy-dinh-git.md` — quy định nhánh, commit, PR. Bắt buộc theo.
 7. `docs/to-do.md` — việc chờ làm theo ưu tiên (đọc trước khi chọn việc tiếp theo).
-8. `.claude/skills/tabby-ui/SKILL.md` và `DESIGN.md` — skill giao diện và design system "Than chì": đọc trước khi sửa `src/renderer/` (token, mẫu component, chữ, trợ năng, tự chụp ảnh kiểm tra).
+8. `.claude/skills/tabby-ui/SKILL.md` và `DESIGN.md` — skill giao diện và design system "Navy" (ba theme): đọc trước khi sửa `src/renderer/` (token, mẫu component, chữ, trợ năng, tự chụp ảnh kiểm tra).
 9. `docs/conventions/release-conventions.md` — version, changelog, release note, phát hành. Bắt buộc theo; prompt ChatGPT cho mục `## User` của fragment ở `docs/prompts/fragment-user-chatgpt.md`.
 
 ## Tóm tắt kỹ thuật đã chốt

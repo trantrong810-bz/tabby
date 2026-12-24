@@ -4,6 +4,7 @@ import {
   clipboard,
   dialog,
   ipcMain,
+  nativeTheme,
   powerMonitor,
   safeStorage,
   session,
@@ -88,8 +89,11 @@ import {
   createMainWindowOptions,
   createHiddenPageWebPreferences,
   createTabWebPreferences,
+  titleBarOverlay,
 } from './window-options'
-import { AiOverlay, type AiLayerName } from './ai-overlay'
+import { AiOverlay, BORDER_WIDTH, type AiLayerName } from './ai-overlay'
+import { ThemeController } from './theme'
+import { PAGE_RADIUS, WINDOW_COLORS, type Theme, type ThemeState } from '../shared/theme'
 import { AiActivity } from './mcp/activity'
 import { AI_COLOR } from '../shared/ai-colors'
 import { LockOverlay } from './lock-overlay'
@@ -124,8 +128,8 @@ const MAX_PROXY_FILE_BYTES = 1024 * 1024
 /** File cookie nhập vào tối đa 2 MB. */
 const MAX_COOKIE_FILE_BYTES = 2 * 1024 * 1024
 
-function createWindow(): BrowserWindow {
-  const win = new BrowserWindow(createMainWindowOptions(preloadFile))
+function createWindow(theme: Theme): BrowserWindow {
+  const win = new BrowserWindow(createMainWindowOptions(preloadFile, theme))
 
   win.on('ready-to-show', () => {
     win.show()
@@ -202,7 +206,22 @@ void app.whenReady().then(() => {
   // Mặc định cho mọi trang (kể cả popup): không có "Electron/x" trong user agent.
   app.userAgentFallback = cleanUserAgent(app.userAgentFallback, appName)
 
-  const win = createWindow()
+  // Theme (docs/plans/theme.md): áp trước khi tạo cửa sổ để không nháy màu lúc mở.
+  const themeSettings = new Settings(db)
+  let showTheme: ((state: ThemeState) => void) | null = null
+  const theme = new ThemeController({
+    read: () => themeSettings.get('theme'),
+    write: (choice) => themeSettings.set('theme', choice),
+    systemDark: () => nativeTheme.shouldUseDarkColors,
+    setSource: (source) => {
+      nativeTheme.themeSource = source
+    },
+    publish: (state) => showTheme?.(state),
+  })
+  theme.start()
+  nativeTheme.on('updated', () => theme.systemChanged())
+
+  const win = createWindow(theme.state().theme)
   app.on('second-instance', () => {
     if (win.isDestroyed()) return
     if (win.isMinimized()) win.restore()
@@ -277,7 +296,7 @@ void app.whenReady().then(() => {
     windowFocused: () => !win.isDestroyed() && win.isFocused(),
   })
   win.on('focus', () => lockOverlay.windowFocused())
-  // Dấu hiệu AI (docs/plans/dau-hieu-ai.md): viền là 4 View màu, dòng báo và bảng nổi là hai trang giao
+  // Dấu hiệu AI (docs/plans/dau-hieu-ai.md): viền là các View màu, dòng báo và bảng nổi là hai trang giao
   // diện nhỏ nền trong suốt. Nằm trên trang web, dưới lớp khóa; chỉ tạo khi AI dùng tab lần đầu.
   const aiViews = new Map<AiLayerName, View>()
   const aiPages = (): WebContentsView[] =>
@@ -293,13 +312,16 @@ void app.whenReady().then(() => {
       // riêng cho nó (nền đục nên không thấy mờ). scripts/e2e/dau-hieu-ai.mjs kiểm màu viền thật.
       view.setBackgroundBlur(1)
       view.setBackgroundColor(AI_COLOR)
+      if (layer === 'frame') view.setBorderRadius(PAGE_RADIUS + BORDER_WIDTH.control)
     }
     aiViews.set(layer, view)
     return view
   }
   const aiOverlay = new AiOverlay({
     add: (layer) => {
-      win.contentView.addChildView(aiView(layer))
+      // Khung viền nằm dưới mọi trang web, chỉ thò ra quanh mép trang đang hiện.
+      if (layer === 'frame') win.contentView.addChildView(aiView(layer), 0)
+      else win.contentView.addChildView(aiView(layer))
       lockOverlay.raise()
     },
     remove: (layer) => win.contentView.removeChildView(aiView(layer)),
@@ -324,6 +346,15 @@ void app.whenReady().then(() => {
       if (view instanceof WebContentsView && !view.webContents.isDestroyed())
         view.webContents.close()
     }
+  }
+  // Chỉ các trang giao diện của Tabby, không duyệt mọi cửa sổ: trang ẩn đọc Muse cũng là cửa sổ.
+  showTheme = (state) => {
+    if (quitting || win.isDestroyed()) return
+    if (process.platform !== 'darwin') win.setTitleBarOverlay(titleBarOverlay(state.theme))
+    win.setBackgroundColor(WINDOW_COLORS[state.theme].background)
+    const pages = overlayView ? [overlayView, ...aiPages()] : aiPages()
+    for (const wc of [win.webContents, ...pages.map((view) => view.webContents)])
+      if (!wc.isDestroyed()) wc.send(IPC_EVENTS.themeChanged, state)
   }
   /** Tính lại dấu hiệu AI: gọi khi AI đổi việc, đổi tab, đổi cỡ cửa sổ. */
   const refreshAi = (): void => {
@@ -354,6 +385,7 @@ void app.whenReady().then(() => {
       mark: shown ? (shown.stopped ? 'stopped' : shown.kind) : null,
       // Video toàn màn hình của tab khác: không che.
       panel: list.length > 0 && !tabs.inFullScreen,
+      rounded: !tabs.inFullScreen,
     })
   }
   // Icon loại tài khoản (favicon tự động, file tải lên); tạo sau khi có repo và notifyDataChanged.
@@ -1102,6 +1134,7 @@ void app.whenReady().then(() => {
       clearSiteData: (uids) => partitionCleaner.clear(uids),
       downloads,
       tabSettings: lifecycleController,
+      theme,
       app: () => ({ version: app.getVersion(), update: updates.state() }),
     },
   }
@@ -1230,6 +1263,7 @@ void app.whenReady().then(() => {
       raisePanel: (raised) => aiOverlay.update({ raised }),
     },
     muse,
+    theme,
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()

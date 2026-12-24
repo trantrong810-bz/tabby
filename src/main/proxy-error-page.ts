@@ -48,9 +48,10 @@ export function errorPage(url: string, text: ErrorPageText): string {
 body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;color:#1f2328;background:#f6f7f8;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}
 main{box-sizing:border-box;max-width:520px;padding:32px;background:#fff;border:1px solid #d0d7de;border-radius:10px}
 h1{font-size:18px;margin:0 0 8px}p{margin:0 0 12px;color:#57606a}
-a{display:inline-block;padding:6px 14px;border-radius:6px;background:#1f6f68;color:#fff;text-decoration:none}
+a{display:inline-block;padding:6px 16px;border-radius:999px;background:#1f4e9c;color:#fff;text-decoration:none}
 .url{margin-top:20px;padding-top:12px;border-top:1px solid #eaeef2;font-size:13px}
 code{word-break:break-all}
+@media (prefers-color-scheme:dark){body{color:#eceef2;background:#14171c}main{background:#1d2129;border-color:#363c48}p{color:#a5adba}a{background:#eceef2;color:#12151a}.url{border-color:#363c48}}
 </style></head><body><main>
 <h1>${escapeHtml(text.title)}</h1>
 ${text.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n')}

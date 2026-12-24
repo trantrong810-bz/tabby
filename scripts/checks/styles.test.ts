@@ -4,24 +4,27 @@ import { describe, expect, it } from 'vitest'
 
 const css = readFileSync(join(import.meta.dirname, '../../src/renderer/src/styles.css'), 'utf8')
 
-// Design system "Than chì" (DESIGN.md): mã màu chỉ được khai báo trong :root của styles.css.
+// DESIGN.md: mã màu chỉ được khai báo ở khối token đầu file (:root và mỗi theme một khối [data-theme]).
 
-function splitRoot(source: string): { root: string; rest: string } {
-  const start = source.indexOf(':root {')
-  const end = source.indexOf('\n}\n', start)
-  if (start === -1 || end === -1) throw new Error(':root block not found')
-  return {
-    root: source.slice(start, end + 2),
-    rest: source.slice(0, start) + source.slice(end + 2),
-  }
-}
+const TOKEN_BLOCK =
+  /^(?::root|:root,\n\[data-theme='modern'\]|\[data-theme='(?:light|dark)'\]) \{\n[\s\S]*?\n\}\n/gm
 
 const COLOR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/gi
 
 describe('styles.css tokens', () => {
-  it('has no colour literal outside :root', () => {
-    const { rest } = splitRoot(css)
-    const withoutComments = rest.replace(/\/\*[\s\S]*?\*\//g, '')
+  it('declares the same tokens for every theme', () => {
+    const [, ...themes] = css.match(TOKEN_BLOCK) ?? []
+    const names = themes.map((block) =>
+      [...block.matchAll(/^ {2}(--[a-z0-9-]+):/gm)].map((m) => m[1]),
+    )
+    expect(names[0]!.length).toBeGreaterThan(50)
+    expect(names[1]).toEqual(names[0])
+    expect(names[2]).toEqual(names[0])
+  })
+
+  it('has no colour literal outside the token blocks', () => {
+    expect(css.match(TOKEN_BLOCK)).toHaveLength(4)
+    const withoutComments = css.replace(TOKEN_BLOCK, '').replace(/\/\*[\s\S]*?\*\//g, '')
     expect(withoutComments.match(COLOR) ?? []).toEqual([])
   })
 

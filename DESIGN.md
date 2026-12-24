@@ -1,44 +1,91 @@
 ---
 name: Tabby
-description: Design system "Than chì" — thanh bên tối, nội dung sáng, một màu nhấn xanh mòng két
+description: Design system "Navy" — ba theme Hiện đại, Sáng, Tối; một màu navy cố định; nền loang, trang web là một tấm thẻ bo góc
 colors:
-  content-bg: '#f6f8fa'
-  surface: '#ffffff'
-  surface-hover: '#eef1f4'
-  surface-pressed: '#e3e7eb'
-  text: '#1f2328'
-  text-muted: '#57606a'
-  text-disabled: '#8c959f'
-  border: '#d0d7de'
-  border-subtle: '#e6e8eb'
-  accent: '#2f6f69'
-  accent-hover: '#285f5a'
-  accent-pressed: '#22524e'
-  accent-soft: '#e3efed'
+  shell-base: '#132645'
+  sidebar-text: '#fff'
+  sidebar-text-muted: 'rgb(255 255 255 / 86%)'
+  sidebar-focus: '#fff'
+  sidebar-ai: '#ffd699'
+  row-on: '#fff'
+  row-on-text: '#193b73'
+  content-bg: '#f7f8fb'
+  surface: '#fff'
+  surface-hover: '#edf0f6'
+  text: '#14182a'
+  text-muted: '#535b73'
+  border: '#d8dcea'
+  border-strong: '#8089a0'
+  accent: '#27529b'
+  accent-fill: '#2c5ba9'
+  accent-text: '#fff'
+  selected: '#d9e9ff'
   danger: '#b3261e'
   danger-strong: '#c62828'
-  success: '#1a7f37'
+  success: '#187a35'
   warning: '#8a5a00'
-  running: '#3fb950'
-  ai: '#e08a00'
   ai-soft: '#fff3dc'
   ai-ink: '#7a4a00'
-  ai-text: '#1e2126'
-  ai-hover: 'rgb(0 0 0 / 12%)'
-  sidebar-bg: '#1e2126'
-  sidebar-raised: '#2c3038'
-  sidebar-input: '#16181c'
-  sidebar-border: '#343944'
-  sidebar-text: '#e8eaed'
-  sidebar-text-muted: '#9aa0aa'
-  sidebar-danger: '#ff8a80'
-  sidebar-focus: '#6cc3b9'
-  sidebar-ai: '#ffb84d'
+  quota-week: '#27529b'
   quota-week-out: '#e3c000'
-  quota-week-out-soft: '#fff6bf'
-  quota-week-out-ink: '#6b5a00'
-  quota-extra: '#3b7dd8'
-  icon-ink: '#f6f8fa'
+  quota-extra: '#6aa3ee'
+  light-shell-base: '#f3f5f8'
+  light-sidebar-text: '#15181e'
+  light-sidebar-text-muted: '#4a5260'
+  light-sidebar-focus: '#3a5f9e'
+  light-sidebar-ai: '#8a5000'
+  light-row-on: '#335ca0'
+  light-row-on-text: '#fff'
+  light-content-bg: '#f7f8fa'
+  light-surface: '#fff'
+  light-surface-hover: '#eef0f4'
+  light-text: '#15181e'
+  light-text-muted: '#545c69'
+  light-border: '#d8dce3'
+  light-border-strong: '#858e9b'
+  light-accent: '#15181e'
+  light-accent-fill: '#15181e'
+  light-accent-text: '#fff'
+  light-selected: '#dfecff'
+  light-danger: '#b3261e'
+  light-danger-strong: '#c62828'
+  light-success: '#187a35'
+  light-warning: '#8a5a00'
+  light-ai-soft: '#fff3dc'
+  light-ai-ink: '#7a4a00'
+  light-quota-week: '#335ca0'
+  light-quota-week-out: '#e3c000'
+  light-quota-extra: '#6aa3ee'
+  dark-shell-base: '#0c0e12'
+  dark-sidebar-text: '#f1f3f6'
+  dark-sidebar-text-muted: '#bcc3ce'
+  dark-sidebar-focus: '#9abffc'
+  dark-sidebar-ai: '#ffb84d'
+  dark-row-on: '#3862a7'
+  dark-row-on-text: '#fff'
+  dark-content-bg: '#14171c'
+  dark-surface: '#16191f'
+  dark-surface-hover: '#242933'
+  dark-text: '#eceef2'
+  dark-text-muted: '#a5adba'
+  dark-border: '#363c48'
+  dark-border-strong: '#737c8c'
+  dark-accent: '#eceef2'
+  dark-accent-fill: '#eceef2'
+  dark-accent-text: '#12151a'
+  dark-selected: '#24334b'
+  dark-danger: '#ff9a90'
+  dark-danger-strong: '#ff8a80'
+  dark-success: '#6bcf83'
+  dark-warning: '#e6b45c'
+  dark-ai-soft: '#3b2d14'
+  dark-ai-ink: '#ffc879'
+  dark-quota-week: '#729fe9'
+  dark-quota-week-out: '#e3c000'
+  dark-quota-extra: '#4a78c0'
+  running: '#3fb950'
+  ai: '#e08a00'
+  ai-text: '#1e2126'
 typography:
   title:
     fontFamily: "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
@@ -72,9 +119,10 @@ typography:
     letterSpacing: '0.06em'
 rounded:
   xs: '2px'
-  sm: '4px'
-  md: '6px'
-  lg: '10px'
+  sm: '6px'
+  md: '9px'
+  page: '14px'
+  lg: '18px'
 spacing:
   '1': '4px'
   '2': '8px'
@@ -84,13 +132,11 @@ spacing:
   '6': '32px'
 components:
   button-primary:
-    backgroundColor: '{colors.accent}'
-    textColor: '{colors.surface}'
+    backgroundColor: '{colors.accent-fill}'
+    textColor: '{colors.accent-text}'
     rounded: '{rounded.md}'
     height: '32px'
     padding: '0 12px'
-  button-primary-hover:
-    backgroundColor: '{colors.accent-hover}'
   button-secondary:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.text}'
@@ -110,39 +156,50 @@ components:
   nav-row:
     textColor: '{colors.sidebar-text}'
     rounded: '{rounded.md}'
-    height: '30px'
+    height: '36px'
   nav-row-selected:
-    backgroundColor: '{colors.accent}'
-    textColor: '{colors.surface}'
+    backgroundColor: '{colors.row-on}'
+    textColor: '{colors.row-on-text}'
   palette:
-    backgroundColor: '{colors.sidebar-bg}'
-    textColor: '{colors.sidebar-text}'
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text}'
     rounded: '{rounded.lg}'
     width: '600px'
 ---
 
-# Tabby — design system "Than chì"
+# Tabby — design system "Navy"
 
-Nguồn đúng của giá trị: `:root` trong `src/renderer/src/styles.css` (frontmatter ở trên chép lại để các skill đọc). Trang mẫu mọi thành phần: `docs/design/ui-3/gallery.html` (ảnh `gallery.png`). Hướng được chủ dự án chọn ngày 2026-12-19, bản mẫu ở `docs/design/ui-2/mockups/Chot-*.html`.
+Nguồn đúng của giá trị: bốn khối token đầu `src/renderer/src/styles.css` (token chung ở `:root`, màu từng theme ở `[data-theme='modern'|'light'|'dark']`); frontmatter ở trên chép lại để các skill đọc, màu không có tiền tố là theme Hiện đại. Chủ dự án chọn ngày 2026-12-25 (1A, 2A), thay hẳn "Than chì" (2026-12-19). Kế hoạch: `docs/plans/theme.md`. Trang mẫu `docs/design/ui-3/gallery.html` là của "Than chì", chỉ còn để tham khảo cấu trúc class.
 
 ## Overview
 
-Bàn làm việc yên tĩnh cho người mở hàng chục tài khoản cả ngày. Khung Tabby tối và lùi lại phía sau, trang web của tài khoản sáng và chiếm gần hết màn hình. Một màu nhấn duy nhất, xanh mòng két, chỉ dùng cho hành động chính và mục đang chọn. Không gradient, không hiệu ứng trang trí, không hoạt ảnh ngoài phản hồi thao tác.
+Bàn làm việc yên tĩnh cho người mở hàng chục tài khoản cả ngày. Khung app là một nền loang navy liền một khối từ thanh bên lên tới thanh tiêu đề; trang web của tài khoản là một tấm thẻ bo góc nổi trên nền đó và chiếm gần hết màn hình. Màu **cố định**, không đổi theo tài khoản hay theo loại.
 
-**Quy tắc Một mục sáng.** Trong thanh bên, chỉ tab đang xem có nền màu nhấn; hàng đang chọn chỉ có viền. Người dùng không bao giờ phải đoán mình đang ở tài khoản nào.
+| Theme               | Khung app              | Nội dung                                                    | Mặc định                             |
+| ------------------- | ---------------------- | ----------------------------------------------------------- | ------------------------------------ |
+| Hiện đại (`modern`) | navy đậm, chữ trắng    | sáng                                                        | có, kể cả sau khi cập nhật từ bản cũ |
+| Sáng (`light`)      | xanh rất nhạt, chữ đen | sáng, nút chính đen                                         |                                      |
+| Tối (`dark`)        | gần đen ánh navy       | tối, nút chính trắng; trang web có chế độ tối cũng tối theo |                                      |
+
+"Theo Windows" không phải theme thứ tư: nó chọn Sáng hoặc Tối theo máy.
+
+**Quy tắc Một mục sáng.** Trong thanh bên, chỉ trình duyệt đang xem có nền đặc (`--row-on`); hàng đang chọn chỉ có viền. Người dùng không bao giờ phải đoán mình đang ở tài khoản nào.
 
 **Quy tắc Tìm trước, cuộn sau.** Ctrl+K mở bảng tìm nhanh ở mọi màn: tài khoản (`ID (tên) - tên đăng nhập`), lệnh và mục cài đặt. Danh sách là đường phụ.
 
 ## Colors
 
-- **Vùng nội dung (sáng):** nền `content-bg`, bề mặt `surface`, chữ `text` / `text-muted`, viền `border` / `border-subtle`.
-- **Thanh bên (tối):** `sidebar-*`. Đặt class `.theme-sidebar` lên vùng tối: nó gán lại các token ngữ nghĩa (`--color-text`, `--color-surface`, ...) nên mọi thành phần bên trong tự đổi màu, không viết CSS riêng cho vùng tối.
-- **Nhấn:** `accent` cho nút chính, mục đang chọn, viền focus. `accent-soft` cho nền nhạt (chọn chữ, thông báo thông tin).
+Hai nhóm token, viết CSS chỉ cần biết mình đang ở nhóm nào:
+
+- **Trên nền loang** (`--shell`): thanh bên, dải tab, thanh địa chỉ, màn chào, tức `.theme-sidebar`, `.toolbar`, `.page-strip`, `.main-intro`. Dùng `--sidebar-*`, `--row-on*` (hàng đang xem), `--field-*` (ô địa chỉ), `--tab-*`, `--art-*` (hình màn chào).
+- **Trên thẻ** (`--card-*`): trang quản lý, bảng, hộp thoại, menu. Code dùng tên `--color-*`; một khối gán sẵn `--color-*` về `--card-*`, và vùng nằm trên nền loang gán lại về `--sidebar-*`, nên thành phần dùng chung tự đổi màu theo vùng và theo theme. Menu mở từ thanh bên tự về màu thẻ.
+- **Nhấn:** `accent` là chữ và liên kết, `accent-fill` là nền nút chính, `card-focus` là viền focus trong thẻ. Navy gốc `#1f4e9c` dùng cho trang lỗi proxy; các sắc khác chỉnh từ đó theo độ sáng của theme.
 - **Trạng thái:** `danger` (chữ lỗi), `danger-strong` (nút xóa), `success`, `warning`, mỗi màu có bản `-soft` làm nền thông báo. `running` là chấm "đang chạy".
-- **AI:** `ai` (cam) là màu đặc trưng của AI, dùng cho mọi dấu hiệu AI (điều khiển, chỉ xem, đã dừng) và không dùng việc khác: viền trang, khoanh tab, đầu bảng nổi; `ai-soft`/`ai-ink` là nền và chữ dòng báo, `ai-text` là chữ trên nền cam, `sidebar-ai` là icon trên nền tối.
-- **Hạn mức Muse:** `quota-week-out` (vàng) là hết hạn mức tuần nhưng còn token bổ sung, `-soft`/`-ink` là nền và chữ "Hết"; `quota-extra` (xanh dương) là thanh bổ sung. Hết cả hai dùng `danger-strong`. Không dùng cam: cam là của AI.
-- **Màu loại tài khoản** do người dùng chọn, chỉ hiện ở ô vuông 8 px đầu hàng (`.type-mark`); không dùng làm nền chữ.
-- Tương phản đã kiểm: chữ thường ≥ 4.5:1 trên nền của nó (chữ trắng trên `accent` 5.8:1, `sidebar-text-muted` trên `sidebar-bg` 6.4:1). Viền ô nhập (`.input`, select, textarea) dùng `border-strong` để đạt ≥ 3:1; `border` / `border-subtle` chỉ cho đường kẻ chia vùng. Trong vùng tối, `danger` đổi sang `sidebar-danger` (chữ "Xóa" trong menu thanh bên).
+- **AI:** `ai` (cam) giống nhau ở mọi theme, dùng cho mọi dấu hiệu AI và không dùng việc khác. `ai-soft`/`ai-ink` là nền và chữ dòng báo, `ai-text` là chữ trên nền cam, `sidebar-ai` là icon trên nền loang, `row-on-ai` là icon trên hàng đang xem.
+- **Hạn mức Muse:** `quota-week` là thanh tuần, `quota-week-out` (vàng) là hết hạn mức tuần nhưng còn token bổ sung, `-soft`/`-ink` là nền và chữ "Hết"; `quota-extra` (xanh dương) là thanh bổ sung. Hết cả hai dùng `danger-strong`.
+- **Màu loại tài khoản** do người dùng chọn, chỉ hiện ở ô icon của loại; không dùng làm nền chữ và không nhuộm khung app.
+- Tương phản: chữ thường từ 4,5:1 trên nền của nó ở cả ba theme, test `scripts/checks/theme-contrast.test.ts` tính từ CSS thật. Viền ô nhập dùng `border-strong`; `border`, `border-subtle` chỉ để chia vùng.
+- **Thêm token màu:** khai báo ở **cả ba** khối theme (test báo thiếu), thêm cặp chữ và nền vào test tương phản, ghi vào file này và skill `tabby-ui`.
 
 ## Typography
 
@@ -152,16 +209,17 @@ Segoe UI Variable (có sẵn trên Windows 11), không tải font ngoài. Cỡ g
 
 - Bội số 4 px (`--space-1` … `--space-6` = 4, 8, 12, 16, 24, 32).
 - Thanh bên rộng 264 px: logo, ô tìm (mở Ctrl+K), "Trình duyệt riêng" (nút +, danh sách phẳng theo số thứ tự), chân: RAM.
-- Không có thanh tab ngang. Vùng nội dung: thanh địa chỉ 40 px rồi trang web.
+- Vùng nội dung: dải tab trang cao 38 px, cùng hàng với ba nút cửa sổ Windows (thanh tiêu đề ẩn, kéo cửa sổ bằng dải này và đầu thanh bên), thanh địa chỉ, rồi trang web cách mép 10 px.
+- Hàng thanh bên cao 36 px cách nhau 2 px, hàng bảng quản lý 40 px (hàng Muse 92 px). Số này có bản trùng trong code (`ROW_HEIGHT`, `TABLE_ROW_HEIGHT`, `TITLE_BAR_HEIGHT`, `PAGE_RADIUS`): sửa thì sửa cả hai chỗ.
 - Cửa sổ nhỏ nhất 900×600: không tràn, không chồng chữ; chữ dài cắt bằng "…".
 
 ## Elevation & Depth
 
-Phẳng, phân lớp bằng màu nền. Chỉ hai bóng: `--shadow-menu` (menu, thả xuống) và `--shadow-dialog` (hộp thoại, bảng Ctrl+K). Lớp phủ `--color-overlay` sau hộp thoại; `--color-overlay-lock` (đậm hơn, vẫn thấy mờ phía sau) trên nền của màn khóa.
+Ba lớp: nền loang, thẻ nội dung (`--card-shadow`), rồi menu (`--shadow-menu`) và hộp thoại, bảng Ctrl+K (`--shadow-dialog`). Lớp nổi của AI vẽ trong view riêng vừa khít nên dùng bóng nhỏ `--shadow-ai-overlay`; bóng lớn hơn bị cắt thành một ô xám. Lớp phủ `--color-overlay` sau hộp thoại; `--color-overlay-lock` (đậm hơn, vẫn thấy mờ phía sau) trên nền của màn khóa.
 
 ## Shapes
 
-Bo góc `xs` 2 px (ô vuông màu loại 8 px), `sm` 4 px (ô tích, phím tắt, ô màu), `md` 6 px (nút, ô nhập, hàng, menu), `lg` 10 px (hộp thoại, bảng Ctrl+K). Viền 1 px.
+Bo góc `xs` 2 px (ô vuông màu loại 8 px), `sm` 6 px (ô tích, phím tắt, ô màu), `md` 9 px (nút, ô nhập, hàng, menu), `page` 14 px (trang web và thẻ nội dung), `lg` 18 px (hộp thoại, bảng Ctrl+K). Viền 1 px.
 
 ## Components
 
@@ -181,6 +239,7 @@ Class dùng chung trong `styles.css` (mục "Thành phần dùng chung"):
 | Chữ (i) giải thích     | `<InfoTip label text>` (`components/InfoTip.tsx`): câu giải thích hiện khi di chuột, focus hoặc bấm; dùng cạnh tiêu đề cột, nhãn                                |                                                                     |
 | Phím tắt               | `.kbd`                                                                                                                                                          |                                                                     |
 | Hàng thanh bên         | `.nav-heading`, `.nav-row` (+ `.nav-row-label`, `.nav-row-meta`, `.sleeping`), `.type-mark`, `.status-dot`, `.tab-pin` (icon luôn chạy)                         | hover, `aria-current="true"` (tab đang xem), `aria-selected`        |
+| Chọn theme             | `ThemePicker`: `.theme-card` có hình thu nhỏ vẽ bằng token thật của theme đó (`data-theme` trên từng hình)                                                      | đang chọn, focus, lỗi                                               |
 | Hộp thoại              | `Dialog.tsx` (class `.dialog`)                                                                                                                                  |                                                                     |
 | Bảng tìm nhanh         | `dialog.palette.theme-sidebar` > `.palette-search`, `.palette-results`, `.palette-footer`                                                                       | mục chọn `aria-selected="true"`                                     |
 
@@ -188,9 +247,10 @@ Icon: SVG nội tuyến, nét 1.4–1.6, 16 px, `stroke="currentColor"`. Không 
 
 ## Do's and Don'ts
 
-- Làm: chỉ dùng `var(--...)`; mã màu chỉ nằm trong `:root` (test `scripts/checks/styles.test.ts` chặn chỗ khác).
+- Làm: chỉ dùng `var(--...)`; mã màu chỉ nằm trong bốn khối token (test `scripts/checks/styles.test.ts` chặn chỗ khác).
 - Làm: mỗi màn tối đa một `.btn-primary`; nút chỉ có icon phải có `aria-label` và `title`.
 - Làm: trạng thái luôn có chữ hoặc hình, không chỉ màu (chấm "đang chạy" có `aria-label`, tab ngủ có chữ "ngủ").
-- Không: gradient, bóng màu, viền một bên làm điểm nhấn, chữ màu nhấn trên nền tối.
-- Không: thêm màu nhấn thứ hai; màu loại tài khoản không được dùng cho nút hay chữ.
+- Làm: xem mọi màn mới ở cả ba theme trước khi mở PR (`THEME=dark node scripts/e2e/ui-audit-full.mjs`, `scripts/e2e/theme.mjs`).
+- Không: gradient ngoài `--shell`, viền một bên làm điểm nhấn, viết màu riêng cho một theme bên ngoài khối token.
+- Không: thêm màu nhấn thứ hai, đổi màu khung theo tài khoản; màu loại tài khoản không được dùng cho nút hay chữ.
 - Không: hoạt ảnh trang trí. Chuyển màu nút 120 ms là đủ; `prefers-reduced-motion` làm chậm vòng xoay.

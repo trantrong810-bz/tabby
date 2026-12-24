@@ -19,6 +19,7 @@ import { usernameHider } from '../hide-usernames'
 import type { DownloadsController, ProxiesController } from '../ipc'
 import type { MuseWatcher } from '../muse-watcher'
 import type { PageControl } from '../page-control'
+import type { ThemeController } from '../theme'
 import type { ZoomAction } from '../zoom'
 import type { AiActivity, AiDoing } from './activity'
 import type { ApprovalResult } from './approval'
@@ -44,6 +45,7 @@ export interface ManageDeps {
     get(): TabLifecycleSettings
     set(settings: TabLifecycleSettings): TabLifecycleSettings
   }
+  theme: Pick<ThemeController, 'state' | 'set'>
   app(): { version: string; update: unknown }
   /** Theo dõi tài khoản Muse (main/muse-watcher.ts). */
   muse: Pick<MuseWatcher, 'list' | 'readNow' | 'report'>

@@ -38,6 +38,7 @@ Một app desktop Windows có trình duyệt nhúng, nơi mỗi tài khoản là
 | Dữ liệu | Sao lưu và khôi phục toàn bộ (file mã hóa) | Sau |
 | Dữ liệu | Nhập danh sách tài khoản từ Excel/CSV | Sau |
 | Giao diện | Tiếng Việt và tiếng Anh, đổi không cần khởi động lại | Có |
+| Theme | Hiện đại (mặc định), Sáng, Tối, hoặc theo Windows; đổi không cần khởi động lại (0.57.0) | Có |
 
 ## 3. Công nghệ và kiến trúc cách ly tài khoản
 

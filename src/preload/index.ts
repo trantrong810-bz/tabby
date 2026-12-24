@@ -10,6 +10,7 @@ import type {
   UpdateState,
   VaultStatus,
 } from '../shared/types'
+import type { ThemeState } from '../shared/theme'
 import { IPC, IPC_EVENTS, type AppApi, type AppShortcut } from '../shared/ipc-contract'
 
 const api: AppApi = {
@@ -194,6 +195,15 @@ const api: AppApi = {
   checkForUpdates: () => ipcRenderer.invoke(IPC.updatesCheck),
   getAppVersion: () => ipcRenderer.invoke(IPC.appVersion),
   setUiLanguage: (lang) => ipcRenderer.invoke(IPC.appSetLanguage, lang),
+  getTheme: () => ipcRenderer.invoke(IPC.themeGet),
+  setTheme: (choice) => ipcRenderer.invoke(IPC.themeSet, choice),
+  onThemeChanged: (listener) => {
+    const wrapped = (_event: unknown, state: ThemeState): void => listener(state)
+    ipcRenderer.on(IPC_EVENTS.themeChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.themeChanged, wrapped)
+    }
+  },
   getWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewGet),
   dismissWhatsNew: () => ipcRenderer.invoke(IPC.whatsNewDismiss),
   getVaultStatus: () => ipcRenderer.invoke(IPC.vaultStatus),

@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import type { AppApi } from '../../shared/ipc-contract'
 import { DEFAULT_ACCOUNT_COLUMNS } from '../../shared/account-columns'
+import { resolveTheme, type ThemeChoice } from '../../shared/theme'
 import type { AccountColumnKey, TabLifecycleSettings, VaultStatus } from '../../shared/types'
 
 /** VaultStatus mẫu cho test (mặc định: đã mở khóa). */
@@ -144,6 +145,11 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     checkForUpdates: vi.fn().mockResolvedValue({ status: 'idle' }),
     getAppVersion: vi.fn().mockResolvedValue('0.15.0'),
     setUiLanguage: vi.fn().mockResolvedValue(undefined),
+    getTheme: vi.fn().mockResolvedValue({ choice: 'modern', theme: 'modern' }),
+    setTheme: vi.fn((choice: ThemeChoice) =>
+      Promise.resolve({ choice, theme: resolveTheme(choice, false) }),
+    ),
+    onThemeChanged: vi.fn(() => () => undefined),
     getWhatsNew: vi.fn().mockResolvedValue(null),
     dismissWhatsNew: vi.fn().mockResolvedValue(undefined),
     getLockSnapshot: vi.fn().mockResolvedValue(null),

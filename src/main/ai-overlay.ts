@@ -1,10 +1,10 @@
-// Dấu hiệu AI vẽ trên trang web: viền quanh trang, dòng báo giữa phía trên, bảng nổi góc dưới phải.
+// Dấu hiệu AI ở vùng trang web: viền quanh trang, dòng báo giữa phía trên, bảng nổi góc dưới phải.
 // Trang web (WebContentsView) vẽ trên HTML nên các phần này là lớp riêng của cửa sổ, đặt trên trang và
 // dưới lớp khóa. File này chỉ tính vị trí và xếp lớp; index.ts tạo view thật.
 import type { AiOverlayPart, Rect } from '../shared/types'
 
 /** Thứ tự từ dưới lên. */
-export const AI_LAYERS = ['top', 'bottom', 'left', 'right', 'pill', 'panel'] as const
+export const AI_LAYERS = ['frame', 'top', 'bottom', 'left', 'right', 'pill', 'panel'] as const
 export type AiLayerName = (typeof AI_LAYERS)[number]
 
 export type AiOverlayMark = 'control' | 'view' | 'stopped'
@@ -25,6 +25,8 @@ export interface AiOverlayInput {
   panel: boolean
   /** Màn có thanh đáy: đưa bảng lên trên thanh đó. */
   raised: boolean
+  /** Trang bo góc: viền là một khung nằm dưới trang; không thì bốn thanh trên trang. */
+  rounded: boolean
   pillSize: Size
   panelSize: Size
   /** Khoảng người dùng đã kéo bảng khỏi góc dưới phải. */
@@ -81,25 +83,34 @@ export function layoutAiOverlay(input: AiOverlayInput): Partial<Record<AiLayerNa
   if (page) {
     if (mark === 'control' || mark === 'view') {
       const border = BORDER_WIDTH[mark]
-      out.top = roundRect({ x: page.x, y: page.y, width: page.width, height: border })
-      out.bottom = roundRect({
-        x: page.x,
-        y: page.y + page.height - border,
-        width: page.width,
-        height: border,
-      })
-      out.left = roundRect({
-        x: page.x,
-        y: page.y + border,
-        width: border,
-        height: page.height - 2 * border,
-      })
-      out.right = roundRect({
-        x: page.x + page.width - border,
-        y: page.y + border,
-        width: border,
-        height: page.height - 2 * border,
-      })
+      if (input.rounded) {
+        out.frame = roundRect({
+          x: page.x - border,
+          y: page.y - border,
+          width: page.width + 2 * border,
+          height: page.height + 2 * border,
+        })
+      } else {
+        out.top = roundRect({ x: page.x, y: page.y, width: page.width, height: border })
+        out.bottom = roundRect({
+          x: page.x,
+          y: page.y + page.height - border,
+          width: page.width,
+          height: border,
+        })
+        out.left = roundRect({
+          x: page.x,
+          y: page.y + border,
+          width: border,
+          height: page.height - 2 * border,
+        })
+        out.right = roundRect({
+          x: page.x + page.width - border,
+          y: page.y + border,
+          width: border,
+          height: page.height - 2 * border,
+        })
+      }
     }
     if (mark !== null) {
       const width = Math.round(Math.min(input.pillSize.width, page.width))
@@ -134,6 +145,7 @@ export class AiOverlay {
     mark: null,
     panel: false,
     raised: false,
+    rounded: false,
     pillSize: INITIAL_SIZE.pill,
     panelSize: INITIAL_SIZE.panel,
     panelOffset: { x: 0, y: 0 },
@@ -152,6 +164,7 @@ export class AiOverlay {
       mark: patch.mark !== undefined ? patch.mark : state.mark,
       panel: patch.panel ?? state.panel,
       raised: patch.raised ?? state.raised,
+      rounded: patch.rounded ?? state.rounded,
     }
     this.apply()
   }
