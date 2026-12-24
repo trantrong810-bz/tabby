@@ -4,8 +4,15 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Account, AccountType, TabStatus } from '../../../shared/types'
+import type {
+  Account,
+  AccountType,
+  AiTabActivity,
+  TabState,
+  TabStatus,
+} from '../../../shared/types'
 import { initI18n } from '../i18n'
+import { aiTab } from '../test-ai'
 import { Sidebar } from './Sidebar'
 
 function makeType(overrides: Partial<AccountType> = {}): AccountType {
@@ -57,6 +64,8 @@ interface RenderOptions {
   onOpenBlank?: (type: AccountType) => void
   onManageAccounts?: (accounts: Account[]) => void
   tabStatusFor?: (accountId: number) => TabStatus | null
+  aiFor?: (browserId: number) => AiTabActivity | null
+  blanks?: TabState[]
 }
 
 async function renderSidebar(options: RenderOptions = {}) {
@@ -72,6 +81,8 @@ async function renderSidebar(options: RenderOptions = {}) {
     onManageAccounts: options.onManageAccounts ?? vi.fn(),
     slotFor: (id: number) => id,
     tabStatusFor: options.tabStatusFor,
+    aiFor: options.aiFor,
+    blanks: options.blanks,
   }
   const utils = render(
     <I18nextProvider i18n={i18n}>
@@ -92,6 +103,29 @@ describe('Sidebar', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('marks the browsers the AI uses right before the status dot', async () => {
+    const states: Record<number, AiTabActivity> = {
+      10: aiTab({ browserId: 10 }),
+      [-1]: aiTab({ browserId: -1, stopped: true }),
+    }
+    await renderSidebar({
+      types: [makeType()],
+      accounts: [makeAccount(), makeAccount({ id: 11 })],
+      blanks: [makeTab(-1, { slot: 30, blank: { typeId: 1, saved: {}, proxyId: null } })],
+      tabStatusFor: () => 'running',
+      aiFor: (id) => states[id] ?? null,
+    })
+    const mark = screen.getByRole('img', { name: 'AI đang điều khiển' })
+    expect(mark.nextElementSibling!.classList.contains('status-dot')).toBe(true)
+    expect(mark.closest('[data-row-key]')!.textContent).toContain('#10')
+    expect(
+      screen
+        .getByRole('img', { name: 'Đã dừng AI' })
+        .nextElementSibling!.classList.contains('status-dot'),
+    ).toBe(true)
+    expect(document.querySelectorAll('.ai-mark')).toHaveLength(2)
   })
 
   it('lists open browsers of every type by number, with the type icon before the ID', async () => {

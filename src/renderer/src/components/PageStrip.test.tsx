@@ -2,8 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { describe, expect, it, vi } from 'vitest'
-import type { PageState, TabState } from '../../../shared/types'
+import type { AiTabActivity, PageState, TabState } from '../../../shared/types'
 import { initI18n } from '../i18n'
+import { aiTab } from '../test-ai'
 import { PageStrip } from './PageStrip'
 
 const page = (id: number, title: string, home = false, loading = false): PageState => ({
@@ -29,12 +30,12 @@ const tab = (pages: PageState[], activePageId: number): TabState => ({
   zoom: 1,
 })
 
-async function setup(t: TabState) {
+async function setup(t: TabState, ai?: AiTabActivity) {
   const i18n = await initI18n()
   const handlers = { onActivate: vi.fn(), onClose: vi.fn(), onNewPage: vi.fn() }
   render(
     <I18nextProvider i18n={i18n}>
-      <PageStrip tab={t} {...handlers} />
+      <PageStrip tab={t} ai={ai} {...handlers} />
     </I18nextProvider>,
   )
   return { ...handlers, user: userEvent.setup() }
@@ -119,5 +120,29 @@ describe('PageStrip', () => {
     expect(list.scrollLeft).toBe(110)
     expect(fireEvent.wheel(list, { deltaY: 100, ctrlKey: true })).toBe(true)
     expect(list.scrollLeft).toBe(110)
+  })
+})
+
+describe('PageStrip, tab the AI uses', () => {
+  const two = tab([page(1, 'Tạo video', true), page(2, 'Thư viện')], 2)
+  const box = (name: string) => screen.getByRole('tab', { name }).closest('.page-tab')!
+
+  it('frames the page the AI controls, also while another page is in front', async () => {
+    await setup(two, aiTab({ browserId: 12, pageId: 1 }))
+    expect(box('Tạo video').classList.contains('ai-control')).toBe(true)
+    const marked = within(box('Tạo video') as HTMLElement)
+    expect(marked.getByRole('img', { name: 'AI đang điều khiển' })).toBeTruthy()
+    expect(box('Thư viện').className).not.toMatch(/ai-/)
+    expect(box('Thư viện').querySelector('.ai-mark')).toBeNull()
+  })
+
+  it('tells viewing apart, and shows no frame once stopped', async () => {
+    await setup(two, aiTab({ pageId: 2, kind: 'view' }))
+    expect(box('Thư viện').className).toMatch(/active.*ai-view/)
+  })
+
+  it('no frame once stopped', async () => {
+    await setup(two, aiTab({ pageId: 2, stopped: true }))
+    expect(document.querySelector('.ai-mark, .ai-control, .ai-view')).toBeNull()
   })
 })
