@@ -1,20 +1,5 @@
 # Changelog
 
-## 0.54.0 — 2026-12-24
-
-### Developer
-
-- Add the `mcp` account column (toggle via `setAccountMcp`, sortable, locked while the type is off) and insert it once into saved column sets (`addMcpColumnOnce`)
-- Add `onSetMcp` to the accounts context menu and a shared `InfoTip` component
-- Turn `McpScope` into a per-type table with an expandable AI notes row; drop the per-account list and the `accounts` prop of `McpScreen`
-- Add `scripts/e2e/cot-mcp-shots.mjs`; MCP tools and scope filtering are unchanged
-
-### Commits
-
-#### Features
-
-- a6c4024 feat(ui): switch what AI sees per account in the account manager
-
 ## 0.53.0 — 2026-12-24
 
 ### Developer
