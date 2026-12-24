@@ -14,6 +14,14 @@ Chủ dự án chốt lại 2026-12-22, sau khi các đợt từ 2026-12-21 bỏ
 5. **Đọc lại trước khi làm**: `git log -15 --format='%h %s%n   %(trailers:key=DeepSeek,separator=; )'` cho biết các đợt trước DeepSeek viết gì, tốn bao nhiêu, vì sao bỏ qua.
 6. Báo cáo cuối đợt ghi rõ DeepSeek viết phần nào và số token.
 
+## Bắt buộc: luôn cập nhật MCP khi đổi code
+Chủ dự án chốt 2026-12-24: "luôn update MCP khi thay đổi code". Áp dụng cho **mọi PR có code**.
+
+1. **Lúc lập kế hoạch**: `docs/plans/<đợt>.md` có mục `## Ảnh hưởng MCP`, ghi tool nào phải thêm, sửa hoặc bỏ. Không có tool nào thì ghi rõ vì sao (vd chỉ đổi màu).
+2. **Cập nhật ngay trong PR đó**, không để sang đợt sau: tool, mô tả tool, `MCP_INSTRUCTIONS` (`src/main/mcp/server.ts`), test và tài liệu `docs/huong-dan-*-ai.md` nếu có nhắc tới. Tính năng mới mà AI dùng được thì có tool đi kèm.
+3. **Giữ giới hạn an toàn**: không tool nào trả mật khẩu, 2FA, cookie, mã truy cập; AI chỉ thấy loại và tài khoản được bật; xóa phải được duyệt; mọi lần gọi có nhật ký. Tính năng chạm vào các thứ này thì không đưa vào MCP, trừ khi chủ dự án cho phép.
+4. **Mô tả PR** có mục `## MCP`; báo cáo cuối đợt nói MCP đã đổi gì.
+
 ## Bắt buộc: ghi vào repo, không ghi vào bộ nhớ dự án
 Chủ dự án chốt 2026-12-22: **không lưu gì vào bộ nhớ (memory) của Claude**. Điều cần nhớ thì commit vào repo, qua PR vào `main`: quy tắc và bài học vào `docs/quy-tac-lam-viec.md`, quyết định vào `docs/quyet-dinh.md`, việc chờ vào `docs/to-do.md`, trạng thái vào mục dưới. Repo là **công khai**: không ghi khóa, email, dữ liệu cá nhân hay lời riêng tư.
 

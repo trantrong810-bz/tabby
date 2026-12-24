@@ -16,6 +16,7 @@
 ## 2. Code, git, PR
 
 - DeepSeek: mục "Bắt buộc" ở đầu `CLAUDE.md` và `docs/chien-luoc-ai.md`. Task DeepSeek hỏng thì xem lại test Claude viết trước, có thể test sai.
+- MCP: mọi PR có code phải xét và cập nhật MCP trong chính PR đó, theo mục "luôn cập nhật MCP" ở đầu `CLAUDE.md` (2026-12-24).
 - Dùng skill Superpowers khi lập kế hoạch và code (`writing-plans`, `test-driven-development`, `executing-plans`).
 - Sửa giao diện: đọc `.claude/skills/tabby-ui` trước (ưu tiên cao nhất), rồi `frontend-design`, `ui-ux-pro-max`, `impeccable`, `web-design-guidelines`. Thứ tự: rà soát, thiết kế, làm, rà soát lại.
 - Tên nhánh theo công việc, không theo mã thread (`docs/quy-dinh-git.md`).
