@@ -23,6 +23,7 @@ import {
 import type { AiDoing } from './activity'
 import type { AuditRecord } from './audit'
 import { MANAGE_DATA_TOOLS, MANAGE_TOOLS } from './manage-tools'
+import { MUSE_TOOLS } from './muse-tools'
 import {
   browserId,
   browserType,
@@ -789,7 +790,7 @@ const CORE_TOOLS: ToolDef[] = [
   },
 ]
 
-export const TOOLS: ToolDef[] = [...CORE_TOOLS, ...MANAGE_TOOLS]
+export const TOOLS: ToolDef[] = [...CORE_TOOLS, ...MANAGE_TOOLS, ...MUSE_TOOLS]
 
 type CallResult = {
   content: ({ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string })[]

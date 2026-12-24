@@ -531,7 +531,10 @@
       "updatedAt": "Sửa lần cuối",
       "cookies": "Cookie",
       "proxy": "Proxy",
-      "mcp": "Cho AI sử dụng (MCP)"
+      "mcp": "Cho AI sử dụng (MCP)",
+      "museQuota": "Hạn mức",
+      "museVideos": "Video",
+      "museTasks": "Tác vụ"
     },
     "status": {
       "active": "Đang xem",
@@ -596,7 +599,9 @@
       "openProxy": "Mở proxy",
       "export_one": "Xuất 1 tài khoản ra CSV",
       "export_other": "Xuất {{count}} tài khoản ra CSV",
-      "delete": "Xóa {{count}} tài khoản"
+      "delete": "Xóa {{count}} tài khoản",
+      "readMuse": "Đọc lại hạn mức",
+      "readMuseMany": "Đọc lại hạn mức của {{count}} tài khoản"
     },
     "saveCellFailed": "Không lưu được. Thử lại.",
     "rowCount_one": "1 tài khoản",
@@ -1115,5 +1120,30 @@
       "click": "Đang bấm “{{target}}”",
       "wait": "Đang chờ “{{target}}”"
     }
+  },
+  "muse": {
+    "week": "Tuần",
+    "extra": "Bổ sung",
+    "left": "còn {{value}}",
+    "out": "Hết",
+    "noExtra": "không có",
+    "unknown": "không rõ",
+    "resets": "Đặt lại {{date}}",
+    "readAt": "đọc {{time}}",
+    "old": "Số cũ, đọc {{time}}",
+    "never": "Chưa đọc",
+    "reading": "Đang đọc…",
+    "signedOutShort": "Chưa đăng nhập",
+    "offline": "Không tải được trang Muse",
+    "unreadable": "Không đọc được trang Muse",
+    "videosToday_one": "{{count}} video hôm nay",
+    "videosToday_other": "{{count}} video hôm nay",
+    "videosDay": "24 giờ qua: {{count}} video",
+    "countingSince": "Tabby đếm từ {{time}}. Giờ tính là lúc Tabby thấy video, có thể trễ hơn lúc tạo.",
+    "tasksDone": "{{count}} lần AI tạo xong",
+    "tasksFailed": "{{count}} lần AI tạo lỗi",
+    "tasksHint": "Chỉ tính lần AI tạo qua Tabby và có báo kết quả",
+    "signedIn": "Cookie tốt",
+    "signedOut": "Hết đăng nhập"
   }
 }

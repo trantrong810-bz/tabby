@@ -22,6 +22,7 @@ import { openDatabase } from './db'
 import { registerIpc, type BlankController, type LifecycleController } from './ipc'
 import {
   addMcpColumnOnce,
+  addMuseColumnsOnce,
   addProxyColumnOnce,
   readAccountColumns,
   writeAccountColumns,
@@ -57,7 +58,11 @@ import { ClipboardGuard } from './clipboard'
 import { AccountSecrets, clearAllSecrets } from './secrets'
 import { Security } from './security'
 import { Vault } from './vault'
-import { TabManager } from './tabs'
+import { MuseReader } from './muse-reader'
+import { MuseStore } from './muse-store'
+import { MuseWatcher } from './muse-watcher'
+import { secureWebContents, TabManager } from './tabs'
+import { isMuseUrl } from '../shared/muse'
 import { createFreezer } from './freeze'
 import { DownloadManager } from './downloads'
 import { PageControl, withTimeout } from './page-control'
@@ -81,6 +86,7 @@ import {
   createAiOverlayWebPreferences,
   createLockOverlayWebPreferences,
   createMainWindowOptions,
+  createHiddenPageWebPreferences,
   createTabWebPreferences,
 } from './window-options'
 import { AiOverlay, type AiLayerName } from './ai-overlay'
@@ -96,6 +102,10 @@ import { createProxyChecker } from './proxy-check'
 import { loadErrorPage } from './load-error-page'
 import { proxyErrorPage } from './proxy-error-page'
 
+/** Nhịp xem có tài khoản Muse nào tới lúc đọc lại (main/muse-watcher.ts). */
+const MUSE_TICK_MS = 30_000
+/** Trang ẩn chỉ cần đủ vẽ để trang tự dựng: ít khung hình cho nhẹ máy. */
+const HIDDEN_FRAME_RATE = 10
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
 const rendererFile = join(import.meta.dirname, '../renderer/index.html')
 const preloadFile = join(import.meta.dirname, '../preload/index.cjs')
@@ -404,6 +414,15 @@ void app.whenReady().then(() => {
   const lastCopies = new Map<string, Promise<void>>()
   /** Đang tắt app: đóng tab nhưng giữ trình duyệt "Trống" cho lần sau. */
   let quitting = false
+  /** Cài quyền, tải file, lưu cookie cho phiên của tài khoản; gọi trước khi tạo trang nào của nó. */
+  const setupPartition = (partition: string): void => {
+    const ses = session.fromPartition(partition)
+    if (!sessionPartitions.has(ses))
+      ses.cookies.on('changed', () => cookieFlusher.changed(partition))
+    sessionPartitions.set(ses, partition)
+    setupAccountSession(ses, appName, (wc) => tabs.canGoFullScreen(wc))
+    downloads.attach(ses, partition)
+  }
   const tabs = new TabManager({
     zoom: zoomStore,
     prepareLoad: async (partition, wc) => {
@@ -453,12 +472,7 @@ void app.whenReady().then(() => {
       exitFullScreen: () => win.setFullScreen(false),
     },
     createView: (partition) => {
-      const ses = session.fromPartition(partition)
-      if (!sessionPartitions.has(ses))
-        ses.cookies.on('changed', () => cookieFlusher.changed(partition))
-      sessionPartitions.set(ses, partition)
-      setupAccountSession(ses, appName, (wc) => tabs.canGoFullScreen(wc))
-      downloads.attach(ses, partition)
+      setupPartition(partition)
       const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
       // Trang đăng nhập Google (kể cả trong popup "Đăng nhập bằng Google"): xưng Firefox.
       const guard = (wc: SignInTarget): void => {
@@ -643,6 +657,10 @@ void app.whenReady().then(() => {
     (key, value) => settings.set(key, value),
   )
   addMcpColumnOnce(
+    (key) => settings.get(key),
+    (key, value) => settings.set(key, value),
+  )
+  addMuseColumnsOnce(
     (key) => settings.get(key),
     (key, value) => settings.set(key, value),
   )
@@ -952,6 +970,68 @@ void app.whenReady().then(() => {
       await manager.accountsChanged([browserId])
     },
   }
+  // Theo dõi tài khoản Muse (docs/plans/theo-doi-muse.md): đọc ở một cửa sổ không hiện.
+  const museOpen = new Set<() => void>()
+  const museAccounts = (): { id: number; open: boolean }[] => {
+    const muse = new Set(
+      repo
+        .listAccountTypes()
+        .filter((t) => isMuseUrl(t.homeUrl))
+        .map((t) => t.id),
+    )
+    const running = new Set(
+      tabs
+        .snapshot()
+        .tabs.filter((t) => t.status !== 'unloaded')
+        .map((t) => t.id),
+    )
+    return repo
+      .listAccounts()
+      .filter((a) => muse.has(a.typeId))
+      .map((a) => ({ id: a.id, open: running.has(blanks.locate(a.id)?.browserId ?? a.id) }))
+  }
+  const museReader = new MuseReader({
+    open: async (accountId) => {
+      // Tài khoản đang mở trong trình duyệt "Trống": phiên đăng nhập mới nhất nằm ở đó.
+      const uid = uidOf(blanks.locate(accountId)?.browserId ?? accountId)
+      const partition = partitionFor(uid)
+      setupPartition(partition)
+      // Cửa sổ không bao giờ hiện, vẽ vào bộ nhớ: WebContentsView không gắn vào đâu thì không được vẽ.
+      const hidden = new BrowserWindow({
+        show: false,
+        width: 1280,
+        height: 900,
+        webPreferences: createHiddenPageWebPreferences(partition),
+      })
+      const wc = hidden.webContents
+      const close = (): void => {
+        museOpen.delete(close)
+        if (!hidden.isDestroyed()) hidden.destroy()
+      }
+      museOpen.add(close)
+      try {
+        secureWebContents(wc, partition)
+        wc.setWindowOpenHandler(() => ({ action: 'deny' }))
+        wc.setAudioMuted(true)
+        wc.setFrameRate(HIDDEN_FRAME_RATE)
+        await lastCopies.get(partition)
+        await manager.prepare(partition, wc)
+        return { page: wc, close }
+      } catch (err) {
+        close()
+        throw err
+      }
+    },
+  })
+  const muse = new MuseWatcher({
+    store: new MuseStore(db),
+    accounts: museAccounts,
+    locked: () => !security.isUnlocked(),
+    read: (accountId) => museReader.read(accountId),
+    publish: (usage) => {
+      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.museChanged, usage)
+    },
+  })
   const toolDeps: ToolDeps = {
     activity: aiActivity,
     repo,
@@ -1018,6 +1098,7 @@ void app.whenReady().then(() => {
       saveBlank: (browserId, pageId, typeId) => blankController.save(browserId, pageId, typeId),
       setBlankProxy: (browserId, proxyId) => blankController.setProxy(browserId, proxyId),
       proxies: proxyService,
+      muse,
       clearSiteData: (uids) => partitionCleaner.clear(uids),
       downloads,
       tabSettings: lifecycleController,
@@ -1148,6 +1229,7 @@ void app.whenReady().then(() => {
       movePanel: (dx, dy) => aiOverlay.movePanel(dx, dy),
       raisePanel: (raised) => aiOverlay.update({ raised }),
     },
+    muse,
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()
@@ -1155,11 +1237,14 @@ void app.whenReady().then(() => {
   void security.boot().catch((error: unknown) => console.error('[security] boot failed', error))
   win.webContents.once('did-finish-load', () => recorder.start())
   lifecycle.start()
+  const museTimer = setInterval(() => muse.tick(), MUSE_TICK_MS)
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
   win.on('close', () => {
     recorder.stop()
     lifecycle.stop()
+    clearInterval(museTimer)
+    for (const close of [...museOpen]) close()
     quitting = true
     tabs.closeAll()
     cookieFlusher.stop()

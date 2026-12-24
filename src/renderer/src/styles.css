@@ -52,6 +52,12 @@
   --color-ai-hover: rgb(0 0 0 / 12%);
   --sidebar-ai: #ffb84d;
 
+  /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
+  --color-quota-week-out: #e3c000;
+  --color-quota-week-out-soft: #fff6bf;
+  --color-quota-week-out-ink: #6b5a00;
+  --color-quota-extra: #3b7dd8;
+
   /* Thanh bên tối */
   --sidebar-bg: #1e2126;
   --sidebar-raised: #2c3038;
@@ -3917,6 +3923,116 @@ h3 {
 
 .table-cookies .row-menu {
   display: inline-block;
+}
+
+/* Cột Hạn mức, Video, Tác vụ của tài khoản Muse (docs/plans/theo-doi-muse.md). Hàng Muse cao
+   MUSE_ROW_HEIGHT (92px); chiều cao đặt ở hàng để bảng 1000 dòng tính được vị trí cuộn. */
+.accounts-table tr.tall > td {
+  height: 92px;
+}
+
+.muse-cell {
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+}
+
+.muse-cell strong {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.muse-quota {
+  gap: 3px;
+  width: 200px;
+}
+
+.muse-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.muse-value {
+  font-weight: var(--font-weight-semibold);
+}
+
+.muse-value.week-out {
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: var(--color-quota-week-out-soft);
+  color: var(--color-quota-week-out-ink);
+}
+
+.muse-value.all-out,
+.muse-failed,
+.muse-signed-out {
+  color: var(--color-danger);
+}
+
+.muse-done,
+.muse-signed-in {
+  color: var(--color-success);
+}
+
+.muse-signed-out {
+  font-weight: var(--font-weight-semibold);
+}
+
+.muse-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-pressed);
+}
+
+.muse-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.muse-bar.extra > span {
+  background: var(--color-quota-extra);
+}
+
+.muse-bar.week-out > span {
+  background: var(--color-quota-week-out);
+}
+
+.muse-bar.all-out > span {
+  background: var(--color-danger-strong);
+}
+
+.muse-note {
+  color: var(--color-text-muted);
+}
+
+/* Số cũ: mờ thanh và màu, chữ vẫn đủ tương phản để đọc. */
+.muse-old {
+  color: var(--color-text-muted);
+}
+
+.muse-old .muse-value.week-out {
+  background: none;
+}
+
+.muse-old .muse-bar {
+  opacity: 0.5;
+}
+
+.muse-done,
+.muse-failed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.muse-done > svg,
+.muse-failed > svg {
+  width: 12px;
+  height: 12px;
 }
 
 .accounts-notice {

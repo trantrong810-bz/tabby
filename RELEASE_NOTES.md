@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.56.0 — 2026-12-25
+
+- Quản lý tài khoản cho biết mỗi tài khoản Muse còn bao nhiêu hạn mức tuần, bao nhiêu bổ sung và ngày đặt lại; vàng là hết tuần nhưng còn bổ sung, đỏ là hết cả hai
+- Đếm video mới trong thư viện Muse hôm nay và 24 giờ qua
+- Xem AI đã tạo xong hay lỗi bao nhiêu lần trên từng tài khoản Muse
+- Cột Cookie cho biết tài khoản Muse còn đăng nhập hay đã hết
+- Tabby tự đọc lại khi tài khoản đang mở; muốn đọc ngay thì chuột phải, chọn Đọc lại hạn mức
+
 ## 0.55.0 — 2026-12-25
 
 - Khi AI đang dùng một tab, app hiện rõ ở mọi màn: bảng nổi góc dưới phải ghi AI đang dùng tab nào và đang làm gì, có thể thu nhỏ, kéo đi chỗ khác, bấm tên để tới tab đó

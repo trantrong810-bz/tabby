@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountColumnKey, AccountType, ProxyServer } from '../../../shared/types'
+import { MUSE_COLUMN_KEYS } from '../../../shared/account-columns'
 import { accountDisplayName } from '../../../shared/account-name'
 import type { RowContext, SortState } from '../accounts-table'
 import { formatMemory } from '../format'
@@ -11,13 +12,15 @@ import {
   isEditableColumn,
   type EditableColumn,
 } from '../account-cells'
-import { TABLE_ROW_HEIGHT, useRowTable } from '../hooks/useRowTable'
+import { rowLayout, visibleRows } from '../row-layout'
+import { MUSE_ROW_HEIGHT, TABLE_ROW_HEIGHT, useRowTable } from '../hooks/useRowTable'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { CellEditor } from './CellEditor'
 import { EmptyState } from './EmptyState'
 import { InfoTip } from './InfoTip'
 import { CheckIcon, CopyIcon } from './icons'
 import { cookieExportItems, type OnCookieExport } from '../cookie-export'
+import { MuseLoginMark, MuseQuotaCell, MuseTasksCell, MuseVideosCell } from './MuseCells'
 import { MenuList, type MenuEntry } from './MenuList'
 import { TypeIcon } from './TypeIcon'
 
@@ -96,7 +99,21 @@ export function AccountsTable({
     const set = new Set(ids)
     return accounts.filter((a) => set.has(a.id))
   }
+  // Hàng Muse cao để đủ hai thanh hạn mức; ẩn cả ba cột Muse thì cao như hàng thường.
+  const tall = columns.some((key) => MUSE_COLUMN_KEYS.includes(key))
+  const { appliesTo } = ctx
+  const layout = useMemo(
+    () =>
+      rowLayout(
+        accounts.map((a) =>
+          tall && appliesTo?.(a, 'museQuota') === true ? MUSE_ROW_HEIGHT : TABLE_ROW_HEIGHT,
+        ),
+      ),
+    [accounts, tall, appliesTo],
+  )
+  const heightOf = (index: number): number => layout.tops[index + 1]! - layout.tops[index]!
   const table = useRowTable<EditableColumn>({
+    layout,
     order: accounts.map((a) => a.id),
     selection,
     onSelection,
@@ -148,9 +165,9 @@ export function AccountsTable({
     restored.current = true
     const at = revealId === null ? -1 : accounts.findIndex((a) => a.id === revealId)
     // Để tài khoản nằm khoảng giữa bảng, thấy được cả hàng xung quanh.
-    if (at >= 0) scroller.scrollTop = Math.max(0, at * TABLE_ROW_HEIGHT - scroller.clientHeight / 2)
+    if (at >= 0) scroller.scrollTop = Math.max(0, layout.tops[at]! - scroller.clientHeight / 2)
     else if (initialScrollTop && initialScrollTop > 0) scroller.scrollTop = initialScrollTop
-  }, [accounts, initialScrollTop, revealId])
+  }, [accounts, layout, initialScrollTop, revealId])
 
   useEffect(() => {
     const scroller = scrollRef.current
@@ -169,9 +186,7 @@ export function AccountsTable({
         setRange((prev) => (prev === null ? prev : null))
         return
       }
-      const top = scroller.scrollTop
-      const start = Math.max(0, Math.floor(top / TABLE_ROW_HEIGHT) - OVERSCAN)
-      const end = Math.min(accounts.length, Math.ceil((top + height) / TABLE_ROW_HEIGHT) + OVERSCAN)
+      const { start, end } = visibleRows(layout, scroller.scrollTop, height, OVERSCAN)
       setRange((prev) =>
         prev !== null && prev.start === start && prev.end === end ? prev : { start, end },
       )
@@ -184,7 +199,7 @@ export function AccountsTable({
       scroller.removeEventListener('scroll', update)
       observer?.disconnect()
     }
-  }, [accounts.length])
+  }, [layout])
 
   useEffect(() => {
     if (openMenu === null) return
@@ -254,6 +269,18 @@ export function AccountsTable({
           </span>
         )
       }
+      case 'museQuota':
+      case 'museVideos':
+      case 'museTasks': {
+        const usage = ctx.museFor?.(account.id)
+        if (!usage) return ''
+        if (key === 'museQuota') return <MuseQuotaCell usage={usage} />
+        return key === 'museVideos' ? (
+          <MuseVideosCell usage={usage} />
+        ) : (
+          <MuseTasksCell usage={usage} />
+        )
+      }
       case 'tags':
         return account.tags.join(', ')
       case 'notes':
@@ -303,7 +330,8 @@ export function AccountsTable({
         const n = ctx.cookiesFor?.(account.id) ?? null
         const key = `cookie:${account.id}`
         const name = accountDisplayName(account)
-        return (
+        const usage = ctx.museFor?.(account.id)
+        const cookies = (
           <span className="table-cookies">
             {onOpenCookies && n !== null ? (
               <button
@@ -349,6 +377,13 @@ export function AccountsTable({
               </span>
             )}
           </span>
+        )
+        if (!usage) return cookies
+        return (
+          <div className="muse-cell">
+            <MuseLoginMark usage={usage} />
+            {cookies}
+          </div>
         )
       }
       case 'secrets':
@@ -469,11 +504,18 @@ export function AccountsTable({
           </tr>
         </thead>
         <tbody>
-          {start > 0 && <tr aria-hidden="true" style={{ height: start * TABLE_ROW_HEIGHT }} />}
+          {start > 0 && <tr aria-hidden="true" style={{ height: layout.tops[start] }} />}
           {visible.map((account, i) => {
             const editing = table.editing?.id === account.id ? table.editing.key : null
+            const row = table.rowProps(account.id)
+            const isTall = heightOf(start + i) === MUSE_ROW_HEIGHT
             return (
-              <tr key={account.id} aria-rowindex={start + i + 2} {...table.rowProps(account.id)}>
+              <tr
+                key={account.id}
+                aria-rowindex={start + i + 2}
+                {...row}
+                className={[row.className, isTall && 'tall'].filter(Boolean).join(' ') || undefined}
+              >
                 {columns.map((key) => {
                   const edit = isEditableColumn(key)
                   const open = edit && editing === key
@@ -493,7 +535,7 @@ export function AccountsTable({
             )
           })}
           {end < accounts.length && (
-            <tr aria-hidden="true" style={{ height: (accounts.length - end) * TABLE_ROW_HEIGHT }} />
+            <tr aria-hidden="true" style={{ height: layout.total - layout.tops[end]! }} />
           )}
         </tbody>
       </table>

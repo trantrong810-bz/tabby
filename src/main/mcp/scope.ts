@@ -17,6 +17,7 @@ import type {
 import { validateSecretsPatch } from '../../shared/validation'
 import { usernameHider } from '../hide-usernames'
 import type { DownloadsController, ProxiesController } from '../ipc'
+import type { MuseWatcher } from '../muse-watcher'
 import type { PageControl } from '../page-control'
 import type { ZoomAction } from '../zoom'
 import type { AiActivity, AiDoing } from './activity'
@@ -44,6 +45,8 @@ export interface ManageDeps {
     set(settings: TabLifecycleSettings): TabLifecycleSettings
   }
   app(): { version: string; update: unknown }
+  /** Theo dõi tài khoản Muse (main/muse-watcher.ts). */
+  muse: Pick<MuseWatcher, 'list' | 'readNow' | 'report'>
 }
 
 export interface ToolDeps {

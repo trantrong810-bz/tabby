@@ -4,6 +4,7 @@ import type {
   BulkAccountPatch,
   CookieRecord,
   DownloadEntry,
+  MuseUsage,
   ProxyInput,
   ProxyServer,
   TabLifecycleSettings,
@@ -159,6 +160,15 @@ function setup(answer: ApprovalResult = 'allowed') {
       set: vi.fn((s: TabLifecycleSettings) => s),
     },
     app: () => ({ version: '1.2.3', update: null }),
+    muse: {
+      list: vi.fn(() => [museUsage(m1.id)]),
+      readNow: vi.fn((id: number) => Promise.resolve(museUsage(id))),
+      report: vi.fn((id: number, done: number, failed: number) => ({
+        ...museUsage(id),
+        tasksDone: done,
+        tasksFailed: failed,
+      })),
+    },
   }
   const activity = new AiActivity({
     nameOf: (id) => (id < 0 || repo.listAccounts().some((a) => a.id === id) ? `#${id}` : null),
@@ -248,6 +258,21 @@ function setup(answer: ApprovalResult = 'allowed') {
     manage,
     proxyRows,
     open,
+  }
+}
+
+function museUsage(accountId: number): MuseUsage {
+  return {
+    accountId,
+    quota: { weekUsed: 60, weekResetsOn: '2026-12-31', extraUsed: 2, extraLeft: 1.9e9 },
+    readAt: '2026-12-21T09:58:00.000Z',
+    error: null,
+    videosToday: 3,
+    videosDay: 5,
+    countingSince: null,
+    tasksDone: 0,
+    tasksFailed: 0,
+    reading: false,
   }
 }
 
@@ -1064,5 +1089,53 @@ describe('AI indicator and "Dừng AI"', () => {
     s.activity.stop(null)
     expect((await s.run('open_blank_browser', { type_id: s.fb.id })).text).toMatch(/^Denied/)
     expect(s.manage.openBlank).not.toHaveBeenCalled()
+  })
+})
+
+describe('Muse usage tools', () => {
+  const withMuse = () => {
+    const s = setup()
+    s.repo.setAccountTypeMcp(s.muse.id, true)
+    return s
+  }
+
+  it('shows usage of visible Muse accounts, with unknown counts as null and no username', async () => {
+    const s = withMuse()
+    const [row] = (await s.run('get_muse_usage')).json() as Record<string, unknown>[]
+    expect(row).toMatchObject({
+      account_id: s.m1.id,
+      week_left_percent: 40,
+      week_resets_on: '2026-12-31',
+      additional_left_percent: 98,
+      signed_in: true,
+      videos_today: null,
+    })
+    expect(Object.keys(row!)).not.toContain('username')
+  })
+
+  it('hides Muse accounts switched off for the AI', async () => {
+    const s = setup()
+    expect((await s.run('get_muse_usage')).json()).toEqual([])
+    const hidden = await s.run('refresh_muse_usage', { account_id: s.m1.id })
+    expect(hidden.text).toMatch(/not found/)
+    expect(s.manage.muse.readNow).not.toHaveBeenCalled()
+  })
+
+  it('refuses accounts of another site', async () => {
+    const s = withMuse()
+    for (const name of ['get_muse_usage', 'refresh_muse_usage'])
+      expect((await s.run(name, { account_id: s.a1.id })).text).toMatch(/not a muse.ai account/)
+    const r = await s.run('report_muse_result', { account_id: s.a1.id, done: 1 })
+    expect(r.res.isError).toBe(true)
+    expect(s.manage.muse.report).not.toHaveBeenCalled()
+  })
+
+  it('records results, and refuses an empty report', async () => {
+    const s = withMuse()
+    const r = await s.run('report_muse_result', { account_id: s.m1.id, failed: 1 })
+    expect(s.manage.muse.report).toHaveBeenCalledWith(s.m1.id, 0, 1)
+    expect(r.json()).toMatchObject({ reported_done: 0, reported_failed: 1 })
+    expect((await s.run('report_muse_result', { account_id: s.m1.id })).res.isError).toBe(true)
+    expect(s.manage.muse.report).toHaveBeenCalledTimes(1)
   })
 })

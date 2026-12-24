@@ -531,7 +531,10 @@
       "updatedAt": "Last edited",
       "cookies": "Cookies",
       "proxy": "Proxy",
-      "mcp": "Usable by AI (MCP)"
+      "mcp": "Usable by AI (MCP)",
+      "museQuota": "Usage limit",
+      "museVideos": "Videos",
+      "museTasks": "Tasks"
     },
     "status": {
       "active": "Viewing",
@@ -596,7 +599,9 @@
       "openProxy": "Open proxy",
       "export_one": "Export 1 account to CSV",
       "export_other": "Export {{count}} accounts to CSV",
-      "delete": "Delete {{count}} accounts"
+      "delete": "Delete {{count}} accounts",
+      "readMuse": "Read the limit again",
+      "readMuseMany": "Read the limit of {{count}} accounts again"
     },
     "saveCellFailed": "Could not save. Try again.",
     "rowCount_one": "1 account",
@@ -1115,5 +1120,30 @@
       "click": "Clicking “{{target}}”",
       "wait": "Waiting for “{{target}}”"
     }
+  },
+  "muse": {
+    "week": "Weekly",
+    "extra": "Additional",
+    "left": "{{value}} left",
+    "out": "Used up",
+    "noExtra": "none",
+    "unknown": "unknown",
+    "resets": "Resets {{date}}",
+    "readAt": "read {{time}}",
+    "old": "Old numbers, read {{time}}",
+    "never": "Not read yet",
+    "reading": "Reading…",
+    "signedOutShort": "Not signed in",
+    "offline": "Could not load Muse",
+    "unreadable": "Could not read the Muse page",
+    "videosToday_one": "{{count}} video today",
+    "videosToday_other": "{{count}} videos today",
+    "videosDay": "Last 24 hours: {{count}}",
+    "countingSince": "Tabby has counted since {{time}}. Times are when Tabby saw a video, which can be later than when it was made.",
+    "tasksDone": "{{count}} made by AI",
+    "tasksFailed": "{{count}} failed for AI",
+    "tasksHint": "Only counts what AI made through Tabby and reported",
+    "signedIn": "Cookies OK",
+    "signedOut": "Signed out"
   }
 }

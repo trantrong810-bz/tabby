@@ -192,6 +192,7 @@ function setup() {
     movePanel: vi.fn(),
     raisePanel: vi.fn(),
   }
+  const muse = { list: vi.fn(() => []), request: vi.fn() }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -213,6 +214,7 @@ function setup() {
     accountExport,
     blanks,
     ai,
+    muse,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -237,6 +239,7 @@ function setup() {
     accountExport,
     blanks,
     ai,
+    muse,
     call,
   }
 }
@@ -978,5 +981,18 @@ describe('AI indicator IPC', () => {
     expect(() => call(IPC.aiOverlaySize, 'app://ok', 'x', { width: 1, height: 1 })).toThrow()
     expect(() => call(IPC.aiOverlaySize, 'app://ok', 'pill', { width: 5000, height: 1 })).toThrow()
     expect(() => call(IPC.aiMovePanel, 'app://ok', NaN, 0)).toThrow(ValidationError)
+  })
+})
+
+describe('Muse usage IPC', () => {
+  it('lists and reads again, checking ids and the sender', () => {
+    const { call, muse } = setup()
+    expect(call(IPC.museList, 'app://ok')).toEqual([])
+    call(IPC.museRead, 'app://ok', [3, 4])
+    expect(muse.request).toHaveBeenCalledWith([3, 4])
+    for (const bad of [[], [0], ['1'], 3, undefined])
+      expect(() => call(IPC.museRead, 'app://ok', bad)).toThrow(ValidationError)
+    expect(() => call(IPC.museRead, 'https://muse.ai/', [3])).toThrow()
+    expect(() => call(IPC.museList, 'https://muse.ai/')).toThrow()
   })
 })

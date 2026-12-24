@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.56.0 — 2026-12-25
+
+### Developer
+
+- Add muse reader (hidden off-screen window in the account partition), parser, store and watcher with a 30 minute refresh for open accounts
+- Add migration 19 (`muse_quota`, `muse_videos`, `muse_tasks`) and IPC `muse:list`, `muse:read`, `muse:changed`
+- Add MCP tools `get_muse_usage`, `refresh_muse_usage` and `report_muse_result` (61 tools)
+- Support rows of different heights in the virtualised accounts table
+- Raise the output limit of `scripts/ds-task.mjs` to 32000 tokens
+
+### Commits
+
+#### Features
+
+- 1a77e83 feat(accounts): track usage, videos and tasks of muse accounts
+
+#### Fixes
+
+- 565e331 fix(main): read video names from the muse library viewer
+
 ## 0.55.0 — 2026-12-25
 
 ### Developer

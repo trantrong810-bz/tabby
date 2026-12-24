@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addMcpColumnOnce,
+  addMuseColumnsOnce,
   addProxyColumnOnce,
   readAccountColumns,
   writeAccountColumns,
@@ -91,5 +92,18 @@ describe('addMcpColumnOnce', () => {
     addMcpColumnOnce(fresh.get, fresh.set)
     expect(fresh.map.has('accountColumns')).toBe(false)
     expect(readAccountColumns(fresh.get)).toContain('mcp')
+  })
+})
+
+describe('addMuseColumnsOnce', () => {
+  it('inserts the three Muse columns after the proxy once', () => {
+    const s = store()
+    writeAccountColumns(s.set, ['id', 'proxy', 'cookies'])
+    addMuseColumnsOnce(s.get, s.set)
+    const added = ['id', 'proxy', 'museQuota', 'museVideos', 'museTasks', 'cookies']
+    expect(readAccountColumns(s.get)).toEqual(added)
+    writeAccountColumns(s.set, ['id', 'museQuota'])
+    addMuseColumnsOnce(s.get, s.set)
+    expect(readAccountColumns(s.get)).toEqual(['id', 'museQuota'])
   })
 })
