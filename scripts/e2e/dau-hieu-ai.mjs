@@ -72,6 +72,7 @@ const ids = await page.evaluate(async (home) => {
 }, `${origin}/`)
 await page.reload()
 await page.waitForSelector('.sidebar-content')
+if (process.env.THEME) await page.evaluate((theme) => window.api.setTheme(theme), process.env.THEME)
 const resize = async (w, h) => {
   await app.evaluate(
     ({ BrowserWindow }, s) => {
@@ -148,9 +149,9 @@ const frameColors = async () => {
     BrowserWindow.getAllWindows()[0].getContentBounds(),
   )
   const at = [
-    [a.x + 1, a.y + a.height / 2],
-    [a.x + a.width - 1, a.y + a.height / 2],
-    [a.x + 40, a.y + a.height - 1],
+    [a.x - 1.5, a.y + a.height / 2],
+    [a.x + a.width + 1, a.y + a.height / 2],
+    [a.x + 40, a.y + a.height + 1],
   ].map(([x, y]) => `%[hex:p{${Math.round((win.x + x) * 2)},${Math.round((win.y + y) * 2)}}]`)
   const file = join(out, 'man-hinh.png')
   execFileSync('import', ['-window', 'root', file])
@@ -214,11 +215,12 @@ check(
 )
 check('page was never resized', (await inPage('window.sizes')) === 0)
 const l = await layers()
-const top = l.map((x) => x.name).slice(-6)
+const order = l.map((x) => x.name)
+// Khung là một lớp bo góc nằm dưới mọi trang, lộ ra quanh mép trang; dòng báo và bảng ở trên cùng.
 check(
-  'layers sit on top of every page',
-  top.join() === 'border,border,border,border,ai-pill,ai-panel',
-  top.join(),
+  'frame sits under every page, pill and panel on top',
+  order.at(0) === 'border' && order.slice(-2).join() === 'ai-pill,ai-panel',
+  order.join(),
 )
 const area = l.find((x) => x.name === 'page' && x.visible)
 const p = l.find((x) => x.name === 'ai-pill')

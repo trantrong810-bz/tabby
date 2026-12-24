@@ -8,6 +8,7 @@ const input: AiOverlayInput = {
   mark: 'control',
   panel: true,
   raised: false,
+  rounded: false,
   pillSize: { width: 401, height: 40 },
   panelSize: { width: 272, height: 190 },
   panelOffset: { x: 0, y: 0 },
@@ -23,6 +24,20 @@ describe('layoutAiOverlay', () => {
       pill: { x: 590, y: 80, width: 401, height: 40 },
       panel: { x: 1008, y: 570, width: 272, height: 190 },
     })
+  })
+
+  it('draws one frame under a rounded page instead of four strips', () => {
+    const control = layoutAiOverlay({ ...input, rounded: true })
+    expect(control.frame).toEqual({ x: 297, y: 77, width: 986, height: 686 })
+    expect(Object.keys(control).sort()).toEqual(['frame', 'panel', 'pill'])
+    expect(layoutAiOverlay({ ...input, rounded: true, mark: 'view' }).frame).toEqual({
+      x: 298,
+      y: 78,
+      width: 984,
+      height: 684,
+    })
+    expect(layoutAiOverlay({ ...input, rounded: true, mark: 'stopped' }).frame).toBeUndefined()
+    expect(layoutAiOverlay(input).frame).toBeUndefined()
   })
 
   it('uses a thinner frame for view only, and only the pill when stopped', () => {

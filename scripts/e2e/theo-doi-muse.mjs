@@ -150,6 +150,7 @@ await page.evaluate(
 )
 await page.reload()
 await page.waitForSelector('.sidebar-content')
+if (process.env.THEME) await page.evaluate((theme) => window.api.setTheme(theme), process.env.THEME)
 await size(1280, 760)
 const openAccounts = async () => {
   await page
@@ -282,8 +283,8 @@ check(
   heights.join(),
 )
 check(
-  heights.filter((h) => Math.abs(h - 36) < 0.6).length === 1,
-  'hàng khác cao 36',
+  heights.filter((h) => Math.abs(h - 40) < 0.6).length === 1,
+  'hàng khác cao 40',
   heights.join(),
 )
 const noCut = async (what) => {

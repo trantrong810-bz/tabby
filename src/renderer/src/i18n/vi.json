@@ -8,6 +8,18 @@
     "vi": "Tiếng Việt",
     "en": "English"
   },
+  "theme": {
+    "label": "Giao diện",
+    "modern": "Hiện đại",
+    "modernHint": "Nền xanh navy, nội dung sáng",
+    "light": "Sáng",
+    "lightHint": "Nền sáng, dịu mắt ban ngày",
+    "dark": "Tối",
+    "darkHint": "Trang web có chế độ tối cũng tối theo",
+    "system": "Theo Windows",
+    "systemHint": "Sáng hoặc Tối theo máy của bạn",
+    "error": "Chưa đổi được giao diện. Hãy thử lại."
+  },
   "sidebar": {
     "empty": "Chưa có loại tài khoản nào. Thêm ở Quản lý tài khoản, nút “Loại tài khoản”.",
     "addType": "Thêm loại tài khoản",

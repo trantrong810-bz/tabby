@@ -5,9 +5,10 @@ import { AiOverlayApp } from './AiOverlayApp'
 import App from './App'
 import { LockOverlayApp } from './LockOverlayApp'
 import { initI18n } from './i18n'
+import { startTheme } from './theme'
 import './styles.css'
 
-const i18n = await initI18n()
+const [i18n] = await Promise.all([initI18n(), startTheme()])
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

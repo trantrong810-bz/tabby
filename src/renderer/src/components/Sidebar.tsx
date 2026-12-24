@@ -29,8 +29,8 @@ import { TypeIcon } from './TypeIcon'
 import type { Point } from '../floating'
 import { isMoveKey, moveRow } from '../row-selection'
 
-/** Chiều cao một hàng (= --row-height). Danh sách chỉ vẽ các hàng đang nhìn thấy. */
-export const ROW_HEIGHT = 30
+/** Chiều cao một hàng gồm khe 2px (= --sidebar-row-height). Danh sách chỉ vẽ các hàng đang nhìn thấy. */
+export const ROW_HEIGHT = 38
 /** Số hàng vẽ thêm phía trên/dưới vùng nhìn thấy để cuộn không bị trống. */
 const OVERSCAN = 12
 

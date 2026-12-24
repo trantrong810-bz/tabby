@@ -71,7 +71,7 @@ Từ 2026-12-24 AI làm được gần như mọi việc trong app (chủ dự �
 | Chỉ ghi, không đọc lại được | `set_account_secrets` (mật khẩu, 2FA), `import_cookies` |
 | Thùng rác | `list_trash`, `restore_from_trash`, `delete_forever` |
 | Proxy | `list_proxies`, `create_proxy`, `update_proxy`, `delete_proxies`, `check_proxies`, `set_proxy` |
-| App | `control_download`, `get_tab_settings`, `update_tab_settings`, `get_app_info` |
+| App | `control_download`, `get_tab_settings`, `update_tab_settings`, `get_app_theme`, `set_app_theme`, `get_app_info` |
 
 - **Hỏi anh trên app trước** (hết 60 giây thì từ chối): xóa vĩnh viễn, xóa proxy, xóa cookie, mở file chạy được, xóa loại có tài khoản đang ẩn với AI. Chuyển vào Thùng rác thì không hỏi.
 - **Tên đăng nhập bị che** thành `[hidden username]` trong mọi kết quả dạng chữ. Ảnh chụp trang thì không che được: trang hiện tên đăng nhập thì AI thấy trong ảnh.

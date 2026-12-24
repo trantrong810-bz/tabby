@@ -41,7 +41,7 @@ Một danh sách tài khoản có thứ tự (ID số không dùng lại, loại
 
 - Tên: Tabby. Biểu tượng: hình xoắn của chủ dự án (`build/icon.ico`).
 - Giọng chữ: ngắn, rõ, thân thiện, không dùng từ kỹ thuật với người dùng.
-- Hướng diện mạo: "Than chì" (thanh bên tối, tab dọc) + tìm nhanh Ctrl+K, chọn 2026-12-19 (`docs/design/ui-2/README.md`).
+- Hướng diện mạo: "Navy" với ba theme Hiện đại, Sáng, Tối (chọn 2026-12-25, `DESIGN.md`), giữ tab dọc và tìm nhanh Ctrl+K của "Than chì" (2026-12-19).
 
 ## Evidence on Hand
 

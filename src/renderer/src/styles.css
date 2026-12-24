@@ -1,82 +1,27 @@
 :root {
   font-family: var(--font-family);
-  color-scheme: light;
 
-  /* Token giao diện "Than chì": xem DESIGN.md và .claude/skills/tabby-ui/SKILL.md.
-     Mã màu chỉ được viết trong khối này; mọi chỗ khác dùng var(--...) (test scripts/checks/styles.test.ts kiểm). */
+  /* Token chung cho mọi theme: xem DESIGN.md và .claude/skills/tabby-ui/SKILL.md. Màu của từng theme ở
+     ba khối [data-theme] ngay dưới. Mã màu chỉ được viết trong các khối này; mọi chỗ khác dùng
+     var(--...) (test scripts/checks/styles.test.ts kiểm). */
 
-  /* Vùng nội dung (sáng) */
-  --color-bg: #f6f8fa;
-  --color-surface: #fff;
-  --color-surface-muted: #f6f8fa;
-  --color-surface-hover: #eef1f4;
-  --color-surface-pressed: #e3e7eb;
-  --color-selected: #e3efed;
-  --color-text: #1f2328;
-  --color-text-muted: #57606a;
-  --color-text-disabled: #8c959f;
-  --color-border: #d0d7de;
-  --color-border-subtle: #e6e8eb;
-  --color-border-strong: #8c959f;
-
-  /* Màu nhấn xanh mòng két */
-  --color-accent: #2f6f69;
-  --color-accent-hover: #285f5a;
-  --color-accent-pressed: #22524e;
-  --color-accent-text: #fff;
   /* Ô màu của loại tài khoản: TypeIcon ghi đè 4 biến này từ màu người dùng chọn. */
   --tile-light-bg: var(--color-surface-muted);
   --tile-light-fg: var(--color-text-muted);
   --tile-dark-bg: var(--color-surface-muted);
   --tile-dark-fg: var(--color-text-muted);
-  --color-accent-soft: #e3efed;
-  --color-accent-disabled: #a9c7c3;
 
-  /* Trạng thái */
-  --color-danger: #b3261e;
-  --color-danger-strong: #c62828;
-  --color-danger-hover: #a91f1f;
-  --color-danger-soft: #fdecea;
-  --color-success: #1a7f37;
-  --color-success-soft: #e6f4ea;
-  --color-warning: #8a5a00;
-  --color-warning-soft: #fff4d6;
-  --color-info-soft: #e3efed;
   --color-running: #3fb950;
+  --palette-on-text: #fff;
 
-  /* AI đang dùng tab (trùng AI_COLOR ở src/shared/ai-colors.ts) */
+  /* AI đang dùng tab (trùng AI_COLOR ở src/shared/ai-colors.ts), giống nhau ở mọi theme */
   --color-ai: #e08a00;
-  --color-ai-soft: #fff3dc;
-  --color-ai-ink: #7a4a00;
   --color-ai-text: #1e2126;
   --color-ai-hover: rgb(0 0 0 / 12%);
-  --sidebar-ai: #ffb84d;
+  --shadow-ai-overlay: 0 1px 5px rgb(0 0 0 / 28%);
 
-  /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
-  --color-quota-week-out: #e3c000;
-  --color-quota-week-out-soft: #fff6bf;
-  --color-quota-week-out-ink: #6b5a00;
-  --color-quota-extra: #3b7dd8;
-
-  /* Thanh bên tối */
-  --sidebar-bg: #1e2126;
-  --sidebar-raised: #2c3038;
-  --sidebar-hover: #2a2e36;
-  --sidebar-input: #16181c;
-  --sidebar-border: #343944;
-  --sidebar-text: #e8eaed;
-  --sidebar-text-secondary: #c9cdd3;
-  --sidebar-text-muted: #9aa0aa;
-  --sidebar-danger: #ff8a80;
-  --sidebar-selected: #2f6f69;
-  --sidebar-focus: #6cc3b9;
-
-  /* Lớp phủ và bóng */
-  --color-overlay: rgb(10 12 15 / 55%);
   /* Lớp tối trên nền mờ của màn khóa: đậm hơn lớp phủ hộp thoại (chủ dự án, 2026-12-21). */
   --color-overlay-lock: rgb(10 12 15 / 60%);
-  --shadow-menu: 0 4px 12px rgb(0 0 0 / 14%);
-  --shadow-dialog: 0 16px 48px rgb(0 0 0 / 28%);
 
   /* Chữ */
   --font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
@@ -104,17 +49,314 @@
   --control-height-sm: 28px;
   --control-height-md: 32px;
   --row-height: 30px;
+  /* Hàng thanh bên, gồm khe 2px (trùng ROW_HEIGHT ở Sidebar.tsx) */
+  --sidebar-row-height: 38px;
+  /* Hàng bảng quản lý (trùng TABLE_ROW_HEIGHT ở useRowTable.ts) */
+  --table-row-height: 40px;
+  /* Vùng nút cửa sổ và góc trang web (trùng TITLE_BAR_HEIGHT, PAGE_RADIUS ở src/shared/theme.ts) */
+  --title-bar-height: 38px;
+  --page-radius: 14px;
   --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 18px;
   --radius-full: 999px;
   --border-width: 1px;
 
   /* Focus và chuyển động */
-  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent);
   --duration-fast: 120ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Hiện đại (mặc định): khung xanh navy, nội dung sáng */
+:root,
+[data-theme='modern'] {
+  color-scheme: light;
+
+  /* Khung app (nền loang) và những gì nằm trên đó: thanh bên, dải tab, thanh địa chỉ, màn chào */
+  --shell:
+    radial-gradient(60% 70% at 0% 0%, #264b89, transparent 70%),
+    radial-gradient(55% 60% at 100% 0%, #2a396b, transparent 70%),
+    radial-gradient(70% 70% at 10% 100%, #013053, transparent 70%), #132645;
+  --sidebar-bg: #17305c;
+  --sidebar-raised: rgb(255 255 255 / 18%);
+  --sidebar-hover: rgb(255 255 255 / 12%);
+  --sidebar-input: rgb(0 0 0 / 20%);
+  --sidebar-border: transparent;
+  --sidebar-text: #fff;
+  --sidebar-text-secondary: #fff;
+  --sidebar-text-muted: rgb(255 255 255 / 86%);
+  --sidebar-text-disabled: rgb(255 255 255 / 50%);
+  --sidebar-danger: #ffd0ca;
+  --sidebar-selected: #fff;
+  --sidebar-focus: #fff;
+  --sidebar-ai: #ffd699;
+  --sidebar-fill: #fff;
+  --sidebar-fill-hover: #e7effc;
+  --sidebar-fill-text: #193b73;
+  --row-on: #fff;
+  --row-on-text: #193b73;
+  --row-on-ai: #8a5000;
+  --row-on-shadow: 0 4px 10px -2px rgb(0 0 0 / 36%);
+  --field-bg: rgb(0 0 0 / 16%);
+  --field-line: rgb(255 255 255 / 16%);
+  --tab-bg: rgb(255 255 255 / 22%);
+  --tab-shadow: none;
+  --art-1: #4d71ae;
+  --art-2: #6186c5;
+  --art-3: #7f9fd6;
+
+  /* Thẻ nội dung: trang, bảng, hộp thoại, menu. Code dùng tên --color-..., gán ở khối ngay dưới. */
+  --card-bg: #f7f8fb;
+  --card-surface: #fff;
+  --card-popup: #fff;
+  --card-surface-muted: #f3f5f9;
+  --card-surface-hover: #edf0f6;
+  --card-surface-pressed: #e0e4ee;
+  --card-selected: #d9e9ff;
+  --card-text: #14182a;
+  --card-text-muted: #535b73;
+  --card-text-disabled: #8a91a6;
+  --card-border: #d8dcea;
+  --card-border-subtle: #ebeef5;
+  --card-border-strong: #8089a0;
+  --card-danger: #b3261e;
+  --card-accent: #27529b;
+  --card-focus: #27529b;
+  --card-accent-fill: #2c5ba9;
+  --card-accent-fill-hover: #214d95;
+  --card-accent-text: #fff;
+  --card-shadow: 0 20px 60px rgb(0 0 0 / 34%);
+  --palette-on: #2c5ba9;
+  --color-accent-fill-pressed: #1b407d;
+  --color-accent-soft: #d9e9ff;
+  --color-accent-disabled: #a9bddd;
+
+  /* Trạng thái */
+  --color-danger-strong: #c62828;
+  --color-danger-hover: #a91f1f;
+  --color-danger-soft: #fdecea;
+  --color-success: #187a35;
+  --color-success-soft: #e6f4ea;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fff4d6;
+  --color-info-soft: #d9e9ff;
+  --color-ai-soft: #fff3dc;
+  --color-ai-ink: #7a4a00;
+
+  /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
+  --color-quota-week: #27529b;
+  --color-quota-week-out: #e3c000;
+  --color-quota-week-out-soft: #fff6bf;
+  --color-quota-week-out-ink: #6b5a00;
+  --color-quota-extra: #6aa3ee;
+
+  /* Lớp phủ và bóng */
+  --color-overlay: rgb(10 12 30 / 38%);
+  --shadow-menu: 0 0 0 1px rgb(20 26 60 / 6%), 0 16px 44px rgb(20 26 60 / 26%);
+  --shadow-dialog: 0 40px 110px rgb(0 0 0 / 45%);
+}
+
+/* Sáng */
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Khung app (nền loang) và những gì nằm trên đó: thanh bên, dải tab, thanh địa chỉ, màn chào */
+  --shell:
+    radial-gradient(60% 70% at 0% 0%, #cddffc, transparent 70%),
+    radial-gradient(55% 60% at 100% 0%, #e4ebff, transparent 70%),
+    radial-gradient(70% 70% at 10% 100%, #d8eafd, transparent 70%), #f3f5f8;
+  --sidebar-bg: #fff;
+  --sidebar-raised: rgb(20 26 40 / 10%);
+  --sidebar-hover: rgb(255 255 255 / 55%);
+  --sidebar-input: rgb(255 255 255 / 72%);
+  --sidebar-border: transparent;
+  --sidebar-text: #15181e;
+  --sidebar-text-secondary: #2c323d;
+  --sidebar-text-muted: #4a5260;
+  --sidebar-text-disabled: #7d8694;
+  --sidebar-danger: #b3261e;
+  --sidebar-selected: #3a5f9e;
+  --sidebar-focus: #3a5f9e;
+  --sidebar-ai: #8a5000;
+  --sidebar-fill: #15181e;
+  --sidebar-fill-hover: #2b303a;
+  --sidebar-fill-text: #fff;
+  --row-on: #335ca0;
+  --row-on-text: #fff;
+  --row-on-ai: #ffd699;
+  --row-on-shadow: 0 4px 10px -2px #5880c3;
+  --field-bg: rgb(255 255 255 / 78%);
+  --field-line: rgb(20 26 40 / 9%);
+  --tab-bg: #fff;
+  --tab-shadow: 0 1px 3px rgb(20 26 40 / 12%);
+  --art-1: #395d98;
+  --art-2: #4d71ae;
+  --art-3: #6186c5;
+
+  /* Thẻ nội dung: trang, bảng, hộp thoại, menu. Code dùng tên --color-..., gán ở khối ngay dưới. */
+  --card-bg: #f7f8fa;
+  --card-surface: #fff;
+  --card-popup: #fff;
+  --card-surface-muted: #f4f5f8;
+  --card-surface-hover: #eef0f4;
+  --card-surface-pressed: #e2e5eb;
+  --card-selected: #dfecff;
+  --card-text: #15181e;
+  --card-text-muted: #545c69;
+  --card-text-disabled: #8c959f;
+  --card-border: #d8dce3;
+  --card-border-subtle: #ebedf1;
+  --card-border-strong: #858e9b;
+  --card-danger: #b3261e;
+  --card-accent: #15181e;
+  --card-focus: #3a5f9e;
+  --card-accent-fill: #15181e;
+  --card-accent-fill-hover: #2b303a;
+  --card-accent-text: #fff;
+  --card-shadow: 0 0 0 1px rgb(20 26 40 / 6%), 0 12px 36px #97afd7;
+  --palette-on: #335ca0;
+  --color-accent-fill-pressed: #000;
+  --color-accent-soft: #e8ebf0;
+  --color-accent-disabled: #b4bac4;
+
+  /* Trạng thái */
+  --color-danger-strong: #c62828;
+  --color-danger-hover: #a91f1f;
+  --color-danger-soft: #fdecea;
+  --color-success: #187a35;
+  --color-success-soft: #e6f4ea;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fff4d6;
+  --color-info-soft: #e8ebf0;
+  --color-ai-soft: #fff3dc;
+  --color-ai-ink: #7a4a00;
+
+  /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
+  --color-quota-week: #335ca0;
+  --color-quota-week-out: #e3c000;
+  --color-quota-week-out-soft: #fff6bf;
+  --color-quota-week-out-ink: #6b5a00;
+  --color-quota-extra: #6aa3ee;
+
+  /* Lớp phủ và bóng */
+  --color-overlay: rgb(20 26 40 / 34%);
+  --shadow-menu: 0 0 0 1px rgb(20 26 40 / 6%), 0 14px 36px rgb(20 26 40 / 18%);
+  --shadow-dialog: 0 32px 90px rgb(20 26 40 / 34%);
+}
+
+/* Tối */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Khung app (nền loang) và những gì nằm trên đó: thanh bên, dải tab, thanh địa chỉ, màn chào */
+  --shell:
+    radial-gradient(60% 70% at 0% 0%, #203c6b, transparent 70%),
+    radial-gradient(55% 60% at 100% 0%, #1f2648, transparent 70%),
+    radial-gradient(70% 70% at 10% 100%, #06233b, transparent 70%), #0c0e12;
+  --sidebar-bg: #1d2129;
+  --sidebar-raised: rgb(255 255 255 / 14%);
+  --sidebar-hover: rgb(255 255 255 / 8%);
+  --sidebar-input: rgb(8 10 14 / 42%);
+  --sidebar-border: transparent;
+  --sidebar-text: #f1f3f6;
+  --sidebar-text-secondary: #d5d9e0;
+  --sidebar-text-muted: #bcc3ce;
+  --sidebar-text-disabled: #7b8494;
+  --sidebar-danger: #ffada5;
+  --sidebar-selected: #729fe9;
+  --sidebar-focus: #9abffc;
+  --sidebar-ai: #ffb84d;
+  --sidebar-fill: #eceef2;
+  --sidebar-fill-hover: #fff;
+  --sidebar-fill-text: #12151a;
+  --row-on: #3862a7;
+  --row-on-text: #fff;
+  --row-on-ai: #ffdfa8;
+  --row-on-shadow: 0 0 0 1px rgb(255 255 255 / 14%), 0 4px 12px -2px #2e5493;
+  --field-bg: rgb(255 255 255 / 7%);
+  --field-line: rgb(255 255 255 / 9%);
+  --tab-bg: rgb(255 255 255 / 12%);
+  --tab-shadow: none;
+  --art-1: #395d98;
+  --art-2: #4d71ae;
+  --art-3: #6186c5;
+
+  /* Thẻ nội dung: trang, bảng, hộp thoại, menu. Code dùng tên --color-..., gán ở khối ngay dưới. */
+  --card-bg: #14171c;
+  --card-surface: #16191f;
+  --card-popup: #1d2129;
+  --card-surface-muted: #1f232b;
+  --card-surface-hover: #242933;
+  --card-surface-pressed: #2e3440;
+  --card-selected: #24334b;
+  --card-text: #eceef2;
+  --card-text-muted: #a5adba;
+  --card-text-disabled: #6c7482;
+  --card-border: #363c48;
+  --card-border-subtle: #252a33;
+  --card-border-strong: #737c8c;
+  --card-danger: #ff9a90;
+  --card-accent: #eceef2;
+  --card-focus: #9abffc;
+  --card-accent-fill: #eceef2;
+  --card-accent-fill-hover: #fff;
+  --card-accent-text: #12151a;
+  --card-shadow: 0 0 0 1px rgb(255 255 255 / 9%), 0 16px 60px #142c55;
+  --palette-on: #3862a7;
+  --color-accent-fill-pressed: #cfd3db;
+  --color-accent-soft: #2a303b;
+  --color-accent-disabled: #4a5160;
+
+  /* Trạng thái */
+  --color-danger-strong: #ff8a80;
+  --color-danger-hover: #ff9f96;
+  --color-danger-soft: #3c2523;
+  --color-success: #6bcf83;
+  --color-success-soft: #1e3626;
+  --color-warning: #e6b45c;
+  --color-warning-soft: #392e1a;
+  --color-info-soft: #242933;
+  --color-ai-soft: #3b2d14;
+  --color-ai-ink: #ffc879;
+
+  /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
+  --color-quota-week: #729fe9;
+  --color-quota-week-out: #e3c000;
+  --color-quota-week-out-soft: #3a3408;
+  --color-quota-week-out-ink: #f3dc5e;
+  --color-quota-extra: #4a78c0;
+
+  /* Lớp phủ và bóng */
+  --color-overlay: rgb(4 6 10 / 58%);
+  --shadow-menu: 0 0 0 1px rgb(255 255 255 / 9%), 0 16px 40px rgb(0 0 0 / 60%);
+  --shadow-dialog: 0 0 0 1px rgb(255 255 255 / 10%), 0 32px 90px rgb(0 0 0 / 70%);
+}
+
+/* Màu thẻ là màu mặc định. Menu, hộp nổi mở từ vùng nằm trên nền loang cũng về màu thẻ. */
+:root,
+[data-theme],
+:is(.theme-sidebar, .toolbar, .page-strip, .main-intro)
+  :is(dialog, .menu-list, .address-menu, .picker-popup, .address-suggestions, .credential-menu),
+.theme-sidebar.palette {
+  --color-bg: var(--card-bg);
+  --color-surface: var(--card-surface);
+  --color-surface-muted: var(--card-surface-muted);
+  --color-surface-hover: var(--card-surface-hover);
+  --color-surface-pressed: var(--card-surface-pressed);
+  --color-selected: var(--card-selected);
+  --color-text: var(--card-text);
+  --color-text-muted: var(--card-text-muted);
+  --color-text-disabled: var(--card-text-disabled);
+  --color-border: var(--card-border);
+  --color-border-subtle: var(--card-border-subtle);
+  --color-border-strong: var(--card-border-strong);
+  --color-danger: var(--card-danger);
+  --color-accent: var(--card-accent);
+  --color-accent-fill: var(--card-accent-fill);
+  --color-accent-fill-hover: var(--card-accent-fill-hover);
+  --color-accent-text: var(--card-accent-text);
+  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--card-focus);
 }
 
 * {
@@ -132,7 +374,7 @@ body {
   background-color: var(--color-bg);
   color: var(--color-text);
   /* Mọi ô chọn, nút radio, thanh tiến trình dùng màu nhấn (rà soát giao diện đợt 2, mục 7). */
-  accent-color: var(--color-accent);
+  accent-color: var(--color-accent-fill);
   font-size: var(--font-size-md);
   line-height: var(--line-height);
 }
@@ -149,7 +391,10 @@ body {
 .tab-area {
   flex: 1;
   min-height: 0;
+  margin: 4px 10px 10px 0;
+  border-radius: var(--page-radius);
   background: var(--color-surface);
+  box-shadow: var(--card-shadow);
 }
 
 .field-error {
@@ -169,11 +414,15 @@ body {
   margin-top: var(--space-1);
 }
 
-/* ===== Thành phần dùng chung (UI-3, design system "Than chì") =====
+/* ===== Thành phần dùng chung (UI-3) =====
    Code mới dùng các class này; class cũ ở trên được thay dần ở UI-4. Xem DESIGN.md. */
 
-/* Vùng tối: đặt class này lên thanh bên, mọi thành phần bên trong tự đổi màu. */
-.theme-sidebar {
+/* Vùng nằm trên nền loang của khung app (thanh bên, thanh địa chỉ, dải tab, màn chào): đặt một trong các
+   class này, mọi thành phần bên trong tự đổi sang màu đọc được trên nền đó. */
+.theme-sidebar,
+.toolbar,
+.page-strip,
+.main-intro {
   --color-bg: var(--sidebar-bg);
   --color-surface: var(--sidebar-input);
   --color-surface-muted: var(--sidebar-raised);
@@ -182,14 +431,30 @@ body {
   --color-selected: var(--sidebar-selected);
   --color-text: var(--sidebar-text);
   --color-text-muted: var(--sidebar-text-muted);
+  --color-text-disabled: var(--sidebar-text-disabled);
   --color-border: var(--sidebar-border);
   --color-border-subtle: var(--sidebar-border);
   --color-danger: var(--sidebar-danger);
+  --color-accent: var(--sidebar-focus);
+  --color-accent-fill: var(--sidebar-fill);
+  --color-accent-fill-hover: var(--sidebar-fill-hover);
+  --color-accent-text: var(--sidebar-fill-text);
   --focus-ring: 0 0 0 2px var(--sidebar-focus);
 
-  background: var(--sidebar-bg);
   color: var(--sidebar-text);
   scrollbar-color: var(--sidebar-raised) transparent;
+}
+
+:is(.theme-sidebar, .toolbar, .page-strip, .main-intro)
+  :is(dialog, .menu-list, .address-menu, .picker-popup, .address-suggestions, .credential-menu) {
+  background: var(--card-popup);
+  color: var(--card-text);
+}
+
+/* Chữ gợi ý trong ô nhập trên nền loang: mặc định của trình duyệt quá mờ. */
+:is(.theme-sidebar, .toolbar) input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 
 /* Nút */
@@ -228,19 +493,19 @@ body {
 }
 
 .btn-primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
   color: var(--color-accent-text);
 }
 
 .btn-primary:hover:not(:disabled, [aria-disabled='true']) {
-  border-color: var(--color-accent-hover);
-  background: var(--color-accent-hover);
+  border-color: var(--color-accent-fill-hover);
+  background: var(--color-accent-fill-hover);
 }
 
 .btn-primary:active:not(:disabled, [aria-disabled='true']) {
-  border-color: var(--color-accent-pressed);
-  background: var(--color-accent-pressed);
+  border-color: var(--color-accent-fill-pressed);
+  background: var(--color-accent-fill-pressed);
 }
 
 .btn-primary:disabled,
@@ -354,7 +619,7 @@ body {
 
 .input:focus {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-fill);
   box-shadow: 0 0 0 1px var(--color-accent);
 }
 
@@ -403,7 +668,7 @@ select.input {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-accent-fill);
 }
 
 .check:has(input:disabled) {
@@ -544,7 +809,7 @@ select.input {
   width: 16px;
   height: 16px;
   border: 2px solid var(--color-border);
-  border-top-color: var(--color-accent);
+  border-top-color: var(--color-accent-fill);
   border-radius: var(--radius-full);
   animation: spin 700ms linear infinite;
 }
@@ -654,9 +919,9 @@ select.input {
   width: min(600px, 90vw);
   padding: 0;
   overflow: hidden;
-  border: var(--border-width) solid var(--color-border);
+  border: 0;
   border-radius: var(--radius-lg);
-  background: var(--color-bg);
+  background: var(--card-popup);
   color: var(--color-text);
   box-shadow: var(--shadow-dialog);
 }
@@ -698,6 +963,13 @@ select.input {
   padding: 0 var(--space-3);
 }
 
+.palette-results .nav-row[aria-selected='true'] {
+  --color-text-muted: var(--palette-on-text);
+
+  background: var(--palette-on);
+  color: var(--palette-on-text);
+}
+
 .palette-footer {
   display: flex;
   gap: var(--space-4);
@@ -711,6 +983,7 @@ select.input {
 .app {
   display: flex;
   height: 100vh;
+  background: var(--shell);
 }
 
 .sidebar {
@@ -758,7 +1031,6 @@ select.input {
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-2) var(--space-1);
-  background: var(--sidebar-bg);
 }
 
 .sidebar-header {
@@ -872,6 +1144,7 @@ select.input {
   position: relative;
   display: flex;
   align-items: center;
+  height: var(--sidebar-row-height);
 }
 
 /* Tiêu đề "Trình duyệt riêng" và nút + */
@@ -889,7 +1162,7 @@ select.input {
 /* Loại đã bị xóa nên không có icon: chừa chỗ để chữ thẳng hàng. */
 .row-icon-gap {
   flex: none;
-  width: 16px;
+  width: 22px;
 }
 
 /* Hộp Loại tài khoản */
@@ -950,15 +1223,17 @@ select.input {
 }
 
 .account-item .account-row {
-  padding-left: var(--space-3);
+  height: calc(var(--sidebar-row-height) - 2px);
+  padding-left: var(--space-2);
   color: var(--sidebar-text-secondary);
 }
 
 /* Hai trạng thái không lẫn nhau: đang mở ở khung phải = nền đặc; đang chọn = chỉ có viền. Rê chuột chỉ
    đổi nền, không gì trong hàng xê dịch. */
 .account-item .account-row[aria-current='true'] {
-  background: var(--sidebar-selected);
-  color: var(--color-accent-text);
+  background: var(--row-on);
+  box-shadow: var(--row-on-shadow);
+  color: var(--row-on-text);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -967,12 +1242,21 @@ select.input {
 }
 
 .account-item .account-row[aria-current='true'] .status-dot {
-  background: var(--color-accent-text);
+  background: var(--row-on-text);
 }
 
 .account-item:is(.focused, .picked) .account-row {
   box-shadow: inset 0 0 0 1.5px var(--sidebar-focus);
   color: var(--color-text);
+}
+
+/* Vừa đang mở vừa đang chọn: viền lùi vào trong nền đặc. */
+.account-item:is(.focused, .picked) .account-row[aria-current='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--row-on),
+    inset 0 0 0 3.5px var(--row-on-text),
+    var(--row-on-shadow);
+  color: var(--row-on-text);
 }
 
 .row-menu {
@@ -1011,8 +1295,6 @@ select.input {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: var(--color-surface);
-  color: var(--color-text);
 }
 
 /* Màn chào: hiện khi vùng chính không có tab đang xem. */
@@ -1022,7 +1304,7 @@ select.input {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: 640px;
+  max-width: 760px;
   padding: var(--space-6);
   text-align: center;
 }
@@ -1030,22 +1312,23 @@ select.input {
 .main-intro-art {
   display: block;
   width: 100%;
-  max-width: 560px;
+  max-width: 620px;
   height: auto;
   margin-bottom: var(--space-5);
 }
 
 .main-intro-title {
   margin: 0 0 var(--space-2);
-  font-size: var(--font-size-2xl);
+  font-size: 32px;
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
   line-height: var(--line-height-tight);
 }
 
 .main-intro-lead {
   margin: 0 0 var(--space-4);
   font-size: var(--font-size-lg);
-  color: var(--color-text-muted);
+  color: var(--sidebar-text-secondary);
   text-wrap: balance;
 }
 
@@ -1055,9 +1338,10 @@ select.input {
   gap: var(--space-2);
   margin: 0 0 var(--space-3);
   padding: 2px var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--field-line);
   border-radius: var(--radius-full);
-  color: var(--color-text-muted);
+  background: var(--field-bg);
+  color: var(--sidebar-text-secondary);
   font-size: var(--font-size-sm);
 }
 
@@ -1099,8 +1383,8 @@ select.input {
   width: 20px;
   height: 20px;
   border-radius: var(--radius-full);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  background: var(--row-on);
+  color: var(--row-on-text);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
 }
@@ -1124,7 +1408,30 @@ select.input {
   height: 44px;
   flex-shrink: 0;
   padding: 0 var(--space-2);
-  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  border: 0;
+}
+
+.toolbar :is(.btn, .address-field) {
+  border-color: var(--field-line);
+  border-radius: var(--radius-full);
+  background: var(--field-bg);
+}
+
+.toolbar .btn-primary {
+  background: var(--color-accent-fill);
+}
+
+.toolbar :is(.btn-ghost, .btn-icon) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.toolbar .btn:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.toolbar .btn-primary:hover:not(:disabled) {
+  background: var(--color-accent-fill-hover);
 }
 
 .address-bar {
@@ -1341,9 +1648,8 @@ select.input {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  padding-left: var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
+  padding-left: 14px;
+  border: var(--border-width) solid transparent;
 }
 
 .address-security {
@@ -1606,7 +1912,7 @@ select.input {
 :is(.dialog, .lock-form, .settings-content)
   :is(input:not([type='checkbox'], [type='radio'], [type='color']), select, textarea):focus {
   outline: none;
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-fill);
   box-shadow: 0 0 0 1px var(--color-accent);
 }
 
@@ -1633,7 +1939,7 @@ select.input {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-accent-fill);
 }
 
 :is(.dialog, .lock-form, .settings-content)
@@ -1682,15 +1988,15 @@ select.input {
 
 :is(.dialog, .lock-form, .settings-content) button.primary,
 .lock-form button[type='submit'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
   color: var(--color-accent-text);
 }
 
 :is(.dialog, .lock-form, .settings-content) button.primary:hover:not(:disabled),
 .lock-form button[type='submit']:hover:not(:disabled) {
-  border-color: var(--color-accent-hover);
-  background: var(--color-accent-hover);
+  border-color: var(--color-accent-fill-hover);
+  background: var(--color-accent-fill-hover);
 }
 
 :is(.dialog, .lock-form, .settings-content) button.primary:disabled,
@@ -1896,13 +2202,13 @@ h3 {
   margin-top: var(--space-2);
 }
 
-/* Màn khóa: nền tối như thanh bên, thẻ sáng ở giữa */
+/* Màn khóa: nền loang như khung app, thẻ ở giữa */
 .lock-screen {
   display: flex;
   align-items: center;
   justify-content: center;
   height: 100%;
-  background: var(--sidebar-bg);
+  background: var(--shell);
 }
 
 .lock-form {
@@ -1961,7 +2267,7 @@ h3 {
 
 .lock-form .lock-modes button:hover:not(:disabled) {
   background: none;
-  color: var(--color-accent-hover);
+  color: var(--color-accent);
 }
 
 /* Hộp Cài đặt (modal) */
@@ -2214,7 +2520,7 @@ h3 {
 }
 
 .tabs-underline .tabs-item[aria-selected='true'] {
-  border-bottom-color: var(--color-accent);
+  border-bottom-color: var(--color-accent-fill);
   color: var(--color-text);
   font-weight: var(--font-weight-semibold);
 }
@@ -2817,7 +3123,7 @@ h3 {
   overflow: hidden;
   appearance: none;
   background: var(--color-surface-pressed);
-  accent-color: var(--color-accent);
+  accent-color: var(--color-accent-fill);
 }
 
 .downloads-progress::-webkit-progress-bar {
@@ -2825,7 +3131,7 @@ h3 {
 }
 
 .downloads-progress::-webkit-progress-value {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
 }
 
 .downloads-row[data-state='paused'] .downloads-progress::-webkit-progress-value {
@@ -2941,7 +3247,7 @@ h3 {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: var(--sidebar-bg);
+  background: var(--shell);
   pointer-events: none;
 }
 
@@ -2995,6 +3301,34 @@ h3 {
 .theme-sidebar .type-icon-letter.type-icon-tile {
   background: var(--tile-dark-bg);
   color: var(--tile-dark-fg);
+}
+
+/* Trên nền sáng (menu, tìm nhanh, hàng đang mở, cả theme Sáng) dùng cặp sáng; theme Tối luôn dùng cặp tối. */
+.theme-sidebar
+  :is(dialog, .menu-list, .address-menu, .picker-popup, .address-suggestions, .credential-menu)
+  .type-icon.type-icon-tile,
+.theme-sidebar.palette .type-icon.type-icon-tile,
+.account-row[aria-current='true'] .type-icon.type-icon-tile,
+:root[data-theme='light'] .theme-sidebar .type-icon-tile {
+  background: var(--tile-light-bg);
+  color: var(--tile-light-fg);
+}
+
+:root[data-theme='dark'] .type-icon.type-icon-tile {
+  background: var(--tile-dark-bg);
+  color: var(--tile-dark-fg);
+}
+
+/* Chữ cái không có ô màu trên hàng đang mở: lấy màu chữ của hàng, không chìm vào nền đặc. */
+.account-row[aria-current='true'] .type-icon-letter:not(.type-icon-tile) {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  color: inherit;
+}
+
+.account-row .type-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
 }
 
 .type-icon-img {
@@ -3069,10 +3403,10 @@ h3 {
   display: flex;
   align-items: flex-end;
   gap: var(--space-1);
-  height: 36px;
+  height: var(--title-bar-height);
   flex-shrink: 0;
-  padding: var(--space-1) var(--space-2) 0;
-  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  /* Chừa chỗ cho ba nút cửa sổ vẽ đè lên góc phải (không có thì bằng 0). */
+  padding: 6px calc(var(--space-2) + 100vw - env(titlebar-area-width, 100vw)) 0 var(--space-2);
   overflow: hidden;
 }
 
@@ -3094,16 +3428,17 @@ h3 {
   width: 200px;
   min-width: 120px;
   height: 30px;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  border-radius: var(--radius-md);
   color: var(--color-text-muted);
 }
 
 .page-tab:hover {
-  background: var(--color-surface-muted);
+  background: var(--color-surface-hover);
 }
 
 .page-tab.active {
-  background: var(--color-surface-muted);
+  background: var(--tab-bg);
+  box-shadow: var(--tab-shadow);
   color: var(--color-text);
   font-weight: var(--font-weight-semibold);
 }
@@ -3209,14 +3544,14 @@ h3 {
 }
 
 .chip-toggle.selected {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
   color: var(--color-accent-text);
 }
 
 .chip-toggle.selected:hover {
-  border-color: var(--color-accent-hover);
-  background: var(--color-accent-hover);
+  border-color: var(--color-accent-fill-hover);
+  background: var(--color-accent-fill-hover);
 }
 
 .chip-toggle:focus-visible {
@@ -3327,8 +3662,6 @@ h3 {
   flex-direction: column;
   justify-content: space-between;
   padding: var(--space-2) 0;
-  border-right: var(--border-width) solid var(--sidebar-border);
-  background: var(--sidebar-bg);
 }
 
 .activity-group {
@@ -3402,8 +3735,14 @@ h3 {
 }
 
 /* ===== Màn Quản lý tài khoản ===== */
+/* Hai màn quản lý là thẻ nổi như trang web, chừa dải trên cùng cho nút cửa sổ và để kéo cửa sổ. */
 .accounts-screen {
   flex: 1;
+  margin: var(--title-bar-height) 10px 10px 0;
+  overflow: hidden;
+  border-radius: var(--page-radius);
+  background: var(--color-surface);
+  box-shadow: var(--card-shadow);
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -3454,7 +3793,7 @@ h3 {
 }
 
 .accounts-popover .btn.active {
-  border-color: var(--color-accent);
+  border-color: var(--color-accent-fill);
   color: var(--color-accent);
 }
 
@@ -3530,7 +3869,7 @@ h3 {
 }
 
 .accounts-table td {
-  height: 36px;
+  height: var(--table-row-height);
   max-width: 280px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3613,8 +3952,8 @@ h3 {
 /* Hàng đang đứng khi duyệt bằng phím (aria-activedescendant). */
 .accounts-table:focus-visible tr.cursor > td {
   box-shadow:
-    inset 0 1px 0 var(--color-accent),
-    inset 0 -1px 0 var(--color-accent);
+    inset 0 1px 0 var(--card-focus),
+    inset 0 -1px 0 var(--card-focus);
 }
 
 /* Ô sửa được của hàng đang chọn: rê chuột thấy viền mờ, bấm lại là sửa. */
@@ -3822,7 +4161,7 @@ h3 {
 
 .col-resize:hover,
 .col-resize:active {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
 }
 
 .table-type {
@@ -3990,7 +4329,7 @@ h3 {
 .muse-bar > span {
   display: block;
   height: 100%;
-  background: var(--color-accent);
+  background: var(--color-quota-week);
 }
 
 .muse-bar.extra > span {
@@ -4234,7 +4573,7 @@ html.lock-overlay #root {
 }
 
 .link-button:hover {
-  color: var(--color-accent-hover);
+  color: var(--color-accent);
   text-decoration-color: currentColor;
 }
 
@@ -4585,7 +4924,7 @@ html.lock-overlay #root {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-accent-fill);
 }
 
 .use-pin .notice {
@@ -4889,9 +5228,13 @@ details[open] > summary.disclosure > svg {
   color: var(--sidebar-ai);
 }
 
+.account-row[aria-current='true'] .ai-mark {
+  color: var(--row-on-ai);
+}
+
 .page-tab > .ai-mark {
   margin-left: var(--space-2);
-  color: var(--color-ai-ink);
+  color: var(--sidebar-ai);
 }
 
 .page-tab.ai-control,
@@ -4931,7 +5274,7 @@ html.ai-overlay #root {
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   background: var(--color-ai-soft);
   color: var(--color-ai-ink);
-  box-shadow: var(--shadow-menu);
+  box-shadow: var(--shadow-ai-overlay);
   white-space: nowrap;
 }
 
@@ -4953,7 +5296,7 @@ html.ai-overlay #root {
   border: 2px solid var(--color-ai);
   border-radius: var(--radius-md);
   background: var(--sidebar-bg);
-  box-shadow: var(--shadow-menu);
+  box-shadow: var(--shadow-ai-overlay);
   color: var(--sidebar-text);
 }
 
@@ -5070,4 +5413,182 @@ html.ai-overlay #root {
 .ai-panel-all {
   width: calc(100% - 20px);
   margin: var(--space-2) 10px;
+}
+
+/* ===== Khung app và theme (docs/plans/theme.md) ===== */
+
+/* Kéo cửa sổ bằng dải trên cùng. Hộp thoại, menu và mọi thứ bấm được thì không. */
+.sidebar-header,
+.main,
+.page-strip {
+  -webkit-app-region: drag;
+}
+
+.main > *:not(.page-strip),
+.page-strip > *,
+.sidebar-header :is(button, a, input),
+dialog,
+.menu-list {
+  -webkit-app-region: no-drag;
+}
+
+:root:has(dialog[open]) :is(.sidebar-header, .main, .page-strip) {
+  -webkit-app-region: no-drag;
+}
+
+/* Hình màn chào: các cửa sổ tài khoản xếp quạt, một màu theo theme. */
+.intro-art-window {
+  fill: var(--card-surface);
+}
+
+.intro-art-line {
+  fill: var(--card-text);
+}
+
+.intro-art-1 {
+  --art: var(--art-1);
+}
+
+.intro-art-2 {
+  --art: var(--art-2);
+}
+
+.intro-art-3 {
+  --art: var(--art-3);
+}
+
+.intro-art-fill {
+  fill: var(--art);
+}
+
+.intro-art-dot {
+  fill: var(--palette-on-text);
+}
+
+/* Cài đặt › Chung: ô chọn theme. Hình thu nhỏ đặt data-theme nên lấy đúng màu thật của theme đó. */
+.theme-picker {
+  min-width: 0;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  border: 0;
+}
+
+.theme-picker > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.theme-card:hover {
+  background: var(--color-surface-hover);
+}
+
+.theme-card.selected {
+  border-color: var(--color-accent-fill);
+  box-shadow: 0 0 0 1px var(--color-accent-fill);
+}
+
+.theme-card:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.theme-card input:focus-visible {
+  box-shadow: none;
+}
+
+.theme-card-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.theme-card-name input {
+  flex: none;
+  margin: 0;
+}
+
+.theme-card-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.theme-preview {
+  position: relative;
+  display: block;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.theme-mini {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 5px;
+  padding: 8px 7px 7px;
+  background: var(--shell);
+}
+
+/* Theo Windows: nửa Sáng, nửa Tối. */
+.theme-mini + .theme-mini {
+  clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%);
+}
+
+.theme-mini-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 30%;
+}
+
+.theme-mini-row {
+  height: 8px;
+  border-radius: 3px;
+  background: var(--sidebar-raised);
+}
+
+.theme-mini-row.on {
+  background: var(--row-on);
+}
+
+.theme-mini-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 5px;
+  background: var(--card-surface);
+}
+
+.theme-mini-line {
+  width: 85%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--card-surface-pressed);
+}
+
+.theme-mini-line.strong {
+  width: 50%;
+  background: var(--card-text);
 }

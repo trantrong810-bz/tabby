@@ -9,6 +9,7 @@ import type {
   ProxyServer,
   TabLifecycleSettings,
 } from '../../shared/types'
+import { resolveTheme, type ThemeChoice } from '../../shared/theme'
 import { openDatabase } from '../db'
 import { createRepository } from '../repository'
 import { AiActivity, STOPPED_MESSAGE } from './activity'
@@ -158,6 +159,10 @@ function setup(answer: ApprovalResult = 'allowed') {
         rotationMinutes: 5,
       }),
       set: vi.fn((s: TabLifecycleSettings) => s),
+    },
+    theme: {
+      state: () => ({ choice: 'system' as const, theme: 'dark' as const }),
+      set: vi.fn((choice: ThemeChoice) => ({ choice, theme: resolveTheme(choice, false) })),
     },
     app: () => ({ version: '1.2.3', update: null }),
     muse: {
@@ -1004,6 +1009,12 @@ describe('MCP management tools', () => {
       expect.objectContaining({ sleepAfterMinutes: 30, closeAfterMinutes: 60 }),
     )
     expect((await run('update_tab_settings', { sleep_after_minutes: 90 })).res.isError).toBe(true)
+    expect((await run('get_app_theme')).json()).toEqual({ choice: 'system', shown: 'dark' })
+    expect((await run('set_app_theme', { theme: 'light' })).json()).toEqual({
+      choice: 'light',
+      shown: 'light',
+    })
+    expect(manage.theme.set).toHaveBeenCalledWith('light')
     expect((await run('get_app_info')).json()).toEqual({ version: '1.2.3', update: null })
   })
 })

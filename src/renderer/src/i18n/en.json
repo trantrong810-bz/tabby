@@ -8,6 +8,18 @@
     "vi": "Tiếng Việt",
     "en": "English"
   },
+  "theme": {
+    "label": "Theme",
+    "modern": "Modern",
+    "modernHint": "Navy frame, light content",
+    "light": "Light",
+    "lightHint": "Light all over, easy by day",
+    "dark": "Dark",
+    "darkHint": "Sites with a dark mode turn dark too",
+    "system": "Follow Windows",
+    "systemHint": "Light or Dark, like your PC",
+    "error": "The theme could not be changed. Try again."
+  },
   "sidebar": {
     "empty": "No account types yet. Add one in Manage accounts, “Account types” button.",
     "addType": "Add account type",

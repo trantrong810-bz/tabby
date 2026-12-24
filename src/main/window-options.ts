@@ -1,7 +1,20 @@
 // Cấu hình cửa sổ và trang web. CHỈ CLAUDE sửa file này.
 import type { BrowserWindowConstructorOptions, WebPreferences } from 'electron'
+import { DEFAULT_THEME, TITLE_BAR_HEIGHT, WINDOW_COLORS, type Theme } from '../shared/theme'
 
-export function createMainWindowOptions(preloadPath: string): BrowserWindowConstructorOptions {
+/** Nút thu nhỏ, phóng to, đóng của Windows vẽ đè lên góc phải của app, nền trong suốt. */
+export function titleBarOverlay(theme: Theme): Electron.TitleBarOverlay {
+  return {
+    color: '#00000000',
+    symbolColor: WINDOW_COLORS[theme].symbol,
+    height: TITLE_BAR_HEIGHT,
+  }
+}
+
+export function createMainWindowOptions(
+  preloadPath: string,
+  theme: Theme = DEFAULT_THEME,
+): BrowserWindowConstructorOptions {
   return {
     width: 1280,
     height: 800,
@@ -10,6 +23,9 @@ export function createMainWindowOptions(preloadPath: string): BrowserWindowConst
     show: false,
     autoHideMenuBar: true,
     title: 'Tabby',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: titleBarOverlay(theme),
+    backgroundColor: WINDOW_COLORS[theme].background,
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,

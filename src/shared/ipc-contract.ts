@@ -43,6 +43,7 @@ import type {
   VaultStatus,
   WhatsNew,
 } from './types'
+import type { ThemeChoice, ThemeState } from './theme'
 
 export const IPC = {
   accountTypesList: 'accountTypes:list',
@@ -154,6 +155,8 @@ export const IPC = {
   appVersion: 'app:version',
   /** Ngôn ngữ giao diện (renderer báo lúc mở và khi đổi), để trang do main tạo theo đúng ngôn ngữ. */
   appSetLanguage: 'app:setLanguage',
+  themeGet: 'theme:get',
+  themeSet: 'theme:set',
   whatsNewGet: 'whatsNew:get',
   whatsNewDismiss: 'whatsNew:dismiss',
   vaultStatus: 'vault:status',
@@ -221,6 +224,7 @@ export const IPC_WHEN_LOCKED: ReadonlySet<string> = new Set([
   IPC.whatsNewGet,
   IPC.whatsNewDismiss,
   IPC.appSetLanguage,
+  IPC.themeGet,
 ])
 
 /** Kênh main → renderer (không phải invoke). */
@@ -246,6 +250,8 @@ export const IPC_EVENTS = {
   aiChanged: 'ai:changed',
   /** Bấm tên tab ở bảng nổi: giao diện về vùng trang web rồi mở tab đó (browserId). */
   aiGoTo: 'ai:goToTab',
+  /** Theme vừa đổi (người dùng, AI hoặc Windows). */
+  themeChanged: 'theme:changed',
 } as const
 
 /**
@@ -559,6 +565,12 @@ export interface UpdatesApi {
   getAppVersion: () => Promise<string>
   /** Báo main ngôn ngữ giao diện ('vi' | 'en'), dùng cho trang lỗi proxy (rà soát giao diện đợt 3). */
   setUiLanguage: (lang: 'vi' | 'en') => Promise<void>
+  /** Theme đang dùng (docs/plans/theme.md); gọi được cả khi app đang khóa. */
+  getTheme: () => Promise<ThemeState>
+  /** Đổi theme: áp ngay và nhớ. */
+  setTheme: (choice: ThemeChoice) => Promise<ThemeState>
+  /** Trả hàm hủy đăng ký. */
+  onThemeChanged: (listener: (state: ThemeState) => void) => () => void
   /** Mục "Có gì mới" cần hiện cho version đang chạy, hoặc null (đã xem, cài mới, hay không có mục). */
   getWhatsNew: () => Promise<WhatsNew | null>
   /** Ghi nhận đã xem "Có gì mới" của version đang chạy. */

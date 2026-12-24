@@ -71,3 +71,10 @@ Sửa `src/renderer/src/theme.ts`, `src/renderer/src/components/ThemePicker.tsx`
 - Test tương phản mới `scripts/checks/theme-contrast.test.ts`: các cặp chữ và nền chính của cả ba theme từ 4,5:1, gồm token `--color-quota-*`. `styles.test.ts` cho phép mã màu trong các khối theme, vẫn cấm ở chỗ khác.
 - E2E: `ui-audit-full.mjs` thêm tùy chọn theme, chạy cả ba theme ở 1280×860 và 900×600, tiếng Việt và tiếng Anh; `dau-hieu-ai.mjs` (viền bo góc), `trang-toan-man-hinh.mjs`, `theo-doi-muse.mjs`, `mcp-toan-quyen.mjs`.
 - Chỉ Windows thật mới thấy được: ba nút cửa sổ vẽ đè lên app, kéo cửa sổ bằng dải trên cùng. Ghi rõ trong báo cáo để chủ dự án xem sau khi cập nhật.
+
+## Kết quả
+
+- DeepSeek viết xong cả ba task ở lần chạy đầu: 3.352, 6.903 và 15.137 token, tổng 25.392. Phần còn lại Claude viết như bảng chia việc.
+- `ui-audit-full.mjs` ở ba theme không có lỗi bố cục; `theme.mjs`, `dau-hieu-ai.mjs` (Hiện đại, Tối), `theo-doi-muse.mjs` (Tối), `trang-toan-man-hinh.mjs`, `mcp-toan-quyen.mjs` (63 tool) đạt.
+- Cuộn bảng 1000 tài khoản, vẽ bằng CPU trên máy chủ thử: trung vị 17 đến 22 ms mỗi khung hình, không có hàng trống.
+- Xem ảnh mới thấy và đã sửa: icon chữ cái và robot AI chìm vào hàng đang xem ở nền đặc; bóng của dòng báo và bảng nổi AI bị cắt thành ô xám. Hai kịch bản MCP dùng chung cổng 47821 nên phải chạy lần lượt.

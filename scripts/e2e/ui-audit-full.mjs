@@ -4,7 +4,7 @@
 //
 // Cách chạy (Linux, máy chủ thử):
 //   npm run build && xvfb-run -a -s "-screen 0 1400x1000x24" node scripts/e2e/ui-audit-full.mjs <thư-mục-ảnh>
-// Tùy chọn: LANG_UI=en (giao diện tiếng Anh), SIZES=1280x860,900x600.
+// Tùy chọn: LANG_UI=en (giao diện tiếng Anh), THEME=light|dark|modern, SIZES=1280x860,900x600.
 // Kết quả: ảnh <bước>-<ngôn ngữ>-<bề rộng>.png và layout-report.json; có lỗi bố cục thì thoát mã 1.
 /* global window */
 import { _electron as electron } from 'playwright-core'
@@ -44,6 +44,7 @@ delete env.ELECTRON_RENDERER_URL
 delete env.ELECTRON_RUN_AS_NODE
 const app = await electron.launch({
   executablePath: electronPath(repo),
+  colorScheme: null,
   args: [
     repo,
     `--user-data-dir=${mkdtempSync(join(tmpdir(), 'tabby-audit-'))}`,
@@ -129,6 +130,7 @@ for (const n of ['Bắt đầu', 'Đóng', 'Get started', 'Close']) {
   }
 }
 await passVault(page)
+if (process.env.THEME) await page.evaluate((theme) => window.api.setTheme(theme), process.env.THEME)
 if (process.env.LANG_UI === 'en') {
   await btn('activity.settings').click()
   await wait(300)

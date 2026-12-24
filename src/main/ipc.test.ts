@@ -183,6 +183,10 @@ function setup() {
     save: vi.fn(() => Promise.resolve(17)),
     setProxy: vi.fn(() => Promise.resolve()),
   }
+  const theme = {
+    state: vi.fn(() => ({ choice: 'modern' as const, theme: 'modern' as const })),
+    set: vi.fn(() => ({ choice: 'dark' as const, theme: 'dark' as const })),
+  }
   const ai = {
     state: vi.fn(() => ({ tabs: [], shownId: null })),
     stop: vi.fn(),
@@ -215,6 +219,7 @@ function setup() {
     blanks,
     ai,
     muse,
+    theme,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -240,6 +245,7 @@ function setup() {
     blanks,
     ai,
     muse,
+    theme,
     call,
   }
 }
@@ -615,6 +621,17 @@ describe('update channels', () => {
     expect(() => call(IPC.appSetLanguage, 'app://ok', 'fr')).toThrow()
     expect(() => call(IPC.appSetLanguage, 'https://evil.example', 'vi')).toThrow(/untrusted/)
     expect(updates.setLanguage).toHaveBeenCalledOnce()
+  })
+
+  it('changes the theme only to a known choice, and only while unlocked', () => {
+    const { call, theme, unlocked } = setup()
+    expect(call(IPC.themeSet, 'app://ok', 'dark')).toEqual({ choice: 'dark', theme: 'dark' })
+    expect(theme.set).toHaveBeenCalledWith('dark')
+    expect(() => call(IPC.themeSet, 'app://ok', 'purple')).toThrow(/must be one of/)
+    unlocked.value = false
+    expect(call(IPC.themeGet, 'app://ok')).toEqual({ choice: 'modern', theme: 'modern' })
+    expect(() => call(IPC.themeSet, 'app://ok', 'light')).toThrow(/locked/)
+    expect(theme.set).toHaveBeenCalledOnce()
   })
 
   it('refuse every data channel while locked, but allow unlocking and updates', async () => {

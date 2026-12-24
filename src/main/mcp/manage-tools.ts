@@ -11,6 +11,7 @@ import {
   MAX_PROXY_USER,
   validateProxyInput,
 } from '../../shared/proxies'
+import { THEME_CHOICES, type ThemeChoice, type ThemeState } from '../../shared/theme'
 import { typeForUrl } from '../../shared/type-match'
 import type { Account, ProxyServer, TabLifecycleSettings, Trash } from '../../shared/types'
 import {
@@ -116,6 +117,11 @@ async function moved(d: ToolDeps, a: Record<string, unknown>): Promise<Record<st
 }
 
 const doing = (action: AiDoing['action']): AiDoing => ({ kind: 'control', action })
+
+const THEMES_HELP =
+  'modern (navy frame, light content), light, dark (sites with a dark mode turn dark too) or system (light or dark like Windows).'
+
+const themeView = (s: ThemeState) => ({ choice: s.choice, shown: s.theme })
 
 const tabSettingsView = (s: TabLifecycleSettings) => ({
   sleep_after_minutes: s.sleepAfterMinutes,
@@ -638,6 +644,18 @@ const APP_TOOLS: ToolDef[] = [
       })
       return tabSettingsView(d.manage.tabSettings.set(next))
     },
+  },
+  {
+    name: 'get_app_theme',
+    description: `The look of the Tabby app. choice: ${THEMES_HELP} shown: the look in use now.`,
+    input: {},
+    run: (_a, d) => themeView(d.manage.theme.state()),
+  },
+  {
+    name: 'set_app_theme',
+    description: `Change the look of the Tabby app at once, only when the user asks. ${THEMES_HELP}`,
+    input: { theme: z.enum(THEME_CHOICES) },
+    run: (a, d) => themeView(d.manage.theme.set(a.theme as ThemeChoice)),
   },
   {
     name: 'get_app_info',

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { CloseIcon } from './icons'
+import { ThemePicker } from './ThemePicker'
 import { ConfirmDialog } from './ConfirmDialog'
 import { SettingsDirtyContext } from './SettingsDirty'
 import { SettingsFooterContext } from './SettingsFooter'
@@ -23,7 +24,7 @@ export interface SettingsScreenProps {
 
 /**
  * Hộp Cài đặt (UI-5, modal `<dialog class="settings-dialog">`): menu mục bên trái, nội dung bên phải.
- * Mục: Chung (ngôn ngữ), Tab và RAM, Bảo mật, MCP cho AI, Đo RAM, Cập nhật. Mục đang xem có `aria-current="page"`.
+ * Mục: Chung (giao diện, ngôn ngữ), Tab và RAM, Bảo mật, MCP cho AI, Đo RAM, Cập nhật. Mục đang xem có `aria-current="page"`.
  * Đóng bằng nút X, Esc hoặc bấm vào nền mờ bên ngoài hộp.
  * Mục còn thay đổi chưa lưu thì đổi mục hay đóng hộp đều hỏi lại (SettingsDirtyContext).
  * Header cố định, chỉ phần nội dung cuộn; mục có nút lưu đặt nút ở footer cố định (SettingsFooter).
@@ -129,6 +130,7 @@ export function SettingsScreen({
                 {section === 'general' && (
                   <section className="settings-general" aria-labelledby="settings-general-title">
                     <h2 id="settings-general-title">{t('settings.general')}</h2>
+                    <ThemePicker />
                     <LanguageSwitcher />
                   </section>
                 )}

@@ -10,6 +10,7 @@ import type {
   TabStatus,
   TabsSnapshot,
 } from '../shared/types'
+import { PAGE_RADIUS } from '../shared/theme'
 import { FullScreen } from './full-screen'
 import { isWebUrl, partitionFor } from './partitions'
 import { PROXY_ERROR_PREFIX } from './proxy-error-page'
@@ -21,6 +22,7 @@ export interface TabView {
   webContents: WebContents
   setBounds(rect: Rect): void
   setVisible(visible: boolean): void
+  setBorderRadius(radius: number): void
 }
 
 export interface TabHost {
@@ -814,6 +816,8 @@ export class TabManager {
         if (!view) continue
         if (view.webContents === shown?.webContents) {
           view.setBounds(shown.area)
+          // Trang là thẻ bo góc trong khung app; toàn màn hình thì phủ kín, không bo.
+          view.setBorderRadius(this.inFullScreen ? 0 : PAGE_RADIUS)
           view.setVisible(true)
         } else {
           view.setBounds(this.lastArea)

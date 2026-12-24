@@ -83,6 +83,8 @@ import {
   validateImportReasons,
   validateImportSessionId,
 } from '../shared/account-import'
+import { isThemeChoice, THEME_CHOICES } from '../shared/theme'
+import type { ThemeController } from './theme'
 import { isZoomAction } from './zoom'
 
 /** Phần TabManager mà IPC dùng. */
@@ -349,6 +351,7 @@ export function registerIpc(
   blanks: BlankController,
   ai: AiController,
   muse: MuseController,
+  theme: Pick<ThemeController, 'state' | 'set'>,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -687,6 +690,12 @@ export function registerIpc(
   handle(IPC.appSetLanguage, (lang) => {
     if (lang !== 'vi' && lang !== 'en') throw new ValidationError('lang', "must be 'vi' or 'en'")
     updates.setLanguage(lang)
+  })
+  handle(IPC.themeGet, () => theme.state())
+  handle(IPC.themeSet, (choice) => {
+    if (!isThemeChoice(choice))
+      throw new ValidationError('theme', `must be one of ${THEME_CHOICES.join(', ')}`)
+    return theme.set(choice)
   })
   handle(IPC.whatsNewGet, () => updates.whatsNew())
   handle(IPC.whatsNewDismiss, () => updates.dismissWhatsNew())
