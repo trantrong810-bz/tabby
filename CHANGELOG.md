@@ -1,20 +1,5 @@
 # Changelog
 
-## 0.55.0 — 2026-12-25
-
-### Developer
-
-- Add `AiActivity` (`src/main/mcp/activity.ts`): per-tab activity with 10 s linger, `guard` in `callTool` refuses and interrupts tools on stopped tabs; `list_tabs` returns `stopped_by_user`, `MCP_INSTRUCTIONS` explains the refusal
-- Add `AiOverlay` (`src/main/ai-overlay.ts`): border views plus `#ai-pill` and `#ai-panel` pages above the web page and below the lock overlay, closed after 60 s idle
-- Add `ai:*` IPC channels, `AiPanel`, `AiPill`, `AiMark`, AI colour tokens and `scripts/e2e/dau-hieu-ai.mjs` (checks real border pixels)
-
-### Commits
-
-#### Features
-
-- 30ec7ec feat(mcp): track ai activity per tab and let the user stop it
-- cc1a6e1 feat(ui): show which tabs the ai is using
-
 ## 0.54.0 — 2026-12-24
 
 ### Developer
