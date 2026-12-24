@@ -54,17 +54,23 @@ describe('readBridgeConfig', () => {
     const path = dbWith({ 'mcp.enabled': '1', 'mcp.port': '80', 'mcp.token': 'tok' })
     expect(readBridgeConfig(path).url).toBe('http://127.0.0.1:47821/mcp')
   })
-  it('explains a missing database or MCP being off, without the token', () => {
+  it('explains a missing database', () => {
     expect(() => readBridgeConfig(join(tmpdir(), 'nope', 'data.db'))).toThrow(MSG_NO_DATA)
-    expect(() => readBridgeConfig(dbWith({ 'mcp.token': 'tok' }))).toThrow(MSG_MCP_OFF)
+  })
+  // Cùng quy tắc với McpController: chưa từng đặt mcp.enabled là bật, chỉ '0' mới là tắt.
+  it.each<[string, Record<string, string>]>([
+    ['never set', {}],
+    ['on', { 'mcp.enabled': '1' }],
+  ])('connects when MCP is %s and asks to open Tabby without a token', (_name, enabled) => {
+    expect(readBridgeConfig(dbWith({ ...enabled, 'mcp.token': 'tok' })).token).toBe('tok')
     // GĐ 2: token chữ thường chỉ có khi app đang chạy và đã mở khóa.
-    expect(() => readBridgeConfig(dbWith({ 'mcp.enabled': '1' }))).toThrow(MSG_LOCKED)
-    try {
-      readBridgeConfig(dbWith({ 'mcp.enabled': '0', 'mcp.token': 'secret-tok' }))
-    } catch (e) {
-      expect(e).toBeInstanceOf(BridgeConfigError)
-      expect(String(e)).not.toContain('secret-tok')
-    }
+    expect(() => readBridgeConfig(dbWith(enabled))).toThrow(MSG_LOCKED)
+  })
+  it('says MCP is off when the user turned it off, without leaking the token', () => {
+    expect(() => readBridgeConfig(dbWith({ 'mcp.enabled': '0' }))).toThrow(MSG_MCP_OFF)
+    const path = dbWith({ 'mcp.enabled': '0', 'mcp.token': 'secret-tok' })
+    // So nguyên lỗi: đúng thông báo cố định thì không thể lẫn token.
+    expect(() => readBridgeConfig(path)).toThrow(new BridgeConfigError(MSG_MCP_OFF))
   })
 })
 

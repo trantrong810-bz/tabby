@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.54.1 — 2026-12-25
+
+- Sửa lỗi Claude Desktop báo MCP đang tắt dù Tabby đã bật sẵn MCP
+
 ## 0.54.0 — 2026-12-24
 
 - Quản lý tài khoản có thêm cột "Cho AI sử dụng (MCP)": tick hoặc bỏ tick để cho hay không cho AI sử dụng từng tài khoản, tài khoản mới được tick sẵn
