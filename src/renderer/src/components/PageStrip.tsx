@@ -104,7 +104,7 @@ export function PageStrip({ tab, ai, onActivate, onClose, onNewPage }: PageStrip
                   type="button"
                   className="btn btn-icon btn-sm page-tab-close"
                   aria-label={t('pages.close', { title: name })}
-                  title={t('pages.close', { title: name })}
+                  title={t('pages.close', { title: name }) + (active ? ' (Ctrl+W)' : '')}
                   onClick={() => onClose(page.id)}
                 >
                   <CloseIcon />
@@ -118,7 +118,7 @@ export function PageStrip({ tab, ai, onActivate, onClose, onNewPage }: PageStrip
         type="button"
         className="btn btn-icon btn-sm page-new"
         aria-label={t('pages.new')}
-        title={t('pages.new')}
+        title={`${t('pages.new')} (Ctrl+T)`}
         onClick={onNewPage}
       >
         <PlusIcon />

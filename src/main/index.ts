@@ -4,6 +4,8 @@ import {
   clipboard,
   dialog,
   ipcMain,
+  Menu,
+  MenuItem,
   nativeTheme,
   powerMonitor,
   safeStorage,
@@ -37,7 +39,7 @@ import { MAX_IMPORT_FILE_BYTES } from '../shared/account-import'
 import { randomUUID } from 'node:crypto'
 import { parseCookieImport } from '../shared/cookies'
 import { ValidationError } from '../shared/validation'
-import { IPC_EVENTS, NotFoundError } from '../shared/ipc-contract'
+import { IPC_EVENTS, NotFoundError, type AppShortcut } from '../shared/ipc-contract'
 import type {
   AiActivitySnapshot,
   AiOverlayPart,
@@ -68,7 +70,8 @@ import { createFreezer } from './freeze'
 import { DownloadManager } from './downloads'
 import { PageControl, withTimeout } from './page-control'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
-import { isAddressBarShortcut, isPaletteShortcut } from './shortcuts'
+import { isAddressBarShortcut, isPaletteShortcut, pageShortcut } from './shortcuts'
+import { PageFinder } from './page-find'
 import { ZoomStore, zoomShortcut } from './zoom'
 import { guardGoogleSignIn, type SignInTarget } from './google-signin'
 import { createPageHistory } from './page-history'
@@ -258,6 +261,52 @@ void app.whenReady().then(() => {
     const [width = 0, height = 0] = win.getContentSize()
     return { x: 0, y: 0, width, height }
   }
+  /** Phím tắt cần thấy khung app: thoát toàn màn hình, đưa con trỏ về khung app rồi báo giao diện. */
+  const sendAppShortcut = (name: AppShortcut): void => {
+    if (win.isDestroyed() || !security.isUnlocked()) return
+    tabs.exitFullScreen()
+    win.webContents.focus()
+    win.webContents.send(IPC_EVENTS.shortcut, name)
+  }
+  /**
+   * Phím tắt tab trang như Chrome, ở mọi trang của cửa sổ. Luôn chặn, kể cả khi không làm gì: Ctrl+W lọt
+   * tới menu mặc định của Electron thì đóng cả app. Giao diện quyết định có làm không (đang mở hộp thoại
+   * thì thôi) rồi gọi `runPageShortcut`.
+   */
+  const onPageShortcut = (wc: Electron.WebContents): void => {
+    wc.on('before-input-event', (event, input) => {
+      const action = pageShortcut(input)
+      if (!action) return
+      event.preventDefault()
+      if (!win.isDestroyed() && security.isUnlocked())
+        win.webContents.send(IPC_EVENTS.shortcut, action)
+    })
+  }
+  onPageShortcut(win.webContents)
+  // Ctrl+F đi qua menu (mục ẩn) chứ không bắt trước trang: trang có ô tìm riêng (Google Sheets) dùng
+  // phím này trước, chỉ khi trang bỏ qua thì mới tới app. Popup là cửa sổ khác nên không tính.
+  const menu = Menu.getApplicationMenu() ?? new Menu()
+  menu.append(
+    new MenuItem({
+      label: 'Tabby',
+      visible: false,
+      submenu: [
+        {
+          label: 'Find',
+          accelerator: 'CommandOrControl+F',
+          click: (_item, window) => {
+            if (window === win) sendAppShortcut('find')
+          },
+        },
+      ],
+    }),
+  )
+  Menu.setApplicationMenu(menu)
+  const pageFinder = new PageFinder({
+    publish: (result) => {
+      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.findResult, result)
+    },
+  })
   /** Trang giao diện của app trong một view riêng, nền trong suốt (lớp khóa, dấu hiệu AI). */
   const createOverlayPage = (
     hash: string,
@@ -265,6 +314,7 @@ void app.whenReady().then(() => {
   ): WebContentsView => {
     const view = new WebContentsView({ webPreferences })
     view.setBackgroundColor('#00000000')
+    onPageShortcut(view.webContents)
     view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     view.webContents.on('will-navigate', (event, url) => {
       if (!isAppUrl(url, rendererUrl, rendererFile)) event.preventDefault()
@@ -518,20 +568,17 @@ void app.whenReady().then(() => {
         guard(child.webContents)
         child.webContents.on('did-create-window', (grandchild) => guard(grandchild.webContents))
       })
+      onPageShortcut(view.webContents)
       // Ctrl+K khi trang web đang giữ bàn phím: mở bảng tìm nhanh của app thay vì gửi cho trang.
       view.webContents.on('before-input-event', (event, input) => {
-        if (isPaletteShortcut(input) && !win.isDestroyed()) {
+        if (isPaletteShortcut(input)) {
           event.preventDefault()
-          tabs.exitFullScreen()
-          win.webContents.focus()
-          win.webContents.send(IPC_EVENTS.shortcut, 'palette')
+          sendAppShortcut('palette')
         }
         // Ctrl+L / F6 / Alt+D: nhảy vào ô địa chỉ như Chrome.
-        if (isAddressBarShortcut(input) && !win.isDestroyed()) {
+        if (isAddressBarShortcut(input)) {
           event.preventDefault()
-          tabs.exitFullScreen()
-          win.webContents.focus()
-          win.webContents.send(IPC_EVENTS.shortcut, 'address')
+          sendAppShortcut('address')
         }
         // Ctrl + =/−/0: zoom trang đang xem (không để menu mặc định zoom giao diện app).
         const zoomAction = zoomShortcut(input)
@@ -1264,6 +1311,28 @@ void app.whenReady().then(() => {
     },
     muse,
     theme,
+    {
+      find: (browserId, text, forward) =>
+        pageFinder.find(tabs.webContentsOf(browserId), text, forward),
+      stopFind: () => pageFinder.stop(),
+      focusPage: () => {
+        // Không dùng visiblePage(): danh sách gợi ý của ô địa chỉ đang mở thì trang tạm ẩn.
+        if (tabs.activeBrowserId !== null) tabs.webContentsOf(tabs.activeBrowserId).focus()
+      },
+      focusAddress: (browserId) => {
+        const wc = tabs.webContentsOf(browserId)
+        // Electron đưa con trỏ vào trang khi bắt đầu tải: lấy lại một lần, chữ đang gõ không rơi vào trang.
+        // Chờ một nhịp: đang chuyển con trỏ thì focus() bị bỏ qua.
+        const keep = (): void => {
+          setImmediate(() => {
+            if (!win.isDestroyed()) win.webContents.focus()
+          })
+        }
+        wc.once('focus', keep)
+        wc.once('did-navigate', () => wc.removeListener('focus', keep))
+        win.webContents.focus()
+      },
+    },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()

@@ -80,6 +80,7 @@ export function AddressBar({
   const inputRef = useRef<HTMLInputElement>(null)
   const [value, setValue] = useState(tab.url)
   const [prevUrl, setPrevUrl] = useState(tab.url)
+  const [prevPage, setPrevPage] = useState(tab.activePageId)
   const [focused, setFocused] = useState(false)
   const [typed, setTyped] = useState<string | null>(null)
   const [items, setItems] = useState<Item[]>([])
@@ -93,11 +94,15 @@ export function AddressBar({
   })
   const lastSignal = useRef(focusSignal)
 
-  if (prevUrl !== tab.url) {
+  if (prevUrl !== tab.url || prevPage !== tab.activePageId) {
     setPrevUrl(tab.url)
-    setValue(tab.url)
-    setTyped(null)
-    setItems([])
+    setPrevPage(tab.activePageId)
+    // Trang đang tải đổi địa chỉ lúc người dùng gõ (Ctrl+T rồi gõ ngay): giữ chữ đang gõ.
+    if (!focused || typed === null || prevPage !== tab.activePageId) {
+      setValue(tab.url)
+      setTyped(null)
+      setItems([])
+    }
   }
 
   const listOpen = focused && items.length > 1
@@ -116,6 +121,12 @@ export function AddressBar({
     input.focus()
     input.select()
   }, [focusSignal])
+
+  // Địa chỉ đổi khi ô đang có con trỏ mà chưa gõ gì: vẫn chọn hết, gõ là thay luôn.
+  useEffect(() => {
+    const input = inputRef.current
+    if (input && document.activeElement === input && input.value === tab.url) input.select()
+  }, [tab.url, tab.activePageId])
 
   // Gợi ý (C2, C3), chờ một chút sau phím cuối; bỏ kết quả cũ nếu đã gõ tiếp.
   useEffect(() => {

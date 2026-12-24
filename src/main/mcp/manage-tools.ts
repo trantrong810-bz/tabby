@@ -171,12 +171,27 @@ const PAGE_TOOLS: ToolDef[] = [
   },
   {
     name: 'close_page',
-    description: 'Close one page of an open tab. The home page cannot be closed: use close_tab.',
+    description:
+      'Close one page of an open tab. The home page cannot be closed: use close_tab. Undo with reopen_closed_page.',
     input: { account_id: browserId, page_id: id },
     run: (a, d) => {
       openTab(d, a.account_id as number, doing('navigate'))
       d.tabs.closePage(a.account_id as number, a.page_id as number)
       return { closed_page: a.page_id }
+    },
+  },
+  {
+    name: 'reopen_closed_page',
+    description:
+      'Reopen the page closed last in an open tab (by you or the user) at its old place, and make it the active page. Call again for the one closed before it.',
+    input: { account_id: browserId, wait },
+    run: async (a, d) => {
+      const accountId = a.account_id as number
+      openTab(d, accountId, doing('open'))
+      const pageId = d.tabs.reopenPage(accountId)
+      if (pageId === null)
+        throw new Error('nothing to reopen: no page was closed, or 10 pages are already open')
+      return { page_id: pageId, ...(await moved(d, a)) }
     },
   },
   {

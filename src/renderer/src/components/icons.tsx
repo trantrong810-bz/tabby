@@ -90,6 +90,12 @@ export const ChevronDownIcon = () => (
   </Icon>
 )
 
+export const ChevronUpIcon = () => (
+  <Icon>
+    <path d="m4.5 9.5 3.5-3.5 3.5 3.5" />
+  </Icon>
+)
+
 export const ChevronRightIcon = () => (
   <Icon>
     <path d="m6.5 4.5 3.5 3.5-3.5 3.5" />

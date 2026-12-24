@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { makeProxy, makeTab } from './test-accounts'
 import { initI18n } from './i18n'
-import type { Account, AccountType, VaultStatus } from '../../shared/types'
+import type { AppShortcut } from '../../shared/ipc-contract'
+import type { Account, AccountType, TabsSnapshot, VaultStatus } from '../../shared/types'
 
 function makeType(overrides: Partial<AccountType> = {}): AccountType {
   return {
@@ -46,6 +47,18 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
     mcpEnabled: false,
     updatedAt: '2026-12-18T00:00:00.000Z',
     ...overrides,
+  }
+}
+
+/** Main gửi phím tắt cho mọi nơi đang nghe `onShortcut`. */
+function shortcutBus() {
+  const listeners = new Set<(name: AppShortcut) => void>()
+  return {
+    shortcut: (name: AppShortcut): void => listeners.forEach((listener) => listener(name)),
+    onShortcut: vi.fn((listener: (name: AppShortcut) => void) => {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    }),
   }
 }
 
@@ -494,13 +507,8 @@ describe('App', () => {
   })
 
   it('opens quick search with Ctrl+K, the sidebar button, or a shortcut from the page', async () => {
-    let shortcut: (name: 'palette') => void = () => undefined
-    window.api = createMockApi({
-      onShortcut: vi.fn((listener: (name: 'palette') => void) => {
-        shortcut = listener
-        return () => undefined
-      }),
-    })
+    const { shortcut, onShortcut } = shortcutBus()
+    window.api = createMockApi({ onShortcut })
     const i18n = await initI18n()
     const user = userEvent.setup()
     render(
@@ -517,6 +525,85 @@ describe('App', () => {
 
     act(() => shortcut('palette'))
     expect(screen.getByRole('dialog', { name: 'Tìm nhanh' })).toBeTruthy()
+  })
+
+  describe('Chrome shortcuts', () => {
+    async function setup() {
+      const { shortcut, onShortcut } = shortcutBus()
+      const home = makeTab(1).pages[0]!
+      const other = { id: 5, home: false, url: 'https://a.vn/', title: 'A', loading: false }
+      const pages = [home, other]
+      let pushTabs: (s: TabsSnapshot) => void = () => undefined
+      const snapshot = (activePageId: number): TabsSnapshot => ({
+        tabs: [makeTab(1, { pages, activePageId })],
+        activeId: 1,
+      })
+      window.api = createMockApi({
+        onShortcut,
+        listAccountTypes: vi.fn().mockResolvedValue([makeType()]),
+        listAccounts: vi.fn().mockResolvedValue([makeAccount({ id: 1 })]),
+        listTabs: vi.fn().mockResolvedValue(snapshot(5)),
+        onTabsChanged: vi.fn((listener: (s: TabsSnapshot) => void) => {
+          pushTabs = listener
+          return () => undefined
+        }),
+      })
+      const i18n = await initI18n()
+      render(
+        <I18nextProvider i18n={i18n}>
+          <App />
+        </I18nextProvider>,
+      )
+      const address = await screen.findByLabelText('Địa chỉ trang')
+      return {
+        shortcut,
+        address,
+        user: userEvent.setup(),
+        showPage: (id: number) => act(() => pushTabs(snapshot(id))),
+      }
+    }
+
+    it('runs tab shortcuts on the shown browser, with the cursor in the address box for a new tab', async () => {
+      const { shortcut, address } = await setup()
+      await act(() => Promise.resolve(shortcut('closePage')))
+      expect(window.api.runPageShortcut).toHaveBeenLastCalledWith(1, 'closePage')
+      expect(document.activeElement).not.toBe(address)
+      await act(() => Promise.resolve(shortcut('newPage')))
+      expect(window.api.runPageShortcut).toHaveBeenLastCalledWith(1, 'newPage')
+      expect(document.activeElement).toBe(address)
+    })
+
+    it('does nothing while a dialog or a management screen is open', async () => {
+      const { shortcut, user } = await setup()
+      await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
+      await act(() => Promise.resolve(shortcut('closePage')))
+      await user.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
+      await user.click(screen.getByRole('button', { name: 'Quản lý tài khoản' }))
+      await act(() => Promise.resolve(shortcut('closePage')))
+      act(() => shortcut('find'))
+      expect(window.api.runPageShortcut).not.toHaveBeenCalled()
+      expect(screen.queryByRole('search', { name: 'Tìm chữ trong trang' })).toBeNull()
+    })
+
+    it('finds in the shown page, and closes the bar when another page is shown', async () => {
+      const { shortcut, user, showPage } = await setup()
+      const bar = () => screen.queryByRole('search', { name: 'Tìm chữ trong trang' })
+      act(() => shortcut('find'))
+      expect(bar()).toBeTruthy()
+      await user.keyboard('a')
+      expect(window.api.findInPage).toHaveBeenLastCalledWith(1, 'a', true)
+      await user.keyboard('{Escape}')
+      expect(bar()).toBeNull()
+      expect(window.api.stopFind).toHaveBeenCalledWith(true)
+
+      act(() => shortcut('find'))
+      vi.mocked(window.api.stopFind).mockClear()
+      showPage(1)
+      expect(bar()).toBeNull()
+      expect(window.api.stopFind).toHaveBeenCalledWith(false)
+      showPage(5)
+      expect(bar()).toBeNull()
+    })
   })
 
   describe('private browsers', () => {

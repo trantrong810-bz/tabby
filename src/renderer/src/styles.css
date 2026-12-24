@@ -1434,6 +1434,50 @@ select.input {
   background: var(--color-accent-fill-hover);
 }
 
+/* Thanh tìm chữ trong trang (Ctrl+F): một hàng của khung app, trang web lùi xuống dưới. */
+.find-bar {
+  justify-content: flex-end;
+  gap: var(--space-1);
+  height: 40px;
+  /* Thẳng mép phải của thẻ trang web. */
+  padding-right: 10px;
+}
+
+.find-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 320px;
+}
+
+.find-field > svg {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.find-field .find-input {
+  width: 100%;
+  padding: 0 96px 0 34px;
+  border-color: var(--field-line);
+  border-radius: var(--radius-full);
+  background: var(--field-bg);
+}
+
+.find-count {
+  position: absolute;
+  right: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.find-count.none {
+  color: var(--color-danger);
+}
+
 .address-bar {
   flex: 1;
   min-width: 0;

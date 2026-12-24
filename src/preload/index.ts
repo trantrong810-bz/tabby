@@ -4,6 +4,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type {
   AiActivitySnapshot,
   DownloadEntry,
+  FindResult,
   MetricsSample,
   MuseUsage,
   TabsSnapshot,
@@ -130,6 +131,16 @@ const api: AppApi = {
   openHomePage: (id) => ipcRenderer.invoke(IPC.tabsOpenHomePage, id),
   activatePage: (id, pageId) => ipcRenderer.invoke(IPC.tabsActivatePage, id, pageId),
   closePage: (id, pageId) => ipcRenderer.invoke(IPC.tabsClosePage, id, pageId),
+  runPageShortcut: (id, action) => ipcRenderer.invoke(IPC.tabsPageShortcut, id, action),
+  findInPage: (id, text, forward) => ipcRenderer.invoke(IPC.findStart, id, text, forward),
+  stopFind: (focusPage) => ipcRenderer.invoke(IPC.findStop, focusPage),
+  onFindResult: (listener) => {
+    const wrapped = (_event: unknown, result: FindResult | null): void => listener(result)
+    ipcRenderer.on(IPC_EVENTS.findResult, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.findResult, wrapped)
+    }
+  },
   zoomTab: (id, action) => ipcRenderer.invoke(IPC.tabsZoom, id, action),
   setTabArea: (rect) => ipcRenderer.invoke(IPC.tabsSetArea, rect),
   getAiActivity: () => ipcRenderer.invoke(IPC.aiState),
@@ -164,9 +175,7 @@ const api: AppApi = {
     }
   },
   onShortcut: (listener) => {
-    const wrapped = (_event: unknown, name: AppShortcut): void => {
-      if (name === 'palette' || name === 'address') listener(name)
-    }
+    const wrapped = (_event: unknown, name: AppShortcut): void => listener(name)
     ipcRenderer.on(IPC_EVENTS.shortcut, wrapped)
     return () => {
       ipcRenderer.removeListener(IPC_EVENTS.shortcut, wrapped)

@@ -65,7 +65,7 @@ Từ 2026-12-24 AI làm được gần như mọi việc trong app (chủ dự �
 
 | Nhóm | Tool |
 |---|---|
-| Tab và trang | `open_page`, `switch_page`, `close_page`, `go_back`, `go_forward`, `reload_tab`, `zoom_tab` |
+| Tab và trang | `open_page`, `switch_page`, `close_page`, `reopen_closed_page` (mở lại tab vừa đóng), `go_back`, `go_forward`, `reload_tab`, `zoom_tab` |
 | Trình duyệt "Trống" | `open_blank_browser`, `save_browser_account`, `switch_browser_account` |
 | Loại, tài khoản | `update_account_type`, `reorder_account_types`, `update_accounts`, `delete_accounts` |
 | Chỉ ghi, không đọc lại được | `set_account_secrets` (mật khẩu, 2FA), `import_cookies` |
