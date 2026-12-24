@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.52.0 — 2026-12-24
+
+- Cột "Tên" ở Quản lý tài khoản đổi thành "Tên gợi nhớ"; hộp Thêm, Sửa, Nhập và Xuất tài khoản cũng dùng tên mới. File CSV cũ vẫn nhập được.
+
 ## 0.51.1 — 2026-12-24
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
