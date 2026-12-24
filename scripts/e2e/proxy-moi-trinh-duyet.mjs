@@ -116,7 +116,7 @@ const ids = await page.evaluate(
   async ([home, port]) => {
     const api = window.api
     const type = await api.createAccountType({ name: 'Trang thử', homeUrl: home })
-    const a = await api.createAccount({ typeId: type.id, label: 'Shop A' })
+    const a = await api.createAccount({ typeId: type.id, nickname: 'Shop A' })
     const make = (name, port) =>
       api.createProxy({
         name,

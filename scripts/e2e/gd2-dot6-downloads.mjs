@@ -150,7 +150,11 @@ let { app, page } = await launch()
 const shot = (name) => page.screenshot({ path: join(outDir, `${name}-${lang}.png`) })
 const id = await page.evaluate(async (base) => {
   const type = await window.api.createAccountType({ name: 'Trang tải', homeUrl: `${base}/trang` })
-  const acc = await window.api.createAccount({ typeId: type.id, label: 'Shop', username: 'a@x.vn' })
+  const acc = await window.api.createAccount({
+    typeId: type.id,
+    nickname: 'Shop',
+    username: 'a@x.vn',
+  })
   await window.api.openTab(acc.id)
   return acc.id
 }, base)

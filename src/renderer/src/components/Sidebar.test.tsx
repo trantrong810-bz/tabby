@@ -32,7 +32,7 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
     id: 10,
     typeId: 1,
     uid: 'acc-10',
-    label: 'acc1',
+    nickname: 'acc1',
     username: 'user1',
     notes: '',
     tags: [],
@@ -155,7 +155,7 @@ describe('Sidebar', () => {
 
   it('a click only selects an account; double click, Enter or right-click › Đi tới opens it', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
-    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1' })
+    const account = makeAccount({ id: 10, typeId: 1, nickname: 'acc1' })
     const onSelectAccount = vi.fn()
     const user = userEvent.setup()
 
@@ -186,8 +186,8 @@ describe('Sidebar', () => {
     await renderSidebar({
       types: [type],
       accounts: [
-        makeAccount({ id: 10, typeId: 1, label: 'acc1' }),
-        makeAccount({ id: 11, typeId: 1, label: 'acc2' }),
+        makeAccount({ id: 10, typeId: 1, nickname: 'acc1' }),
+        makeAccount({ id: 11, typeId: 1, nickname: 'acc2' }),
       ],
       selectedAccountId: 10,
       tabStatusFor: () => 'active',
@@ -241,8 +241,8 @@ describe('Sidebar', () => {
     const { props, rerender } = await renderSidebar({
       types: [type],
       accounts: [
-        makeAccount({ id: 1, typeId: 1, label: 'A', username: null }),
-        makeAccount({ id: 3, typeId: 1, label: 'C', username: null }),
+        makeAccount({ id: 1, typeId: 1, nickname: 'A', username: null }),
+        makeAccount({ id: 3, typeId: 1, nickname: 'C', username: null }),
       ],
     })
     const i18n = await initI18n()

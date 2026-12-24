@@ -156,7 +156,7 @@ await page.evaluate(async (port) => {
   for (let i = 1; i <= 8; i++) {
     const a = await api.createAccount({
       typeId: t1.id,
-      label: `Thư ${i}`,
+      nickname: `Thư ${i}`,
       username: `user${i}@congty-rat-dai.vn`,
       notes: i % 2 ? 'Ghi chú khách hàng VIP' : '',
       tags: i % 3 ? ['ban-hang'] : ['ho-tro', 'vip'],
@@ -164,7 +164,7 @@ await page.evaluate(async (port) => {
     if (i <= 3)
       await api.setAccountSecrets(a.id, { password: 'matkhau', totpSecret: 'JBSWY3DPEHPK3PXP' })
   }
-  await api.createAccount({ typeId: t2.id, label: 'B1', username: 'b1@x.vn' })
+  await api.createAccount({ typeId: t2.id, nickname: 'B1', username: 'b1@x.vn' })
   const p = await api.createProxy({
     name: 'Proxy Hà Nội 1',
     protocol: 'http',
@@ -195,7 +195,7 @@ await wait(800)
 await shot('02-thanh-ben')
 await step('chỉ có tài khoản chạy nền', async () => {
   const id = await page.evaluate(async () => {
-    const acc = (await window.api.listAccounts()).find((a) => a.label === 'Thư 3')
+    const acc = (await window.api.listAccounts()).find((a) => a.nickname === 'Thư 3')
     await window.api.setAccountLifecycle(acc.id, { alwaysOn: true })
     return acc.id
   })
@@ -217,7 +217,7 @@ await step('menu nút +', async () => {
 // Từ 0.47.0 thanh bên chỉ hiện tài khoản đang mở: mở qua API để kịch bản chạy được trên cả bản cũ.
 const openAccount = (label) =>
   page.evaluate(async (label) => {
-    const account = (await window.api.listAccounts()).find((a) => a.label === label)
+    const account = (await window.api.listAccounts()).find((a) => a.nickname === label)
     await window.api.openTab(account.id)
   }, label)
 await step('mở tab', async () => {

@@ -77,9 +77,9 @@ function text(v: unknown, field: string, max: number): string {
   return s
 }
 
-/** Tên hiển thị của tài khoản: không bắt buộc, cắt khoảng trắng, tối đa 100 ký tự; không có → ''. */
-function optionalLabel(v: unknown): string {
-  return optionalText(v, 'label', MAX_NAME) ?? ''
+/** Tên gợi nhớ của tài khoản: không bắt buộc, cắt khoảng trắng, tối đa 100 ký tự; không có → ''. */
+function optionalNickname(v: unknown): string {
+  return optionalText(v, 'nickname', MAX_NAME) ?? ''
 }
 
 function optionalText(v: unknown, field: string, max: number): string | null {
@@ -154,10 +154,10 @@ export function validateAccountTypePatch(v: unknown): AccountTypePatch {
 
 export function validateNewAccount(v: unknown): Required<NewAccount> {
   if (!isRecord(v)) throw new ValidationError('account', 'must be an object')
-  onlyKeys(v, ['typeId', 'label', 'username', 'notes', 'tags'], 'account')
+  onlyKeys(v, ['typeId', 'nickname', 'username', 'notes', 'tags'], 'account')
   return {
     typeId: validateId(v['typeId'], 'typeId'),
-    label: optionalLabel(v['label']),
+    nickname: optionalNickname(v['nickname']),
     username: optionalText(v['username'], 'username', MAX_USERNAME),
     notes: v['notes'] === undefined ? '' : validateNotes(v['notes']),
     tags: v['tags'] === undefined ? [] : validateTags(v['tags']),
@@ -166,9 +166,9 @@ export function validateNewAccount(v: unknown): Required<NewAccount> {
 
 export function validateAccountPatch(v: unknown): AccountPatch {
   if (!isRecord(v)) throw new ValidationError('patch', 'must be an object')
-  onlyKeys(v, ['label', 'username', 'notes', 'tags'], 'patch')
+  onlyKeys(v, ['nickname', 'username', 'notes', 'tags'], 'patch')
   const out: AccountPatch = {}
-  if ('label' in v) out.label = optionalLabel(v['label'])
+  if ('nickname' in v) out.nickname = optionalNickname(v['nickname'])
   if ('username' in v) out.username = optionalText(v['username'], 'username', MAX_USERNAME)
   if ('notes' in v) out.notes = validateNotes(v['notes'])
   if ('tags' in v) out.tags = validateTags(v['tags'])

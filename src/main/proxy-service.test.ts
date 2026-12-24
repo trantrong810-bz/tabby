@@ -39,7 +39,7 @@ async function setup(pinOk = true) {
     publish,
   })
   const type = repo.createAccountType({ name: 'FB', homeUrl: 'https://facebook.com/', color: null })
-  const account = repo.createAccount({ typeId: type.id, label: 'A' })
+  const account = repo.createAccount({ typeId: type.id, nickname: 'A' })
   return { service, store, repo, manager, check, writeExportFile, publish, account, dropFromBlanks }
 }
 

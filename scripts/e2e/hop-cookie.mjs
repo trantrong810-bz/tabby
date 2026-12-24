@@ -130,7 +130,7 @@ const accountId = await page.evaluate(async (url) => {
   const type = await api.createAccountType({ name: 'Trang thử', homeUrl: url })
   const { id } = await api.createAccount({
     typeId: type.id,
-    label: 'Lan',
+    nickname: 'Lan',
     username: 'lan@example.com',
     tags: [],
   })
@@ -305,7 +305,7 @@ await step('dòng sắp nhập: xóa cookie sai thì dòng hợp lệ', async ()
   await page
     .getByLabel(T('accountImport.pasteLabel'))
     .fill(
-      `Stt,Tên hiển thị,Loại,Tên đăng nhập,Mật khẩu,Ghi chú,Cookies\n5,Hoa,Facebook,hoa@example.com,pw,,"${json}"`,
+      `Stt,Tên gợi nhớ,Loại,Tên đăng nhập,Mật khẩu,Ghi chú,Cookies\n5,Hoa,Facebook,hoa@example.com,pw,,"${json}"`,
     )
   await btn(T('accountImport.check')).click()
   await page.locator('.account-import-table').waitFor()

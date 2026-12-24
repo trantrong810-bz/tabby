@@ -11,7 +11,7 @@ const account = (patch: Partial<Account> = {}): Account => ({
   id: 7,
   typeId: 1,
   uid: 'u7',
-  label: 'FB 7',
+  nickname: 'FB 7',
   username: 'a@x.vn',
   notes: '',
   tags: [],

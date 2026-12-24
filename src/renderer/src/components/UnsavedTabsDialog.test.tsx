@@ -52,7 +52,7 @@ describe('UnsavedTabsDialog', () => {
   })
 
   it('names the account when switching', async () => {
-    await setup(makeAccount(3, { label: 'Shop C' }))
+    await setup(makeAccount(3, { nickname: 'Shop C' }))
     expect(
       screen.getByRole('dialog', { name: 'Đổi sang #3 (Shop C) khi chưa lưu tài khoản?' }),
     ).toBeTruthy()

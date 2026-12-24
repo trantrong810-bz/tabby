@@ -11,7 +11,7 @@ export const MAX_EXPORT_ACCOUNTS = 10000
 
 /** Một tài khoản để xuất (main đọc từ dữ liệu, kho mật khẩu và phiên). */
 export interface AccountExportRow {
-  label: string
+  nickname: string
   typeName: string
   username: string
   /** '' nếu không lưu mật khẩu. */
@@ -78,7 +78,7 @@ export function buildAccountExportCsv(
     if (cookie.skipped) skippedCookieRows++
     const cells = [
       String(i + 1),
-      row.label,
+      row.nickname,
       row.typeName,
       row.username,
       row.password,

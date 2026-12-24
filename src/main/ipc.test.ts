@@ -112,7 +112,7 @@ function setup() {
     accountChanged: vi.fn(),
   }
   const columns = {
-    get: vi.fn(() => ['id', 'label']),
+    get: vi.fn(() => ['id', 'nickname']),
     set: vi.fn((keys: string[]) => keys),
   }
   const cookies = {
@@ -824,7 +824,7 @@ describe('update channels', () => {
 
   it('reads and saves one shared set of table columns', () => {
     const { call, columns } = setup()
-    expect(call(IPC.accountColumnsGet, 'app://ok')).toEqual(['id', 'label'])
+    expect(call(IPC.accountColumnsGet, 'app://ok')).toEqual(['id', 'nickname'])
     expect(columns.get).toHaveBeenCalledWith()
     expect(call(IPC.accountColumnsSet, 'app://ok', ['memory', 'bogus', 'type'])).toEqual([
       'memory',

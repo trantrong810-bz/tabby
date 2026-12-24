@@ -25,7 +25,7 @@ function row(index: number, patch: Partial<AccountImportRow>): AccountImportRow 
   return {
     index,
     stt: String(index),
-    label: '',
+    nickname: '',
     typeName: 'Facebook',
     typeId: 1,
     username: '',
@@ -41,7 +41,7 @@ function row(index: number, patch: Partial<AccountImportRow>): AccountImportRow 
 const PREVIEW: AccountImportPreview = {
   sessionId: SESSION,
   rows: [
-    row(1, { label: 'An', username: 'an@x.com', hasPassword: true, cookieCount: 3 }),
+    row(1, { nickname: 'An', username: 'an@x.com', hasPassword: true, cookieCount: 3 }),
     row(2, { typeName: 'Zalo', typeId: null, status: 'error', error: 'unknownType' }),
     row(3, { typeName: 'Muse', typeId: 2, cookieCount: 1, noDuplicateCheck: true }),
     row(4, { status: 'duplicate', duplicateOfAccount: 7, cookieCount: 2 }),
@@ -123,7 +123,7 @@ describe('AccountImportDialog', () => {
     expect(heads).toEqual([
       'Stt',
       'ID',
-      'Tên hiển thị',
+      'Tên gợi nhớ',
       'Loại',
       'Tên đăng nhập',
       'Mật khẩu',

@@ -116,7 +116,7 @@ async function addAccount(page, typeName, label) {
     .getByRole('button', { name: 'Thêm tài khoản vào loại' })
     .click()
   const d = page.getByRole('dialog')
-  await d.getByLabel('Tên hiển thị').fill(label)
+  await d.getByLabel('Tên gợi nhớ').fill(label)
   await d.getByRole('button', { name: 'Lưu' }).click()
   await d.waitFor({ state: 'detached' })
 }

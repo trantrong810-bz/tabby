@@ -28,7 +28,7 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
     id: 10,
     typeId: 1,
     uid: 'acc-10',
-    label: 'acc1',
+    nickname: 'acc1',
     username: 'user1',
     notes: '',
     tags: [],
@@ -79,7 +79,7 @@ describe('useAccountData', () => {
     const { result } = renderHook(() => useAccountData())
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    const newAccount = makeAccount({ id: 20, label: 'acc2' })
+    const newAccount = makeAccount({ id: 20, nickname: 'acc2' })
     vi.mocked(window.api.listAccounts).mockResolvedValue([newAccount])
 
     await act(async () => {

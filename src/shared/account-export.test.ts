@@ -47,7 +47,7 @@ const cookie = (name: string, value: string, extra: object = {}) => ({
 })
 
 const row = (patch: Partial<AccountExportRow> = {}): AccountExportRow => ({
-  label: 'Shop A',
+  nickname: 'Shop A',
   typeName: 'Facebook',
   username: 'a@x.vn',
   password: 'p@ss',
@@ -58,8 +58,8 @@ const row = (patch: Partial<AccountExportRow> = {}): AccountExportRow => ({
 
 describe('buildAccountExportCsv', () => {
   it('writes the import header, a BOM and one numbered row per account', () => {
-    const file = buildAccountExportCsv([row(), row({ label: '', typeName: 'Muse' })], 'vi')
-    expect(file.text.startsWith('\uFEFFStt,Tên hiển thị (không bắt buộc),Loại,')).toBe(true)
+    const file = buildAccountExportCsv([row(), row({ nickname: '', typeName: 'Muse' })], 'vi')
+    expect(file.text.startsWith('\uFEFFStt,Tên gợi nhớ (không bắt buộc),Loại,')).toBe(true)
     const lines = file.text.slice(1).split('\r\n')
     expect(lines[1]).toBe('1,Shop A,Facebook,a@x.vn,p@ss,,')
     expect(lines[2]).toBe('2,,Muse,a@x.vn,p@ss,,')
@@ -68,13 +68,13 @@ describe('buildAccountExportCsv', () => {
 
   it('uses the English header for an English app', () => {
     expect(buildAccountExportCsv([], 'en').text).toBe(
-      '\uFEFFNo.,Display name (optional),Type,Username,Password,Notes,Cookies (JSON)\r\n',
+      '\uFEFFNo.,Nickname (optional),Type,Username,Password,Notes,Cookies (JSON)\r\n',
     )
   })
 
   it('round-trips through the import parser cell for cell', () => {
     const tricky = row({
-      label: 'Tên, có "ngoặc"',
+      nickname: 'Tên, có "ngoặc"',
       username: '  có khoảng trắng  ',
       password: 'a,b;c"d\te\nf',
       notes: 'Dòng 1\nDòng 2; còn nữa',
@@ -86,7 +86,7 @@ describe('buildAccountExportCsv', () => {
     const [first, second] = rows
     expect(first).toMatchObject({
       stt: '1',
-      label: 'Tên, có "ngoặc"',
+      nickname: 'Tên, có "ngoặc"',
       typeId: 1,
       username: 'có khoảng trắng',
       password: 'a,b;c"d\te\nf',

@@ -124,7 +124,7 @@ await page
   .getByRole('button', { name: 'Thêm tài khoản vào loại' })
   .click()
 d = page.getByRole('dialog')
-await d.getByLabel('Tên hiển thị').fill('Tài khoản A')
+await d.getByLabel('Tên gợi nhớ').fill('Tài khoản A')
 await d.getByRole('button', { name: 'Lưu' }).click()
 await d.waitFor({ state: 'detached' })
 await page.locator('.account-item', { hasText: 'Tài khoản A' }).locator('.account-row').click()

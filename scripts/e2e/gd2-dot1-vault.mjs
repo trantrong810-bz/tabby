@@ -87,7 +87,7 @@ await page
   .getByRole('button', { name: 'Thêm tài khoản vào loại' })
   .click()
 d = page.getByRole('dialog')
-await d.getByLabel('Tên hiển thị').fill('Tài khoản A')
+await d.getByLabel('Tên gợi nhớ').fill('Tài khoản A')
 await d.getByLabel('Tên đăng nhập (không bắt buộc)').fill('a@x.vn')
 await d.getByLabel('Ghi chú').fill('ghi chú thử')
 await d.getByLabel('Nhãn (cách nhau bằng dấu phẩy)').fill('vip, shop')

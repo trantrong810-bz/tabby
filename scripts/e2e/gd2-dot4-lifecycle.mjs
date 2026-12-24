@@ -101,7 +101,7 @@ const ids = await page.evaluate(async (base) => {
   const type = await window.api.createAccountType({ name: 'Trang thử', homeUrl: `${base}/` })
   const out = []
   for (const n of ['a', 'b', 'c', 'd']) {
-    const acc = await window.api.createAccount({ typeId: type.id, label: `Tài khoản ${n}` })
+    const acc = await window.api.createAccount({ typeId: type.id, nickname: `Tài khoản ${n}` })
     await window.api.updateAccountType(type.id, { homeUrl: `${base}/${n}` })
     out.push(acc.id)
   }

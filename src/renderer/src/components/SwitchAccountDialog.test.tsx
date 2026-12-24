@@ -15,7 +15,7 @@ async function setup(subTabs = 3) {
   render(
     <I18nextProvider i18n={i18n}>
       <SwitchAccountDialog
-        account={makeAccount(3, { label: 'Shop C' })}
+        account={makeAccount(3, { nickname: 'Shop C' })}
         subTabs={subTabs}
         onConfirm={onConfirm}
         onCancel={onCancel}

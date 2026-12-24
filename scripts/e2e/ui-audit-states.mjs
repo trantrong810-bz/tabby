@@ -131,7 +131,7 @@ await page.evaluate(
     for (let i = 1; i <= n; i++)
       await api.createAccount({
         typeId: t.id,
-        label: i === 3 ? 'Tài khoản bán hàng khu vực miền Bắc' : `Thư ${i}`,
+        nickname: i === 3 ? 'Tài khoản bán hàng khu vực miền Bắc' : `Thư ${i}`,
         username: `user${i}@congty-rat-dai.vn`,
         notes: i % 2 ? 'Ghi chú khách VIP dài dòng để xem cắt chữ' : '',
         tags: i % 3 ? ['ban-hang'] : ['ho-tro', 'vip', 'uu-tien'],
@@ -341,7 +341,7 @@ if (group === 'page') {
   await wait(1000)
   const navigate = (url) =>
     page.evaluate(async (url) => {
-      const a = (await window.api.listAccounts()).find((x) => x.label === 'Thư 1')
+      const a = (await window.api.listAccounts()).find((x) => x.nickname === 'Thư 1')
       await window.api.navigateTab(a.id, url).catch(() => {})
     }, url)
   const pageText = () =>
@@ -381,7 +381,7 @@ if (group === 'page') {
   })
   await step('zoom 900', async () => {
     await page.evaluate(async () => {
-      const a = (await window.api.listAccounts()).find((x) => x.label === 'Thư 1')
+      const a = (await window.api.listAccounts()).find((x) => x.nickname === 'Thư 1')
       await window.api.zoomTab(a.id, 'in')
     })
     await size(900, 600)

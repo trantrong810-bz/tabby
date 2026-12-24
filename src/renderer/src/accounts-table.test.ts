@@ -17,7 +17,7 @@ function acc(id: number, patch: Partial<Account> = {}): Account {
     id,
     typeId: 1,
     uid: `u${id}`,
-    label: '',
+    nickname: '',
     username: null,
     notes: '',
     tags: [],
@@ -42,7 +42,7 @@ function ctx(status: Record<number, TabStatus>, memory: Record<number, number> =
 }
 
 describe('filterAccounts', () => {
-  const list = [acc(1, { label: 'Trọng' }), acc(2, { label: 'Lan', alwaysOn: true }), acc(3)]
+  const list = [acc(1, { nickname: 'Trọng' }), acc(2, { nickname: 'Lan', alwaysOn: true }), acc(3)]
   it('matches text without accents', () => {
     expect(filterAccounts(list, 'trong', new Set(), ctx({})).map((a) => a.id)).toEqual([1])
   })
@@ -107,9 +107,9 @@ describe('Có / Không có groups', () => {
 
 describe('sortAccounts', () => {
   const list = [
-    acc(1, { label: 'b', sortOrder: 3 }),
-    acc(2, { label: '', sortOrder: 1 }),
-    acc(3, { label: 'a', sortOrder: 2 }),
+    acc(1, { nickname: 'b', sortOrder: 3 }),
+    acc(2, { nickname: '', sortOrder: 1 }),
+    acc(3, { nickname: 'a', sortOrder: 2 }),
   ]
   it('keeps sidebar order with no sort and does not mutate the input', () => {
     const copy = [...list]
@@ -128,10 +128,10 @@ describe('sortAccounts', () => {
     expect(sortAccounts(mixed, null, c).map((a) => a.id)).toEqual([6, 7, 1, 2])
   })
   it('puts empty labels last in both directions', () => {
-    expect(sortAccounts(list, { key: 'label', dir: 'asc' }, ctx({})).map((a) => a.id)).toEqual([
+    expect(sortAccounts(list, { key: 'nickname', dir: 'asc' }, ctx({})).map((a) => a.id)).toEqual([
       3, 1, 2,
     ])
-    expect(sortAccounts(list, { key: 'label', dir: 'desc' }, ctx({})).map((a) => a.id)).toEqual([
+    expect(sortAccounts(list, { key: 'nickname', dir: 'desc' }, ctx({})).map((a) => a.id)).toEqual([
       1, 3, 2,
     ])
   })
@@ -156,11 +156,11 @@ describe('sortAccounts', () => {
 
 describe('nextSort', () => {
   it('cycles asc, desc, off and restarts on another column', () => {
-    const a = nextSort(null, 'label')
-    expect(a).toEqual({ key: 'label', dir: 'asc' })
-    const b = nextSort(a, 'label')
-    expect(b).toEqual({ key: 'label', dir: 'desc' })
-    expect(nextSort(b, 'label')).toBeNull()
+    const a = nextSort(null, 'nickname')
+    expect(a).toEqual({ key: 'nickname', dir: 'asc' })
+    const b = nextSort(a, 'nickname')
+    expect(b).toEqual({ key: 'nickname', dir: 'desc' })
+    expect(nextSort(b, 'nickname')).toBeNull()
     expect(nextSort(b, 'id')).toEqual({ key: 'id', dir: 'asc' })
   })
 })

@@ -13,7 +13,7 @@ function row(patch: Partial<AccountImportRow>): AccountImportRow {
   return {
     index: 1,
     stt: '1',
-    label: 'Hoa',
+    nickname: 'Hoa',
     typeName: 'facebook',
     typeId: 1,
     username: 'hoa@example.com',

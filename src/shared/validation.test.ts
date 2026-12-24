@@ -102,29 +102,29 @@ describe('validateAccountTypePatch', () => {
 
 describe('validateNewAccount', () => {
   it('turns blank username into null', () => {
-    expect(validateNewAccount({ typeId: 1, label: 'Acc 1', username: '  ' })).toEqual({
+    expect(validateNewAccount({ typeId: 1, nickname: 'Acc 1', username: '  ' })).toEqual({
       typeId: 1,
-      label: 'Acc 1',
+      nickname: 'Acc 1',
       username: null,
       notes: '',
       tags: [],
     })
   })
   it.each([
-    { typeId: 0, label: 'a' },
-    { typeId: 1, label: 'x'.repeat(101) },
-    { typeId: 1, label: 5 },
-    { typeId: 1, label: 'a', username: 'x'.repeat(201) },
-    { typeId: 1, label: 'a', uid: 'forged' },
+    { typeId: 0, nickname: 'a' },
+    { typeId: 1, nickname: 'x'.repeat(101) },
+    { typeId: 1, nickname: 5 },
+    { typeId: 1, nickname: 'a', username: 'x'.repeat(201) },
+    { typeId: 1, nickname: 'a', uid: 'forged' },
   ])('rejects %j', (v) => expect(() => validateNewAccount(v)).toThrow(ValidationError))
 })
 
-describe('optional display name', () => {
-  it('accepts a missing or blank display name as empty', () => {
-    expect(validateNewAccount({ typeId: 1 }).label).toBe('')
-    expect(validateNewAccount({ typeId: 1, label: '  ' }).label).toBe('')
-    expect(validateNewAccount({ typeId: 1, label: ' Shop ' }).label).toBe('Shop')
-    expect(validateAccountPatch({ label: '' })).toEqual({ label: '' })
+describe('optional nickname', () => {
+  it('accepts a missing or blank nickname as empty', () => {
+    expect(validateNewAccount({ typeId: 1 }).nickname).toBe('')
+    expect(validateNewAccount({ typeId: 1, nickname: '  ' }).nickname).toBe('')
+    expect(validateNewAccount({ typeId: 1, nickname: ' Shop ' }).nickname).toBe('Shop')
+    expect(validateAccountPatch({ nickname: '' })).toEqual({ nickname: '' })
   })
 })
 
@@ -228,7 +228,9 @@ describe('notes and tags', () => {
     expect(() => validateTags(Array.from({ length: 21 }, (_, i) => `t${i}`))).toThrow(/tags/)
   })
   it('accept notes and tags in new accounts and patches', () => {
-    expect(validateNewAccount({ typeId: 1, label: 'a', notes: ' n ', tags: ['x'] })).toMatchObject({
+    expect(
+      validateNewAccount({ typeId: 1, nickname: 'a', notes: ' n ', tags: ['x'] }),
+    ).toMatchObject({
       notes: 'n',
       tags: ['x'],
     })
@@ -425,14 +427,14 @@ describe('validateBulkAccountPatch', () => {
   it('rejects bad values and unknown keys', () => {
     expect(() => validateBulkAccountPatch({ typeId: 0 })).toThrow(ValidationError)
     expect(() => validateBulkAccountPatch({ alwaysOn: 'yes' })).toThrow(ValidationError)
-    expect(() => validateBulkAccountPatch({ label: 'x' })).toThrow(ValidationError)
+    expect(() => validateBulkAccountPatch({ nickname: 'x' })).toThrow(ValidationError)
     expect(() => validateBulkAccountPatch(null)).toThrow(ValidationError)
   })
 })
 
 describe('validateAccountColumns', () => {
   it('drops unknown and repeated keys, keeps order', () => {
-    expect(validateAccountColumns(['id', 'bogus', 'id', 'label'])).toEqual(['id', 'label'])
+    expect(validateAccountColumns(['id', 'bogus', 'id', 'nickname'])).toEqual(['id', 'nickname'])
   })
   it('rejects empty results and non-arrays', () => {
     expect(() => validateAccountColumns(['bogus'])).toThrow(ValidationError)

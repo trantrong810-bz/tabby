@@ -24,9 +24,9 @@ const proxies: ProxyServer[] = [
   makeProxy(2, { name: 'JP-01', protocol: 'socks5', status: 'bad', accountCount: 0 }),
 ]
 const accounts = [
-  makeAccount(5, { label: 'Shop 5', username: 'shop5@x.vn', proxyId: 1 }),
-  makeAccount(7, { label: 'Shop 7', username: 'shop7@x.vn', proxyId: 1 }),
-  makeAccount(8, { label: 'Khác' }),
+  makeAccount(5, { nickname: 'Shop 5', username: 'shop5@x.vn', proxyId: 1 }),
+  makeAccount(7, { nickname: 'Shop 7', username: 'shop7@x.vn', proxyId: 1 }),
+  makeAccount(8, { nickname: 'Khác' }),
 ]
 
 async function setup(

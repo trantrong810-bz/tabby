@@ -32,7 +32,7 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
     id: 10,
     typeId: 1,
     uid: 'acc-10',
-    label: 'acc1',
+    nickname: 'acc1',
     username: 'user1',
     notes: '',
     tags: [],
@@ -118,7 +118,7 @@ describe('App', () => {
 
   it('only selects an account on click, and opens it on double click', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
-    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+    const account = makeAccount({ id: 10, typeId: 1, nickname: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
     vi.mocked(window.api.listTabs).mockResolvedValue({ tabs: [makeTab(10)], activeId: null })
@@ -138,7 +138,7 @@ describe('App', () => {
 
   it('opening an account from the sidebar while the account manager is open goes to it', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
-    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+    const account = makeAccount({ id: 10, typeId: 1, nickname: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
     vi.mocked(window.api.listTabs).mockResolvedValue({ tabs: [makeTab(10)], activeId: null })
@@ -159,7 +159,7 @@ describe('App', () => {
 
   it('says how many accounts run in the background when no tab is being viewed', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
-    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+    const account = makeAccount({ id: 10, typeId: 1, nickname: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
     vi.mocked(window.api.listTabs).mockResolvedValue({
@@ -194,7 +194,7 @@ describe('App', () => {
 
   it('shows the address bar and page area for open tabs, and closes a tab from the sidebar', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
-    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+    const account = makeAccount({ id: 10, typeId: 1, nickname: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
     vi.mocked(window.api.listTabs).mockResolvedValue({
@@ -245,7 +245,7 @@ describe('App', () => {
 
   it('opens the cookie box of the account being viewed from the address bar', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
-    const account = makeAccount({ id: 10, typeId: 1, label: 'acc1', username: 'u1' })
+    const account = makeAccount({ id: 10, typeId: 1, nickname: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
     vi.mocked(window.api.listTabs).mockResolvedValue({
@@ -522,7 +522,7 @@ describe('App', () => {
   describe('private browsers', () => {
     const type = makeType()
     const [a, b, c] = [1, 2, 3].map((id) =>
-      makeAccount({ id, uid: `u${id}`, label: `Shop ${id}`, username: null }),
+      makeAccount({ id, uid: `u${id}`, nickname: `Shop ${id}`, username: null }),
     ) as [Account, Account, Account]
     const subPage = (id: number) => ({
       id,

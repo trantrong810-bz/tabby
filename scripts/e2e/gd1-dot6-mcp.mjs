@@ -82,7 +82,7 @@ async function addAccount(type, label) {
     .getByRole('button', { name: 'Thêm tài khoản vào loại' })
     .click()
   const d = page.getByRole('dialog')
-  await d.getByLabel('Tên hiển thị').fill(label)
+  await d.getByLabel('Tên gợi nhớ').fill(label)
   await d.getByRole('button', { name: 'Lưu' }).click()
   await d.waitFor({ state: 'detached' })
 }
@@ -198,12 +198,12 @@ await page.waitForTimeout(300)
 const visible = (await call('list_accounts')).json()
 check(
   'agent sees only enabled type minus switched-off account',
-  visible.map((a) => a.label).join(',') === 'Thư 1,Thư 2',
-  visible.map((a) => a.label).join(','),
+  visible.map((a) => a.nickname).join(',') === 'Thư 1,Thư 2',
+  visible.map((a) => a.nickname).join(','),
 )
 check('no uid/partition in results', !JSON.stringify(visible).match(/uid|acc-|persist/))
 const all = await page.evaluate(() => window.api.listAccounts())
-const id = (label) => all.find((a) => a.label === label).id
+const id = (label) => all.find((a) => a.nickname === label).id
 const hidden = await call('open_account_tab', { account_id: id('Bí mật 1') })
 check('hidden account cannot be opened', hidden.error && /not found/.test(hidden.text))
 
@@ -298,10 +298,10 @@ check('memory metrics', mem && mem.app_memory_mb > 0, mem && `${mem.app_memory_m
 
 // Agent thêm tài khoản → thanh bên cập nhật ngay.
 const created = (
-  await call('create_account', { type_id: visible[0].type_id, label: 'Thư từ agent' })
+  await call('create_account', { type_id: visible[0].type_id, nickname: 'Thư từ agent' })
 ).json()
 await page.locator('.sidebar-content').getByText('Thư từ agent').waitFor({ timeout: 5000 })
-check('agent-created account appears in the sidebar', created.label === 'Thư từ agent')
+check('agent-created account appears in the sidebar', created.nickname === 'Thư từ agent')
 await call('update_account', {
   account_id: created.id,
   username: 'sk-0123456789abcdef0123456789abcdef',
@@ -322,7 +322,7 @@ check(
 )
 check(
   'account still there after timeout',
-  (await page.evaluate(() => window.api.listAccounts())).some((a) => a.label === 'Thư 2'),
+  (await page.evaluate(() => window.api.listAccounts())).some((a) => a.nickname === 'Thư 2'),
 )
 // Thay hộp thoại bằng câu trả lời có sẵn để thử Từ chối và Cho phép.
 await app.evaluate(({ dialog }) => {

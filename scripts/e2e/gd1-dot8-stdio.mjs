@@ -49,7 +49,7 @@ const typeId = await page.evaluate(async (port) => {
     homeUrl: `http://127.0.0.1:${port}/thu`,
     color: null,
   })
-  await window.api.createAccount({ typeId: t.id, label: 'Thử 1', username: null })
+  await window.api.createAccount({ typeId: t.id, nickname: 'Thử 1', username: null })
   await window.api.setAccountTypeMcp(t.id, true)
   return t.id
 }, site.address().port)

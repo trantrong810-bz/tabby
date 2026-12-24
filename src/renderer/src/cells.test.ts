@@ -32,7 +32,7 @@ describe('accountCellText', () => {
 describe('checkAccountCell', () => {
   it('từ chối nhãn quá dài, tên quá dài và luôn nhận cột loại', () => {
     expect(checkAccountCell('tags', 'x'.repeat(41))).toBe(false)
-    expect(checkAccountCell('label', 'x'.repeat(101))).toBe(false)
+    expect(checkAccountCell('nickname', 'x'.repeat(101))).toBe(false)
     expect(checkAccountCell('type', '')).toBe(true)
     expect(checkAccountCell('type', 'abc')).toBe(true)
   })

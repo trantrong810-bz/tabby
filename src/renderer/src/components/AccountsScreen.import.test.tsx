@@ -68,9 +68,9 @@ const type = (id: number, name: string): AccountType => ({
 })
 
 const accounts = [
-  makeAccount(1, { typeId: 1, label: 'Lan' }),
-  makeAccount(2, { typeId: 1, label: 'Minh' }),
-  makeAccount(3, { typeId: 2, label: 'Muse 1' }),
+  makeAccount(1, { typeId: 1, nickname: 'Lan' }),
+  makeAccount(2, { typeId: 1, nickname: 'Minh' }),
+  makeAccount(3, { typeId: 2, nickname: 'Muse 1' }),
 ]
 
 async function setup(status: Record<number, TabStatus> = {}) {
@@ -78,7 +78,7 @@ async function setup(status: Record<number, TabStatus> = {}) {
   resetSessionSelection()
   cookieProps.length = 0
   window.api = createMockApi({
-    getAccountColumns: vi.fn().mockResolvedValue(['id', 'label', 'cookies']),
+    getAccountColumns: vi.fn().mockResolvedValue(['id', 'nickname', 'cookies']),
     getCookieCounts: vi.fn((typeId: number) =>
       Promise.resolve<Record<number, number>>(typeId === 1 ? { 1: 5, 2: 0 } : { 3: 7 }),
     ),

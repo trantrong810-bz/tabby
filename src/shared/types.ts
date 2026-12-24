@@ -43,8 +43,8 @@ export interface Account {
   typeId: number
   /** Mã ngẫu nhiên, dùng làm tên partition `persist:acc-<uid>` và khi đồng bộ. Không bao giờ đổi. */
   uid: string
-  /** Tên hiển thị, '' nếu không đặt. Hiện bằng `accountDisplayName`. */
-  label: string
+  /** Tên gợi nhớ, '' nếu không đặt. Hiện bằng `accountDisplayName`. */
+  nickname: string
   username: string | null
   /** Ghi chú, chữ thường (không mã hóa, để tìm kiếm được). */
   notes: string
@@ -102,8 +102,8 @@ export type AccountTypePatch = Partial<NewAccountType>
 
 export interface NewAccount {
   typeId: number
-  /** Tên hiển thị, không bắt buộc ('' = không có). */
-  label?: string
+  /** Tên gợi nhớ, không bắt buộc ('' = không có). */
+  nickname?: string
   username?: string | null
   notes?: string
   tags?: string[]
@@ -361,7 +361,7 @@ export interface DownloadEntry {
  */
 export type AccountColumnKey =
   | 'id'
-  | 'label'
+  | 'nickname'
   | 'type'
   | 'username'
   | 'proxy'
@@ -523,7 +523,7 @@ export interface ProxyImportResult {
  * - `missingStt`, `missingType`: thiếu cột bắt buộc.
  * - `unknownType`: tên loại không có trong app.
  * - `missingLogin`: không có Cookies, cũng không đủ Tên đăng nhập + Mật khẩu.
- * - `badField`: tên hiển thị/tên đăng nhập/mật khẩu/ghi chú quá dài (`detail` = tên cột).
+ * - `badField`: tên gợi nhớ/tên đăng nhập/mật khẩu/ghi chú quá dài (`detail` = tên cột).
  * - `cookiesTooLong`: cột Cookies quá 2 MB. `badCookieJson`: không phải JSON.
  * - `noCookies`: mảng rỗng. `tooManyCookies`: quá 5000 cookie.
  * - `badCookies`: có cookie sai (`detail` = số cookie sai); xem từng cookie ở hộp xem cookie.
@@ -556,7 +556,7 @@ export interface AccountImportRow {
   /** Thứ tự dòng dữ liệu trong file, từ 1, khóa của dòng khi gọi main. */
   index: number
   stt: string
-  label: string
+  nickname: string
   typeName: string
   /** Loại khớp tên (không phân biệt hoa thường); null nếu không có. */
   typeId: number | null

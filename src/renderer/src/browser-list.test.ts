@@ -20,10 +20,10 @@ const type = (id: number, name: string): AccountType => ({
 })
 
 const accounts = [
-  makeAccount(1, { label: 'Shop A' }),
-  makeAccount(2, { label: 'Shop B', typeId: 2 }),
-  makeAccount(3, { label: 'Đại lý', notes: 'khách sỉ' }),
-  makeAccount(4, { label: 'Shop D' }),
+  makeAccount(1, { nickname: 'Shop A' }),
+  makeAccount(2, { nickname: 'Shop B', typeId: 2 }),
+  makeAccount(3, { nickname: 'Đại lý', notes: 'khách sỉ' }),
+  makeAccount(4, { nickname: 'Shop D' }),
 ]
 
 describe('browserRows', () => {

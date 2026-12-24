@@ -49,7 +49,7 @@ export function createAccountExporter(deps: AccountExportDeps): AccountExportCon
         if (!account || !type) continue
         const all = await deps.readCookies(account.uid).catch(() => [])
         rows.push({
-          label: account.label,
+          nickname: account.nickname,
           typeName: type.name,
           username: account.username ?? '',
           password: account.hasPassword ? (deps.readPassword(account.id) ?? '') : '',

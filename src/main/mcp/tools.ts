@@ -113,7 +113,7 @@ const publicAccount = (a: Account) => ({
   id: a.id,
   type_id: a.typeId,
   name: accountDisplayName(a),
-  label: a.label,
+  nickname: a.nickname,
   username: a.username,
 })
 
@@ -323,7 +323,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'search_accounts',
-    description: 'Search visible accounts by label or username (accent-insensitive).',
+    description: 'Search visible accounts by nickname or username (accent-insensitive).',
     input: { query: z.string().max(100) },
     run: (a, d) => {
       const visible = new Set(visibleScope(d.repo).accounts.map((x) => x.id))
@@ -352,27 +352,31 @@ export const TOOLS: ToolDef[] = [
     description: 'Create an account in a visible type. Never send passwords.',
     input: {
       type_id: id,
-      label: z.string().max(100).optional(),
+      nickname: z.string().max(100).optional(),
       username: z.string().max(200).optional(),
     },
     run: (a, d) => {
       visibleType(d.repo, a.type_id as number)
-      const input = validateNewAccount({ typeId: a.type_id, label: a.label, username: a.username })
+      const input = validateNewAccount({
+        typeId: a.type_id,
+        nickname: a.nickname,
+        username: a.username,
+      })
       return publicAccount(d.repo.createAccount(input))
     },
   },
   {
     name: 'update_account',
-    description: 'Change the label or username of a visible account.',
+    description: 'Change the nickname or username of a visible account.',
     input: {
       account_id: id,
-      label: z.string().max(100).optional(),
+      nickname: z.string().max(100).optional(),
       username: z.string().max(200).nullable().optional(),
     },
     run: (a, d) => {
       visibleAccount(d.repo, a.account_id as number)
       const patch: Record<string, unknown> = {}
-      if (a.label !== undefined) patch.label = a.label
+      if (a.nickname !== undefined) patch.nickname = a.nickname
       if (a.username !== undefined) patch.username = a.username
       return publicAccount(
         d.repo.updateAccount(a.account_id as number, validateAccountPatch(patch)),

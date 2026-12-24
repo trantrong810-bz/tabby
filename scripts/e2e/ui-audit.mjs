@@ -84,7 +84,7 @@ const T = {
     cancel: 'Hủy',
     typeName: 'Tên loại',
     home: 'Trang chủ',
-    label: 'Tên hiển thị',
+    label: 'Tên gợi nhớ',
     search: 'Tìm tài khoản hoặc lệnh',
     settings: 'Cài đặt',
     mcp: 'MCP cho AI',
@@ -101,7 +101,7 @@ const T = {
     cancel: 'Cancel',
     typeName: 'Type name',
     home: 'Home page',
-    label: 'Display name',
+    label: 'Nickname',
     search: 'Search accounts or commands',
     settings: 'Settings',
     mcp: 'MCP for AI',
@@ -231,14 +231,22 @@ await page.evaluate(async (port) => {
     homeUrl: `http://127.0.0.1:${port}/`,
     color: null,
   })
-  for (const n of ['Thư 1', 'Thư 2', 'Thư 3 có tên hiển thị rất dài để xem cắt chữ'])
-    await window.api.createAccount({ typeId: type.id, label: n, username: `${n.length}@x.vn` })
+  for (const n of ['Thư 1', 'Thư 2', 'Thư 3 có tên gợi nhớ rất dài để xem cắt chữ'])
+    await window.api.createAccount({
+      typeId: type.id,
+      nickname: n,
+      username: `${n.length}@x.vn`,
+    })
   const priv = await window.api.createAccountType({
     name: 'Riêng tư',
     homeUrl: `http://127.0.0.1:${port}/rieng`,
     color: null,
   })
-  await window.api.createAccount({ typeId: priv.id, label: 'Bí mật 1', username: 'bm@x.vn' })
+  await window.api.createAccount({
+    typeId: priv.id,
+    nickname: 'Bí mật 1',
+    username: 'bm@x.vn',
+  })
 }, sitePort)
 
 await tour()

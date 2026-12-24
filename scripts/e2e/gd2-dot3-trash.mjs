@@ -39,7 +39,7 @@ const typeId = await page.evaluate(async () => {
   for (let i = 1; i <= 1000; i++) {
     await window.api.createAccount({
       typeId: fb.id,
-      label: i % 3 === 0 ? `Shop ${i}` : '',
+      nickname: i % 3 === 0 ? `Shop ${i}` : '',
       username: `user${i}@mail.vn`,
       notes: i % 50 === 0 ? 'Khách sỉ miền Nam' : '',
       tags: i % 7 === 0 ? ['vip'] : [],

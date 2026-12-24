@@ -20,9 +20,9 @@ async function setup(columns: AccountColumnKey[]) {
 
 describe('ColumnPicker', () => {
   it('hides a column', async () => {
-    const { user, onChange } = await setup(['id', 'tags', 'label'])
+    const { user, onChange } = await setup(['id', 'tags', 'nickname'])
     await user.click(screen.getByRole('checkbox', { name: 'Nhãn' }))
-    expect(onChange).toHaveBeenCalledWith(['id', 'label'])
+    expect(onChange).toHaveBeenCalledWith(['id', 'nickname'])
   })
   it('shows a hidden column at the end', async () => {
     const { user, onChange } = await setup(['id'])
@@ -30,25 +30,25 @@ describe('ColumnPicker', () => {
     expect(onChange).toHaveBeenCalledWith(['id', 'memory'])
   })
   it('keeps the ID column shown, first and fixed', async () => {
-    await setup(['id', 'label', 'type'])
+    await setup(['id', 'nickname', 'type'])
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'ID' }).disabled).toBe(true)
     expect(screen.queryByRole('button', { name: 'Đưa ID lên' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Đưa ID xuống' })).toBeNull()
     // Cột đầu sau ID không lên được nữa: ID luôn đứng đầu.
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Đưa Tên lên' }).disabled).toBe(
-      true,
-    )
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Đưa Tên gợi nhớ lên' }).disabled,
+    ).toBe(true)
   })
   it('moves a column up below the ID column and resets', async () => {
-    const { user, onChange, onReset } = await setup(['id', 'label', 'type'])
+    const { user, onChange, onReset } = await setup(['id', 'nickname', 'type'])
     await user.click(screen.getByRole('button', { name: 'Đưa Loại lên' }))
-    expect(onChange).toHaveBeenCalledWith(['id', 'type', 'label'])
+    expect(onChange).toHaveBeenCalledWith(['id', 'type', 'nickname'])
     await user.click(screen.getByRole('button', { name: 'Mặc định' }))
     expect(onReset).toHaveBeenCalled()
   })
   it('puts the ID column back first when an old saved order lacks it', async () => {
-    const { user, onChange } = await setup(['label', 'type'])
+    const { user, onChange } = await setup(['nickname', 'type'])
     await user.click(screen.getByRole('checkbox', { name: 'Nhãn' }))
-    expect(onChange).toHaveBeenCalledWith(['id', 'label', 'type', 'tags'])
+    expect(onChange).toHaveBeenCalledWith(['id', 'nickname', 'type', 'tags'])
   })
 })
