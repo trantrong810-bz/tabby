@@ -95,10 +95,13 @@ s.onclick = () => setTimeout(() => {
           : s.odd
             ? '<h1>New design</h1><button>Create</button>'
             : url.pathname.startsWith('/library')
-              ? `<main id="lib"></main><script>setTimeout(() => { lib.innerHTML = ${JSON.stringify(
-                  s.videos.map((v) => `<button aria-label="Open ${v}"></button>`).join('') ||
-                    '<p>No videos yet</p>',
-                )} }, 300)</script>`
+              ? `<main id="lib"><h1>All Media</h1><button data-testid="media-0"></button></main><script>
+const names = ${JSON.stringify(s.videos)}
+const strip = () => { lib.innerHTML = names.map((n) => '<button aria-label="View ' + n + '">x</button>').join('') }
+setTimeout(() => {
+  lib.innerHTML = names.length ? '<h1>Videos</h1>' + names.map((n, i) => '<button data-testid="media-' + i + '" style="width:200px;height:120px"><img width="80" height="80"></button>').join('') : '<p>No videos yet</p>'
+  lib.querySelectorAll('button').forEach((b) => (b.onclick = () => setTimeout(strip, 200)))
+}, 600)</script>`
               : settings
         // Như muse.ai thật: chỉ dựng trang khi trình duyệt có vẽ (cửa sổ bị che thì trang trống mãi).
         const lazy = `<div id="root"></div><script>requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -125,8 +128,8 @@ root.append(document.createRange().createContextualFragment(${JSON.stringify(bod
 const setMuse = (uid, patch) =>
   app.evaluate((_e, a) => Object.assign(globalThis.muse[a.uid], a.patch), { uid, patch })
 await page.evaluate(
-  async ([a, b]) => {
-    for (const id of [a, b])
+  async (ids) => {
+    for (const id of ids)
       for (let i = 0; i < 14; i++)
         await window.api
           .saveCookie?.(
@@ -143,7 +146,7 @@ await page.evaluate(
           )
           .catch(() => undefined)
   },
-  [v1.id, spare.id],
+  [v1.id, v2.id, v3.id, spare.id],
 )
 await page.reload()
 await page.waitForSelector('.sidebar-content')

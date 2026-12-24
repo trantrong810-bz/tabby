@@ -1,7 +1,7 @@
 // Đọc hạn mức và danh sách video của tài khoản Muse ở một trang ẩn, dùng phiên đăng nhập và proxy của
 // chính tài khoản. CHỈ CLAUDE sửa file này.
 //
-// Chỉ xem: chỉ bấm vào nút tên "Settings" và mục "Settings" trong menu của nó, rồi mở Library. Không
+// Chỉ xem: chỉ bấm vào nút tên "Settings" và mục "Settings" trong menu của nó, mở Library và mở xem video đầu tiên. Không
 // nhận ra trang thì trả 'unreadable', không đoán. Không trả tên đăng nhập, cookie hay nội dung khác.
 import type { DebuggerLike } from './debugger-lease'
 import { isMuseUrl, MUSE_HOME } from '../shared/muse'
@@ -54,26 +54,20 @@ export const BARS_SCRIPT = `(() => {
   });
 })()`
 
+/** Ô video trong lưới Library: có ảnh rồi mới là video thật, ô xám là đang tải. */
+export const TILE_SELECTOR = 'button[data-testid*="media"]:has(img)'
+
 /**
- * Khóa của từng video trong Library theo thứ tự trên trang: tên file ở nút mở video, không có thì mã
- * trong link. `empty`: trang nói rõ chưa có video nào.
+ * Tên file các video, mới nhất trước, ở dải xem của Library (nút "View <tên>.mp4"). Lưới không có tên
+ * hay ngày tạo; dải chỉ hiện sau khi mở một video. `empty`: trang nói rõ chưa có video nào.
  */
 export const VIDEOS_SCRIPT = `(() => {
+  const names = [...document.querySelectorAll('button[aria-label^="View "]')]
+    .map((el) => /^View (.+\\.(?:mp4|webm|mov|m4v))$/i.exec(el.getAttribute('aria-label')))
+    .filter(Boolean).map((m) => m[1]);
   const root = document.querySelector('main') || document.body;
-  const names = [];
-  for (const el of root.querySelectorAll('button,[role=button],a[href]')) {
-    const label = [el.getAttribute('aria-label'), el.getAttribute('title'), el.textContent].join(' ');
-    const m = /[^\\s\\/\\\\"'<>]+\\.(?:mp4|webm|mov|m4v)\\b/i.exec(label);
-    if (m) names.push(m[0]);
-  }
-  const links = [];
-  for (const el of root.querySelectorAll('a[href]')) {
-    const m = /\\/(?:library|media|video|videos)\\/(?:[^?#]*\\/)?([\\w-]{8,})(?:[?#]|$)/.exec(el.href);
-    if (m) links.push(m[1]);
-  }
-  const list = names.length ? names : links;
-  const empty = list.length === 0 && /\\b(no (videos|media|results|items)|nothing here|library is empty)\\b/i.test(root.innerText);
-  return { videos: list.slice(0, 200), empty };
+  const empty = names.length === 0 && /\\b(no (videos|media|results|items)|nothing here|library is empty)\\b/i.test(root.innerText);
+  return { videos: names.slice(0, 200), empty };
 })()`
 
 const SETTINGS = /^settings\b/i
@@ -155,24 +149,35 @@ export class MuseReader {
       })
     }
     if (!bars) return { error: 'unreadable' }
-    return { bars, videos: await this.readVideos(page) }
+    return { bars, videos: await this.readVideos(accountId, page, control) }
   }
 
   /** null = không đọc được Library (số video giữ nguyên, hạn mức vẫn lưu). */
-  private async readVideos(page: MusePageTarget): Promise<string[] | null> {
+  private async readVideos(
+    accountId: number,
+    page: MusePageTarget,
+    control: PageControl,
+  ): Promise<string[] | null> {
     if (!(await load(page, MUSE_LIBRARY))) return null
+    let wasEmpty = false
+    const tile = await this.poll(APPEAR_MS, async () => {
+      const found = (await control.find(accountId, { selector: TILE_SELECTOR }, 1)).elements[0]
+      if (found) return found
+      const { empty } = await readNames(page)
+      const settled = empty && wasEmpty
+      wasEmpty = empty
+      return settled ? 'empty' : null
+    })
+    if (tile === null) return null
+    if (tile === 'empty') return []
+    // Mở xem video đầu tiên thì dải tên file mới hiện; không bấm gì khác.
+    await control.click(accountId, tile.ref)
     let last = ''
     return this.poll(APPEAR_MS, async () => {
-      const r = (await run(page, VIDEOS_SCRIPT)) as { videos?: unknown; empty?: unknown } | null
-      const videos = Array.isArray(r?.videos) ? r.videos.map(String) : []
-      if (videos.length === 0) {
-        const settled = r?.empty === true && last === 'empty'
-        last = r?.empty === true ? 'empty' : ''
-        return settled ? [] : null
-      }
+      const { videos } = await readNames(page)
       // Chờ danh sách đứng yên một nhịp: trang còn đang chèn mục mới thì chưa tính.
       const seen = videos.join('\n')
-      const settled = seen === last
+      const settled = videos.length > 0 && seen === last
       last = seen
       return settled ? videos : null
     })
@@ -209,4 +214,12 @@ function run(page: MusePageTarget, code: string): Promise<unknown> {
 async function readBars(page: MusePageTarget): Promise<UsageBar[]> {
   const r = await run(page, BARS_SCRIPT)
   return Array.isArray(r) ? (r as UsageBar[]) : []
+}
+
+async function readNames(page: MusePageTarget): Promise<{ videos: string[]; empty: boolean }> {
+  const r = (await run(page, VIDEOS_SCRIPT)) as { videos?: unknown; empty?: unknown } | null
+  return {
+    videos: Array.isArray(r?.videos) ? r.videos.map(String) : [],
+    empty: r?.empty === true,
+  }
 }

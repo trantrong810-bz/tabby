@@ -23,6 +23,8 @@ const el = (ref: number, role: string, name: string): PageElement => ({
 /** Trang giả: `clicks` lần bấm thì ra màn kế trong `screens`. */
 function setup(opts: {
   screens: { elements: PageElement[]; bars?: unknown[] }[]
+  /** Ô video đã có trong lưới Library. */
+  tiles?: boolean
   videos?: { videos: string[]; empty: boolean }[]
   url?: string
   load?: (url: string) => Promise<void>
@@ -46,17 +48,17 @@ function setup(opts: {
         const list = opts.videos ?? [{ videos: [], empty: false }]
         return Promise.resolve(list[Math.min(videoReads++, list.length - 1)])
       }
-      if (code.includes('__tabbyRefs = '))
-        return Promise.resolve({
-          url: '',
-          title: '',
-          total: screen().elements.length,
-          elements: screen().elements,
-        })
+      if (code.includes('__tabbyRefs = ')) {
+        const inLibrary = code.includes('data-testid')
+        const elements = inLibrary ? (opts.tiles ? [TILE] : []) : screen().elements
+        return Promise.resolve({ url: '', title: '', total: elements.length, elements })
+      }
       const ref = Number(
         /__tabbyRefs[^;]*?\[(\d+)\]/.exec(code)?.[1] ?? /\b(\d+)\b/.exec(code)?.[1],
       )
-      clicked.push(screen().elements.find((e) => e.ref === ref)?.name ?? `? ${ref}`)
+      clicked.push(
+        ref === TILE.ref ? 'tile' : (screen().elements.find((e) => e.ref === ref)?.name ?? '?'),
+      )
       return Promise.resolve({ x: 5, y: 5, covered: false, coveredBy: '' })
     },
     debugger: {
@@ -88,19 +90,22 @@ const HOME = { elements: [el(0, 'button', 'Create'), el(1, 'button', 'Settings')
 const MENU = {
   elements: [...HOME.elements, el(2, 'menuitem', 'Settings Ctrl+,'), el(3, 'menuitem', 'Log out')],
 }
+const TILE = el(7, 'button', '')
 const DIALOG = { elements: [el(4, 'button', 'Buy tokens')], bars: [WEEK, EXTRA] }
 
 describe('MuseReader', () => {
-  it('opens Settings only, reads the bars, then the library once it stops changing', async () => {
+  it('reads the bars in Settings, then the file names once they stop changing', async () => {
     const s = setup({
       screens: [HOME, MENU, DIALOG],
+      tiles: true,
       videos: [
+        { videos: [], empty: false },
         { videos: ['b.mp4'], empty: false },
         { videos: ['c.mp4', 'b.mp4'], empty: false },
       ],
     })
     expect(await s.reader.read(3)).toEqual({ bars: [WEEK, EXTRA], videos: ['c.mp4', 'b.mp4'] })
-    expect(s.clicked).toEqual(['Settings', 'Settings Ctrl+,'])
+    expect(s.clicked).toEqual(['Settings', 'Settings Ctrl+,', 'tile'])
     expect(s.loadURL.mock.calls.map((c) => c[0])).toEqual(['https://muse.ai/', MUSE_LIBRARY])
     expect(s.close).toHaveBeenCalledTimes(1)
   })

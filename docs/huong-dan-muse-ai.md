@@ -46,7 +46,7 @@ Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng 
 Màn **Quản lý tài khoản** có ba cột cho tài khoản Muse và một dòng ở cột Cookie:
 
 - **Hạn mức**: còn bao nhiêu phần trăm tuần, còn bao nhiêu token bổ sung, ngày đặt lại, giờ đọc. Vàng là hết tuần nhưng còn bổ sung; đỏ là hết cả hai.
-- **Video**: số video mới hôm nay và trong 24 giờ. Tabby đếm từ lần đọc đầu tiên; video có trước đó không tính.
+- **Video**: số video mới hôm nay và trong 24 giờ. Tabby đếm từ lần đọc đầu tiên; video có trước đó không tính. Chỉ đếm video nằm trong Library; video Muse tự gửi trong khung chat không có ở đó nên không tính.
 - **Tác vụ**: chỉ tính lần AI tạo qua Tabby và có báo kết quả bằng `report_muse_result`. Tabby đã nhắc AI báo; nếu AI hay quên thì thêm vào Ghi chú cho AI của loại Muse: "Sau mỗi lần tạo, gọi report_muse_result".
 - **Cookie**: "Cookie tốt" hoặc "Hết đăng nhập". Bấm số cookie vẫn mở hộp Cookie.
 
