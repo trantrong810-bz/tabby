@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.53.0 — 2026-12-24
+
+- AI (Claude và agent nối qua MCP) giờ làm được gần như mọi việc trong app: sửa loại và tài khoản, mở nhiều trang, trình duyệt "Trống", proxy, Thùng rác, file tải về. AI vẫn không đọc được cookie, tên đăng nhập và mật khẩu.
+- Mọi loại tài khoản được bật sẵn cho AI. Loại hoặc tài khoản nào không muốn AI thấy thì bỏ tích ở Cài đặt › MCP cho AI.
+- Chuyển vào Thùng rác không còn hỏi. Việc không hoàn tác được như xóa vĩnh viễn, xóa proxy hay xóa cookie thì AI vẫn phải hỏi bạn trên app.
+
 ## 0.52.0 — 2026-12-24
 
 - Cột "Tên" ở Quản lý tài khoản đổi thành "Tên gợi nhớ"; hộp Thêm, Sửa, Nhập và Xuất tài khoản cũng dùng tên mới. File CSV cũ vẫn nhập được.
