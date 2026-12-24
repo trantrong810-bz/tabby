@@ -129,6 +129,8 @@ App chỉ tách phiên đăng nhập, giống nhiều profile Chrome; không tha
 
 App chạy kèm MCP server trên máy (chỉ 127.0.0.1, cần token) để Claude Desktop, Claude Code và agent khác quản lý tài khoản, mở/đóng tab và đọc trang. Bật sẵn từ 0.37.0 (máy đã tự tắt thì giữ tắt), tắt được theo loại/tài khoản; từ 2026-12-24 AI làm được gần như mọi việc trong app (`docs/plans/mcp-toan-quyen.md`), trừ đọc cookie, tên đăng nhập, mật khẩu; việc không hoàn tác được phải được duyệt trên app; mọi lệnh ghi nhật ký (giữ 90 ngày, từ 2026-12-19); khóa theo PIN từ giai đoạn 2. Thao tác trên trang (bấm, gõ, cuộn, chờ, tải file lên, chờ tải về) có từ 0.32.0, theo công tắc "Cho AI thao tác trên trang" của từng loại (bật sẵn mọi loại từ 2026-12-24), dùng trước cho muse.ai (`docs/huong-dan-muse-ai.md`, quyết định 2026-12-21). Từ 0.33.0 học theo Claude in Chrome, dùng chung cho mọi trang: chụp tab ẩn, ảnh nhỏ sau mỗi thao tác, tìm/chờ phần tử, gộp bước, mở tab ở nền, "Ghi chú cho AI" theo loại (`docs/huong-dan-ghi-chu-ai.md`). Chi tiết trong `giai-doan-1.md` mục 7.
 
+Khi AI đang dùng tab, app hiện dấu hiệu ở mọi màn (bảng nổi, thanh bên, tab trang, viền và dòng báo trong trang) và có nút Dừng AI cho từng tab hoặc mọi tab (0.55.0, `docs/plans/dau-hieu-ai.md`).
+
 ## 8. Lộ trình
 
 Tổng ~6–7 tuần (ước lượng). Mỗi giai đoạn kết thúc bằng một lần chủ dự án dùng thử.

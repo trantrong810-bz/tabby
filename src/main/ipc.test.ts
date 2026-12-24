@@ -183,6 +183,15 @@ function setup() {
     save: vi.fn(() => Promise.resolve(17)),
     setProxy: vi.fn(() => Promise.resolve()),
   }
+  const ai = {
+    state: vi.fn(() => ({ tabs: [], shownId: null })),
+    stop: vi.fn(),
+    resume: vi.fn(),
+    goTo: vi.fn(),
+    setSize: vi.fn(),
+    movePanel: vi.fn(),
+    raisePanel: vi.fn(),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -203,6 +212,7 @@ function setup() {
     accountImport,
     accountExport,
     blanks,
+    ai,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
@@ -226,6 +236,7 @@ function setup() {
     accountImport,
     accountExport,
     blanks,
+    ai,
     call,
   }
 }
@@ -943,5 +954,29 @@ describe('proxy channels', () => {
     expect(proxies.accountsChanged).not.toHaveBeenCalled()
     await call(IPC.accountsUpdateMany, OK, [3, 4], { proxyId: null })
     expect(proxies.accountsChanged).toHaveBeenCalledWith([3, 4])
+  })
+})
+
+describe('AI indicator IPC', () => {
+  it('stops and resumes AI in given browsers or everywhere, and checks input', () => {
+    const { call, ai } = setup()
+    call(IPC.aiStop, 'app://ok', [3, -1])
+    expect(ai.stop).toHaveBeenCalledWith([3, -1])
+    call(IPC.aiResume, 'app://ok', null)
+    expect(ai.resume).toHaveBeenCalledWith(null)
+    for (const bad of [[], [0], ['1'], 3, undefined])
+      expect(() => call(IPC.aiStop, 'app://ok', bad)).toThrow(ValidationError)
+    expect(() => call(IPC.aiStop, 'https://muse.ai/', null)).toThrow()
+  })
+
+  it('checks the size and drag distance sent by the overlay', () => {
+    const { call, ai } = setup()
+    call(IPC.aiOverlaySize, 'app://ok', 'pill', { width: 300.2, height: 40 })
+    expect(ai.setSize).toHaveBeenCalledWith('pill', { width: 301, height: 40 })
+    call(IPC.aiMovePanel, 'app://ok', -12, 7)
+    expect(ai.movePanel).toHaveBeenCalledWith(-12, 7)
+    expect(() => call(IPC.aiOverlaySize, 'app://ok', 'x', { width: 1, height: 1 })).toThrow()
+    expect(() => call(IPC.aiOverlaySize, 'app://ok', 'pill', { width: 5000, height: 1 })).toThrow()
+    expect(() => call(IPC.aiMovePanel, 'app://ok', NaN, 0)).toThrow(ValidationError)
   })
 })

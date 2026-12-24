@@ -49,6 +49,7 @@ import { useVault } from './hooks/useVault'
 import { useAccountData } from './hooks/useAccountData'
 import { useProxies } from './hooks/useProxies'
 import { useMetrics } from './hooks/useMetrics'
+import { useAiActivity } from './hooks/useAiActivity'
 import { useTabs } from './hooks/useTabs'
 import { useUpdateState } from './hooks/useUpdateState'
 import { accountDisplayName, accountShortName } from '../../shared/account-name'
@@ -92,6 +93,8 @@ function UnlockedApp({
   const { types, accounts, reload } = useAccountData()
   const { proxies } = useProxies()
   const snapshot = useTabs()
+  const ai = useAiActivity()
+  const aiById = useMemo(() => new Map(ai.tabs.map((tab) => [tab.browserId, tab] as const)), [ai])
   const metricsSample = useMetrics()
   const [modal, setModal] = useState<Modal | null>(null)
   // Hộp Cài đặt (modal); khi mở, trang web ẩn để không che hộp.
@@ -296,6 +299,26 @@ function UnlockedApp({
     (accountId: number): number | null => memoryById.get(accountId) ?? null,
     [memoryById],
   )
+  // Bảng nổi "AI đang dùng N tab": bấm tên thì về vùng trang web và tới tab đó.
+  useEffect(
+    () =>
+      window.api.onGoToAiTab((browserId) => {
+        setAccountsScreen(null)
+        setProxyScreen(null)
+        setSettingsOpen(false)
+        setDownloadsOpen(false)
+        setTrashOpen(false)
+        void (
+          browserId < 0 ? window.api.activateTab(browserId) : window.api.openTab(browserId)
+        ).catch(() => undefined)
+      }),
+    [],
+  )
+  // Hai màn bảng có thanh đáy (số đang chọn, "Chọn tất cả"): bảng nổi nằm trên thanh đó.
+  const hasBottomBar = accountsScreen !== null || proxyScreen !== null
+  useEffect(() => {
+    void window.api.raiseAiPanel(hasBottomBar).catch(() => undefined)
+  }, [hasBottomBar])
   const closeAccountsScreen = useCallback(() => setAccountsScreen(null), [])
   const closeProxyScreen = useCallback(() => setProxyScreen(null), [])
   const openProxyScreen = (selectId: number | null): void => {
@@ -429,6 +452,7 @@ function UnlockedApp({
           selectedAccountId={snapshot.activeId}
           slotFor={slotFor}
           tabStatusFor={tabStatusFor}
+          aiFor={(browserId) => aiById.get(browserId) ?? null}
           onCloseBrowsers={(list) => {
             for (const a of list) void window.api.closeTab(a.id)
           }}
@@ -557,6 +581,7 @@ function UnlockedApp({
             {activeTab && (
               <PageStrip
                 tab={activeTab}
+                ai={aiById.get(activeTab.id)}
                 onActivate={(pageId) => {
                   void window.api.activatePage(activeTab.id, pageId)
                 }}

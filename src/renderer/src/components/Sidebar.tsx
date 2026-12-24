@@ -9,11 +9,19 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountType, TabState, TabStatus } from '../../../shared/types'
+import type {
+  Account,
+  AccountType,
+  AiTabActivity,
+  TabState,
+  TabStatus,
+} from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import { accountMatches, normalizeText } from '../../../shared/text'
+import { aiState } from '../ai-text'
 import { browserRows, type BrowserRow } from '../browser-list'
 import { browserMenuItems } from '../browser-menu'
+import { AiMark } from './AiMark'
 import { CheckIcon, CloseIcon, FilterIcon, PinIcon, PlusIcon } from './icons'
 import { FilterPanel } from './FilterPanel'
 import { MenuList, type MenuEntry } from './MenuList'
@@ -34,6 +42,8 @@ interface SidebarProps {
   slotFor: (accountId: number) => number | null
   /** Trạng thái tab của tài khoản (chấm ở cuối hàng, bộ lọc); null nếu chưa mở. */
   tabStatusFor?: (accountId: number) => TabStatus | null
+  /** AI đang dùng trình duyệt này (icon ngay trước chấm trạng thái); null nếu không. */
+  aiFor?: (browserId: number) => AiTabActivity | null
   /** Các việc của menu chuột phải: đang chọn nhiều thì nhận cả nhóm (đợt 4, mục 7A). */
   onCloseBrowsers: (accounts: Account[]) => void
   onSetAlwaysOn: (accounts: Account[], alwaysOn: boolean) => void
@@ -79,6 +89,10 @@ function StatusDot({ status }: { status: TabStatus | null }) {
   return <span className="status-dot resting" role="img" aria-label={label} title={label} />
 }
 
+function AiRowMark({ ai }: { ai: AiTabActivity | null }) {
+  return ai && <AiMark state={aiState(ai)} />
+}
+
 /**
  * Thanh bên tối: tên app, phần giữa (children), rồi "Trình duyệt riêng": mọi trình duyệt đang mở (kể cả
  * ngủ, chạy nền) trong một danh sách, xếp theo số thứ tự, có icon loại trước ID. Trình duyệt "Trống" có
@@ -94,6 +108,7 @@ export function Sidebar(props: SidebarProps) {
     selectedAccountId,
     slotFor,
     tabStatusFor,
+    aiFor,
     onCloseBrowsers,
     onSetAlwaysOn,
     onManageAccounts,
@@ -421,6 +436,7 @@ export function Sidebar(props: SidebarProps) {
           {type ? <TypeIcon type={type} /> : <span className="row-icon-gap" aria-hidden="true" />}
           {type && <span className="sr-only">{type.name}</span>}
           <span className="nav-row-label account-label blank-label">{blankName}</span>
+          <AiRowMark ai={aiFor?.(tab.id) ?? null} />
           <StatusDot status={tab.status} />
         </button>
         {renderMenu(menuKey, key, [
@@ -502,6 +518,7 @@ export function Sidebar(props: SidebarProps) {
               <PinIcon />
             </span>
           )}
+          <AiRowMark ai={aiFor?.(account.id) ?? null} />
           <StatusDot status={status} />
         </button>
         {renderMenu(

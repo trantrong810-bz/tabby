@@ -26,6 +26,7 @@ import {
   validateTypeIcon,
 } from '../../shared/validation'
 import { agentAccount, agentProxy, agentTrash, agentType } from '../agent-views'
+import type { AiDoing } from './activity'
 import {
   browserId,
   browserType,
@@ -114,6 +115,8 @@ async function moved(d: ToolDeps, a: Record<string, unknown>): Promise<Record<st
   return { account_id: accountId, ...(await loadResult(d, accountId)) }
 }
 
+const doing = (action: AiDoing['action']): AiDoing => ({ kind: 'control', action })
+
 const tabSettingsView = (s: TabLifecycleSettings) => ({
   sleep_after_minutes: s.sleepAfterMinutes,
   close_after_minutes: s.closeAfterMinutes,
@@ -143,7 +146,7 @@ const PAGE_TOOLS: ToolDef[] = [
     },
     run: async (a, d) => {
       const accountId = a.account_id as number
-      openTab(d, accountId)
+      openTab(d, accountId, doing('open'))
       const pageId = d.tabs.openPage(accountId, validateNavUrl(a.url), a.background === true)
       if (a.background === true) return { page_id: pageId }
       return { page_id: pageId, ...(await moved(d, a)) }
@@ -155,7 +158,7 @@ const PAGE_TOOLS: ToolDef[] = [
       'Make a page of an open tab the active one (page_id from list_tabs) and wait until it has loaded.',
     input: { account_id: browserId, page_id: id, wait },
     run: (a, d) => {
-      openTab(d, a.account_id as number)
+      openTab(d, a.account_id as number, doing('open'))
       d.tabs.activatePage(a.account_id as number, a.page_id as number)
       return moved(d, a)
     },
@@ -165,7 +168,7 @@ const PAGE_TOOLS: ToolDef[] = [
     description: 'Close one page of an open tab. The home page cannot be closed: use close_tab.',
     input: { account_id: browserId, page_id: id },
     run: (a, d) => {
-      openTab(d, a.account_id as number)
+      openTab(d, a.account_id as number, doing('navigate'))
       d.tabs.closePage(a.account_id as number, a.page_id as number)
       return { closed_page: a.page_id }
     },
@@ -175,7 +178,7 @@ const PAGE_TOOLS: ToolDef[] = [
     description: 'Go back in the history of the active page and wait until it has loaded.',
     input: { account_id: browserId, wait },
     run: (a, d) => {
-      openTab(d, a.account_id as number)
+      openTab(d, a.account_id as number, doing('navigate'))
       if (!visibleTabs(d).find((t) => t.id === a.account_id)?.canGoBack)
         throw new Error('there is no page to go back to')
       d.tabs.goBack(a.account_id as number)
@@ -187,7 +190,7 @@ const PAGE_TOOLS: ToolDef[] = [
     description: 'Go forward in the history of the active page and wait until it has loaded.',
     input: { account_id: browserId, wait },
     run: (a, d) => {
-      openTab(d, a.account_id as number)
+      openTab(d, a.account_id as number, doing('navigate'))
       if (!visibleTabs(d).find((t) => t.id === a.account_id)?.canGoForward)
         throw new Error('there is no page to go forward to')
       d.tabs.goForward(a.account_id as number)
@@ -199,7 +202,7 @@ const PAGE_TOOLS: ToolDef[] = [
     description: 'Reload the active page of an open tab and wait until it has loaded.',
     input: { account_id: browserId, wait },
     run: (a, d) => {
-      openTab(d, a.account_id as number)
+      openTab(d, a.account_id as number, doing('navigate'))
       d.tabs.reload(a.account_id as number)
       return moved(d, a)
     },
@@ -209,7 +212,7 @@ const PAGE_TOOLS: ToolDef[] = [
     description: 'Zoom the active page in or out, or reset to 100%. Remembered per site.',
     input: { account_id: browserId, action: z.enum(['in', 'out', 'reset']) },
     run: (a, d) => {
-      openTab(d, a.account_id as number)
+      openTab(d, a.account_id as number, doing('zoom'))
       d.tabs.zoom(a.account_id as number, a.action as 'in' | 'out' | 'reset')
       return { zoom: visibleTabs(d).find((t) => t.id === a.account_id)?.zoom }
     },
@@ -224,7 +227,9 @@ const BROWSER_TOOLS: ToolDef[] = [
     input: { type_id: id, wait },
     run: async (a, d) => {
       const type = visibleType(d.repo, a.type_id as number)
+      d.activity.assertNotAllStopped()
       const opened = d.manage.openBlank(type.id)
+      d.activity.report(opened, doing('open'))
       return { ...(await moved(d, { ...a, account_id: opened })), ai_notes: type.aiNotes }
     },
   },
@@ -258,6 +263,7 @@ const BROWSER_TOOLS: ToolDef[] = [
     run: (a, d) => {
       openTab(d, a.account_id as number)
       const to = visibleAccount(d.repo, a.to_account_id as number)
+      d.activity.report(to.id, doing('open'))
       d.tabs.switchAccount(a.account_id as number, to.id)
       if (!d.tabs.has(to.id)) return { account_id: to.id }
       return moved(d, { ...a, account_id: to.id })

@@ -1066,5 +1066,54 @@
     "more": "Thao tác với {{name}}",
     "moveUp": "Đưa lên",
     "moveDown": "Đưa xuống"
+  },
+  "ai": {
+    "panel": "AI đang dùng các tab",
+    "using_one": "AI đang dùng 1 tab",
+    "using_other": "AI đang dùng {{count}} tab",
+    "stoppedCount_one": "Đã dừng AI ở 1 tab",
+    "stoppedCount_other": "Đã dừng AI ở {{count}} tab",
+    "collapse": "Thu nhỏ",
+    "expand": "Mở rộng",
+    "stop": "Dừng",
+    "resume": "Cho tiếp tục",
+    "stopName": "Dừng AI ở {{name}}",
+    "resumeName": "Cho AI tiếp tục ở {{name}}",
+    "stopAll": "Dừng AI ở mọi tab",
+    "resumeAll": "Cho AI tiếp tục ở mọi tab",
+    "stopTab": "Dừng AI",
+    "resumeTab": "Cho AI tiếp tục",
+    "stopped": "Đã dừng",
+    "state": {
+      "control": "AI đang điều khiển",
+      "view": "AI đang xem",
+      "stopped": "Đã dừng AI"
+    },
+    "pill": {
+      "control": "AI đang điều khiển",
+      "view": "AI đang xem",
+      "stopped": "Đã dừng AI ở tab này"
+    },
+    "action": {
+      "open": "Đang mở trang",
+      "navigate": "Đang chuyển trang",
+      "click": "Đang bấm",
+      "type": "Đang gõ",
+      "press": "Đang nhấn phím",
+      "scroll": "Đang cuộn trang",
+      "upload": "Đang tải file lên",
+      "zoom": "Đang đổi cỡ trang",
+      "read": "Đang đọc nội dung trang",
+      "look": "Đang xem trang",
+      "find": "Đang tìm trên trang",
+      "wait": "Đang chờ trang",
+      "waitVideo": "Đang chờ video xong",
+      "waitDownload": "Đang chờ tải về"
+    },
+    "actionOn": {
+      "type": "Đang gõ vào ô “{{target}}”",
+      "click": "Đang bấm “{{target}}”",
+      "wait": "Đang chờ “{{target}}”"
+    }
   }
 }

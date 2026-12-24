@@ -191,3 +191,12 @@ export const KeyIcon = () => (
     <path d="M6.8 9.2 13 3M11 5l1.5 1.5M9.5 6.5 11 8" />
   </Icon>
 )
+
+/** AI: một hình duy nhất cho mọi trạng thái. */
+export const RobotIcon = () => (
+  <Icon>
+    <rect x="2.5" y="5.5" width="11" height="8" rx="2" />
+    <path d="M8 5.5V3M6 9v1M10 9v1" />
+    <circle cx="8" cy="2.4" r=".6" />
+  </Icon>
+)

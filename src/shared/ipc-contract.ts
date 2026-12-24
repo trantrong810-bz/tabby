@@ -1,5 +1,7 @@
 // Hợp đồng IPC giữa renderer và main. CHỈ CLAUDE sửa file này.
 import type {
+  AiActivitySnapshot,
+  AiOverlayPart,
   Account,
   AccountColumnKey,
   AccountImportCookie,
@@ -168,6 +170,13 @@ export const IPC = {
   accountsCopy: 'accounts:copy',
   accountsTotp: 'accounts:totp',
   accountsSetLifecycle: 'accounts:setLifecycle',
+  aiState: 'ai:state',
+  aiStop: 'ai:stop',
+  aiResume: 'ai:resume',
+  aiGoTo: 'ai:goTo',
+  aiOverlaySize: 'ai:overlaySize',
+  aiMovePanel: 'ai:movePanel',
+  aiRaisePanel: 'ai:raisePanel',
   tabsLifecycleGet: 'tabs:lifecycleGet',
   tabsLifecycleSet: 'tabs:lifecycleSet',
   downloadsList: 'downloads:list',
@@ -227,6 +236,10 @@ export const IPC_EVENTS = {
   cookieCountChanged: 'cookies:countChanged',
   /** Danh sách proxy đổi (kiểm tra xong, tab báo proxy lỗi): renderer tải lại. */
   proxiesChanged: 'proxies:changed',
+  /** AI bắt đầu, đổi việc, xong hoặc bị dừng ở một tab. */
+  aiChanged: 'ai:changed',
+  /** Bấm tên tab ở bảng nổi: giao diện về vùng trang web rồi mở tab đó (browserId). */
+  aiGoTo: 'ai:goToTab',
 } as const
 
 /**
@@ -466,6 +479,21 @@ export interface TabsApi {
   setTabArea: (rect: Rect | null) => Promise<void>
   /** Trả hàm hủy đăng ký. */
   onTabsChanged: (listener: (snapshot: TabsSnapshot) => void) => () => void
+  /** AI đang dùng tab nào (src/main/mcp/activity.ts). */
+  getAiActivity: () => Promise<AiActivitySnapshot>
+  /** Trả hàm hủy đăng ký. */
+  onAiActivity: (listener: (snapshot: AiActivitySnapshot) => void) => () => void
+  /** Dừng AI ở các tab này; null = mọi tab, kể cả tab AI định mở thêm. */
+  stopAi: (browserIds: number[] | null) => Promise<void>
+  resumeAi: (browserIds: number[] | null) => Promise<void>
+  goToAiTab: (browserId: number) => Promise<void>
+  /** Trả hàm hủy đăng ký. */
+  onGoToAiTab: (listener: (browserId: number) => void) => () => void
+  /** Bảng nổi và dòng báo tự đo cỡ của mình (px). */
+  setAiOverlaySize: (part: AiOverlayPart, size: { width: number; height: number }) => Promise<void>
+  moveAiPanel: (dx: number, dy: number) => Promise<void>
+  /** Màn bảng có thanh đáy: đưa bảng nổi lên trên thanh đó. */
+  raiseAiPanel: (raised: boolean) => Promise<void>
   /** Cài đặt ngủ/đóng tab, trần RAM, luân phiên. */
   getTabLifecycle: () => Promise<TabLifecycleSettings>
   /** Lưu và áp dụng ngay (lần kiểm tra kế tiếp, tối đa 30 giây). */

@@ -1,11 +1,15 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TabState } from '../../../shared/types'
+import type { AiTabActivity, TabState } from '../../../shared/types'
+import { aiState } from '../ai-text'
+import { AiMark } from './AiMark'
 import { CloseIcon, PlusIcon } from './icons'
 
 export interface PageStripProps {
   /** Tài khoản đang xem; vẽ `tab.pages`, trang đang xem là `tab.activePageId`. */
   tab: TabState
+  /** AI đang dùng trình duyệt này: khoanh đúng trang nó dùng, kể cả khi đang xem trang khác. */
+  ai?: AiTabActivity | null
   onActivate: (pageId: number) => void
   /** Không gọi cho trang chủ (trang chủ không có nút đóng). */
   onClose: (pageId: number) => void
@@ -27,7 +31,7 @@ export interface PageStripProps {
  * trên dải → cuộn ngang; Ctrl + lăn chuột để nguyên. Trang đang xem tự cuộn vào tầm nhìn.
  * Hợp đồng: PageStrip.test.tsx.
  */
-export function PageStrip({ tab, onActivate, onClose, onNewPage }: PageStripProps) {
+export function PageStrip({ tab, ai, onActivate, onClose, onNewPage }: PageStripProps) {
   const { t } = useTranslation()
   const listRef = useRef<HTMLDivElement>(null)
 
@@ -62,10 +66,14 @@ export function PageStrip({ tab, onActivate, onClose, onNewPage }: PageStripProp
       >
         {tab.pages.map((page) => {
           const active = page.id === tab.activePageId
+          const aiHere = ai && !ai.stopped && ai.pageId === page.id ? ai : null
+          const aiMark = aiHere ? aiState(aiHere) : null
           const trimmed = page.title.trim()
           const name =
             trimmed.length > 0 ? trimmed : page.home ? t('pages.home') : t('pages.untitled')
-          const className = `page-tab${active ? ' active' : ''}${page.loading ? ' loading' : ''}`
+          const className =
+            `page-tab${active ? ' active' : ''}${page.loading ? ' loading' : ''}` +
+            (aiMark ? ` ai-${aiMark}` : '')
           return (
             <div
               key={page.id}
@@ -80,6 +88,7 @@ export function PageStrip({ tab, onActivate, onClose, onNewPage }: PageStripProp
                 onClose(page.id)
               }}
             >
+              {aiMark && <AiMark state={aiMark} />}
               <button
                 type="button"
                 role="tab"

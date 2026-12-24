@@ -1,5 +1,6 @@
 // Kiểm tra dữ liệu từ renderer trước khi vào main. CHỈ CLAUDE sửa file này.
 import type {
+  AiOverlayPart,
   AccountLifecyclePatch,
   AccountPatch,
   AccountSecretsPatch,
@@ -440,6 +441,42 @@ export function validateIdList(v: unknown, field = 'ids'): number[] {
   const ids = v.map((item) => validateId(item, field))
   if (new Set(ids).size !== ids.length) throw new ValidationError(field, 'must not repeat ids')
   return ids
+}
+
+/** Các trình duyệt cần dừng/cho AI tiếp tục; null = mọi tab. */
+export function validateBrowserIds(v: unknown, field = 'ids'): number[] | null {
+  if (v === null) return null
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_BULK_IDS)
+    throw new ValidationError(field, `must be null or an array of 1 to ${MAX_BULK_IDS} ids`)
+  return v.map((item) => validateBrowserId(item, field))
+}
+
+function finiteNumber(v: unknown, field: string, limit: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > limit)
+    throw new ValidationError(field, `must be a number up to ${limit}`)
+  return v
+}
+
+/** Khoảng kéo bảng nổi (px), âm hoặc dương. */
+export function validateOffset(v: unknown, field: string): number {
+  return finiteNumber(v, field, MAX_PX)
+}
+
+/** Cỡ nội dung của dòng báo hoặc bảng nổi: tối đa 1000 px mỗi chiều. */
+export function validateOverlaySize(v: unknown): { width: number; height: number } {
+  if (!isRecord(v)) throw new ValidationError('size', 'must be an object')
+  onlyKeys(v, ['width', 'height'], 'size')
+  const side = (k: 'width' | 'height'): number => {
+    const n = finiteNumber(v[k], 'size', 1000)
+    if (n < 1) throw new ValidationError('size', `${k} must be at least 1`)
+    return Math.ceil(n)
+  }
+  return { width: side('width'), height: side('height') }
+}
+
+export function validateOverlayPart(v: unknown): AiOverlayPart {
+  if (v !== 'pill' && v !== 'panel') throw new ValidationError('part', 'must be pill or panel')
+  return v
 }
 
 function intInRange(v: unknown, field: string, min: number, max: number): number {

@@ -1066,5 +1066,54 @@
     "more": "Actions for {{name}}",
     "moveUp": "Move up",
     "moveDown": "Move down"
+  },
+  "ai": {
+    "panel": "Tabs used by AI",
+    "using_one": "AI is using 1 tab",
+    "using_other": "AI is using {{count}} tabs",
+    "stoppedCount_one": "AI stopped in 1 tab",
+    "stoppedCount_other": "AI stopped in {{count}} tabs",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "stop": "Stop",
+    "resume": "Resume",
+    "stopName": "Stop AI in {{name}}",
+    "resumeName": "Resume AI in {{name}}",
+    "stopAll": "Stop AI in all tabs",
+    "resumeAll": "Resume AI in all tabs",
+    "stopTab": "Stop AI",
+    "resumeTab": "Resume AI",
+    "stopped": "Stopped",
+    "state": {
+      "control": "AI is in control",
+      "view": "AI is viewing",
+      "stopped": "AI stopped"
+    },
+    "pill": {
+      "control": "AI is in control",
+      "view": "AI is viewing",
+      "stopped": "AI is stopped in this tab"
+    },
+    "action": {
+      "open": "Opening the page",
+      "navigate": "Changing page",
+      "click": "Clicking",
+      "type": "Typing",
+      "press": "Pressing a key",
+      "scroll": "Scrolling",
+      "upload": "Uploading files",
+      "zoom": "Zooming",
+      "read": "Reading the page",
+      "look": "Looking at the page",
+      "find": "Searching the page",
+      "wait": "Waiting for the page",
+      "waitVideo": "Waiting for the video",
+      "waitDownload": "Waiting for a download"
+    },
+    "actionOn": {
+      "type": "Typing in “{{target}}”",
+      "click": "Clicking “{{target}}”",
+      "wait": "Waiting for “{{target}}”"
+    }
   }
 }

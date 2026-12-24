@@ -30,6 +30,8 @@ export interface TabHost {
   publish(snapshot: TabsSnapshot): void
   /** Toàn bộ vùng nội dung cửa sổ, cho trang đang toàn màn hình. */
   fullArea(): Rect
+  /** Vừa xếp lại các trang (đổi tab, đổi vùng, ẩn/hiện): lớp nổi trên trang đi theo. */
+  onLayout?(): void
   /** Thu cửa sổ khi trang đang toàn màn hình bị đóng. */
   exitFullScreen(): void
 }
@@ -605,6 +607,20 @@ export class TabManager {
     return { webContents: view.webContents, area }
   }
 
+  /** Trang đang phủ kín cửa sổ (video toàn màn hình). */
+  get inFullScreen(): boolean {
+    return this.fullScreen.current !== null
+  }
+
+  /** Id trang đang chọn của trình duyệt; null nếu chưa mở. */
+  activePageOf(accountId: number): number | null {
+    return this.tabs.get(accountId)?.activePageId ?? null
+  }
+
+  get activeBrowserId(): number | null {
+    return this.activeId
+  }
+
   /** View đang hiện trên màn hình; null nếu vùng trang rỗng hoặc chưa có trang nào tải. */
   private shownView(): TabView | null {
     const area = this.area
@@ -805,6 +821,7 @@ export class TabManager {
         }
       }
     }
+    this.deps.host.onLayout?.()
   }
 
   private publish(): void {
