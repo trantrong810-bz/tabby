@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.51.1 — 2026-12-24
+
+### Developer
+
+- Require every code PR to review and update the MCP tools, their descriptions and tests in the same PR (CLAUDE.md, PR template, git and working rules)
+
 ## 0.51.0 — 2026-12-24
 
 ### Developer

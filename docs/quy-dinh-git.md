@@ -34,7 +34,7 @@ Lý do chọn tiếng Anh: công cụ (commitlint, sinh changelog, GitHub) và c
 
 - Tiêu đề PR cũng theo Conventional Commits.
 - Gộp bằng **Create a merge commit** (không squash, không rebase), để mã commit ghi trong `CHANGELOG.md` vẫn đúng. Commit cuối của nhánh phải là `chore(release): <version>` (xem `docs/conventions/release-conventions.md`).
-- Mô tả PR theo mẫu `.github/pull_request_template.md`: Làm gì · Vì sao · Cách kiểm tra · **Ghi chú cho người dùng** (1–3 câu tiếng Việt, người dùng nhận thấy gì; ghi "Không" nếu chỉ là việc nội bộ). "Ghi chú cho người dùng" là đầu vào để ChatGPT soạn mục `## User` của fragment.
+- Mô tả PR theo mẫu `.github/pull_request_template.md`: Làm gì · Vì sao · Cách kiểm tra · DeepSeek · MCP · **Ghi chú cho người dùng** (1–3 câu tiếng Việt, người dùng nhận thấy gì; ghi "Không" nếu chỉ là việc nội bộ). "Ghi chú cho người dùng" là đầu vào để ChatGPT soạn mục `## User` của fragment.
 - Điều kiện gộp: CI xanh (khi đã có CI) + Claude review xong (bắt buộc với PR đụng file bảo mật, xem `docs/chien-luoc-ai.md`).
 - **Claude tự tạo PR và tự gộp, không cần hỏi chủ dự án** (chủ dự án quyết định 2026-12-18). Chỉ dừng lại hỏi khi CI đỏ không tự sửa được, hoặc PR có thay đổi phá tương thích dữ liệu.
 
