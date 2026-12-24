@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.57.0 — 2026-12-25
+
+- Chọn giao diện Hiện đại, Sáng, Tối hoặc theo Windows ở Cài đặt › Chung; bấm là đổi ngay và được nhớ cho lần sau
+- Sau khi cập nhật, app dùng giao diện Hiện đại: nền xanh navy, trang web nằm trong khung bo góc, thanh tiêu đề liền với app
+- Giao diện Tối cũng làm tối các trang web có sẵn chế độ tối
+- Màn chào có hình mới, hàng trong danh sách cao hơn và dễ bấm hơn
+- Claude và AI agent có thể đổi giao diện giúp bạn
+
 ## 0.56.0 — 2026-12-25
 
 - Quản lý tài khoản cho biết mỗi tài khoản Muse còn bao nhiêu hạn mức tuần, bao nhiêu bổ sung và ngày đặt lại; vàng là hết tuần nhưng còn bổ sung, đỏ là hết cả hai
