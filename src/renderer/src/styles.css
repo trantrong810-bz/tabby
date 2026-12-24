@@ -4762,6 +4762,11 @@ details[open] > summary.disclosure > svg {
   flex-shrink: 0;
 }
 
+/* Đã dừng: cùng hình robot, mờ đi. */
+.ai-mark.stopped {
+  opacity: 0.45;
+}
+
 .account-row .ai-mark {
   color: var(--sidebar-text-muted);
 }

@@ -5,7 +5,7 @@ Chủ dự án giao ngày 2026-12-24: "Cần có dấu hiệu để biết AI đ
 ## Phạm vi
 
 - **Bảng nổi** góc dưới phải, thấy ở mọi màn: các tab AI đang dùng, đang làm gì, nút Dừng từng tab và mọi tab; thu nhỏ, kéo đi chỗ khác được; bấm tên thì tới tab đó. Tự hiện, tự ẩn; còn tab bị dừng thì vẫn hiện. Trang đang phủ kín màn hình thì ẩn.
-- **Thanh bên**: icon trước chấm xanh: robot (điều khiển), mắt (chỉ xem), vòng gạch chéo (đã dừng).
+- **Thanh bên**: một icon robot trước chấm xanh cho mọi trạng thái: cam (điều khiển), xám (chỉ xem), mờ (đã dừng). Chủ dự án sửa sau khi xem ảnh thật: "Chỉ dùng 1 loại icon duy nhất về AI".
 - **Thanh tab trang**: khoanh đúng trang AI dùng, kể cả khi đang xem trang khác.
 - **Trong trang**: viền quanh trang và dòng báo ở giữa phía trên, nổi trên trang (trang không bị đẩy hay đổi cỡ).
 - Dấu hiệu ở lại 10 giây sau lệnh cuối. Đã điều khiển thì trong cùng đợt vẫn là "điều khiển" dù lệnh sau chỉ đọc.
