@@ -55,7 +55,8 @@ export function readBridgeConfig(dbPath: string): BridgeConfig {
         return null
       }
     }
-    if (get('mcp.enabled') !== '1') throw new BridgeConfigError(MSG_MCP_OFF)
+    // Giống McpController.enabled: chưa từng đặt là bật sẵn, chỉ '0' mới là tắt.
+    if (get('mcp.enabled') === '0') throw new BridgeConfigError(MSG_MCP_OFF)
     // Token chữ thường chỉ có khi app đang chạy và đã mở khóa (GĐ 2: token lưu mã hóa).
     const token = get('mcp.token')
     if (!token) throw new BridgeConfigError(MSG_LOCKED)
