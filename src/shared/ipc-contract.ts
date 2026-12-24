@@ -274,9 +274,9 @@ export interface Repository {
   reorderAccounts(typeId: number, ids: number[]): void
   /** Sắp xếp lại các loại; `ids` phải đúng là mọi loại đang có. */
   reorderAccountTypes(ids: number[]): void
-  /** Bật/tắt MCP cho cả loại (mặc định tắt). Ném NotFoundError nếu không có. */
+  /** Bật/tắt MCP cho cả loại (mặc định bật). Ném NotFoundError nếu không có. */
   setAccountTypeMcp(id: number, enabled: boolean): AccountType
-  /** Bật/tắt cho AI thao tác trên trang của cả loại (mặc định tắt). Ném NotFoundError nếu không có. */
+  /** Bật/tắt cho AI thao tác trên trang của cả loại (mặc định bật). Ném NotFoundError nếu không có. */
   setAccountTypePageControl(id: number, enabled: boolean): AccountType
   setAccountTypeAiNotes(id: number, notes: string): AccountType
   /** Icon riêng của loại (`lucide:<tên>` hoặc PNG data URL), null = icon tự động. Ném NotFoundError. */

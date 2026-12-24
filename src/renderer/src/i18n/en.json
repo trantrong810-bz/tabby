@@ -195,7 +195,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "scope": "Accounts the agent can see",
-    "scopeHint": "Turn on by type; inside an enabled type you can turn off single accounts.",
+    "scopeHint": "Every type is on by default. Untick a type or an account you do not want agents to see.",
     "noTypes": "No account types yet.",
     "pageControl": "Let AI act on pages",
     "pageControlHint": "AI can click, type, scroll and upload files on the page.",
@@ -211,7 +211,7 @@
     "tool": "Tool",
     "args": "Arguments",
     "result": "Result",
-    "note": "Agents cannot read cookies or passwords. Deleting needs your approval in the app (denied after 60 seconds). Text read from web pages may contain prompts that try to trick the AI.",
+    "note": "Agents can manage everything in the app but cannot read cookies, usernames or passwords; page screenshots still show what you see. Steps that cannot be undone (deleting forever, deleting proxies, clearing cookies, opening program files) need your approval in the app and are denied after 60 seconds. Text read from web pages may contain prompts that try to trick the AI.",
     "tabsLabel": "MCP sections",
     "tabSettings": "MCP settings for Claude and AI agents",
     "agents": {

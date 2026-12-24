@@ -18,7 +18,7 @@ import { freemem, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
-import { registerIpc } from './ipc'
+import { registerIpc, type BlankController, type LifecycleController } from './ipc'
 import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
 import { createCookieFlusher } from './cookie-flush'
 import { BlankBrowsers } from './blank-browsers'
@@ -492,50 +492,6 @@ void app.whenReady().then(() => {
   }
   typeIcons = setupTypeIcons(win, repo, notifyDataChanged)
   typeIcons.fillMissing()
-  const toolDeps: ToolDeps = {
-    repo,
-    tabs,
-    readText: async (accountId) => {
-      // World riêng: script của trang không chặn hay sửa được kết quả.
-      const r: unknown = await tabs
-        .webContentsOf(accountId)
-        .executeJavaScriptInIsolatedWorld(1001, [
-          {
-            code: '({ url: location.href, title: document.title, text: document.body ? document.body.innerText : "" })',
-          },
-        ])
-      const o = (r ?? {}) as Record<string, unknown>
-      const str = (v: unknown): string => (typeof v === 'string' ? v : '')
-      return { url: str(o.url), title: str(o.title), text: str(o.text) }
-    },
-    screenshot: async (accountId, size) => {
-      // Tab ẩn: chụp mà vẫn giữ trang ở trạng thái ẩn (trang không thấy visibilitychange).
-      // Giới hạn thời gian để một trang treo không giữ lệnh MCP mãi.
-      let img = await tabs.capture(accountId, (wc, hidden) =>
-        withTimeout(
-          wc.capturePage(undefined, hidden ? { stayHidden: true, stayAwake: true } : undefined),
-          SCREENSHOT_TIMEOUT_MS,
-          'could not capture the tab in time',
-        ),
-      )
-      if (img.isEmpty()) throw new Error('could not capture the tab')
-      const maxWidth = size === 'full' ? 1280 : 800
-      if (img.getSize().width > maxWidth) img = img.resize({ width: maxWidth })
-      return img.toJPEG(size === 'full' ? 80 : 60).toString('base64')
-    },
-    metrics: () => recorder.latest(),
-    approve: (message) => approvals.request(message),
-    isLocked: () => !security.isUnlocked(),
-    page: new PageControl({
-      target: (accountId) => tabs.webContentsOf(accountId),
-      uploadRoot: () => {
-        mkdirSync(downloadsDir, { recursive: true })
-        return downloadsDir
-      },
-      fs: { realpath, stat },
-    }),
-    downloads: () => downloads.list(),
-  }
   const settings = new Settings(db)
   // Chỉ khi chạy từ mã nguồn (e2e): rút ngắn "phút", chu kỳ kiểm tra và RAM máy để thử nhanh.
   const e2e = (name: string): number | undefined => {
@@ -808,6 +764,151 @@ void app.whenReady().then(() => {
     newSessionId: () => randomUUID(),
     changed: () => notifyDataChanged(),
   })
+  // Dùng chung cho giao diện (IPC) và AI (MCP).
+  const lifecycleController: LifecycleController = {
+    get: () => readLifecycleSettings((key) => settings.get(key)),
+    set: (value) => {
+      writeLifecycleSettings((key, v) => settings.set(key, v), value)
+      return readLifecycleSettings((key) => settings.get(key))
+    },
+    accountChanged: (account) => {
+      if (account.alwaysOn) tabs.ensureRunning(account.id)
+    },
+  }
+  const proxyService = createProxyService({
+    store: proxies,
+    manager,
+    dropFromBlanks: (ids) => {
+      const changed = blanks.dropProxies(ids)
+      if (changed.length > 0) tabs.refresh()
+      return changed
+    },
+    check: checkProxy,
+    readImportFile: async () => {
+      const result = await dialog.showOpenDialog(win, {
+        properties: ['openFile'],
+        filters: [{ name: 'Proxy (.txt)', extensions: ['txt', 'csv', 'list'] }],
+      })
+      const path = result.filePaths[0]
+      if (result.canceled || !path) return null
+      if ((await stat(path)).size > MAX_PROXY_FILE_BYTES)
+        throw new ValidationError('file', 'must be at most 1 MB')
+      return readFile(path, 'utf8')
+    },
+    writeExportFile: async (text) => {
+      const stamp = new Date().toISOString().slice(0, 10)
+      const result = await dialog.showSaveDialog(win, {
+        defaultPath: join(app.getPath('documents'), `tabby-proxy-${stamp}.txt`),
+        filters: [{ name: 'Text', extensions: ['txt'] }],
+      })
+      if (result.canceled || !result.filePath) return false
+      await writeFile(result.filePath, text, { encoding: 'utf8', mode: 0o600 })
+      return true
+    },
+    verifyPin: (pin) => security.verifyPin(pin),
+    retryAfterMs: () => vault.retryAfterMs(),
+    publish: publishProxies,
+  })
+  const blankController: BlankController = {
+    open: (typeId) => {
+      if (!repo.listAccountTypes().some((t) => t.id === typeId)) throw new NotFoundError()
+      const { id } = blanks.create(typeId)
+      tabs.open(id)
+      return id
+    },
+    save: async (browserId, pageId, typeId) => {
+      if (!blanks.get(browserId)?.pages.some((page) => page.id === pageId))
+        throw new NotFoundError()
+      const account = repo.createAccount({ typeId })
+      // Tài khoản đi tiếp bằng đúng proxy đã dùng để đăng nhập.
+      const { proxyId } = blanks.get(browserId)!
+      if (proxyId !== null) {
+        repo.updateAccounts([account.id], { proxyId })
+        publishProxies()
+      }
+      await blanks.link(browserId, pageId, typeId, account.id)
+      tabs.refresh()
+      return account.id
+    },
+    setProxy: async (browserId, proxyId) => {
+      if (!blanks.get(browserId)) throw new NotFoundError()
+      if (proxyId !== null) proxies.get(proxyId)
+      if (!blanks.setProxy(browserId, proxyId)) return
+      tabs.refresh()
+      await manager.accountsChanged([browserId])
+    },
+  }
+  const toolDeps: ToolDeps = {
+    repo,
+    tabs,
+    readText: async (accountId) => {
+      // World riêng: script của trang không chặn hay sửa được kết quả.
+      const r: unknown = await tabs
+        .webContentsOf(accountId)
+        .executeJavaScriptInIsolatedWorld(1001, [
+          {
+            code: '({ url: location.href, title: document.title, text: document.body ? document.body.innerText : "" })',
+          },
+        ])
+      const o = (r ?? {}) as Record<string, unknown>
+      const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+      return { url: str(o.url), title: str(o.title), text: str(o.text) }
+    },
+    screenshot: async (accountId, size) => {
+      // Tab ẩn: chụp mà vẫn giữ trang ở trạng thái ẩn (trang không thấy visibilitychange).
+      // Giới hạn thời gian để một trang treo không giữ lệnh MCP mãi.
+      let img = await tabs.capture(accountId, (wc, hidden) =>
+        withTimeout(
+          wc.capturePage(undefined, hidden ? { stayHidden: true, stayAwake: true } : undefined),
+          SCREENSHOT_TIMEOUT_MS,
+          'could not capture the tab in time',
+        ),
+      )
+      if (img.isEmpty()) throw new Error('could not capture the tab')
+      const maxWidth = size === 'full' ? 1280 : 800
+      if (img.getSize().width > maxWidth) img = img.resize({ width: maxWidth })
+      return img.toJPEG(size === 'full' ? 80 : 60).toString('base64')
+    },
+    metrics: () => recorder.latest(),
+    approve: (message) => approvals.request(message),
+    isLocked: () => !security.isUnlocked(),
+    page: new PageControl({
+      target: (accountId) => tabs.webContentsOf(accountId),
+      uploadRoot: () => {
+        mkdirSync(downloadsDir, { recursive: true })
+        return downloadsDir
+      },
+      fs: { realpath, stat },
+    }),
+    downloads: () => downloads.list(),
+    manage: {
+      updateAccounts: (ids, patch) => {
+        const changed = repo.updateAccounts(ids, patch)
+        for (const account of changed) lifecycleController.accountChanged(account)
+        if (patch.proxyId !== undefined)
+          void proxyService.accountsChanged(changed.map((account) => account.id))
+        return changed
+      },
+      refreshTypeIcon: (typeId) => typeIcons?.refresh(typeId),
+      setSecrets: (accountId, patch) => void security.setSecrets(accountId, patch),
+      importCookies: (browserId, records) => cookieEditor.importRecords(uidOf(browserId), records),
+      clearCookies: async (browserId) => {
+        const uid = uidOf(browserId)
+        const count = await cookieEditor.remove(uid, await cookieEditor.list(uid))
+        // Không để lại bản hoàn tác: người dùng không thấy lần xóa này ở hộp Cookie.
+        cookieEditor.forgetRemoved()
+        return count
+      },
+      openBlank: (typeId) => blankController.open(typeId),
+      saveBlank: (browserId, pageId, typeId) => blankController.save(browserId, pageId, typeId),
+      setBlankProxy: (browserId, proxyId) => blankController.setProxy(browserId, proxyId),
+      proxies: proxyService,
+      clearSiteData: (uids) => partitionCleaner.clear(uids),
+      downloads,
+      tabSettings: lifecycleController,
+      app: () => ({ version: app.getVersion(), update: updates.state() }),
+    },
+  }
   registerIpc(
     ipcMain,
     repo,
@@ -832,16 +933,7 @@ void app.whenReady().then(() => {
     },
     security,
     partitionCleaner,
-    {
-      get: () => readLifecycleSettings((key) => settings.get(key)),
-      set: (value) => {
-        writeLifecycleSettings((key, v) => settings.set(key, v), value)
-        return readLifecycleSettings((key) => settings.get(key))
-      },
-      accountChanged: (account) => {
-        if (account.alwaysOn) tabs.ensureRunning(account.id)
-      },
-    },
+    lifecycleController,
     downloads,
     {
       pickFile: () => (typeIcons ? typeIcons.pickFile() : Promise.resolve(null)),
@@ -907,40 +999,7 @@ void app.whenReady().then(() => {
       },
       clipboardText: async () => (await clipboard.readText()).slice(0, 2048),
     },
-    createProxyService({
-      store: proxies,
-      manager,
-      dropFromBlanks: (ids) => {
-        const changed = blanks.dropProxies(ids)
-        if (changed.length > 0) tabs.refresh()
-        return changed
-      },
-      check: checkProxy,
-      readImportFile: async () => {
-        const result = await dialog.showOpenDialog(win, {
-          properties: ['openFile'],
-          filters: [{ name: 'Proxy (.txt)', extensions: ['txt', 'csv', 'list'] }],
-        })
-        const path = result.filePaths[0]
-        if (result.canceled || !path) return null
-        if ((await stat(path)).size > MAX_PROXY_FILE_BYTES)
-          throw new ValidationError('file', 'must be at most 1 MB')
-        return readFile(path, 'utf8')
-      },
-      writeExportFile: async (text) => {
-        const stamp = new Date().toISOString().slice(0, 10)
-        const result = await dialog.showSaveDialog(win, {
-          defaultPath: join(app.getPath('documents'), `tabby-proxy-${stamp}.txt`),
-          filters: [{ name: 'Text', extensions: ['txt'] }],
-        })
-        if (result.canceled || !result.filePath) return false
-        await writeFile(result.filePath, text, { encoding: 'utf8', mode: 0o600 })
-        return true
-      },
-      verifyPin: (pin) => security.verifyPin(pin),
-      retryAfterMs: () => vault.retryAfterMs(),
-      publish: publishProxies,
-    }),
+    proxyService,
     accountImporter,
     createAccountExporter({
       listTypes: () => repo.listAccountTypes(),
@@ -964,35 +1023,7 @@ void app.whenReady().then(() => {
       },
       language: () => uiLanguage,
     }),
-    {
-      open: (typeId) => {
-        if (!repo.listAccountTypes().some((t) => t.id === typeId)) throw new NotFoundError()
-        const { id } = blanks.create(typeId)
-        tabs.open(id)
-        return id
-      },
-      save: async (browserId, pageId, typeId) => {
-        if (!blanks.get(browserId)?.pages.some((page) => page.id === pageId))
-          throw new NotFoundError()
-        const account = repo.createAccount({ typeId })
-        // Tài khoản đi tiếp bằng đúng proxy đã dùng để đăng nhập.
-        const { proxyId } = blanks.get(browserId)!
-        if (proxyId !== null) {
-          repo.updateAccounts([account.id], { proxyId })
-          publishProxies()
-        }
-        await blanks.link(browserId, pageId, typeId, account.id)
-        tabs.refresh()
-        return account.id
-      },
-      setProxy: async (browserId, proxyId) => {
-        if (!blanks.get(browserId)) throw new NotFoundError()
-        if (proxyId !== null) proxies.get(proxyId)
-        if (!blanks.setProxy(browserId, proxyId)) return
-        tabs.refresh()
-        await manager.accountsChanged([browserId])
-      },
-    },
+    blankController,
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()

@@ -16,6 +16,11 @@ export const MCP_INSTRUCTIONS = `Tabby runs many web accounts side by side, one 
 - open_account_tab returns ai_notes: the user's notes on how to work with that site. Read them first and follow them.
 - Tabs keep working in the background: use background: true to avoid switching the user's screen.
 - Find what you need with find_element (text, role or CSS selector) instead of reading the whole page; use get_page_elements only to explore.
+- If a result has load_error, the page failed to load: tell the user why (for example the proxy is down) instead of retrying blindly.
+- A tab can hold several pages: page tools work on the active page; see list_tabs, open_page, switch_page.
+- Blank browsers (negative account_id) are not accounts yet: open_blank_browser, sign in, then save_browser_account.
+- Usernames, passwords, 2FA secrets and cookies are write-only. Usernames show as [hidden username]; refer to accounts by ID and nickname.
+- Deleting moves things to the trash (restore_from_trash). Steps that cannot be undone ask the user in the app and fail after 60 seconds without an answer.
 - Page actions return a small screenshot: look at it instead of calling get_tab_screenshot.
 - To wait for a result, wait for the result itself with wait_for_element (e.g. selector "video" for a generated video, the reply, a new message) or wait_for_text, never for status words such as "idle". Short timeouts, call again if needed.
 - Chain known steps (type, press, click, wait) in one run_actions call.

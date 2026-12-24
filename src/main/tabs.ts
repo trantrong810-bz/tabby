@@ -71,18 +71,18 @@ export interface TabManagerDeps {
   failedLoadPage?(partition: string, errorCode: number, url: string): string | null
 }
 
-/** Trang lỗi proxy đang hiện thay cho địa chỉ nào (để ô địa chỉ và Tải lại dùng địa chỉ gốc). */
-const failedUrls = new WeakMap<WebContents, string>()
+/** Trang lỗi đang hiện thay cho địa chỉ nào, vì sao (ô địa chỉ và Tải lại dùng địa chỉ gốc). */
+const failedLoads = new WeakMap<WebContents, { url: string; reason: string }>()
 
 /** Địa chỉ hiện trên ô địa chỉ: trang lỗi proxy thì hiện địa chỉ gốc. */
 function shownUrl(wc: WebContents): string {
   const url = wc.getURL()
-  return url.startsWith(PROXY_ERROR_PREFIX) ? (failedUrls.get(wc) ?? url) : url
+  return url.startsWith(PROXY_ERROR_PREFIX) ? (failedLoads.get(wc)?.url ?? url) : url
 }
 
 /** Tải lại một trang; đang hiện trang lỗi proxy thì tải lại địa chỉ gốc. */
 function reloadWebContents(wc: WebContents): void {
-  const failed = wc.getURL().startsWith(PROXY_ERROR_PREFIX) ? failedUrls.get(wc) : undefined
+  const failed = wc.getURL().startsWith(PROXY_ERROR_PREFIX) ? failedLoads.get(wc)?.url : undefined
   if (failed) wc.loadURL(failed).catch(() => undefined)
   else wc.reload()
 }
@@ -627,6 +627,14 @@ export class TabManager {
     return shoot(view.webContents, !shown)
   }
 
+  /** Trang đang xem hiện trang lỗi: địa chỉ gốc và lý do; null nếu tải được hoặc chưa tải. */
+  loadError(accountId: number): { url: string; reason: string } | null {
+    const entry = this.tabs.get(accountId)
+    const wc = entry && activeView(entry)?.webContents
+    if (!wc?.getURL().startsWith(PROXY_ERROR_PREFIX)) return null
+    return failedLoads.get(wc) ?? null
+  }
+
   /** Ghi nhận tab vừa được AI dùng, để bộ quản lý không cho ngủ/đóng. Tab chưa mở thì bỏ qua. */
   touch(accountId: number): void {
     const entry = this.tabs.get(accountId)
@@ -638,7 +646,7 @@ export class TabManager {
     const view = activeView(entry)
     if (!view) {
       throw new TabUnloadedError(
-        `tab ${accountId} was closed to save memory: call switch_tab to load it again`,
+        `tab ${accountId} was closed to save memory: call open_account_tab with background: true to load it again`,
       )
     }
     if (entry.sleeping) this.wake(accountId)
@@ -707,16 +715,16 @@ export class TabManager {
       this.deps.onTitle?.(accountId, view.webContents.getURL(), title)
     })
     const wc = view.webContents
-    const showFailure = (code: number, url: string): void => {
+    const showFailure = (code: number, reason: string, url: string): void => {
       const replacement = this.deps.failedLoadPage?.(partition, code, url)
       if (!replacement) return
-      failedUrls.set(wc, url)
+      failedLoads.set(wc, { url, reason })
       wc.loadURL(replacement).catch(() => undefined)
     }
     wc.on(
       'did-fail-load',
-      (_event, code: number, _description: string, url: string, isMainFrame: boolean) => {
-        if (isMainFrame) showFailure(code, url)
+      (_event, code: number, reason: string, url: string, isMainFrame: boolean) => {
+        if (isMainFrame) showFailure(code, reason, url)
       },
     )
     wc.on('enter-html-full-screen', () => {
@@ -738,7 +746,9 @@ export class TabManager {
     }
     if (this.deps.prepareLoad) {
       // ERR_PROXY_CONNECTION_FAILED: chưa áp được proxy thì coi như proxy lỗi.
-      this.deps.prepareLoad(partition, wc).then(load, () => showFailure(-130, url))
+      this.deps
+        .prepareLoad(partition, wc)
+        .then(load, () => showFailure(-130, 'ERR_PROXY_CONNECTION_FAILED', url))
     } else load()
   }
 

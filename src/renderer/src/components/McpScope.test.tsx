@@ -125,6 +125,6 @@ describe('McpScope', () => {
   it('says when there are no types and shows the safety note', async () => {
     await setup([])
     expect(screen.getByText('Chưa có loại tài khoản nào.')).toBeTruthy()
-    expect(screen.getByText(/không đọc được cookie hay mật khẩu/)).toBeTruthy()
+    expect(screen.getByText(/không đọc được cookie, tên đăng nhập, mật khẩu/)).toBeTruthy()
   })
 })

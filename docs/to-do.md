@@ -18,9 +18,9 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Để xem xét sau
 
-- [ ] **Proxy, phần chưa làm** (proxy-dot-1): kiểm tra proxy tự động định kỳ; báo khi proxy chết lúc đang dùng (ngoài chấm "lỗi"); MCP chưa có tool proxy (AI không thấy, không đổi được proxy).
+- [ ] **Proxy, phần chưa làm** (proxy-dot-1): kiểm tra proxy tự động định kỳ; báo khi proxy chết lúc đang dùng (ngoài chấm "lỗi").
 
-- [ ] **PR #54 (hạn mức muse.ai) phải đổi số migration**: nhánh `feat/ql-tai-khoan-4` dùng migration 10 cho `muse_usage`, trùng số với `mcp_page_control` trên main (0.32.0); số 11 đã dùng cho `ai_notes` (0.33.0). Số 12 (proxy) và 13 (loại có sẵn) cũng đã dùng. Khi làm tiếp: chuyển thành migration 14 (hoặc số trống kế tiếp) với `CREATE TABLE IF NOT EXISTS` (máy chủ dự án đã có bảng này do chạy bản thử).
+- [ ] **PR #54 (hạn mức muse.ai) phải đổi số migration**: nhánh `feat/ql-tai-khoan-4` dùng migration 10 cho `muse_usage`, trùng số với `mcp_page_control` trên main (0.32.0); số 11 đã dùng cho `ai_notes` (0.33.0). Các số tới 18 cũng đã dùng. Khi làm tiếp: chuyển thành migration 19 (hoặc số trống kế tiếp) với `CREATE TABLE IF NOT EXISTS` (máy chủ dự án đã có bảng này do chạy bản thử).
 
 - [ ] **Thao tác trên trang, phần còn lại** (Muse đợt 1 chưa làm): dấu hiệu "AI đang thao tác" trên tab, thao tác trong iframe, kéo thả.
 - [ ] **AI điều khiển trang, đợt B** (học theo Claude in Chrome, chờ chủ dự án duyệt sau khi thử 0.33.0): đọc lỗi console và yêu cầu mạng của tab (không lộ cookie/header đăng nhập); mỗi loại chọn "hỏi trước mỗi lần" hoặc "tự duyệt", nút có chữ như Xóa/Gửi/Thanh toán/Đăng luôn hỏi; giới hạn trang được vào theo loại; dấu "AI đang thao tác" trên tab.

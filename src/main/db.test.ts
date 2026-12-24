@@ -102,7 +102,7 @@ describe('migration 2', () => {
       db.exec('PRAGMA user_version = 1')
       migrate(db)
       expect(Number(db.prepare('SELECT mcp_enabled FROM accounts').get()?.mcp_enabled)).toBe(1)
-      expect(Number(db.prepare('SELECT mcp_enabled FROM account_types').get()?.mcp_enabled)).toBe(0)
+      expect(Number(db.prepare('SELECT mcp_enabled FROM account_types').get()?.mcp_enabled)).toBe(1)
     } finally {
       db.close()
     }
@@ -280,14 +280,14 @@ describe('migration 7 (downloads)', () => {
 })
 
 describe('migration 10 (page control)', () => {
-  it('adds page control turned off for existing types', () => {
+  it('adds page control turned off for existing types (migration 18 turns it on)', () => {
     const db = new DatabaseSync(':memory:')
     try {
       db.exec('PRAGMA foreign_keys = ON')
       for (const m of MIGRATIONS.slice(0, 9)) db.exec(m)
       db.exec('PRAGMA user_version = 9')
       db.exec('UPDATE account_types SET mcp_enabled = 1')
-      migrate(db)
+      db.exec(MIGRATIONS[9]!)
       expect(MIGRATIONS.length).toBeGreaterThanOrEqual(10)
       const rows = db
         .prepare("SELECT mcp_page_control FROM account_types WHERE lower(name) <> 'muse'")
@@ -305,7 +305,7 @@ describe('migration 14 (Muse ready for AI)', () => {
     const db = new DatabaseSync(':memory:')
     try {
       db.exec('PRAGMA foreign_keys = ON')
-      migrate(db)
+      for (const m of MIGRATIONS.slice(0, 14)) db.exec(m)
       const rows = db
         .prepare(
           'SELECT name, mcp_enabled, mcp_page_control FROM account_types ORDER BY sort_order',
@@ -316,6 +316,27 @@ describe('migration 14 (Muse ready for AI)', () => {
         const on = r.name === 'Muse' ? 1 : 0
         expect(r).toEqual({ name: r.name, mcp_enabled: on, mcp_page_control: on })
       }
+    } finally {
+      db.close()
+    }
+  })
+})
+
+describe('migration 18 (AI on for every type)', () => {
+  it('turns on AI access and page control everywhere, but keeps accounts switched off', () => {
+    const db = new DatabaseSync(':memory:')
+    try {
+      db.exec('PRAGMA foreign_keys = ON')
+      migrate(db)
+      db.exec('UPDATE account_types SET mcp_enabled = 0, mcp_page_control = 0')
+      db.exec('PRAGMA user_version = 17')
+      db.exec(
+        "INSERT INTO accounts (type_id, uid, label, mcp_enabled, updated_at) VALUES (1, 'u', 'A', 0, 'now')",
+      )
+      migrate(db)
+      const types = db.prepare('SELECT mcp_enabled, mcp_page_control FROM account_types').all()
+      expect(types.every((t) => t.mcp_enabled === 1 && t.mcp_page_control === 1)).toBe(true)
+      expect(db.prepare('SELECT mcp_enabled FROM accounts').get()?.mcp_enabled).toBe(0)
     } finally {
       db.close()
     }
@@ -385,8 +406,7 @@ describe('ensureColumns (0.32.0 fix)', () => {
         expect(userVersion(db)).toBe(MIGRATIONS.length)
         const repo = createRepository(db)
         const types = repo.listAccountTypes()
-        expect(types.filter((t) => t.name !== 'Muse').every((t) => !t.mcpPageControl)).toBe(true)
-        expect(types.find((t) => t.name === 'Muse')?.mcpPageControl).toBe(true)
+        expect(types.every((t) => t.mcpPageControl)).toBe(true)
       } finally {
         db.close()
       }

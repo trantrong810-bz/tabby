@@ -9,11 +9,8 @@ Extension chạy bên trong Chrome và dùng API `chrome.debugger` của Chrome.
 ## Bật một lần
 
 1. Cài đặt › **MCP cho AI**: bật **MCP server**, chép đoạn cấu hình vào Claude Code hoặc Claude Desktop (như trước).
-2. Ở mục **Tài khoản agent được thấy**: tích loại **Muse**, rồi tích **Cho AI thao tác trên trang** ngay dưới nó.
-3. Muốn chặn riêng tài khoản nào thì bỏ tích tài khoản đó.
-4. (Từ 0.33.0) Viết **Ghi chú cho AI** cho loại Muse: mẫu và cách viết ở `docs/huong-dan-ghi-chu-ai.md`.
-
-Loại khác (Facebook…) vẫn tắt thao tác trên trang cho tới khi anh tích.
+2. Mọi loại đã bật sẵn cho AI (từ 2026-12-24), không phải tích gì. Không muốn AI thấy loại hay tài khoản nào thì bỏ tích ở mục **Tài khoản agent được thấy**; muốn AI chỉ xem, không bấm và gõ thì bỏ tích **Cho AI thao tác trên trang** dưới loại đó.
+3. (Từ 0.33.0) Viết **Ghi chú cho AI** cho loại Muse: mẫu và cách viết ở `docs/huong-dan-ghi-chu-ai.md`.
 
 ## Câu lệnh mẫu cho Claude
 
@@ -44,7 +41,7 @@ Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng 
 ## Giới hạn và an toàn
 
 - Chỉ tải lên được file nằm trong `Downloads\Tabby\` (và thư mục con). Muốn dùng ảnh khác thì chép vào đó trước.
-- Ô mật khẩu trên trang không bao giờ trả giá trị cho AI. Không có tool đọc cookie hay mật khẩu đã lưu.
+- Ô mật khẩu trên trang không bao giờ trả giá trị cho AI. Không có tool đọc cookie, tên đăng nhập hay mật khẩu đã lưu. AI còn quản lý được tài khoản, proxy, Thùng rác…: xem `docs/huong-dan-ghi-chu-ai.md`.
 - Chữ đọc từ trang là nội dung không tin cậy (trang có thể chứa câu lừa AI); tool đánh dấu rõ điều này.
 - Chưa làm: thao tác trong khung nhúng (iframe), kéo thả, dấu hiệu "AI đang thao tác" trên tab.
 - Tab đang ẩn sau tab khác vẫn thao tác và chụp ảnh được (từ 0.33.0). Tab đã bị đóng để trả RAM thì Claude mở lại bằng `open_account_tab` với `background: true`.

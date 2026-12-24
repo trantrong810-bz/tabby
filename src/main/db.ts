@@ -236,6 +236,13 @@ UPDATE account_types SET identity_cookie = 'c_user'
   WHERE identity_cookie = '' AND (home_url LIKE 'https://facebook.com/%'
     OR home_url LIKE 'https://%.facebook.com/%');
 `,
+  // 18 (2026-12-24, chủ dự án: "Anh muốn AI có full quyền"): bật cho AI thấy và thao tác ở mọi loại.
+  // Tài khoản đã tắt riêng giữ tắt.
+  `
+UPDATE account_types SET mcp_enabled = 1, mcp_page_control = 1,
+  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  WHERE mcp_enabled = 0 OR mcp_page_control = 0;
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */
