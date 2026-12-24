@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.55.0 — 2026-12-25
+
+- Khi AI đang dùng một tab, app hiện rõ ở mọi màn: bảng nổi góc dưới phải ghi AI đang dùng tab nào và đang làm gì, có thể thu nhỏ, kéo đi chỗ khác, bấm tên để tới tab đó
+- Danh sách trình duyệt riêng có biểu tượng AI đứng trước chấm xanh; tab trang AI đang dùng được khoanh lại
+- Trong trang AI đang dùng có viền bao quanh và dòng báo ở giữa phía trên: màu cam là AI đang điều khiển, màu xám là AI chỉ xem
+- Có nút Dừng AI cho từng tab hoặc mọi tab: AI không đọc hay bấm được gì ở tab đó cho tới khi bạn bấm "Cho AI tiếp tục" hoặc mở lại app
+
 ## 0.54.1 — 2026-12-25
 
 - Sửa lỗi Claude Desktop báo MCP đang tắt dù Tabby đã bật sẵn MCP
