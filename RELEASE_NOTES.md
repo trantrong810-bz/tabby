@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.54.0 — 2026-12-24
+
+- Quản lý tài khoản có thêm cột "Cho AI sử dụng (MCP)": tick hoặc bỏ tick để cho hay không cho AI sử dụng từng tài khoản, tài khoản mới được tick sẵn
+- Chuột phải vào các tài khoản đang chọn để cho hoặc không cho AI sử dụng cùng lúc
+- Chữ (i) cạnh tên cột nhắc rằng AI không đọc được thông tin đăng nhập đã lưu và chỉ điều khiển theo chỉ định của bạn
+- Màn "Tài khoản agent được thấy" trong Cài đặt giờ là bảng theo loại tài khoản, gọn hơn; bấm vào ghi chú cho AI để xem hết và sửa
+
 ## 0.53.0 — 2026-12-24
 
 - AI (Claude và agent nối qua MCP) giờ làm được gần như mọi việc trong app: sửa loại và tài khoản, mở nhiều trang, trình duyệt "Trống", proxy, Thùng rác, file tải về. AI vẫn không đọc được cookie, tên đăng nhập và mật khẩu.
