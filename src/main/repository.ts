@@ -122,7 +122,9 @@ export function createRepository(db: DatabaseSync): Repository {
 
       const result = db
         .prepare(
-          'INSERT INTO account_types (name, home_url, color, identity_cookie, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+          // Loại mới bật sẵn cho AI (chủ dự án, 2026-12-24).
+          `INSERT INTO account_types (name, home_url, color, identity_cookie, sort_order, updated_at,
+             mcp_enabled, mcp_page_control) VALUES (?, ?, ?, ?, ?, ?, 1, 1)`,
         )
         .run(
           input.name,

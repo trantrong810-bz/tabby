@@ -29,7 +29,7 @@ describe('createRepository', () => {
     ])
   })
 
-  it('creates an account type with mapped fields, next sort_order, mcp_enabled false', () => {
+  it('creates an account type with mapped fields, next sort_order, mcp_enabled true', () => {
     const created = repo.createAccountType({ name: 'Zalo', homeUrl: 'https://chat.zalo.me' })
 
     expect(created.id).toBeGreaterThan(0)
@@ -39,7 +39,7 @@ describe('createRepository', () => {
     expect(created.icon).toBeNull()
     expect(created.autoIcon).toBeNull()
     expect(created.sortOrder).toBe(8)
-    expect(created.mcpEnabled).toBe(false)
+    expect(created.mcpEnabled).toBe(true)
     expect(created.updatedAt).toBe(new Date(created.updatedAt).toISOString())
   })
 
@@ -86,7 +86,7 @@ describe('createRepository', () => {
 
   it('maps mcp_enabled 0/1 to boolean', () => {
     const created = repo.createAccountType({ name: 'A', homeUrl: 'https://a.example' })
-    expect(created.mcpEnabled).toBe(false)
+    expect(created.mcpEnabled).toBe(true)
 
     db.prepare(
       `INSERT INTO account_types (name, home_url, color, sort_order, mcp_enabled, updated_at)
@@ -326,12 +326,13 @@ describe('createRepository', () => {
 })
 
 describe('MCP switches', () => {
-  it('turn MCP on for a type, on by default for new accounts, and off per account', () => {
+  it('are on by default for types and accounts, and off per type or account', () => {
     const repo = createRepository(openDatabase(':memory:'))
     const type = repo.createAccountType({ name: 'T', homeUrl: 'https://x/', color: null })
-    expect(type.mcpEnabled).toBe(false)
+    expect(type.mcpEnabled).toBe(true)
     const acc = repo.createAccount({ typeId: type.id, nickname: 'A', username: null })
     expect(acc.mcpEnabled).toBe(true)
+    expect(repo.setAccountTypeMcp(type.id, false).mcpEnabled).toBe(false)
     expect(repo.setAccountTypeMcp(type.id, true).mcpEnabled).toBe(true)
     expect(repo.setAccountMcp(acc.id, false).mcpEnabled).toBe(false)
     expect(() => repo.setAccountMcp(999, true)).toThrow(NotFoundError)
@@ -348,13 +349,14 @@ describe('MCP switches', () => {
     expect(() => repo.setAccountTypeAiNotes(999, 'x')).toThrow(NotFoundError)
   })
 
-  it('turn page control on and off per type, off by default', () => {
+  it('turn page control on and off per type, on by default', () => {
     const repo = createRepository(openDatabase(':memory:'))
     const type = repo.createAccountType({ name: 'T', homeUrl: 'https://x/', color: null })
-    expect(type.mcpPageControl).toBe(false)
+    expect(type.mcpPageControl).toBe(true)
+    expect(repo.setAccountTypePageControl(type.id, false).mcpPageControl).toBe(false)
     const on = repo.setAccountTypePageControl(type.id, true)
     expect(on.mcpPageControl).toBe(true)
-    expect(on.mcpEnabled).toBe(false)
+    expect(on.mcpEnabled).toBe(true)
     expect(repo.listAccountTypes().find((t) => t.id === type.id)?.mcpPageControl).toBe(true)
     expect(repo.setAccountTypePageControl(type.id, false).mcpPageControl).toBe(false)
     expect(() => repo.setAccountTypePageControl(999, true)).toThrow(NotFoundError)

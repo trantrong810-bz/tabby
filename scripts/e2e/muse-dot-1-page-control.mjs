@@ -80,7 +80,7 @@ const ids = await page.evaluate(async (homeUrl) => {
   const t = await window.api.createAccountType({ name: 'Muse thử', homeUrl, color: null })
   const a = await window.api.createAccount({ typeId: t.id, nickname: 'M1', username: null })
   const b = await window.api.createAccount({ typeId: t.id, nickname: 'M2', username: null })
-  await window.api.setAccountTypeMcp(t.id, true)
+  await window.api.setAccountTypePageControl(t.id, false)
   await window.api.setMcpEnabled(true)
   await window.api.openTab(a.id)
   return { type: t.id, a: a.id, b: b.id }
@@ -100,7 +100,7 @@ const call = async (name, args = {}) => {
 }
 const text = async (id = ids.a) => (await call('get_tab_text', { account_id: id })).json().page_text
 const tools = (await client.listTools()).tools.map((t) => t.name)
-check('28 tools listed', tools.length === 28, String(tools.length))
+check('page tools listed', tools.includes('get_page_elements'), String(tools.length))
 
 await call('wait_for_text', { account_id: ids.a, text: 'Tạo video', timeout_seconds: 20 })
 let r = await call('get_page_elements', { account_id: ids.a })

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.53.0 — 2026-12-24
+
+### Developer
+
+- Add 30 MCP tools (58 in total) in `src/main/mcp/manage-tools.ts`; shared visibility rules move to `src/main/mcp/scope.ts`
+- MCP: account results no longer return `username`; every text result and error is scrubbed of usernames; search ignores them
+- MCP: tab tools accept blank browsers (negative ids) and report failed loads as `load_error`
+- Migration 18 turns on AI access and page control for every account type; new types start with both on
+
+### Commits
+
+#### Features
+
+- 22e9dc3 feat(mcp): add a filter that hides usernames from results
+- f58357b feat(mcp)!: let AI agents manage everything in the app
+
 ## 0.52.0 — 2026-12-24
 
 ### Developer

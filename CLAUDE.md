@@ -19,7 +19,7 @@ Chủ dự án chốt 2026-12-24: "luôn update MCP khi thay đổi code". Áp d
 
 1. **Lúc lập kế hoạch**: `docs/plans/<đợt>.md` có mục `## Ảnh hưởng MCP`, ghi tool nào phải thêm, sửa hoặc bỏ. Không có tool nào thì ghi rõ vì sao (vd chỉ đổi màu).
 2. **Cập nhật ngay trong PR đó**, không để sang đợt sau: tool, mô tả tool, `MCP_INSTRUCTIONS` (`src/main/mcp/server.ts`), test và tài liệu `docs/huong-dan-*-ai.md` nếu có nhắc tới. Tính năng mới mà AI dùng được thì có tool đi kèm.
-3. **Giữ giới hạn an toàn**: không tool nào trả mật khẩu, 2FA, cookie, mã truy cập; AI chỉ thấy loại và tài khoản được bật; xóa phải được duyệt; mọi lần gọi có nhật ký. Tính năng chạm vào các thứ này thì không đưa vào MCP, trừ khi chủ dự án cho phép.
+3. **Giữ giới hạn an toàn** (sửa 2026-12-24, AI có toàn quyền trừ các mục này): không tool nào trả mật khẩu, 2FA, cookie, tên đăng nhập, mã truy cập (chỉ ghi được); AI chỉ thấy loại và tài khoản được bật (bật sẵn); việc không hoàn tác được phải hỏi trên app, chuyển vào Thùng rác thì không; mọi lần gọi có nhật ký. Tính năng chạm vào các thứ này thì không đưa vào MCP, trừ khi chủ dự án cho phép.
 4. **Mô tả PR** có mục `## MCP`; báo cáo cuối đợt nói MCP đã đổi gì.
 
 ## Bắt buộc: ghi vào repo, không ghi vào bộ nhớ dự án
@@ -45,6 +45,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-23: **thanh bên là danh sách trình duyệt riêng** (0.49.0, `docs/plans/thanh-ben-danh-sach.md`): không còn dòng loại, xếp theo số, icon loại trước ID; loại quản lý ở Quản lý tài khoản › Loại tài khoản.
 - 2026-12-24: **nút proxy và cookie ở mọi trình duyệt riêng** (`docs/plans/proxy-moi-trinh-duyet.md`), kể cả "Trống"; "Trống" có icon loại; thanh bên: nền xanh là đang mở, viền xanh là đang chọn, không còn nút trong hàng; Quản lý proxy sửa ngay trong ô.
 - 2026-12-24: **"Tên hiển thị" của tài khoản đổi thành "Tên gợi nhớ"** (`docs/plans/ten-goi-nho.md`): code và MCP là `nickname`, cột trong SQLite vẫn là `label`.
+- 2026-12-24: **AI toàn quyền qua MCP** (`docs/plans/mcp-toan-quyen.md`), trừ đọc cookie, tên đăng nhập, mật khẩu: 58 tool, mọi loại bật sẵn (migration 18); tool quản lý ở `src/main/mcp/manage-tools.ts`, phạm vi AI thấy ở `src/main/mcp/scope.ts`.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
@@ -52,7 +53,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 
 ## File chỉ Claude được sửa
 DeepSeek hay agent khác **không được sửa** các file này; cần thay đổi thì ghi vào báo cáo để Claude làm:
-`src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`, `src/main/mcp/controller.ts` (token), `src/main/vault.ts`, `src/main/lock-snapshot.ts`, `src/main/lock-overlay.ts`, `src/main/type-icons.ts`, `src/main/type-icons-setup.ts`, `src/main/secrets.ts`, `src/main/security.ts`, `src/main/clipboard.ts`, `src/main/totp.ts`, `src/main/cookies.ts`, `src/main/google-signin.ts`, `src/main/page-control.ts`, `src/main/debugger-lease.ts`, `src/main/proxies.ts`, `src/main/proxy-store.ts`, `src/main/proxy-service.ts`, `src/main/proxy-check.ts`, `src/main/proxy-error-page.ts`.
+`src/shared/*`, `src/main/app-url.ts`, `src/main/window-options.ts`, `src/preload/index.ts`, `src/renderer/src/env.d.ts`, `src/main/partitions.ts`, phần `setWindowOpenHandler`/quyền trong `src/main/tabs.ts`, kiểm tra đầu vào trong `src/main/ipc.ts`, `src/main/mcp/server.ts`, `src/main/mcp/tools.ts`, `src/main/mcp/manage-tools.ts`, `src/main/mcp/scope.ts` (lọc quyền), `src/main/mcp/approval.ts`, `src/main/mcp/audit.ts`, `src/main/mcp/controller.ts` (token), `src/main/vault.ts`, `src/main/lock-snapshot.ts`, `src/main/lock-overlay.ts`, `src/main/type-icons.ts`, `src/main/type-icons-setup.ts`, `src/main/secrets.ts`, `src/main/security.ts`, `src/main/clipboard.ts`, `src/main/totp.ts`, `src/main/cookies.ts`, `src/main/google-signin.ts`, `src/main/page-control.ts`, `src/main/debugger-lease.ts`, `src/main/proxies.ts`, `src/main/proxy-store.ts`, `src/main/proxy-service.ts`, `src/main/proxy-check.ts`, `src/main/proxy-error-page.ts`.
 
 ## Đọc gì
 0. `docs/quy-tac-lam-viec.md` — quy tắc chủ dự án đã dặn và bài học kỹ thuật. Đọc đầu mỗi phiên.
@@ -75,7 +76,7 @@ DeepSeek hay agent khác **không được sửa** các file này; cần thay đ
 - Thùng rác có khôi phục; chọn nhiều để xóa/khôi phục hàng loạt.
 - Có thể không dùng mã PIN (mặc định khi cài mới, quyết định 2026-12-21): khóa dữ liệu do Windows giữ (`safeStorage`/DPAPI), app mở thẳng, không khóa. Khi dùng PIN: mật khẩu duy nhất là mã PIN 6 số (không có mật khẩu chính), mọi chỗ nhập/đổi PIN dùng chung một hộp thoại 6 ô số, không có nút Hủy; khi app đang khóa có thể mở bằng 3 tên đăng nhập đã lưu (có thể tắt); sai 5 lần → chờ, thời gian chờ tăng dần.
 - Giao diện tiếng Việt + tiếng Anh (i18next).
-- MCP server trên 127.0.0.1 (token) cho Claude/AI agent: quản lý, tab, đọc trang; bật sẵn (từ 0.37.0, máy đã tự tắt thì giữ tắt), bật theo loại/tài khoản, không lộ cookie/mật khẩu, xóa phải duyệt, có nhật ký. Thao tác trên trang (bấm, gõ, tải lên, chờ, tải về) bật riêng theo loại, tắt mặc định trừ loại Muse (0.32.0, `docs/huong-dan-muse-ai.md`; Muse bật sẵn từ 0.37.0).
+- MCP server trên 127.0.0.1 (token) cho Claude/AI agent, bật sẵn (từ 0.37.0, máy đã tự tắt thì giữ tắt): làm được gần như mọi việc trong app và thao tác trên trang; mọi loại bật sẵn, tắt được theo loại/tài khoản; không đọc được cookie, tên đăng nhập, mật khẩu; việc không hoàn tác được phải duyệt; có nhật ký (`docs/huong-dan-ghi-chu-ai.md`, `docs/huong-dan-muse-ai.md`).
 
 ## Ngoài phạm vi (cố ý)
 Giả mạo dấu vân tay trình duyệt, xoay IP (proxy cố định từng tài khoản thì được, 0.34.0), bot tự động hóa để lách phát hiện của nền tảng. Ngoại lệ duy nhất: trang đăng nhập Google xưng là Firefox để Google cho đăng nhập (`src/main/google-signin.ts`, quyết định 2026-12-21, U2 thay U1).

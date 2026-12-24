@@ -1,6 +1,6 @@
 # Ghi chú cho AI: dùng Tabby với mọi trang
 
-Từ 0.33.0, mỗi loại tài khoản có ô **Ghi chú cho AI** (Cài đặt › MCP cho AI, dưới tên loại đã bật). AI đọc ghi chú này mỗi khi mở tab của loại đó (`open_account_tab` trả về `ai_notes`). Phần riêng của từng trang (bấm vào đâu, dấu hiệu "xong" là gì) nằm ở đây, **không nằm trong code**: thêm trang mới chỉ cần bật loại, tích "Cho AI thao tác trên trang" và viết vài dòng.
+Từ 0.33.0, mỗi loại tài khoản có ô **Ghi chú cho AI** (Cài đặt › MCP cho AI, dưới tên loại). AI đọc ghi chú này mỗi khi mở tab của loại đó (`open_account_tab` trả về `ai_notes`). Phần riêng của từng trang (bấm vào đâu, dấu hiệu "xong" là gì) nằm ở đây, **không nằm trong code**: thêm trang mới chỉ cần thêm loại (đã bật sẵn cho AI) và viết vài dòng.
 
 ## Viết ghi chú thế nào
 
@@ -8,7 +8,7 @@ Từ 0.33.0, mỗi loại tài khoản có ô **Ghi chú cho AI** (Cài đặt �
 - Nói **dấu hiệu xong là phần tử kết quả**, không phải chữ trạng thái. Ví dụ "xong khi có thẻ video", không phải "chờ chữ idle".
 - Nếu biết bộ chọn CSS ổn định (xem bằng chuột phải › Kiểm tra trong Chrome) thì ghi vào; AI dùng nó với `find_element` / `wait_for_element`.
 - Ghi điều AI không được làm (vd "không bấm Đăng nếu anh chưa duyệt nội dung").
-- Ghi chú chỉ anh sửa được trong app; AI không tự sửa ghi chú.
+- Từ 2026-12-24 AI cũng sửa được ghi chú này (`update_account_type`), nên có thể nhờ AI viết giúp sau khi nó làm thử trên trang.
 
 ## Ghi chú mẫu
 
@@ -58,6 +58,25 @@ Học theo cách extension Claude in Chrome làm:
 | Tab AI đang dùng không bị ngủ hay đóng | tự động |
 
 Hướng dẫn chung cho AI được gửi lúc kết nối (phần `instructions` của MCP server), nên mọi agent nối vào Tabby đều biết các cách trên.
+
+## AI quản lý app được những gì
+
+Từ 2026-12-24 AI làm được gần như mọi việc trong app (chủ dự án: "Anh muốn AI có full quyền. Chỉ trừ quyền đọc cookie, tên đăng nhập, mật khẩu").
+
+| Nhóm | Tool |
+|---|---|
+| Tab và trang | `open_page`, `switch_page`, `close_page`, `go_back`, `go_forward`, `reload_tab`, `zoom_tab` |
+| Trình duyệt "Trống" | `open_blank_browser`, `save_browser_account`, `switch_browser_account` |
+| Loại, tài khoản | `update_account_type`, `reorder_account_types`, `update_accounts`, `delete_accounts` |
+| Chỉ ghi, không đọc lại được | `set_account_secrets` (mật khẩu, 2FA), `import_cookies` |
+| Thùng rác | `list_trash`, `restore_from_trash`, `delete_forever` |
+| Proxy | `list_proxies`, `create_proxy`, `update_proxy`, `delete_proxies`, `check_proxies`, `set_proxy` |
+| App | `control_download`, `get_tab_settings`, `update_tab_settings`, `get_app_info` |
+
+- **Hỏi anh trên app trước** (hết 60 giây thì từ chối): xóa vĩnh viễn, xóa proxy, xóa cookie, mở file chạy được, xóa loại có tài khoản đang ẩn với AI. Chuyển vào Thùng rác thì không hỏi.
+- **Tên đăng nhập bị che** thành `[hidden username]` trong mọi kết quả dạng chữ. Ảnh chụp trang thì không che được: trang hiện tên đăng nhập thì AI thấy trong ảnh.
+- **AI đọc được ghi chú và nhãn của tài khoản**: đừng ghi mật khẩu vào ghi chú.
+- **Không có trong MCP**: xuất/nhập CSV và file proxy, mã PIN và khóa app, cài đặt của chính MCP.
 
 ## Nối AI agent vào Tabby
 

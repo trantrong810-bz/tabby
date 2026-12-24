@@ -1,15 +1,40 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import type { DownloadEntry } from '../../shared/types'
+import type {
+  BulkAccountPatch,
+  CookieRecord,
+  DownloadEntry,
+  ProxyInput,
+  ProxyServer,
+  TabLifecycleSettings,
+} from '../../shared/types'
 import { openDatabase } from '../db'
 import { createRepository } from '../repository'
 import type { ApprovalResult } from './approval'
 import type { AuditRecord } from './audit'
 import { callTool, DATA_TOOLS, MAX_PAGE_TEXT, TOOLS, type ToolDeps, visibleScope } from './tools'
 
+function proxyRow(id: number, input: Partial<ProxyInput> = {}): ProxyServer {
+  return {
+    id,
+    name: input.name ?? `Proxy ${id}`,
+    protocol: input.protocol ?? 'http',
+    host: input.host ?? '10.0.0.1',
+    port: input.port ?? 8080,
+    username: input.username ?? 'proxyuser',
+    hasPassword: input.password !== null,
+    notes: '',
+    status: 'unknown',
+    exitIp: null,
+    latencyMs: null,
+    checkedAt: null,
+    accountCount: 2,
+  } as ProxyServer
+}
+
 function setup(answer: ApprovalResult = 'allowed') {
   const repo = createRepository(openDatabase(':memory:'))
-  // Loại có sẵn (Muse bật sẵn cho AI từ migration 14) không tính trong các test này.
+  // Loại có sẵn (bật sẵn cho AI từ migration 18) không tính trong các test này.
   for (const t of repo.listAccountTypes()) repo.setAccountTypeMcp(t.id, false)
   const fb = repo.createAccountType({
     name: 'Facebook',
@@ -17,12 +42,14 @@ function setup(answer: ApprovalResult = 'allowed') {
     color: null,
   })
   const muse = repo.createAccountType({ name: 'muse', homeUrl: 'https://muse.ai/', color: null })
-  repo.setAccountTypeMcp(fb.id, true)
+  repo.setAccountTypeMcp(muse.id, false)
+  repo.setAccountTypePageControl(fb.id, false)
   const a1 = repo.createAccount({ typeId: fb.id, nickname: 'FB 1', username: 'a@x.vn' })
   const a2 = repo.createAccount({ typeId: fb.id, nickname: 'FB 2', username: null })
   const m1 = repo.createAccount({ typeId: muse.id, nickname: 'Muse 1', username: null })
   repo.setAccountMcp(a2.id, false)
   const open = new Set<number>([a1.id, a2.id, m1.id])
+  const blankTypes = new Map<number, number>()
   const tabOpen = vi.fn((id: number) => void open.add(id))
   const readText = vi.fn(() =>
     Promise.resolve({ url: 'https://x/', title: 'T', text: 'a'.repeat(MAX_PAGE_TEXT + 5) }),
@@ -71,6 +98,67 @@ function setup(answer: ApprovalResult = 'allowed') {
   )
   const downloadList: DownloadEntry[] = []
   const clock = { t: Date.parse('2026-12-21T10:00:00Z') }
+  const tabCalls = {
+    openPage: vi.fn(() => 7),
+    activatePage: vi.fn(),
+    closePage: vi.fn(),
+    goBack: vi.fn(),
+    goForward: vi.fn(),
+    reload: vi.fn(),
+    zoom: vi.fn(),
+    switchAccount: vi.fn((from: number, to: number) => {
+      open.delete(from)
+      open.add(to)
+    }),
+    loadError: vi.fn((): { url: string; reason: string } | null => null),
+  }
+  const proxyRows: ProxyServer[] = []
+  const manage = {
+    updateAccounts: vi.fn((ids: number[], patch: BulkAccountPatch) =>
+      repo.updateAccounts(ids, patch),
+    ),
+    refreshTypeIcon: vi.fn(),
+    setSecrets: vi.fn(),
+    importCookies: vi.fn((_id: number, records: CookieRecord[]) =>
+      Promise.resolve({ imported: records.length, failed: 0 }),
+    ),
+    clearCookies: vi.fn(() => Promise.resolve(3)),
+    openBlank: vi.fn((typeId: number) => {
+      blankTypes.set(-1, typeId)
+      open.add(-1)
+      return -1
+    }),
+    saveBlank: vi.fn((_browser: number, _page: number, typeId: number) =>
+      Promise.resolve(repo.createAccount({ typeId }).id),
+    ),
+    setBlankProxy: vi.fn(() => Promise.resolve()),
+    proxies: {
+      list: () => proxyRows,
+      create: vi.fn((input: ProxyInput) => proxyRow(9, input)),
+      update: vi.fn((id: number, input: ProxyInput) => Promise.resolve(proxyRow(id, input))),
+      remove: vi.fn((ids: number[]) => Promise.resolve(ids.length)),
+      check: vi.fn(() => Promise.resolve(proxyRows)),
+    },
+    clearSiteData: vi.fn(() => Promise.resolve()),
+    downloads: {
+      pause: vi.fn(),
+      resume: vi.fn(),
+      cancel: vi.fn(),
+      remove: vi.fn(),
+      showInFolder: vi.fn(),
+      open: vi.fn(() => Promise.resolve()),
+    },
+    tabSettings: {
+      get: () => ({
+        sleepAfterMinutes: 20,
+        closeAfterMinutes: 60,
+        ramCapPercent: 70,
+        rotationMinutes: 5,
+      }),
+      set: vi.fn((s: TabLifecycleSettings) => s),
+    },
+    app: () => ({ version: '1.2.3', update: null }),
+  }
   const deps: ToolDeps = {
     repo,
     tabs: {
@@ -78,15 +166,17 @@ function setup(answer: ApprovalResult = 'allowed') {
         activeId: m1.id,
         tabs: [...open].map((id) => ({
           id,
-          blank: null,
+          blank: blankTypes.has(id)
+            ? { typeId: blankTypes.get(id)!, proxyId: null, saved: {} }
+            : null,
           status: 'running' as const,
           url: 'https://x/',
           title: 't',
           loading: false,
           canGoBack: false,
           canGoForward: false,
-          pages: [],
-          activePageId: 0,
+          pages: [{ id: 5, home: true, url: 'https://x/', title: 't', loading: false }],
+          activePageId: 5,
           slot: 1,
           zoom: 1,
         })),
@@ -99,7 +189,9 @@ function setup(answer: ApprovalResult = 'allowed') {
       has: (id: number) => open.has(id),
       ensureRunning,
       touch,
+      ...tabCalls,
     },
+    manage,
     readText,
     screenshot,
     metrics: () => null,
@@ -144,6 +236,10 @@ function setup(answer: ApprovalResult = 'allowed') {
     touch,
     navigate,
     screenshot,
+    tabCalls,
+    manage,
+    proxyRows,
+    open,
   }
 }
 
@@ -202,27 +298,65 @@ describe('MCP tools', () => {
     expect((await run('list_account_types')).res.isError).toBeUndefined()
   })
 
-  it('never return notes, tags or secret flags', async () => {
+  it('list only visible accounts, without username, uid, cookies or internal flags', async () => {
     const { run, repo, a1 } = setup()
-    repo.updateAccount(a1.id, { notes: 'ghi chú riêng', tags: ['vip'] })
-    const text = (await run('list_accounts')).text
-    expect(text).not.toMatch(/ghi chú|vip|notes|tags|hasPassword|hasTotp/)
-  })
-
-  it('list only visible accounts, without uid, cookies or internal flags', async () => {
-    const { run, a1 } = setup()
-    const { json } = await run('list_accounts')
+    repo.updateAccount(a1.id, { notes: 'Đăng nhập a@x.vn', tags: ['vip'] })
+    const { json, text } = await run('list_accounts')
     expect(json()).toEqual([
-      {
+      expect.objectContaining({
         id: a1.id,
         type_id: a1.typeId,
-        name: `#${a1.id} (FB 1) - a@x.vn`,
+        name: `#${a1.id} (FB 1)`,
         nickname: 'FB 1',
-        username: 'a@x.vn',
-      },
+        notes: 'Đăng nhập [hidden username]',
+        tags: ['vip'],
+        has_username: true,
+      }),
     ])
+    expect(text).not.toMatch(/a@x\.vn|uid|mcp/)
     const types = (await run('list_account_types')).json()
     expect(JSON.stringify(types)).not.toMatch(/uid|mcp|cookie/i)
+  })
+
+  it('hide usernames in page text, tab titles and errors, and never match them in search', async () => {
+    const { run, deps, repo, fb, a1 } = setup()
+    repo.setAccountTypePageControl(fb.id, true)
+    deps.readText = () =>
+      Promise.resolve({
+        url: 'https://x/?u=a%40x.vn',
+        title: 'Hộp thư (A@X.vn)',
+        text: `${'b'.repeat(94)} a@x.vn đuôi`,
+      })
+    // Cắt ở giữa tên đăng nhập cũng không lộ một phần.
+    const page = await run('get_tab_text', { account_id: a1.id, max_chars: 100 })
+    expect(page.text).not.toMatch(/a@x|a%40x/i)
+    deps.page.click = () => Promise.reject(new Error('no a@x.vn'))
+    expect((await run('click_element', { account_id: a1.id, ref: 0 })).text).toBe(
+      'Error: no [hidden username]',
+    )
+    expect((await run('search_accounts', { query: 'a@x' })).json()).toEqual([])
+    expect((await run('search_accounts', { query: 'fb 1' })).json()).toHaveLength(1)
+  })
+
+  it('report a page that failed to load', async () => {
+    const { run, a1, tabCalls } = setup()
+    tabCalls.loadError.mockReturnValue({ url: 'https://x.vn/', reason: 'ERR_NAME_NOT_RESOLVED' })
+    const expected = { load_error: 'ERR_NAME_NOT_RESOLVED' }
+    for (const [name, args] of [
+      ['open_account_tab', {}],
+      ['navigate_tab', { url: 'https://x.vn/' }],
+    ] as const)
+      expect((await run(name, { account_id: a1.id, ...args })).json()).toMatchObject({
+        loaded: false,
+        url: 'https://x.vn/',
+        ...expected,
+      })
+    expect((await run('get_tab_text', { account_id: a1.id })).json()).toMatchObject({
+      source_url: 'https://x.vn/',
+      ...expected,
+    })
+    const tabs = (await run('list_tabs')).json() as { tabs: unknown[] }
+    expect(tabs.tabs[0]).toMatchObject(expected)
   })
 
   it('treat hidden accounts as not found for every account tool', async () => {
@@ -272,21 +406,29 @@ describe('MCP tools', () => {
     expect(String(small.page_text)).toHaveLength(100)
   })
 
-  it('delete only after approval and log a denial', async () => {
-    const ok = setup('allowed')
-    await ok.run('delete_account', { account_id: ok.a1.id })
-    expect(ok.repo.listAccounts().map((a) => a.id)).not.toContain(ok.a1.id)
-    expect(ok.changed).toHaveBeenCalled()
+  it('delete to the trash without asking', async () => {
+    const { run, repo, a1, changed, approve } = setup('denied')
+    await run('delete_account', { account_id: a1.id })
+    expect(repo.listTrash().accounts.map((a) => a.id)).toEqual([a1.id])
+    expect(changed).toHaveBeenCalled()
+    expect(approve).not.toHaveBeenCalled()
+  })
 
+  it('ask before deleting a type with hidden accounts, and log a denial', async () => {
     for (const answer of ['denied', 'timeout'] as const) {
       const no = setup(answer)
-      const { res, text } = await no.run('delete_account', { account_id: no.a1.id })
+      const { res, text } = await no.run('delete_account_type', { type_id: no.fb.id })
       expect(res.isError).toBe(true)
       expect(text).toMatch(/^Denied/)
       expect(no.repo.listAccounts().map((a) => a.id)).toContain(no.a1.id)
-      expect(no.audit.at(-1)).toMatchObject({ tool: 'delete_account', result: 'denied' })
+      expect(no.audit.at(-1)).toMatchObject({ tool: 'delete_account_type', result: 'denied' })
       expect(no.changed).not.toHaveBeenCalled()
     }
+    const yes = setup('denied')
+    yes.repo.setAccountMcp(yes.a2.id, true)
+    await yes.run('delete_account_type', { type_id: yes.fb.id })
+    expect(yes.approve).not.toHaveBeenCalled()
+    expect(yes.repo.listAccountTypes().map((t) => t.id)).not.toContain(yes.fb.id)
   })
 
   it('create an account type that is visible to MCP and accounts only in visible types', async () => {
@@ -471,8 +613,12 @@ describe('MCP tools', () => {
   })
 
   it('have no tool that reads cookies, passwords or sessions', () => {
-    const names = TOOLS.map((t) => t.name).join(' ')
-    expect(names).not.toMatch(/cookie|password|session|storage|eval|script/i)
+    const names = TOOLS.map((t) => t.name)
+    // Cookie chỉ có nhập và xóa; mật khẩu và 2FA chỉ có đặt.
+    expect(
+      names.filter((n) => /cookie|password|secret|session|storage|eval|script/i.test(n)),
+    ).toEqual(['set_account_secrets', 'import_cookies', 'clear_cookies'])
+    expect(new Set(names).size).toBe(names.length)
     expect([...DATA_TOOLS].every((n) => TOOLS.some((t) => t.name === n))).toBe(true)
   })
 
@@ -615,5 +761,216 @@ describe('MCP tools', () => {
       download: { id: number }
     }
     expect(r.download.id).toBe(8)
+  })
+})
+
+describe('MCP management tools', () => {
+  it('drive the pages of an open tab', async () => {
+    const { run, a1, tabCalls, page } = setup()
+    const opened = await run('open_page', { account_id: a1.id, url: 'https://x.vn/' })
+    expect(opened.json()).toMatchObject({ page_id: 7, loaded: true })
+    expect(tabCalls.openPage).toHaveBeenCalledWith(a1.id, 'https://x.vn/', false)
+    page.waitForLoad.mockClear()
+    await run('open_page', { account_id: a1.id, url: 'https://x.vn/', background: true })
+    expect(page.waitForLoad).not.toHaveBeenCalled()
+    await run('switch_page', { account_id: a1.id, page_id: 5 })
+    expect(tabCalls.activatePage).toHaveBeenCalledWith(a1.id, 5)
+    await run('close_page', { account_id: a1.id, page_id: 5 })
+    expect(tabCalls.closePage).toHaveBeenCalledWith(a1.id, 5)
+    await run('reload_tab', { account_id: a1.id })
+    expect(tabCalls.reload).toHaveBeenCalledWith(a1.id)
+    expect((await run('go_back', { account_id: a1.id })).text).toMatch(/no page to go back/)
+    expect((await run('zoom_tab', { account_id: a1.id, action: 'in' })).json()).toEqual({ zoom: 1 })
+    const bad = await run('open_page', { account_id: a1.id, url: 'file:///C:/x' })
+    expect(bad.res.isError).toBe(true)
+  })
+
+  it('keep every new tool away from hidden accounts, types and their blank browsers', async () => {
+    const { run, manage, tabCalls, a2, m1, muse, open } = setup()
+    for (const id of [a2.id, m1.id, 999]) {
+      for (const [name, args] of [
+        ['open_page', { account_id: id, url: 'https://x/' }],
+        ['reload_tab', { account_id: id }],
+        ['switch_browser_account', { account_id: id, to_account_id: id }],
+        ['set_account_secrets', { account_id: id, password: 'x' }],
+        ['import_cookies', { account_id: id, cookies: '[]' }],
+        ['clear_cookies', { account_id: id }],
+        ['set_proxy', { account_id: id, proxy_id: null }],
+        ['update_accounts', { account_ids: [id], notes: 'x' }],
+        ['delete_accounts', { account_ids: [id] }],
+      ] as const) {
+        const { res, text } = await run(name, args)
+        expect(res.isError, name).toBe(true)
+        expect(text, name).toMatch(/not found/)
+      }
+    }
+    manage.openBlank(muse.id)
+    expect(open.has(-1)).toBe(true)
+    expect((await run('close_tab', { account_id: -1 })).text).toMatch(/not found/)
+    expect((await run('update_account_type', { type_id: muse.id, name: 'x' })).res.isError).toBe(
+      true,
+    )
+    expect(manage.updateAccounts).not.toHaveBeenCalled()
+    expect(manage.setSecrets).not.toHaveBeenCalled()
+    expect(manage.clearCookies).not.toHaveBeenCalled()
+    expect(tabCalls.reload).not.toHaveBeenCalled()
+  })
+
+  it('open a blank browser, work in it and save it as an account', async () => {
+    const { run, repo, fb, manage, changed } = setup()
+    const opened = (await run('open_blank_browser', { type_id: fb.id })).json()
+    expect(opened).toMatchObject({ account_id: -1, loaded: true })
+    const tabs = (await run('list_tabs')).json() as { tabs: { account_id: number }[] }
+    expect(tabs.tabs.find((t) => t.account_id === -1)).toMatchObject({
+      browser: 'blank',
+      type_id: fb.id,
+    })
+    expect((await run('get_tab_text', { account_id: -1 })).res.isError).toBeUndefined()
+    const saved = (await run('save_browser_account', { account_id: -1 })).json()
+    expect(manage.saveBlank).toHaveBeenCalledWith(-1, 5, fb.id)
+    expect(saved).toMatchObject({ type_id: fb.id })
+    expect(changed).toHaveBeenCalled()
+    await run('set_proxy', { account_id: -1, proxy_id: null })
+    expect(manage.setBlankProxy).toHaveBeenCalledWith(-1, null)
+    expect(repo.listAccounts(fb.id)).toHaveLength(3)
+  })
+
+  it('switch the account of an open browser', async () => {
+    const { run, repo, a1, a2, tabCalls } = setup()
+    repo.setAccountMcp(a2.id, true)
+    const r = await run('switch_browser_account', { account_id: a1.id, to_account_id: a2.id })
+    expect(tabCalls.switchAccount).toHaveBeenCalledWith(a1.id, a2.id)
+    expect(r.json()).toMatchObject({ account_id: a2.id, loaded: true })
+  })
+
+  it('change a type, all or nothing', async () => {
+    const { run, repo, fb, manage } = setup()
+    const bad = await run('update_account_type', { type_id: fb.id, name: 'Mới', icon_bg: 'red' })
+    expect(bad.res.isError).toBe(true)
+    expect(repo.listAccountTypes().find((t) => t.id === fb.id)?.name).toBe('Facebook')
+    const r = await run('update_account_type', {
+      type_id: fb.id,
+      name: 'FB',
+      home_url: 'https://m.facebook.com/',
+      ai_notes: 'Ghi chú',
+      icon: 'lucide:store',
+    })
+    expect(r.json()).toMatchObject({ name: 'FB', ai_notes: 'Ghi chú' })
+    expect(manage.refreshTypeIcon).toHaveBeenCalledWith(fb.id)
+    expect(repo.listAccountTypes().find((t) => t.id === fb.id)?.icon).toBe('lucide:store')
+  })
+
+  it('reorder visible types and keep hidden ones in place', async () => {
+    const { run, repo, fb, muse } = setup()
+    const last = repo.createAccountType({ name: 'Z', homeUrl: 'https://z.vn/', color: null })
+    const before = repo.listAccountTypes().map((t) => t.id)
+    expect((await run('reorder_account_types', { type_ids: [fb.id] })).res.isError).toBe(true)
+    await run('reorder_account_types', { type_ids: [last.id, fb.id] })
+    const after = repo.listAccountTypes().map((t) => t.id)
+    expect(after.indexOf(muse.id)).toBe(before.indexOf(muse.id))
+    expect(after.indexOf(last.id)).toBe(before.indexOf(fb.id))
+    expect(after.indexOf(fb.id)).toBe(before.indexOf(last.id))
+  })
+
+  it('change many accounts at once', async () => {
+    const { run, a1, muse, manage } = setup()
+    const r = await run('update_accounts', {
+      account_ids: [a1.id],
+      add_tags: ['vip'],
+      always_on: true,
+      idle: { sleep_after_minutes: 5, close_after_minutes: 10 },
+    })
+    expect(r.json()).toEqual([
+      expect.objectContaining({ tags: ['vip'], always_on: true, sleep_after_minutes: 5 }),
+    ])
+    expect(manage.updateAccounts).toHaveBeenCalledTimes(1)
+    for (const patch of [{ type_id: muse.id }, { proxy_id: 99 }, {}])
+      expect((await run('update_accounts', { account_ids: [a1.id], ...patch })).res.isError).toBe(
+        true,
+      )
+  })
+
+  it('write secrets and cookies without returning them', async () => {
+    const { run, a1, manage } = setup()
+    const secrets = await run('set_account_secrets', { account_id: a1.id, password: 'S3cret!pw' })
+    expect(manage.setSecrets).toHaveBeenCalledWith(a1.id, { password: 'S3cret!pw' })
+    expect(secrets.text).not.toContain('S3cret!pw')
+    const cookies = JSON.stringify([{ name: 'sid', value: 'v4lue', domain: '.facebook.com' }])
+    const r = await run('import_cookies', { account_id: a1.id, cookies })
+    expect(r.json()).toEqual({ imported: 1, failed: 0 })
+    expect((await run('clear_cookies', { account_id: a1.id })).json()).toEqual({
+      deleted_cookies: 3,
+    })
+    const denied = setup('denied')
+    await denied.run('clear_cookies', { account_id: denied.a1.id })
+    expect(denied.manage.clearCookies).not.toHaveBeenCalled()
+  })
+
+  it('list, restore and delete forever only what is visible in the trash', async () => {
+    const { run, repo, a1, a2, m1, manage, approve } = setup()
+    for (const a of [a1, a2, m1]) repo.removeAccount(a.id)
+    const trash = (await run('list_trash')).json() as { accounts: { id: number }[] }
+    expect(trash.accounts.map((a) => a.id)).toEqual([a1.id])
+    for (const id of [a2.id, m1.id])
+      expect((await run('restore_from_trash', { account_ids: [id] })).res.isError).toBe(true)
+    expect((await run('restore_from_trash', {})).res.isError).toBe(true)
+    expect((await run('restore_from_trash', { account_ids: [a1.id] })).json()).toEqual({
+      restored: 1,
+    })
+    expect((await run('delete_forever', { account_ids: [a1.id] })).res.isError).toBe(true)
+    repo.removeAccount(a1.id)
+    expect(approve).not.toHaveBeenCalled()
+    await run('delete_forever', { account_ids: [a1.id] })
+    expect(approve).toHaveBeenCalledTimes(1)
+    expect(manage.clearSiteData).toHaveBeenCalledWith([a1.uid])
+
+    const no = setup('denied')
+    no.repo.removeAccount(no.a1.id)
+    expect((await no.run('delete_forever', { account_ids: [no.a1.id] })).text).toMatch(/^Denied/)
+    expect(no.repo.listTrash().accounts).toHaveLength(1)
+  })
+
+  it('manage proxies without showing or leaking their login', async () => {
+    const { run, a1, proxyRows, manage, approve } = setup()
+    proxyRows.push(proxyRow(3))
+    const list = await run('list_proxies')
+    expect(list.json()).toEqual([expect.objectContaining({ id: 3, has_login: true })])
+    expect(list.text).not.toContain('proxyuser')
+    await run('update_proxy', { proxy_id: 3, notes: 'x' })
+    expect(manage.proxies.update.mock.calls[0]![1]).toMatchObject({ username: 'proxyuser' })
+    expect(manage.proxies.update.mock.calls[0]![1]).not.toHaveProperty('password')
+    // Đổi địa chỉ máy chủ thì bỏ đăng nhập cũ: không gửi mật khẩu đã lưu tới máy lạ.
+    await run('update_proxy', { proxy_id: 3, host: 'evil.example' })
+    expect(manage.proxies.update.mock.calls[1]![1]).toMatchObject({ username: '', password: null })
+    await run('create_proxy', { protocol: 'socks5', host: 'p.vn', port: 1080, username: 'u' })
+    expect(manage.proxies.create).toHaveBeenCalled()
+    expect((await run('check_proxies')).json()).toHaveLength(1)
+    expect((await run('set_proxy', { account_id: a1.id, proxy_id: 4 })).text).toMatch(/not found/)
+    expect((await run('delete_proxies', { proxy_ids: [3] })).json()).toEqual({ deleted: 1 })
+    expect(approve).toHaveBeenCalledTimes(1)
+  })
+
+  it('control downloads of visible accounts and ask before opening a program', async () => {
+    const { run, a1, m1, downloadList, manage, approve } = setup('denied')
+    downloadList.push(download(1, a1.id), download(2, m1.id))
+    downloadList.push(download(3, a1.id, { dangerous: true }))
+    await run('control_download', { download_id: 1, action: 'open' })
+    expect(manage.downloads.open).toHaveBeenCalledWith(1, false)
+    expect(approve).not.toHaveBeenCalled()
+    const hidden = await run('control_download', { download_id: 2, action: 'remove' })
+    expect(hidden.text).toMatch(/not found/)
+    const denied = await run('control_download', { download_id: 3, action: 'open' })
+    expect(denied.text).toMatch(/^Denied/)
+    expect(manage.downloads.open).toHaveBeenCalledTimes(1)
+  })
+
+  it('read and change tab settings and show the app version', async () => {
+    const { run, manage } = setup()
+    await run('update_tab_settings', { sleep_after_minutes: 30 })
+    expect(manage.tabSettings.set).toHaveBeenCalledWith(
+      expect.objectContaining({ sleepAfterMinutes: 30, closeAfterMinutes: 60 }),
+    )
+    expect((await run('update_tab_settings', { sleep_after_minutes: 90 })).res.isError).toBe(true)
+    expect((await run('get_app_info')).json()).toEqual({ version: '1.2.3', update: null })
   })
 })

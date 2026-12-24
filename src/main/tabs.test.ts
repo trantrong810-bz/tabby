@@ -772,8 +772,14 @@ describe('TabManager with a per-account proxy', () => {
     expect(wc.url).toMatch(/^data:text\/html;charset=utf-8,proxy-error:/)
     // Ô địa chỉ vẫn hiện địa chỉ gốc; Tải lại thì thử lại địa chỉ gốc.
     expect(tabs.snapshot().tabs[0]!.url).toBe('https://www.facebook.com/')
+    expect(tabs.loadError(1)).toEqual({
+      url: 'https://www.facebook.com/',
+      reason: 'ERR_PROXY_CONNECTION_FAILED',
+    })
     tabs.reload(1)
     expect(wc.loadURL).toHaveBeenLastCalledWith('https://www.facebook.com/')
+    expect(tabs.loadError(1)).toBeNull()
+    expect(tabs.loadError(99)).toBeNull()
   })
 
   it('replaces a main-frame proxy failure with the error page', async () => {

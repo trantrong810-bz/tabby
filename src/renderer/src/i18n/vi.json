@@ -195,7 +195,7 @@
     "copy": "Sao chép",
     "copied": "Đã sao chép",
     "scope": "Tài khoản agent được thấy",
-    "scopeHint": "Bật theo loại; trong loại đã bật có thể tắt riêng từng tài khoản.",
+    "scopeHint": "Mọi loại bật sẵn. Bỏ tích loại hoặc từng tài khoản mà bạn không muốn agent thấy.",
     "noTypes": "Chưa có loại tài khoản nào.",
     "pageControl": "Cho AI thao tác trên trang",
     "pageControlHint": "AI được bấm, gõ, cuộn và tải file lên trang.",
@@ -211,7 +211,7 @@
     "tool": "Lệnh",
     "args": "Tham số",
     "result": "Kết quả",
-    "note": "Agent không đọc được cookie hay mật khẩu. Xóa phải được bạn cho phép trên app (hết 60 giây thì từ chối). Chữ đọc từ trang web có thể chứa câu lừa AI.",
+    "note": "Agent quản lý được mọi thứ trong app nhưng không đọc được cookie, tên đăng nhập, mật khẩu; ảnh chụp trang thì vẫn hiện như bạn thấy. Việc không hoàn tác được (xóa vĩnh viễn, xóa proxy, xóa cookie, mở file chạy được) phải được bạn cho phép trên app, hết 60 giây thì từ chối. Chữ đọc từ trang web có thể chứa câu lừa AI.",
     "tabsLabel": "Các mục MCP",
     "tabSettings": "Cài đặt MCP cho Claude và AI agent",
     "agents": {
