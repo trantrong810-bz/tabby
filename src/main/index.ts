@@ -19,7 +19,12 @@ import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { registerIpc, type BlankController, type LifecycleController } from './ipc'
-import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
+import {
+  addMcpColumnOnce,
+  addProxyColumnOnce,
+  readAccountColumns,
+  writeAccountColumns,
+} from './account-columns'
 import { createCookieFlusher } from './cookie-flush'
 import { BlankBrowsers } from './blank-browsers'
 import { createCookieEditor, createCookieReader } from './cookies'
@@ -529,6 +534,10 @@ void app.whenReady().then(() => {
     },
   })
   addProxyColumnOnce(
+    (key) => settings.get(key),
+    (key, value) => settings.set(key, value),
+  )
+  addMcpColumnOnce(
     (key) => settings.get(key),
     (key, value) => settings.set(key, value),
   )

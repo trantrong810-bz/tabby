@@ -42,8 +42,12 @@ export interface RowContext {
   cookiesFor?: (id: number) => number | null
   /** Tên loại (cột Loại). */
   typeNameFor?: (typeId: number) => string
-  /** Loại (để vẽ icon ở cột Loại). */
-  typeFor?: (typeId: number) => Pick<AccountType, 'name' | 'icon' | 'autoIcon'> | undefined
+  /** Loại (vẽ icon ở cột Loại; `mcpEnabled` false thì khóa ô cột MCP). */
+  typeFor?: (
+    typeId: number,
+  ) =>
+    | (Pick<AccountType, 'name' | 'icon' | 'autoIcon'> & Partial<Pick<AccountType, 'mcpEnabled'>>)
+    | undefined
   /** Proxy của tài khoản (cột Proxy, bộ lọc Proxy); undefined nếu không có hoặc chưa tải. */
   proxyFor?: (proxyId: number) => Pick<ProxyServer, 'id' | 'name' | 'status'> | undefined
   /** Thứ tự của loại trên thanh bên (để thứ tự mặc định giống thanh bên: theo loại, rồi trong loại). */
@@ -140,6 +144,8 @@ function sortValue(
     }
     case 'alwaysOn':
       return account.alwaysOn ? 0 : 1
+    case 'mcp':
+      return account.mcpEnabled ? 0 : 1
     case 'cookies':
       return ctx.cookiesFor?.(account.id) ?? null
     case 'secrets':

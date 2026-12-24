@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { addProxyColumnOnce, readAccountColumns, writeAccountColumns } from './account-columns'
+import {
+  addMcpColumnOnce,
+  addProxyColumnOnce,
+  readAccountColumns,
+  writeAccountColumns,
+} from './account-columns'
 import { DEFAULT_ACCOUNT_COLUMNS } from '../shared/account-columns'
 
 function store() {
@@ -63,5 +68,28 @@ describe('addProxyColumnOnce', () => {
     addProxyColumnOnce(s.get, s.set)
     expect(s.map.has('accountColumns')).toBe(false)
     expect(readAccountColumns(s.get)).toContain('proxy')
+  })
+})
+
+describe('addMcpColumnOnce', () => {
+  it('inserts the MCP column after "always on" once', () => {
+    const s = store()
+    writeAccountColumns(s.set, ['id', 'alwaysOn', 'cookies'])
+    addMcpColumnOnce(s.get, s.set)
+    expect(readAccountColumns(s.get)).toEqual(['id', 'alwaysOn', 'mcp', 'cookies'])
+    writeAccountColumns(s.set, ['id', 'alwaysOn'])
+    addMcpColumnOnce(s.get, s.set)
+    expect(readAccountColumns(s.get)).toEqual(['id', 'alwaysOn'])
+  })
+
+  it('goes last when "always on" is hidden, and leaves default columns alone', () => {
+    const s = store()
+    writeAccountColumns(s.set, ['id', 'status'])
+    addMcpColumnOnce(s.get, s.set)
+    expect(readAccountColumns(s.get)).toEqual(['id', 'status', 'mcp'])
+    const fresh = store()
+    addMcpColumnOnce(fresh.get, fresh.set)
+    expect(fresh.map.has('accountColumns')).toBe(false)
+    expect(readAccountColumns(fresh.get)).toContain('mcp')
   })
 })

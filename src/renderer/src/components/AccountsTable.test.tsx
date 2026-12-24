@@ -24,6 +24,8 @@ async function setup(
     cookies?: Record<number, number>
     appliesTo?: (account: Account, key: AccountColumnKey) => boolean
     typeNames?: Record<number, string>
+    /** Loại đang tắt cho AI. */
+    typeMcpOff?: number[]
     initialScrollTop?: number
     onScrollChange?: (top: number) => void
     widths?: Partial<Record<AccountColumnKey, number>>
@@ -34,6 +36,7 @@ async function setup(
     onSort: vi.fn(),
     onSelection: vi.fn(),
     onToggleAlwaysOn: vi.fn(),
+    onToggleMcp: vi.fn(),
     onDelete: vi.fn(),
     onSaveCell: vi.fn().mockResolvedValue(undefined),
     onMenu: vi.fn(),
@@ -70,7 +73,12 @@ async function setup(
           typeNameFor: (id) => props.typeNames?.[id] ?? '',
           typeFor: (id) =>
             props.typeNames?.[id]
-              ? { name: props.typeNames[id], icon: null, autoIcon: null }
+              ? {
+                  name: props.typeNames[id],
+                  icon: null,
+                  autoIcon: null,
+                  mcpEnabled: !props.typeMcpOff?.includes(id),
+                }
               : undefined,
           appliesTo: props.appliesTo,
         }}
@@ -124,6 +132,50 @@ describe('AccountsTable', () => {
     expect(onToggleAlwaysOn).toHaveBeenCalledWith(expect.objectContaining({ id: 13 }))
     await user.dblClick(on)
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('shows "Cho AI sử dụng (MCP)" as a box that toggles right in the table', async () => {
+    const { user, onToggleMcp } = await setup({
+      columns: ['id', 'mcp'],
+      accounts: [makeAccount(12), makeAccount(13, { mcpEnabled: false })],
+      typeNames: { 1: 'Facebook' },
+    })
+    const on = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: /^Cho AI sử dụng \(MCP\): #12/,
+    })
+    const off = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: /^Cho AI sử dụng \(MCP\): #13/,
+    })
+    expect([on.checked, off.checked]).toEqual([true, false])
+    expect([on.disabled, off.disabled]).toEqual([false, false])
+    expect(on.closest('td')?.className).toContain('col-check')
+    await user.click(off)
+    expect(onToggleMcp).toHaveBeenCalledWith(expect.objectContaining({ id: 13 }))
+    await user.dblClick(on)
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('explains in the MCP header that AI never reads sign-in details, without sorting', async () => {
+    const { user, onSort } = await setup({ columns: ['id', 'mcp'] })
+    await user.click(screen.getByRole('button', { name: 'Về cột Cho AI sử dụng (MCP)' }))
+    expect(screen.getByRole('tooltip').textContent).toMatch(
+      /không bao giờ đọc được thông tin đăng nhập.*theo chỉ định/,
+    )
+    expect(onSort).not.toHaveBeenCalled()
+  })
+
+  it('locks the MCP box while the type is off for AI, keeping the account choice', async () => {
+    const { user, onToggleMcp } = await setup({
+      columns: ['id', 'mcp'],
+      accounts: [makeAccount(12)],
+      typeNames: { 1: 'Facebook' },
+      typeMcpOff: [1],
+    })
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: /^Cho AI sử dụng/ })
+    expect([box.checked, box.disabled]).toEqual([true, true])
+    expect(screen.getByTitle(/^Loại Facebook đang tắt cho AI/).contains(box)).toBe(true)
+    await user.click(box)
+    expect(onToggleMcp).not.toHaveBeenCalled()
   })
 
   it('draws only the rows in view for 1000 accounts', async () => {

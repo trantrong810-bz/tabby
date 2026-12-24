@@ -1,17 +1,15 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Account, AccountType } from '../../../shared/types'
-import { accountDisplayName } from '../../../shared/account-name'
+import type { AccountType } from '../../../shared/types'
 import { MAX_AI_NOTES } from '../../../shared/validation'
+import { TypeIcon } from './TypeIcon'
 
 export interface McpScopeProps {
   types: AccountType[]
-  accounts: Account[]
   onSetTypeMcp: (typeId: number, enabled: boolean) => void
   onSetTypePageControl: (typeId: number, enabled: boolean) => void
   /** Lưu khi rời ô và chữ đã đổi. */
   onSetTypeAiNotes: (typeId: number, notes: string) => void
-  onSetAccountMcp: (accountId: number, enabled: boolean) => void
 }
 
 /** Ô "Ghi chú cho AI" của một loại: giữ chữ đang gõ, lưu khi rời ô nếu đã đổi. */
@@ -31,6 +29,7 @@ function AiNotesField({ type, onSave }: { type: AccountType; onSave: (notes: str
         maxLength={MAX_AI_NOTES}
         spellCheck={false}
         autoComplete="off"
+        autoFocus
         aria-label={`${t('mcp.aiNotes')}: ${type.name}`}
         aria-describedby={`${id}-hint`}
         placeholder={t('mcp.aiNotesPlaceholder')}
@@ -47,72 +46,110 @@ function AiNotesField({ type, onSave }: { type: AccountType; onSave: (notes: str
   )
 }
 
-/** Tab "Tài khoản agent được thấy": bật MCP theo loại/tài khoản, thao tác trên trang, ghi chú cho AI. */
+/** Tab "Tài khoản agent được thấy": bảng bật MCP, thao tác trên trang, ghi chú theo loại (từng tài khoản: cột ở Quản lý tài khoản). */
 export function McpScope({
   types,
-  accounts,
   onSetTypeMcp,
   onSetTypePageControl,
   onSetTypeAiNotes,
-  onSetAccountMcp,
 }: McpScopeProps) {
   const { t } = useTranslation()
+  const [openId, setOpenId] = useState<number | null>(null)
+
   return (
     <section className="mcp-settings">
       <p>{t('mcp.scopeHint')}</p>
       {types.length === 0 ? (
         <p>{t('mcp.noTypes')}</p>
       ) : (
-        <div className="mcp-scope">
-          {types.map((type) => (
-            <div key={type.id}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={type.mcpEnabled}
-                  onChange={(event) => onSetTypeMcp(type.id, event.target.checked)}
-                />
-                <span>{type.name}</span>
-              </label>
-              <label className="mcp-page-control">
-                <input
-                  type="checkbox"
-                  aria-label={`${t('mcp.pageControl')}: ${type.name}`}
-                  aria-describedby={`mcp-page-control-hint-${type.id}`}
-                  checked={type.mcpPageControl}
-                  disabled={!type.mcpEnabled}
-                  onChange={(event) => onSetTypePageControl(type.id, event.target.checked)}
-                />
-                <span>{t('mcp.pageControl')}</span>
-              </label>
-              <p id={`mcp-page-control-hint-${type.id}`} className="mcp-page-control-hint">
-                {t('mcp.pageControlHint')}
-              </p>
-              {type.mcpEnabled && (
-                <AiNotesField
-                  key={`${type.id}:${type.aiNotes}`}
-                  type={type}
-                  onSave={(notes) => onSetTypeAiNotes(type.id, notes)}
-                />
-              )}
-              <div>
-                {accounts
-                  .filter((account) => account.typeId === type.id)
-                  .map((account) => (
-                    <label key={account.id}>
-                      <input
-                        type="checkbox"
-                        checked={account.mcpEnabled}
-                        disabled={!type.mcpEnabled}
-                        onChange={(event) => onSetAccountMcp(account.id, event.target.checked)}
-                      />
-                      <span>{accountDisplayName(account)}</span>
-                    </label>
-                  ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <>
+          <table className="mcp-scope" aria-label={t('mcp.scope')}>
+            <thead>
+              <tr>
+                <th scope="col" className="num">
+                  {t('mcp.colNo')}
+                </th>
+                <th scope="col">{t('mcp.colType')}</th>
+                <th scope="col" className="col-check">
+                  {t('mcp.colVisible')}
+                </th>
+                <th scope="col" className="col-check">
+                  {t('mcp.colPage')}
+                </th>
+                <th scope="col">{t('mcp.aiNotes')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {types.map((type, index) => {
+                const open = type.mcpEnabled && openId === type.id
+                const firstLine = (type.aiNotes.split('\n')[0] ?? '').trim()
+                return (
+                  <Fragment key={type.id}>
+                    <tr>
+                      <td className="num">{index + 1}</td>
+                      <td>
+                        <span className="table-type">
+                          <TypeIcon type={type} />
+                          <span>{type.name}</span>
+                        </span>
+                      </td>
+                      <td className="col-check">
+                        <input
+                          type="checkbox"
+                          className="table-check"
+                          aria-label={`${t('mcp.colVisible')}: ${type.name}`}
+                          checked={type.mcpEnabled}
+                          onChange={(event) => {
+                            const enabled = event.target.checked
+                            onSetTypeMcp(type.id, enabled)
+                            if (!enabled && openId === type.id) setOpenId(null)
+                          }}
+                        />
+                      </td>
+                      <td className="col-check">
+                        <input
+                          type="checkbox"
+                          className="table-check"
+                          aria-label={`${t('mcp.colPage')}: ${type.name}`}
+                          checked={type.mcpPageControl}
+                          disabled={!type.mcpEnabled}
+                          onChange={(event) => onSetTypePageControl(type.id, event.target.checked)}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="link-button mcp-scope-notes"
+                          aria-label={`${t('mcp.aiNotes')}: ${type.name}`}
+                          aria-expanded={open}
+                          title={type.aiNotes || undefined}
+                          disabled={!type.mcpEnabled}
+                          onClick={() =>
+                            setOpenId((current) => (current === type.id ? null : type.id))
+                          }
+                        >
+                          {firstLine || t('mcp.aiNotesAdd')}
+                        </button>
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr className="mcp-notes-row">
+                        <td colSpan={5}>
+                          <AiNotesField
+                            key={type.id}
+                            type={type}
+                            onSave={(notes) => onSetTypeAiNotes(type.id, notes)}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}
+            </tbody>
+          </table>
+          <p className="mcp-page-control-hint">{t('mcp.pageControlHint')}</p>
+        </>
       )}
 
       <p className="mcp-note">{t('mcp.note')}</p>
