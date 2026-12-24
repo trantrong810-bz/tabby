@@ -29,7 +29,7 @@ const account = (id: number, typeId: number, label: string, extra: Partial<Accou
     id,
     typeId,
     uid: `u${id}`,
-    label,
+    nickname: label,
     username: null,
     notes: '',
     tags: [],

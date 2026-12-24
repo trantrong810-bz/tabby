@@ -295,7 +295,7 @@ export function createAccountImporter(deps: AccountImportDeps): AccountImporter 
       try {
         account = deps.createAccount({
           typeId: type.id,
-          label: r.label,
+          nickname: r.nickname,
           username: r.username === '' ? null : r.username,
           notes: r.notes,
           tags: [],

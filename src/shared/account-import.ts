@@ -35,14 +35,14 @@ export const IMPORT_COLUMN_COUNT = 7
 export const IMPORT_HEADERS = {
   vi: [
     'Stt',
-    'Tên hiển thị (không bắt buộc)',
+    'Tên gợi nhớ (không bắt buộc)',
     'Loại',
     'Tên đăng nhập',
     'Mật khẩu',
     'Ghi chú',
     'Cookies (JSON)',
   ],
-  en: ['No.', 'Display name (optional)', 'Type', 'Username', 'Password', 'Notes', 'Cookies (JSON)'],
+  en: ['No.', 'Nickname (optional)', 'Type', 'Username', 'Password', 'Notes', 'Cookies (JSON)'],
 } as const
 const ERROR_HEADER = { vi: 'Lỗi', en: 'Error' } as const
 const EXAMPLE_WORD = { vi: 'Ví dụ', en: 'Example' } as const
@@ -312,7 +312,7 @@ export function parseImportRows(text: unknown, types: readonly AccountType[]): P
     const row: ParsedImportRow = {
       index: i + 1,
       stt: stt.trim(),
-      label: label.trim(),
+      nickname: label.trim(),
       typeName: typeName.trim(),
       typeId: type?.id ?? null,
       username: username.trim(),
@@ -351,7 +351,7 @@ function checkRow(
   }
   if (row.stt === '') return fail('missingStt')
   if (row.stt.length > MAX_STT) return fail('badField', 'stt')
-  if (row.label.length > MAX_LABEL) return fail('badField', 'label')
+  if (row.nickname.length > MAX_LABEL) return fail('badField', 'nickname')
   if (row.typeName === '') return fail('missingType')
   if (row.typeName.length > MAX_TYPE_NAME || row.typeId === null) return fail('unknownType')
   if (row.username.length > MAX_USERNAME) return fail('badField', 'username')
@@ -466,7 +466,7 @@ export function toPreviewRow(row: ParsedImportRow): AccountImportRow {
   return {
     index: row.index,
     stt: row.stt,
-    label: row.label,
+    nickname: row.nickname,
     typeName: row.typeName,
     typeId: row.typeId,
     username: row.username,
@@ -498,7 +498,7 @@ function tsvCell(value: string): string {
 
 /**
  * File mẫu: dòng tiêu đề và một dòng ví dụ cho mỗi loại đang có, cookie giả mang tên miền trang chủ
- * loại (không đăng nhập được gì). Dòng đầu để trống Tên hiển thị để thấy cột này không bắt buộc.
+ * loại (không đăng nhập được gì). Dòng đầu để trống Tên gợi nhớ để thấy cột này không bắt buộc.
  * Có BOM để Excel đọc đúng tiếng Việt; phân cách bằng dấu phẩy.
  */
 export function buildImportSampleCsv(

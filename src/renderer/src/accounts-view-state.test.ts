@@ -40,11 +40,17 @@ describe('accounts screen work state', () => {
       proxyFlags: ['bad' as const],
       proxyIds: [7],
       has: { cookies: ['no' as const], username: [], notes: ['yes' as const, 'no' as const] },
-      sort: { key: 'label' as const, dir: 'desc' as const },
+      sort: { key: 'nickname' as const, dir: 'desc' as const },
       scrollTop: 360,
     }
     saveAccountsView(s, view)
     expect(loadAccountsView(s)).toEqual(view)
+  })
+
+  it('keeps sorting by the nickname saved under its old column name', () => {
+    const s = storage()
+    s.map.set(ACCOUNTS_VIEW_KEY, JSON.stringify({ sort: { key: 'label', dir: 'asc' } }))
+    expect(loadAccountsView(s).sort).toEqual({ key: 'nickname', dir: 'asc' })
   })
 
   it('drops unknown chips, bad ids, unknown sort columns and bad scroll values', () => {
@@ -113,13 +119,15 @@ describe('column widths', () => {
   it('saves and reads back widths, dropping unknown columns and bad or extreme values', () => {
     const s = storage()
     expect(loadColumnWidths(s)).toEqual({})
-    saveColumnWidths(s, { id: 90, label: 240 })
-    expect(loadColumnWidths(s)).toEqual({ id: 90, label: 240 })
+    saveColumnWidths(s, { id: 90, nickname: 240 })
+    expect(loadColumnWidths(s)).toEqual({ id: 90, nickname: 240 })
     s.map.set(
       COLUMN_WIDTHS_KEY,
-      JSON.stringify({ id: 10, label: 5000, notes: 'x', bogus: 100, tags: 120.6 }),
+      JSON.stringify({ id: 10, nickname: 5000, notes: 'x', bogus: 100, tags: 120.6 }),
     )
-    expect(loadColumnWidths(s)).toEqual({ id: 48, label: 800, tags: 121 })
+    expect(loadColumnWidths(s)).toEqual({ id: 48, nickname: 800, tags: 121 })
+    s.map.set(COLUMN_WIDTHS_KEY, JSON.stringify({ label: 240 }))
+    expect(loadColumnWidths(s)).toEqual({ nickname: 240 })
     s.map.set(COLUMN_WIDTHS_KEY, '[1]')
     expect(loadColumnWidths(s)).toEqual({})
   })

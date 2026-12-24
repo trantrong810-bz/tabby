@@ -16,7 +16,7 @@ const visibleText = (el: Element): string => {
 const row = (index: number, typeName: string, typeId: number | null): AccountImportRow => ({
   index,
   stt: String(index),
-  label: '',
+  nickname: '',
   typeName,
   typeId,
   username: '',

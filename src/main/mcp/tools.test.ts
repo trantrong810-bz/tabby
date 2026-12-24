@@ -18,9 +18,9 @@ function setup(answer: ApprovalResult = 'allowed') {
   })
   const muse = repo.createAccountType({ name: 'muse', homeUrl: 'https://muse.ai/', color: null })
   repo.setAccountTypeMcp(fb.id, true)
-  const a1 = repo.createAccount({ typeId: fb.id, label: 'FB 1', username: 'a@x.vn' })
-  const a2 = repo.createAccount({ typeId: fb.id, label: 'FB 2', username: null })
-  const m1 = repo.createAccount({ typeId: muse.id, label: 'Muse 1', username: null })
+  const a1 = repo.createAccount({ typeId: fb.id, nickname: 'FB 1', username: 'a@x.vn' })
+  const a2 = repo.createAccount({ typeId: fb.id, nickname: 'FB 2', username: null })
+  const m1 = repo.createAccount({ typeId: muse.id, nickname: 'Muse 1', username: null })
   repo.setAccountMcp(a2.id, false)
   const open = new Set<number>([a1.id, a2.id, m1.id])
   const tabOpen = vi.fn((id: number) => void open.add(id))
@@ -217,7 +217,7 @@ describe('MCP tools', () => {
         id: a1.id,
         type_id: a1.typeId,
         name: `#${a1.id} (FB 1) - a@x.vn`,
-        label: 'FB 1',
+        nickname: 'FB 1',
         username: 'a@x.vn',
       },
     ])
@@ -294,9 +294,11 @@ describe('MCP tools', () => {
     const t = (
       await run('create_account_type', { name: 'Zalo', home_url: 'https://chat.zalo.me/' })
     ).json() as { id: number }
-    const acc = (await run('create_account', { type_id: t.id, label: 'Z1' })).json()
-    expect(acc).toMatchObject({ type_id: t.id, label: 'Z1' })
-    expect((await run('create_account', { type_id: muse.id, label: 'x' })).res.isError).toBe(true)
+    const acc = (await run('create_account', { type_id: t.id, nickname: 'Z1' })).json()
+    expect(acc).toMatchObject({ type_id: t.id, nickname: 'Z1' })
+    expect((await run('create_account', { type_id: muse.id, nickname: 'x' })).res.isError).toBe(
+      true,
+    )
     expect(changed).toHaveBeenCalledTimes(2)
   })
 
@@ -315,7 +317,7 @@ describe('MCP tools', () => {
     const { run, audit, a1 } = setup()
     await run('list_accounts')
     await run('close_tab', { account_id: 999 })
-    await run('update_account', { account_id: a1.id, label: 'Mới' })
+    await run('update_account', { account_id: a1.id, nickname: 'Mới' })
     expect(audit.map((r) => [r.tool, r.result.split(':')[0], r.client])).toEqual([
       ['list_accounts', 'ok', 'test-agent'],
       ['close_tab', 'error', 'test-agent'],

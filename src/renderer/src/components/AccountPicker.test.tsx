@@ -25,10 +25,10 @@ const type = (id: number, name: string): AccountType => ({
 
 const types = [type(1, 'Facebook'), type(2, 'Muse')]
 const accounts = [
-  makeAccount(1, { label: 'Shop A' }),
-  makeAccount(2, { label: 'Shop B' }),
-  makeAccount(3, { label: '', username: 'c@x.vn' }),
-  makeAccount(11, { label: 'Video', typeId: 2 }),
+  makeAccount(1, { nickname: 'Shop A' }),
+  makeAccount(2, { nickname: 'Shop B' }),
+  makeAccount(3, { nickname: '', username: 'c@x.vn' }),
+  makeAccount(11, { nickname: 'Video', typeId: 2 }),
 ]
 const slots: Record<number, number> = { 1: 1, 11: 3 }
 

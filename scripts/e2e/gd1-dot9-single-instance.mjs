@@ -40,7 +40,7 @@ await page.evaluate(async (port) => {
     homeUrl: `http://127.0.0.1:${port}/home`,
     color: null,
   })
-  const a = await window.api.createAccount({ typeId: t.id, label: 'A', username: null })
+  const a = await window.api.createAccount({ typeId: t.id, nickname: 'A', username: null })
   await window.api.openTab(a.id)
   return a.id
 }, site.address().port)

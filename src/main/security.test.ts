@@ -63,7 +63,7 @@ function setup(
     clearSecrets: vi.fn(),
   }
   const type = repo.createAccountType({ name: 'FB', homeUrl: 'https://facebook.com/', color: null })
-  const account = repo.createAccount({ typeId: type.id, label: 'A', username: 'a@x.vn' })
+  const account = repo.createAccount({ typeId: type.id, nickname: 'A', username: 'a@x.vn' })
   return {
     security: new Security(deps),
     deps,
@@ -185,8 +185,8 @@ describe('Security', () => {
   describe('temporary lock', () => {
     async function locked() {
       const ctx = setup()
-      ctx.repo.createAccount({ typeId: ctx.type.id, label: 'B', username: 'B@X.vn' })
-      ctx.repo.createAccount({ typeId: ctx.type.id, label: 'C', username: 'c@x.vn' })
+      ctx.repo.createAccount({ typeId: ctx.type.id, nickname: 'B', username: 'B@X.vn' })
+      ctx.repo.createAccount({ typeId: ctx.type.id, nickname: 'C', username: 'c@x.vn' })
       await ctx.security.setup('123456')
       ctx.security.lock()
       return ctx

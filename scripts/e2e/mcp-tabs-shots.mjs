@@ -25,8 +25,12 @@ await passVault(page)
 await page.evaluate(async () => {
   const types = await window.api.listAccountTypes()
   const muse = types.find((t) => /muse/i.test(t.name))
-  await window.api.createAccount({ typeId: muse.id, label: 'Muse 1', username: 'muse1@x.vn' })
-  await window.api.createAccount({ typeId: muse.id, label: 'Muse 2', username: null })
+  await window.api.createAccount({
+    typeId: muse.id,
+    nickname: 'Muse 1',
+    username: 'muse1@x.vn',
+  })
+  await window.api.createAccount({ typeId: muse.id, nickname: 'Muse 2', username: null })
   await window.api.setAccountTypeMcp(muse.id, true)
   await window.api.setAccountTypePageControl(muse.id, true)
   await window.api.setAccountTypeAiNotes(

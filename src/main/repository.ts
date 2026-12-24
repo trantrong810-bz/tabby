@@ -51,7 +51,7 @@ function mapAccount(row: Record<string, unknown>): Account {
     id: Number(row.id),
     typeId: Number(row.type_id),
     uid: row.uid as string,
-    label: row.label as string,
+    nickname: row.label as string,
     username: (row.username as string | null) ?? null,
     notes: (row.notes as string | null) ?? '',
     tags: parseTags(row.tags),
@@ -265,7 +265,7 @@ export function createRepository(db: DatabaseSync): Repository {
           'INSERT INTO accounts (label, username, notes, tags, type_id, uid, sort_order, mcp_enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)',
         )
         .run(
-          input.label ?? '',
+          input.nickname ?? '',
           input.username ?? null,
           input.notes ?? '',
           JSON.stringify(input.tags ?? []),
@@ -284,7 +284,7 @@ export function createRepository(db: DatabaseSync): Repository {
         key: keyof AccountPatch
         column: string
       }> = [
-        { key: 'label', column: 'label' },
+        { key: 'nickname', column: 'label' },
         { key: 'username', column: 'username' },
         { key: 'notes', column: 'notes' },
         { key: 'tags', column: 'tags' },

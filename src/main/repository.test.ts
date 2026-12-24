@@ -175,14 +175,14 @@ describe('createRepository', () => {
 
       const created = repo.createAccount({
         typeId: type.id,
-        label: 'Tài Khoản 1',
+        nickname: 'Tài Khoản 1',
         username: 'user@example.com',
       })
 
       expect(created.id).toBeGreaterThan(0)
       expect(created.typeId).toBe(type.id)
       expect(created.uid).toMatch(UUID_RE)
-      expect(created.label).toBe('Tài Khoản 1')
+      expect(created.nickname).toBe('Tài Khoản 1')
       expect(created.username).toBe('user@example.com')
       expect(created.sortOrder).toBe(1)
       expect(created.mcpEnabled).toBe(true)
@@ -192,8 +192,8 @@ describe('createRepository', () => {
     it('assigns increasing sort_order and distinct uids within a type', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
 
-      const first = repo.createAccount({ typeId: type.id, label: 'First' })
-      const second = repo.createAccount({ typeId: type.id, label: 'Second' })
+      const first = repo.createAccount({ typeId: type.id, nickname: 'First' })
+      const second = repo.createAccount({ typeId: type.id, nickname: 'Second' })
 
       expect(first.sortOrder).toBe(1)
       expect(second.sortOrder).toBe(2)
@@ -203,19 +203,19 @@ describe('createRepository', () => {
     })
 
     it('throws NotFoundError when creating for a missing or soft-deleted type', () => {
-      expect(() => repo.createAccount({ typeId: 999, label: 'X' })).toThrow(NotFoundError)
+      expect(() => repo.createAccount({ typeId: 999, nickname: 'X' })).toThrow(NotFoundError)
 
       const type = repo.createAccountType({ name: 'ToDelete', homeUrl: 'https://d.example' })
       repo.removeAccountType(type.id)
-      expect(() => repo.createAccount({ typeId: type.id, label: 'X' })).toThrow(NotFoundError)
+      expect(() => repo.createAccount({ typeId: type.id, nickname: 'X' })).toThrow(NotFoundError)
     })
 
     it('lists all non-deleted accounts and filters by typeId', () => {
       const typeA = repo.createAccountType({ name: 'A', homeUrl: 'https://a.example' })
       const typeB = repo.createAccountType({ name: 'B', homeUrl: 'https://b.example' })
 
-      const accA = repo.createAccount({ typeId: typeA.id, label: 'A1' })
-      const accB = repo.createAccount({ typeId: typeB.id, label: 'B1' })
+      const accA = repo.createAccount({ typeId: typeA.id, nickname: 'A1' })
+      const accB = repo.createAccount({ typeId: typeB.id, nickname: 'B1' })
 
       const allIds = repo.listAccounts().map((a) => a.id)
       expect(allIds).toEqual([accA.id, accB.id])
@@ -226,8 +226,8 @@ describe('createRepository', () => {
 
     it('excludes soft-deleted accounts from listAccounts', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
-      const kept = repo.createAccount({ typeId: type.id, label: 'Kept' })
-      const removed = repo.createAccount({ typeId: type.id, label: 'Removed' })
+      const kept = repo.createAccount({ typeId: type.id, nickname: 'Kept' })
+      const removed = repo.createAccount({ typeId: type.id, nickname: 'Removed' })
 
       repo.removeAccount(removed.id)
 
@@ -238,7 +238,7 @@ describe('createRepository', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
       const created = repo.createAccount({
         typeId: type.id,
-        label: 'Old',
+        nickname: 'Old',
         username: 'old@example.com',
       })
 
@@ -247,21 +247,21 @@ describe('createRepository', () => {
         created.id,
       )
 
-      const updated = repo.updateAccount(created.id, { label: 'New' })
-      expect(updated.label).toBe('New')
+      const updated = repo.updateAccount(created.id, { nickname: 'New' })
+      expect(updated.nickname).toBe('New')
       expect(updated.username).toBe('old@example.com')
       expect(updated.updatedAt).not.toBe('2020-01-01T00:00:00.000Z')
 
       const cleared = repo.updateAccount(created.id, { username: null })
       expect(cleared.username).toBeNull()
-      expect(cleared.label).toBe('New')
+      expect(cleared.nickname).toBe('New')
 
-      expect(() => repo.updateAccount(999, { label: 'X' })).toThrow(NotFoundError)
+      expect(() => repo.updateAccount(999, { nickname: 'X' })).toThrow(NotFoundError)
     })
 
     it('soft-deletes an account; missing id throws NotFoundError', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
-      const created = repo.createAccount({ typeId: type.id, label: 'ToDelete' })
+      const created = repo.createAccount({ typeId: type.id, nickname: 'ToDelete' })
 
       repo.removeAccount(created.id)
 
@@ -274,26 +274,26 @@ describe('createRepository', () => {
 
     it('returns [] for an empty search query', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
-      repo.createAccount({ typeId: type.id, label: 'Tài Khoản 1' })
+      repo.createAccount({ typeId: type.id, nickname: 'Tài Khoản 1' })
 
       expect(repo.searchAccounts('')).toEqual([])
     })
 
     it('searches labels ignoring case and Vietnamese diacritics', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
-      const taiKhoan = repo.createAccount({ typeId: type.id, label: 'Tài Khoản 1' })
-      const dung = repo.createAccount({ typeId: type.id, label: 'Dũng' })
+      const taiKhoan = repo.createAccount({ typeId: type.id, nickname: 'Tài Khoản 1' })
+      const dung = repo.createAccount({ typeId: type.id, nickname: 'Dũng' })
 
       expect(repo.searchAccounts('tai khoan').map((a) => a.id)).toEqual([taiKhoan.id])
       expect(repo.searchAccounts('dung').map((a) => a.id)).toEqual([dung.id])
       expect(repo.searchAccounts('DŨNG').map((a) => a.id)).toEqual([dung.id])
     })
 
-    it('creates accounts without a display name and finds them by ID', () => {
+    it('creates accounts without a nickname and finds them by ID', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
       const a = repo.createAccount({ typeId: type.id, username: 'x@y.vn' })
-      repo.createAccount({ typeId: type.id, label: 'Khác' })
-      expect(a.label).toBe('')
+      repo.createAccount({ typeId: type.id, nickname: 'Khác' })
+      expect(a.nickname).toBe('')
       expect(repo.searchAccounts(String(a.id)).map((r) => r.id)).toEqual([a.id])
     })
 
@@ -301,12 +301,12 @@ describe('createRepository', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
       const byUsername = repo.createAccount({
         typeId: type.id,
-        label: 'Some Label',
+        nickname: 'Some Label',
         username: 'user@example.com',
       })
       const removed = repo.createAccount({
         typeId: type.id,
-        label: 'Removed',
+        nickname: 'Removed',
         username: 'gone@example.com',
       })
       repo.removeAccount(removed.id)
@@ -317,7 +317,7 @@ describe('createRepository', () => {
 
     it('excludes accounts whose type is soft-deleted', () => {
       const type = repo.createAccountType({ name: 'Type', homeUrl: 'https://t.example' })
-      repo.createAccount({ typeId: type.id, label: 'In Deleted Type' })
+      repo.createAccount({ typeId: type.id, nickname: 'In Deleted Type' })
       repo.removeAccountType(type.id)
 
       expect(repo.searchAccounts('deleted type')).toEqual([])
@@ -330,7 +330,7 @@ describe('MCP switches', () => {
     const repo = createRepository(openDatabase(':memory:'))
     const type = repo.createAccountType({ name: 'T', homeUrl: 'https://x/', color: null })
     expect(type.mcpEnabled).toBe(false)
-    const acc = repo.createAccount({ typeId: type.id, label: 'A', username: null })
+    const acc = repo.createAccount({ typeId: type.id, nickname: 'A', username: null })
     expect(acc.mcpEnabled).toBe(true)
     expect(repo.setAccountTypeMcp(type.id, true).mcpEnabled).toBe(true)
     expect(repo.setAccountMcp(acc.id, false).mcpEnabled).toBe(false)
@@ -371,11 +371,11 @@ describe('account notes and tags (GĐ 2)', () => {
       homeUrl: 'https://facebook.com/',
       color: null,
     })
-    const a = repo.createAccount({ typeId: type.id, label: 'A', username: null })
+    const a = repo.createAccount({ typeId: type.id, nickname: 'A', username: null })
     expect(a).toMatchObject({ notes: '', tags: [], hasPassword: false, hasTotp: false })
     const b = repo.createAccount({
       typeId: type.id,
-      label: 'B',
+      nickname: 'B',
       username: null,
       notes: 'mua 2024',
       tags: ['vip', 'shop'],
@@ -393,8 +393,13 @@ describe('trash, bulk actions and ordering (GĐ 2 đợt 3)', () => {
     const repo = createRepository(db)
     const fb = repo.createAccountType({ name: 'FB', homeUrl: 'https://facebook.com/' })
     const muse = repo.createAccountType({ name: 'Muse2', homeUrl: 'https://muse.ai/' })
-    const a = repo.createAccount({ typeId: fb.id, label: 'An', notes: 'Khách sỉ', tags: ['VIP'] })
-    const b = repo.createAccount({ typeId: fb.id, label: 'Bình' })
+    const a = repo.createAccount({
+      typeId: fb.id,
+      nickname: 'An',
+      notes: 'Khách sỉ',
+      tags: ['VIP'],
+    })
+    const b = repo.createAccount({ typeId: fb.id, nickname: 'Bình' })
     const c = repo.createAccount({ typeId: muse.id, username: 'c@x.vn' })
     return { db, repo, fb, muse, a, b, c }
   }
@@ -486,7 +491,7 @@ describe('account tab lifecycle (GĐ 2 đợt 4)', () => {
       homeUrl: 'https://facebook.com/',
       color: null,
     })
-    const a = repo.createAccount({ typeId: type.id, label: 'A', username: null })
+    const a = repo.createAccount({ typeId: type.id, nickname: 'A', username: null })
     expect(a).toMatchObject({ alwaysOn: false, sleepAfterMinutes: null, closeAfterMinutes: null })
     expect(repo.setAccountLifecycle(a.id, { alwaysOn: true })).toMatchObject({
       alwaysOn: true,
@@ -518,10 +523,10 @@ describe('updateAccounts (ql-tai-khoan phần 1)', () => {
 
   const setup = () => {
     const [fb, muse] = repo.listAccountTypes()
-    const a = repo.createAccount({ typeId: fb!.id, label: 'a', tags: ['vip'] })
-    const b = repo.createAccount({ typeId: fb!.id, label: 'b', tags: ['x'] })
-    const c = repo.createAccount({ typeId: fb!.id, label: 'c' })
-    const m = repo.createAccount({ typeId: muse!.id, label: 'm' })
+    const a = repo.createAccount({ typeId: fb!.id, nickname: 'a', tags: ['vip'] })
+    const b = repo.createAccount({ typeId: fb!.id, nickname: 'b', tags: ['x'] })
+    const c = repo.createAccount({ typeId: fb!.id, nickname: 'c' })
+    const m = repo.createAccount({ typeId: muse!.id, nickname: 'm' })
     return { fb: fb!, muse: muse!, a, b, c, m }
   }
 

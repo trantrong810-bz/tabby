@@ -38,7 +38,7 @@ export function AccountForm({
   onCancel,
 }: AccountFormProps) {
   const { t } = useTranslation()
-  const [label, setLabel] = useState(account?.label ?? '')
+  const [nickname, setNickname] = useState(account?.nickname ?? '')
   const [username, setUsername] = useState(account?.username ?? '')
   const [notes, setNotes] = useState(account?.notes ?? '')
   const [tagsInput, setTagsInput] = useState((account?.tags ?? []).join(', '))
@@ -110,9 +110,9 @@ export function AccountForm({
     // Báo hết các ô sai cùng lúc, không dừng ở ô đầu (rà soát giao diện đợt 3, mục 18).
     const wrong = collectFieldErrors(
       validateAccountPatch,
-      { label, username, notes, tags: parseTags() },
+      { nickname, username, notes, tags: parseTags() },
       {
-        label: { label: '' },
+        nickname: { nickname: '' },
         username: { username: '' },
         notes: { notes: '' },
         tags: { tags: [] },
@@ -142,7 +142,7 @@ export function AccountForm({
     setError(null)
     try {
       const tags = parseTags()
-      const data = { label, username, notes, tags }
+      const data = { nickname, username, notes, tags }
       let accountId: number
       if (account) {
         await window.api.updateAccount(account.id, data)
@@ -196,10 +196,15 @@ export function AccountForm({
         </>
       }
     >
-      <Field id="account-label" label={t('form.label')} optional error={errorText('label')}>
+      <Field
+        id="account-nickname"
+        label={t('form.nickname')}
+        optional
+        error={errorText('nickname')}
+      >
         <input
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
+          value={nickname}
+          onChange={(e) => setNickname(e.target.value)}
           maxLength={100}
           autoComplete="off"
         />

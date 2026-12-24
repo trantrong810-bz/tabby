@@ -2,7 +2,7 @@ import type { Account, AccountColumnKey } from '../../shared/types'
 import { validateAccountPatch } from '../../shared/validation'
 
 /** Các cột sửa thẳng trong bảng. Mật khẩu, 2FA không hiện giá trị nên chỉ sửa trong hộp Sửa. */
-const EDITABLE = ['label', 'type', 'username', 'proxy', 'tags', 'notes'] as const
+const EDITABLE = ['nickname', 'type', 'username', 'proxy', 'tags', 'notes'] as const
 export type EditableColumn = (typeof EDITABLE)[number]
 export const isEditableColumn = (key: AccountColumnKey): key is EditableColumn =>
   (EDITABLE as readonly string[]).includes(key)
@@ -10,8 +10,8 @@ export const isEditableColumn = (key: AccountColumnKey): key is EditableColumn =
 /** Giá trị của ô ở dạng chữ để sửa. */
 export function accountCellText(account: Account, key: EditableColumn): string {
   switch (key) {
-    case 'label':
-      return account.label
+    case 'nickname':
+      return account.nickname
     case 'type':
       return String(account.typeId)
     case 'username':
@@ -25,7 +25,7 @@ export function accountCellText(account: Account, key: EditableColumn): string {
   }
 }
 
-const patchOf = (key: 'label' | 'username' | 'tags' | 'notes', text: string) =>
+const patchOf = (key: 'nickname' | 'username' | 'tags' | 'notes', text: string) =>
   key === 'tags' ? { tags: text.split(',') } : { [key]: text }
 
 /** Cùng luật với hộp Sửa và main. */

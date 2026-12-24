@@ -24,7 +24,7 @@ function account(id: number, patch: Partial<Account> = {}): Account {
     id,
     typeId: 1,
     uid: `uid-${id}`,
-    label: `Tài khoản ${id}`,
+    nickname: `Tài khoản ${id}`,
     username: `user${id}@x.vn`,
     notes: '',
     tags: [],
@@ -96,7 +96,7 @@ describe('createAccountExporter', () => {
     })
     expect(readPassword).not.toHaveBeenCalledWith(2)
     const rows = parseImportRows(file(), [TYPE])
-    expect(rows.map((r) => [r.stt, r.label, r.username, r.password, r.cookieCount])).toEqual([
+    expect(rows.map((r) => [r.stt, r.nickname, r.username, r.password, r.cookieCount])).toEqual([
       ['1', 'Tài khoản 3', 'user3@x.vn', 'pw-3', 1],
       ['2', 'Tài khoản 1', 'user1@x.vn', 'pw-1', 1],
       ['3', 'Tài khoản 2', 'user2@x.vn', '', 1],

@@ -11,8 +11,8 @@ async function setup() {
   const vault = new Vault(new Settings(db), { kdf: { memory: 1024, passes: 1, parallelism: 1 } })
   await vault.setup('mat-khau-chinh')
   const type = repo.createAccountType({ name: 'FB', homeUrl: 'https://facebook.com/', color: null })
-  const a = repo.createAccount({ typeId: type.id, label: 'A', username: 'a@x.vn' })
-  const b = repo.createAccount({ typeId: type.id, label: 'B', username: null })
+  const a = repo.createAccount({ typeId: type.id, nickname: 'A', username: 'a@x.vn' })
+  const b = repo.createAccount({ typeId: type.id, nickname: 'B', username: null })
   return { db, repo, vault, secrets: new AccountSecrets(db, vault), a, b }
 }
 

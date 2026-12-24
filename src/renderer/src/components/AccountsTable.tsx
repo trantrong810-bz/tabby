@@ -219,8 +219,8 @@ export function AccountsTable({
             {`#${account.id}`}
           </>
         )
-      case 'label':
-        return account.label
+      case 'nickname':
+        return account.nickname
       case 'type': {
         const type = ctx.typeFor?.(account.typeId)
         const name = ctx.typeNameFor?.(account.typeId) ?? type?.name ?? ''
@@ -357,7 +357,7 @@ export function AccountsTable({
   const cellTitle = (account: Account, key: AccountColumnKey): string | undefined => {
     if (key === 'notes') return account.notes || undefined
     if (key === 'tags') return account.tags.join(', ') || undefined
-    if (key === 'label') return account.label || undefined
+    if (key === 'nickname') return account.nickname || undefined
     if (key === 'username') return account.username ?? undefined
     return undefined
   }

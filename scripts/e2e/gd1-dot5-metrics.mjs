@@ -57,7 +57,7 @@ for (let i = 1; i <= 10; i++) {
     .getByRole('button', { name: 'Thêm tài khoản vào loại' })
     .click()
   d = page.getByRole('dialog')
-  await d.getByLabel('Tên hiển thị').fill(`Tài khoản ${i}`)
+  await d.getByLabel('Tên gợi nhớ').fill(`Tài khoản ${i}`)
   await d.getByRole('button', { name: 'Lưu' }).click()
   await d.waitFor({ state: 'detached' })
 }

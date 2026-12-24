@@ -15,8 +15,8 @@ async function setup() {
   let now = 1_000_000
   const store = new ProxyStore(db, vault, () => now)
   const type = repo.createAccountType({ name: 'FB', homeUrl: 'https://facebook.com/', color: null })
-  const a = repo.createAccount({ typeId: type.id, label: 'A', username: 'a@x.vn' })
-  const b = repo.createAccount({ typeId: type.id, label: 'B', username: null })
+  const a = repo.createAccount({ typeId: type.id, nickname: 'A', username: 'a@x.vn' })
+  const b = repo.createAccount({ typeId: type.id, nickname: 'B', username: null })
   return { db, repo, store, a, b, tick: (ms: number) => (now += ms) }
 }
 

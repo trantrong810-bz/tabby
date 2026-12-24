@@ -26,9 +26,9 @@ const type = (id: number, name: string): AccountType => ({
 })
 
 const accounts = [
-  makeAccount(1, { typeId: 1, label: 'Lan' }),
-  makeAccount(2, { typeId: 1, label: 'Minh' }),
-  makeAccount(3, { typeId: 2, label: 'Muse 1' }),
+  makeAccount(1, { typeId: 1, nickname: 'Lan' }),
+  makeAccount(2, { typeId: 1, nickname: 'Minh' }),
+  makeAccount(3, { typeId: 2, nickname: 'Muse 1' }),
 ]
 
 async function setup(
@@ -181,13 +181,13 @@ describe('AccountsScreen', () => {
   })
 
   it('always shows the ID column first, even if the saved columns lack it', async () => {
-    await setup({ columns: ['label', 'type'] })
+    await setup({ columns: ['nickname', 'type'] })
     await waitFor(() =>
       expect(
         screen
           .getAllByRole('columnheader')
           .map((h) => h.querySelector('.table-sort')?.textContent ?? h.textContent),
-      ).toEqual(['ID', 'Tên', 'Loại']),
+      ).toEqual(['ID', 'Tên gợi nhớ', 'Loại']),
     )
   })
 
@@ -287,12 +287,12 @@ describe('AccountsScreen', () => {
     window.api.updateAccount = vi.fn().mockResolvedValue(accounts[0])
     await user.click(screen.getByText('#1'))
     await user.keyboard('{F2}')
-    const box = screen.getByRole('textbox', { name: /^Tên: #1/ })
+    const box = screen.getByRole('textbox', { name: /^Tên gợi nhớ: #1/ })
     await user.clear(box)
     await user.type(box, 'Hoa{Enter}')
     expect(window.api.updateAccount).toHaveBeenCalledWith(
       1,
-      expect.objectContaining({ label: 'Hoa' }),
+      expect.objectContaining({ nickname: 'Hoa' }),
     )
     await waitFor(() => expect(onDataChanged).toHaveBeenCalled())
   })
@@ -395,12 +395,12 @@ describe('AccountsScreen', () => {
 
   it('remembers dragged column widths after leaving and coming back', async () => {
     const { unmount, remount } = await setup()
-    const handle = screen.getByRole('separator', { name: 'Đổi độ rộng cột Tên' })
+    const handle = screen.getByRole('separator', { name: 'Đổi độ rộng cột Tên gợi nhớ' })
     fireEvent.pointerDown(handle, { clientX: 0 })
     fireEvent.pointerUp(window, { clientX: 150 })
     unmount()
     remount()
-    const th = screen.getByRole('button', { name: 'Tên' }).closest('th')!
+    const th = screen.getByRole('button', { name: 'Tên gợi nhớ' }).closest('th')!
     expect(th.style.width).toBe('150px')
   })
 
@@ -410,9 +410,9 @@ describe('AccountsScreen', () => {
       makeProxy(2, { name: 'JP-01', status: 'bad', accountCount: 1 }),
     ]
     const proxied = [
-      makeAccount(1, { typeId: 1, label: 'Lan', proxyId: 1 }),
-      makeAccount(2, { typeId: 1, label: 'Minh', proxyId: 2 }),
-      makeAccount(3, { typeId: 2, label: 'Muse 1' }),
+      makeAccount(1, { typeId: 1, nickname: 'Lan', proxyId: 1 }),
+      makeAccount(2, { typeId: 1, nickname: 'Minh', proxyId: 2 }),
+      makeAccount(3, { typeId: 2, nickname: 'Muse 1' }),
     ]
 
     it('filters by the Có proxy / Không dùng proxy / Proxy lỗi chips', async () => {
@@ -482,9 +482,9 @@ describe('AccountsScreen', () => {
   describe('Có / Không có filters', () => {
     // Cookie: #1 có 5, #2 có 0, #3 có 7 (setup).
     const mixed = [
-      makeAccount(1, { typeId: 1, label: 'Lan', username: null, notes: 'vip' }),
-      makeAccount(2, { typeId: 1, label: 'Minh', username: 'minh@x.vn', notes: 'vip' }),
-      makeAccount(3, { typeId: 2, label: 'Muse 1', username: 'm1' }),
+      makeAccount(1, { typeId: 1, nickname: 'Lan', username: null, notes: 'vip' }),
+      makeAccount(2, { typeId: 1, nickname: 'Minh', username: 'minh@x.vn', notes: 'vip' }),
+      makeAccount(3, { typeId: 2, nickname: 'Muse 1', username: 'm1' }),
     ]
     const shown = () =>
       ['Lan', 'Minh', 'Muse 1'].filter((label) => screen.queryByText(label) !== null)

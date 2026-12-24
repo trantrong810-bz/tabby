@@ -59,7 +59,7 @@ export function hasImportFilter(f: ImportFilter): boolean {
 
 /**
  * Dòng khớp bộ lọc: trong một nhóm chọn nhiều chip là "hoặc", giữa các nhóm là "và" (như màn Quản lý
- * tài khoản). Ô tìm so (không phân biệt hoa thường, dấu) với Stt, Tên hiển thị, Loại (tên trong file
+ * tài khoản). Ô tìm so (không phân biệt hoa thường, dấu) với Stt, Tên gợi nhớ, Loại (tên trong file
  * và tên trong app), Tên đăng nhập, Ghi chú và chữ ở cột Trạng thái (1B).
  */
 export function matchesImportFilter(
@@ -76,7 +76,15 @@ export function matchesImportFilter(
   if (filter.notes.size > 0 && !filter.notes.has(yn(row.notes.trim() !== ''))) return false
   const q = normalizeText(filter.text.trim())
   if (q === '') return true
-  return [row.stt, row.label, row.typeName, texts.typeName, row.username, row.notes, texts.status]
+  return [
+    row.stt,
+    row.nickname,
+    row.typeName,
+    texts.typeName,
+    row.username,
+    row.notes,
+    texts.status,
+  ]
     .map(normalizeText)
     .some((field) => field.includes(q))
 }

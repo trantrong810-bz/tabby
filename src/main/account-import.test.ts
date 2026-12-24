@@ -28,7 +28,7 @@ function account(id: number, over: Partial<Account> = {}): Account {
     id,
     typeId: 1,
     uid: `uid-${id}`,
-    label: '',
+    nickname: '',
     username: null,
     notes: '',
     tags: [],
@@ -57,7 +57,7 @@ function setup(existing: Account[] = [], jars: Record<string, CookieRecord[]> = 
     readCookies: vi.fn((uid: string) => Promise.resolve(jars[uid] ?? [])),
     createAccount: vi.fn((input: NewAccount) => {
       const a = account(100 + accounts.length, {
-        label: input.label ?? '',
+        nickname: input.nickname ?? '',
         username: input.username ?? null,
         notes: input.notes ?? '',
       })
@@ -128,7 +128,7 @@ describe('account importer', () => {
     expect(result).toEqual({ ok: true, accountId: 100, cookiesFailed: 0 })
     expect(deps.createAccount).toHaveBeenCalledWith({
       typeId: 1,
-      label: 'An',
+      nickname: 'An',
       username: 'an@x.com',
       notes: 'dòng 1\ndòng 2',
       tags: [],

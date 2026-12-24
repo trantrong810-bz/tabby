@@ -28,7 +28,7 @@ function account(id: number, label: string, username: string | null = null): Acc
     id,
     typeId: 1,
     uid: `acc-${id}`,
-    label,
+    nickname: label,
     username,
     notes: '',
     tags: [],

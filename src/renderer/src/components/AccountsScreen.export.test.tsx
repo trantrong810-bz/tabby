@@ -28,9 +28,9 @@ const type = (id: number, name: string): AccountType => ({
 })
 
 const accounts = [
-  makeAccount(1, { typeId: 1, label: 'Lan' }),
-  makeAccount(2, { typeId: 1, label: 'Minh' }),
-  makeAccount(3, { typeId: 2, label: 'Muse 1' }),
+  makeAccount(1, { typeId: 1, nickname: 'Lan' }),
+  makeAccount(2, { typeId: 1, nickname: 'Minh' }),
+  makeAccount(3, { typeId: 2, nickname: 'Muse 1' }),
 ]
 
 const SAVED = { status: 'saved', count: 2, droppedCookies: 0, skippedCookieRows: 0 } as const
@@ -39,7 +39,7 @@ async function setup(exportAccountsFile = vi.fn().mockResolvedValue(SAVED), pinE
   window.localStorage.clear()
   resetSessionSelection()
   window.api = createMockApi({
-    getAccountColumns: vi.fn().mockResolvedValue(['id', 'label']),
+    getAccountColumns: vi.fn().mockResolvedValue(['id', 'nickname']),
     exportAccountsFile,
   })
   const i18n = await initI18n()

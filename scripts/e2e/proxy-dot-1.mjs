@@ -108,7 +108,7 @@ const ids = await page.evaluate(
       shop.push(
         await window.api.createAccount({
           typeId: type.id,
-          label: `Shop ${i}`,
+          nickname: `Shop ${i}`,
           username: `shop${i}@x.vn`,
         }),
       )

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.52.0 — 2026-12-24
+
+### Developer
+
+- Rename `Account.label` to `nickname` in types, IPC, column keys and i18n; the SQLite column stays `label`
+- MCP: `create_account` and `update_account` take `nickname` instead of `label`, account results return `nickname`
+- Saved column list, sort and widths with the old `label` key are read as `nickname`
+
+### Commits
+
+#### Features
+
+- a45721c feat(accounts)!: rename the account label to nickname
+
 ## 0.51.1 — 2026-12-24
 
 ### Developer

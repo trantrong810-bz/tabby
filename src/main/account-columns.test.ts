@@ -34,6 +34,12 @@ describe('account table columns', () => {
     expect([...s.map.keys()]).toEqual(['accountColumns'])
   })
 
+  it('reads the old name of the nickname column', () => {
+    const s = store()
+    s.map.set('accountColumns', '["id","label","type","nickname"]')
+    expect(readAccountColumns(s.get)).toEqual(['id', 'nickname', 'type'])
+  })
+
   it('ignores the old per-type lists', () => {
     const s = store()
     s.map.set('accountColumns.1', '["notes"]')

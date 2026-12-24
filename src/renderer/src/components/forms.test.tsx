@@ -29,7 +29,7 @@ const acc = (id: number, label: string): Account => ({
   id,
   typeId: 1,
   uid: `uid-${id}`,
-  label,
+  nickname: label,
   username: null,
   notes: '',
   tags: [],
@@ -125,13 +125,13 @@ describe('account forms', () => {
     await openEditForm(user, 10)
     const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
     expect(within(dialog).queryByLabelText('Loại')).toBeNull()
-    const label = within(dialog).getByLabelText('Tên hiển thị (không bắt buộc)')
+    const label = within(dialog).getByLabelText('Tên gợi nhớ (không bắt buộc)')
     await user.clear(label)
     await user.type(label, 'Tài khoản chính')
     await user.type(within(dialog).getByLabelText('Tên đăng nhập (không bắt buộc)'), 'me@x.vn')
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
     expect(window.api.updateAccount).toHaveBeenCalledWith(10, {
-      label: 'Tài khoản chính',
+      nickname: 'Tài khoản chính',
       username: 'me@x.vn',
       notes: '',
       tags: [],
@@ -140,17 +140,17 @@ describe('account forms', () => {
     expect(window.api.setAccountSecrets).not.toHaveBeenCalled()
   })
 
-  it('adds an account without a display name', async () => {
+  it('adds an account without a nickname', async () => {
     const user = userEvent.setup()
     await renderApp()
     await openAddForm(user)
     const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
-    expect(d.getByLabelText('Tên hiển thị (không bắt buộc)').hasAttribute('required')).toBe(false)
+    expect(d.getByLabelText('Tên gợi nhớ (không bắt buộc)').hasAttribute('required')).toBe(false)
     await user.type(d.getByLabelText('Tên đăng nhập (không bắt buộc)'), 'a@x.vn')
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect(window.api.createAccount).toHaveBeenCalledWith({
       typeId: 1,
-      label: '',
+      nickname: '',
       username: 'a@x.vn',
       notes: '',
       tags: [],
@@ -164,7 +164,7 @@ describe('account forms', () => {
     await openAddForm(user)
     const dialog = screen.getByRole('dialog', { name: 'Thêm tài khoản' })
     const d = within(dialog)
-    await user.type(d.getByLabelText('Tên hiển thị (không bắt buộc)'), 'FB mới')
+    await user.type(d.getByLabelText('Tên gợi nhớ (không bắt buộc)'), 'FB mới')
     await user.type(d.getByLabelText('Ghi chú'), 'mua tháng 12')
     await user.type(d.getByLabelText('Nhãn (cách nhau bằng dấu phẩy)'), 'vip, shop ,, ')
     const pw = d.getByLabelText('Mật khẩu (không bắt buộc)')
@@ -174,7 +174,7 @@ describe('account forms', () => {
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect(window.api.createAccount).toHaveBeenCalledWith({
       typeId: 1,
-      label: 'FB mới',
+      nickname: 'FB mới',
       username: '',
       notes: 'mua tháng 12',
       tags: ['vip', 'shop'],
@@ -191,7 +191,7 @@ describe('account forms', () => {
     await renderApp()
     await openAddForm(user)
     const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
-    await user.type(d.getByLabelText('Tên hiển thị (không bắt buộc)'), 'FB mới')
+    await user.type(d.getByLabelText('Tên gợi nhớ (không bắt buộc)'), 'FB mới')
     await user.type(d.getByLabelText('Khóa 2FA (không bắt buộc)'), '123')
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect((await d.findByRole('alert')).textContent).toMatch(/^Khóa 2FA phải là chuỗi base32/)

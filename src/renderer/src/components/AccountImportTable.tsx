@@ -112,8 +112,8 @@ const Row = memo(function Row({ row, result, onOpenAccount, onViewCookies, types
           </button>
         )}
       </td>
-      <td className="account-import-cut" title={row.label}>
-        {row.label}
+      <td className="account-import-cut" title={row.nickname}>
+        {row.nickname}
       </td>
       <td>
         <ImportTypeCell typeId={row.typeId} typeName={row.typeName} types={types} />
@@ -162,7 +162,7 @@ export function AccountImportTable({
           <tr>
             <th scope="col">{t('accountImport.col.stt')}</th>
             <th scope="col">{t('accountImport.col.id')}</th>
-            <th scope="col">{t('accountImport.col.label')}</th>
+            <th scope="col">{t('accountImport.col.nickname')}</th>
             <th scope="col">{t('accountImport.col.type')}</th>
             <th scope="col">{t('accountImport.col.username')}</th>
             <th scope="col">{t('accountImport.col.password')}</th>

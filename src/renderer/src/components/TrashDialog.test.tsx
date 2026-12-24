@@ -24,7 +24,7 @@ const acc = (id: number, label: string, typeId: number, typeName: string, typeDe
   id,
   typeId,
   uid: `u${id}`,
-  label,
+  nickname: label,
   username: null,
   notes: id === 5 ? 'khách sỉ' : '',
   tags: [],

@@ -78,8 +78,8 @@ await passVault(page)
 
 const ids = await page.evaluate(async (homeUrl) => {
   const t = await window.api.createAccountType({ name: 'Muse thử', homeUrl, color: null })
-  const a = await window.api.createAccount({ typeId: t.id, label: 'M1', username: null })
-  const b = await window.api.createAccount({ typeId: t.id, label: 'M2', username: null })
+  const a = await window.api.createAccount({ typeId: t.id, nickname: 'M1', username: null })
+  const b = await window.api.createAccount({ typeId: t.id, nickname: 'M2', username: null })
   await window.api.setAccountTypeMcp(t.id, true)
   await window.api.setMcpEnabled(true)
   await window.api.openTab(a.id)

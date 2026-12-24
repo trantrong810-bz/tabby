@@ -6,7 +6,7 @@ export function makeAccount(id: number, patch: Partial<Account> = {}): Account {
     id,
     typeId: 1,
     uid: `u${id}`,
-    label: `Acc ${id}`,
+    nickname: `Acc ${id}`,
     username: `user${id}`,
     notes: '',
     tags: [],

@@ -167,7 +167,7 @@ function UnlockedApp({
     accountDisplayName(
       accounts.find((account) => account.id === accountId) ?? {
         id: accountId,
-        label: '',
+        nickname: '',
         username: null,
       },
     )

@@ -42,8 +42,7 @@ const TYPES = [
 const fb = (user: string, extra: object[] = []): string =>
   JSON.stringify([{ domain: '.facebook.com', name: 'c_user', value: user, path: '/' }, ...extra])
 const csvCell = (s: string): string => `"${s.replace(/"/g, '""')}"`
-const HEADER =
-  'Stt,Tên hiển thị (không bắt buộc),Loại,Tên đăng nhập,Mật khẩu,Ghi chú,Cookies (JSON)'
+const HEADER = 'Stt,Tên gợi nhớ (không bắt buộc),Loại,Tên đăng nhập,Mật khẩu,Ghi chú,Cookies (JSON)'
 
 describe('parseDelimited / detectDelimiter', () => {
   it('reads quoted cells with commas, quotes and line breaks', () => {
@@ -138,7 +137,7 @@ describe('parseImportRows', () => {
     expect(row).toMatchObject({
       index: 1,
       stt: '7',
-      label: 'Bob',
+      nickname: 'Bob',
       typeName: 'facebook',
       typeId: 1,
       username: 'bob@x.com',
@@ -160,7 +159,7 @@ describe('parseImportRows', () => {
     ['1,,Zalo,u,p,,', 'unknownType', undefined],
     ['1,,Muse,u,,,', 'missingLogin', undefined],
     ['1,,Muse,,p,,', 'missingLogin', undefined],
-    [`1,${'x'.repeat(101)},Muse,u,p,,`, 'badField', 'label'],
+    [`1,${'x'.repeat(101)},Muse,u,p,,`, 'badField', 'nickname'],
     [`1,,Muse,${'x'.repeat(201)},p,,`, 'badField', 'username'],
     ['1,,Muse,,,,{oops', 'badCookieJson', undefined],
   ])('reports %s as %s', (line, error, detail) => {

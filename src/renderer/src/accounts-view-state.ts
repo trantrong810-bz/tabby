@@ -1,6 +1,6 @@
 // Trạng thái làm việc của màn Quản lý tài khoản. Chữ tìm, chip lọc, sắp xếp, vị trí cuộn lưu vào
 // localStorage (còn sau khi tắt app). Dòng đang chọn chỉ giữ trong bộ nhớ khi app đang chạy.
-import { isAccountColumnKey } from '../../shared/account-columns'
+import { savedColumnKey } from '../../shared/account-columns'
 import type { AccountColumnKey } from '../../shared/types'
 import type { YesNo } from './account-import-filter'
 import {
@@ -87,8 +87,9 @@ function parseHas(v: unknown): Record<HasField, YesNo[]> {
 function parseSort(v: unknown): SortState {
   if (typeof v !== 'object' || v === null) return null
   const { key, dir } = v as { key?: unknown; dir?: unknown }
-  if (!isAccountColumnKey(key) || (dir !== 'asc' && dir !== 'desc')) return null
-  return { key, dir }
+  const col = savedColumnKey(key)
+  if (col === null || (dir !== 'asc' && dir !== 'desc')) return null
+  return { key: col, dir }
 }
 
 /** Không lưu, hỏng hoặc đọc lỗi thì trả trạng thái trống; giá trị lạ bị bỏ. */
@@ -175,10 +176,17 @@ export function loadColumnWidths(storage: ReadStorage): ColumnWidths {
     return {}
   }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
+  const rawWidths = value as Record<string, unknown>
   const out: ColumnWidths = {}
-  for (const [key, px] of Object.entries(value as Record<string, unknown>))
-    if (isAccountColumnKey(key) && typeof px === 'number' && Number.isFinite(px))
-      out[key] = clampColumnWidth(px)
+  for (const [key, px] of Object.entries(rawWidths)) {
+    const col = savedColumnKey(key)
+    if (col === null || typeof px !== 'number' || !Number.isFinite(px)) continue
+    if (key !== col) {
+      const next = rawWidths[col]
+      if (typeof next === 'number' && Number.isFinite(next)) continue
+    }
+    out[col] = clampColumnWidth(px)
+  }
   return out
 }
 

@@ -61,7 +61,7 @@ async function setup(
         ]}
         empty={{ title: 'Trống' }}
         accounts={props.accounts ?? [makeAccount(12), makeAccount(13)]}
-        columns={props.columns ?? ['id', 'label', 'username']}
+        columns={props.columns ?? ['id', 'nickname', 'username']}
         sort={props.sort ?? null}
         ctx={{
           statusFor: (id) => status[id] ?? null,
@@ -102,13 +102,13 @@ describe('AccountsTable', () => {
   })
 
   it('sorts from the header and marks the sorted column', async () => {
-    const { user, onSort } = await setup({ sort: { key: 'label', dir: 'asc' } })
+    const { user, onSort } = await setup({ sort: { key: 'nickname', dir: 'asc' } })
     const header = screen
       .getAllByRole('columnheader')
-      .find((h) => h.textContent?.startsWith('Tên ') || h.textContent === 'Tên')!
+      .find((h) => h.textContent?.startsWith('Tên ') || h.textContent === 'Tên gợi nhớ')!
     expect(header.getAttribute('aria-sort')).toBe('ascending')
     await user.click(within(header).getByRole('button'))
-    expect(onSort).toHaveBeenCalledWith('label')
+    expect(onSort).toHaveBeenCalledWith('nickname')
   })
 
   it('shows "Luôn chạy" as a box that toggles right in the table', async () => {
@@ -208,25 +208,28 @@ describe('AccountsTable', () => {
   })
 
   it('sorts when the header cell itself is clicked, once per click', async () => {
-    const { onSort, user } = await setup({ columns: ['id', 'label'] })
-    await user.click(screen.getByRole('button', { name: 'Tên' }).closest('th')!)
+    const { onSort, user } = await setup({ columns: ['id', 'nickname'] })
+    await user.click(screen.getByRole('button', { name: 'Tên gợi nhớ' }).closest('th')!)
     expect(onSort).toHaveBeenCalledTimes(1)
-    expect(onSort).toHaveBeenLastCalledWith('label')
-    await user.click(screen.getByRole('button', { name: 'Tên' }))
+    expect(onSort).toHaveBeenLastCalledWith('nickname')
+    await user.click(screen.getByRole('button', { name: 'Tên gợi nhớ' }))
     expect(onSort).toHaveBeenCalledTimes(2)
   })
 
   it('resizes a column by dragging its edge, and resets it on double click', async () => {
-    const { onResize, onSort } = await setup({ columns: ['id', 'label'], widths: { id: 90 } })
+    const { onResize, onSort } = await setup({
+      columns: ['id', 'nickname'],
+      widths: { id: 90 },
+    })
     const idHeader = screen.getByRole('button', { name: 'ID' }).closest('th')!
     expect(idHeader.style.width).toBe('90px')
-    const handle = screen.getByRole('separator', { name: 'Đổi độ rộng cột Tên' })
+    const handle = screen.getByRole('separator', { name: 'Đổi độ rộng cột Tên gợi nhớ' })
     fireEvent.pointerDown(handle, { clientX: 100, pointerId: 1 })
     fireEvent.pointerMove(window, { clientX: 180, pointerId: 1 })
     fireEvent.pointerUp(window, { clientX: 180, pointerId: 1 })
-    expect(onResize).toHaveBeenCalledWith('label', 80)
+    expect(onResize).toHaveBeenCalledWith('nickname', 80)
     fireEvent.doubleClick(handle)
-    expect(onResize).toHaveBeenLastCalledWith('label', null)
+    expect(onResize).toHaveBeenLastCalledWith('nickname', null)
     expect(onSort).not.toHaveBeenCalled()
   })
 
@@ -268,26 +271,26 @@ describe('AccountsTable', () => {
       accounts: [12, 13, 14].map((id) => makeAccount(id)),
       selected: new Set([12, 13]),
     })
-    await user.pointer({ keys: '[MouseRight]', target: cell(13, 'label') })
+    await user.pointer({ keys: '[MouseRight]', target: cell(13, 'nickname') })
     await user.click(screen.getByRole('menuitem', { name: 'Việc' }))
     expect(onMenu).toHaveBeenLastCalledWith([12, 13])
-    await user.pointer({ keys: '[MouseRight]', target: cell(14, 'label') })
+    await user.pointer({ keys: '[MouseRight]', target: cell(14, 'nickname') })
     await user.click(screen.getByRole('menuitem', { name: 'Việc' }))
     expect(onMenu).toHaveBeenLastCalledWith([14])
   })
 
   it('edits a cell on a second click and saves with Enter; Tab goes to the next cell', async () => {
-    const { user, onSaveCell } = await setup({ columns: ['id', 'label', 'username'] })
-    await user.click(cell(12, 'label'))
+    const { user, onSaveCell } = await setup({ columns: ['id', 'nickname', 'username'] })
+    await user.click(cell(12, 'nickname'))
     await wait()
     expect(screen.queryByRole('textbox')).toBeNull()
-    await user.click(cell(12, 'label'))
+    await user.click(cell(12, 'nickname'))
     await wait()
-    const box = screen.getByRole('textbox', { name: /^Tên: #12/ })
+    const box = screen.getByRole('textbox', { name: /^Tên gợi nhớ: #12/ })
     expect(document.activeElement).toBe(box)
     await user.clear(box)
     await user.type(box, 'Mới{Tab}')
-    expect(onSaveCell).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), 'label', 'Mới')
+    expect(onSaveCell).toHaveBeenCalledWith(expect.objectContaining({ id: 12 }), 'nickname', 'Mới')
     const next = await screen.findByRole('textbox', { name: /^Tên đăng nhập: #12/ })
     await user.type(next, 'x{Enter}')
     expect(onSaveCell).toHaveBeenLastCalledWith(expect.anything(), 'username', expect.anything())
@@ -295,7 +298,7 @@ describe('AccountsTable', () => {
   })
 
   it('Esc cancels an edit without saving and without reaching the screen', async () => {
-    const { user, onSaveCell } = await setup({ columns: ['id', 'label'] })
+    const { user, onSaveCell } = await setup({ columns: ['id', 'nickname'] })
     const onKey = vi.fn()
     window.addEventListener('keydown', onKey)
     await user.click(cell(12, 'id'))
@@ -325,7 +328,7 @@ describe('AccountsTable', () => {
 
   it('double click on an editable cell edits it and never opens the account', async () => {
     const { user } = await setup({ selected: new Set([12]) })
-    await user.dblClick(cell(12, 'label'))
+    await user.dblClick(cell(12, 'nickname'))
     await wait()
     expect(screen.getAllByRole('textbox')).toHaveLength(1)
   })

@@ -53,7 +53,8 @@ page.setDefaultTimeout(8000)
 await passVault(page)
 const [one, two] = await page.evaluate(async (home) => {
   const type = await window.api.createAccountType({ name: 'Xem phim', homeUrl: home, color: null })
-  const make = (label) => window.api.createAccount({ typeId: type.id, label, username: null })
+  const make = (label) =>
+    window.api.createAccount({ typeId: type.id, nickname: label, username: null })
   return [(await make('Một')).id, (await make('Hai')).id]
 }, home)
 await page.reload()

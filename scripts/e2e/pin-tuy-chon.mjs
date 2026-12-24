@@ -79,7 +79,11 @@ await page.evaluate(async (password) => {
     homeUrl: 'http://127.0.0.1:9/',
     color: null,
   })
-  const a = await window.api.createAccount({ typeId: type.id, label: 'A', username: 'a@x.vn' })
+  const a = await window.api.createAccount({
+    typeId: type.id,
+    nickname: 'A',
+    username: 'a@x.vn',
+  })
   await window.api.setAccountSecrets(a.id, { password })
 }, PASSWORD)
 

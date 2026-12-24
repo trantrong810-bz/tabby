@@ -4,7 +4,7 @@ import type { AccountColumnKey } from './types'
 /** Mọi cột, theo thứ tự trong bộ chọn cột. */
 export const ACCOUNT_COLUMN_KEYS: readonly AccountColumnKey[] = [
   'id',
-  'label',
+  'nickname',
   'type',
   'username',
   'proxy',
@@ -21,7 +21,7 @@ export const ACCOUNT_COLUMN_KEYS: readonly AccountColumnKey[] = [
 /** Cột hiện khi chưa lưu lựa chọn (một bộ chung cho cả bảng). */
 export const DEFAULT_ACCOUNT_COLUMNS: readonly AccountColumnKey[] = [
   'id',
-  'label',
+  'nickname',
   'type',
   'username',
   'proxy',
@@ -34,6 +34,12 @@ export const DEFAULT_ACCOUNT_COLUMNS: readonly AccountColumnKey[] = [
 
 export function isAccountColumnKey(v: unknown): v is AccountColumnKey {
   return typeof v === 'string' && (ACCOUNT_COLUMN_KEYS as readonly string[]).includes(v)
+}
+
+/** Khóa cột đọc từ dữ liệu đã lưu: `label` là tên cũ (trước 0.52) của `nickname`; khóa lạ → null. */
+export function savedColumnKey(v: unknown): AccountColumnKey | null {
+  const key = v === 'label' ? 'nickname' : v
+  return isAccountColumnKey(key) ? key : null
 }
 
 /**

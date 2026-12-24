@@ -120,10 +120,15 @@ await page.evaluate(async () => {
   const types = await api.listAccountTypes()
   const fb = types.find((t) => t.name === 'Facebook')
   const muse = types.find((t) => t.name === 'Muse')
-  await api.createAccount({ typeId: fb.id, label: 'Lan', username: 'lan@example.com', tags: [] })
+  await api.createAccount({
+    typeId: fb.id,
+    nickname: 'Lan',
+    username: 'lan@example.com',
+    tags: [],
+  })
   await api.createAccount({
     typeId: muse.id,
-    label: 'Muse 1',
+    nickname: 'Muse 1',
     username: 'm1@example.com',
     tags: [],
   })
@@ -172,7 +177,7 @@ const cookies = (domain, user) =>
     },
   ]).replace(/"/g, '""')
 const csv = [
-  'Stt,Tên hiển thị,Loại,Tên đăng nhập,Mật khẩu,Ghi chú,Cookies',
+  'Stt,Tên gợi nhớ,Loại,Tên đăng nhập,Mật khẩu,Ghi chú,Cookies',
   `1,Hoa,facebook,hoa@example.com,matkhau1,Khách hàng VIP có ghi chú rất dài để xem cắt chữ trong bảng,"${cookies('.facebook.com', '1001')}"`,
   '2,,Zalo,z@example.com,pw,,',
   '3,Lan 2,Facebook,LAN@example.com,pw,,',
@@ -256,7 +261,7 @@ writeFileSync(
       report,
       accounts: accounts.map((a) => ({
         id: a.id,
-        label: a.label,
+        nickname: a.nickname,
         username: a.username,
         hasPassword: a.hasPassword,
       })),
@@ -267,7 +272,7 @@ writeFileSync(
 )
 console.log(
   'accounts',
-  accounts.map((a) => `${a.id}:${a.label}:${a.username}:${a.hasPassword}`).join(' | '),
+  accounts.map((a) => `${a.id}:${a.nickname}:${a.username}:${a.hasPassword}`).join(' | '),
 )
 await app.close()
 const bad = report.filter((r) => r.problems?.length)

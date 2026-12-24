@@ -47,7 +47,7 @@ const accounts = await page.evaluate(async (home) => {
     await api.createAccountType({ name: 'Công việc', homeUrl: home, color: null }),
     await api.createAccountType({ name: 'Bán hàng', homeUrl: `${home}shop`, color: null }),
   ]
-  const make = (typeId, label) => api.createAccount({ typeId, label, username: null })
+  const make = (typeId, label) => api.createAccount({ typeId, nickname: label, username: null })
   const out = {}
   for (const label of ['A', 'B', 'C']) out[label] = await make(work.id, label)
   out.S = await make(shop.id, 'S')

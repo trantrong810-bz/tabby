@@ -122,8 +122,8 @@ function sortValue(
   switch (key) {
     case 'id':
       return account.id
-    case 'label':
-      return account.label.trim() || null
+    case 'nickname':
+      return account.nickname.trim() || null
     case 'type':
       return ctx.typeNameFor?.(account.typeId) || null
     case 'username':

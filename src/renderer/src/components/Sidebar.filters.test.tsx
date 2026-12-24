@@ -27,7 +27,7 @@ const account = (id: number, typeId: number, label: string, alwaysOn = false): A
   id,
   typeId,
   uid: `acc-${id}`,
-  label,
+  nickname: label,
   username: '',
   notes: '',
   tags: [],

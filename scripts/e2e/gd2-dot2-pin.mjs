@@ -62,7 +62,11 @@ await page.evaluate(async (port) => {
     color: null,
   })
   for (const n of ['a', 'b', 'c'])
-    await window.api.createAccount({ typeId: type.id, label: 'TK ' + n, username: `${n}@x.vn` })
+    await window.api.createAccount({
+      typeId: type.id,
+      nickname: 'TK ' + n,
+      username: `${n}@x.vn`,
+    })
 }, sitePort)
 await page.reload()
 await page.waitForSelector('.sidebar-content')

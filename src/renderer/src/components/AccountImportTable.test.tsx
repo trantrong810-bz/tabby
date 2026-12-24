@@ -19,7 +19,7 @@ function row(index: number, patch: Partial<AccountImportRow>): AccountImportRow 
   return {
     index,
     stt: String(index),
-    label: '',
+    nickname: '',
     typeName: 'Facebook',
     typeId: 1,
     username: '',
@@ -53,11 +53,11 @@ const statusOf = (index: number) => cellsOf(index).at(-1)!.textContent
 describe('AccountImportTable', () => {
   it('shows nine columns and the values of a row', async () => {
     const long = 'ghi chú dài'
-    await setup([row(1, { label: 'An', username: 'an@x.com', hasPassword: true, notes: long })])
+    await setup([row(1, { nickname: 'An', username: 'an@x.com', hasPassword: true, notes: long })])
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
       'Stt',
       'ID',
-      'Tên hiển thị',
+      'Tên gợi nhớ',
       'Loại',
       'Tên đăng nhập',
       'Mật khẩu',
@@ -137,8 +137,11 @@ describe('AccountImportTable', () => {
       'loại chưa có trong app',
     )
     expect(
-      accountImportReason(t, row(1, { status: 'error', error: 'badField', errorDetail: 'label' })),
-    ).toBe('Tên hiển thị quá dài')
+      accountImportReason(
+        t,
+        row(1, { status: 'error', error: 'badField', errorDetail: 'nickname' }),
+      ),
+    ).toBe('Tên gợi nhớ quá dài')
     expect(accountImportReason(t, row(1, {}))).toBe('')
   })
 })

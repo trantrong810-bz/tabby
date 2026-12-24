@@ -30,7 +30,7 @@ const account = (id: number, typeId: number, label: string, mcpEnabled = true): 
   id,
   typeId,
   uid: `u${id}`,
-  label,
+  nickname: label,
   username: null,
   notes: '',
   tags: [],

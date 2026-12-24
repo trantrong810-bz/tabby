@@ -1,6 +1,6 @@
 // Cột đang hiện của bảng quản lý tài khoản: một bộ chung cho cả bảng, lưu trong bảng settings.
 // (Trước 0.28 mỗi loại một bộ, khóa `accountColumns.<id>`; bảng không còn chia theo loại nên bỏ qua.)
-import { DEFAULT_ACCOUNT_COLUMNS, isAccountColumnKey } from '../shared/account-columns'
+import { DEFAULT_ACCOUNT_COLUMNS, savedColumnKey } from '../shared/account-columns'
 import type { AccountColumnKey } from '../shared/types'
 
 const KEY = 'accountColumns'
@@ -13,8 +13,10 @@ export function readAccountColumns(get: (key: string) => string | null): Account
       const value: unknown = JSON.parse(raw)
       if (Array.isArray(value)) {
         const out: AccountColumnKey[] = []
-        for (const item of value)
-          if (isAccountColumnKey(item) && !out.includes(item)) out.push(item)
+        for (const item of value) {
+          const key = savedColumnKey(item)
+          if (key !== null && !out.includes(key)) out.push(key)
+        }
         if (out.length > 0) return out
       }
     } catch {

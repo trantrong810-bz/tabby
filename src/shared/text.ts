@@ -13,14 +13,20 @@ export function normalizeText(value: string): string {
 
 /** Tài khoản khớp chuỗi tìm: đúng ID, hoặc chứa trong tên, tên đăng nhập, ghi chú, nhãn. */
 export function accountMatches(
-  account: { id: number; label: string; username: string | null; notes: string; tags: string[] },
+  account: {
+    id: number
+    nickname: string
+    username: string | null
+    notes: string
+    tags: string[]
+  },
   query: string,
 ): boolean {
   const q = normalizeText(query.trim())
   if (q === '') return true
   return (
     String(account.id) === q ||
-    normalizeText(account.label).includes(q) ||
+    normalizeText(account.nickname).includes(q) ||
     (account.username !== null && normalizeText(account.username).includes(q)) ||
     normalizeText(account.notes).includes(q) ||
     account.tags.some((tag) => normalizeText(tag).includes(q))

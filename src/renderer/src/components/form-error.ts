@@ -2,7 +2,7 @@ const FIELDS = [
   'name',
   'homeUrl',
   'color',
-  'label',
+  'nickname',
   'username',
   'notes',
   'tags',

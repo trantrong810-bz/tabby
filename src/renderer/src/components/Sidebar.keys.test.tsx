@@ -30,7 +30,7 @@ const account = (id: number, typeId: number, label: string, extra: Partial<Accou
     id,
     typeId,
     uid: `u${id}`,
-    label,
+    nickname: label,
     username: null,
     notes: '',
     tags: [],
@@ -172,7 +172,7 @@ describe('Sidebar keyboard and multi-account menu', () => {
     expect([...(last ?? [])].sort((a, b) => a - b)).toEqual([11, 21])
   })
 
-  it('sets the type and full display name as the row title', async () => {
+  it('sets the type and full nickname as the row title', async () => {
     await setup()
     const cases: [string, Account][] = [
       ['An', ACCOUNTS[0]],
