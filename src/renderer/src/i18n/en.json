@@ -625,8 +625,11 @@
       "export_other": "Export {{count}} accounts to CSV",
       "delete": "Delete {{count}} accounts",
       "readMuse": "Read the limit again",
-      "readMuseMany": "Read the limit of {{count}} accounts again",
-      "history": "View history"
+      "readMuseMany": "Read the limit again ({{count}})",
+      "history": "View history",
+      "more": "Show more options",
+      "readChats": "Read “Videos” and “Tasks” again",
+      "readChatsMany": "Read “Videos” and “Tasks” again ({{count}})"
     },
     "saveCellFailed": "Could not save. Try again.",
     "rowCount_one": "1 account",
@@ -1172,16 +1175,15 @@
     "unreadable": "Could not read the Muse page",
     "videosToday_one": "{{count}} video today",
     "videosToday_other": "{{count}} videos today",
-    "videosDay": "Last 24 hours: {{count}}",
-    "countingSince": "Tabby has counted since {{time}}. Times are when Tabby saw a video, which can be later than when it was made.",
-    "tasksDone": "{{count}} done",
-    "tasksFailed": "{{count}} failed",
-    "tasksSince": "Counted since {{time}} from Activity in Muse, both your own tasks and the AI’s. Muse does not mark failed tasks; Tabby finds them by their text and can miss some.",
-    "tasksReported": "Results reported by the AI. Tabby has not read Activity in Muse yet.",
-    "tasksUnread": "Could not read Activity",
-    "videosUnread": "Could not read Library",
     "signedIn": "Cookies OK",
-    "signedOut": "Signed out"
+    "signedOut": "Signed out",
+    "updated": "updated {{time}}",
+    "chatsUnread": "Could not read the chats",
+    "videosHint": "Videos Muse sent in any chat since midnight, including ones it sent by itself.",
+    "requests_one": "{{count}} request",
+    "requests_other": "{{count}} requests",
+    "requestsWithVideo": "{{count}} with a video",
+    "requestsHint": "Video requests made today in any chat, and how many got a video. Answering a question from Muse is still the same request."
   },
   "password": {
     "show": "Show password",

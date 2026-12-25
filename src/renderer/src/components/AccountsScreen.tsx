@@ -884,7 +884,16 @@ export function AccountsScreen({
             onCloseTab: closeTabs,
             onSetAlwaysOn: setAlwaysOn,
             onSetMcp: setMcp,
-            onReadMuse: (picked) => void window.api.readMuseUsage(picked.map((a) => a.id)),
+            onReadMuse: (picked) =>
+              void window.api.readMuseUsage(
+                picked.map((a) => a.id),
+                'quota',
+              ),
+            onReadMuseChats: (picked) =>
+              void window.api.readMuseUsage(
+                picked.map((a) => a.id),
+                'chats',
+              ),
             isMuse,
             onDelete: trash,
             onOpenProxy,

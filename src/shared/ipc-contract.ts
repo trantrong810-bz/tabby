@@ -28,6 +28,7 @@ import type {
   McpAuditEntry,
   McpStatus,
   MetricsSample,
+  MusePart,
   MuseUsage,
   NewAccount,
   NewAccountType,
@@ -266,7 +267,7 @@ export const IPC_EVENTS = {
   downloadsChanged: 'downloads:changed',
   /** Số cookie của một tài khoản đang mở vừa đổi (accountId, số cookie). */
   cookieCountChanged: 'cookies:countChanged',
-  /** Số liệu một tài khoản Muse vừa đổi (đang đọc, đọc xong, AI báo kết quả). */
+  /** Số liệu một tài khoản Muse vừa đổi (đang đọc, đọc xong). */
   museChanged: 'muse:changed',
   /** Có thông báo mới hoặc vừa đổi đã đọc / chưa đọc: renderer tải lại. */
   activityChanged: 'activity:changed',
@@ -404,8 +405,8 @@ export type AccApi = {
   getAlertToasts: () => Promise<boolean>
   setAlertToasts: (enabled: boolean) => Promise<boolean>
   listMuseUsage: () => Promise<MuseUsage[]>
-  /** Đọc lại hạn mức và video (lần lượt, chạy nền); kết quả tới qua `onMuseUsage`. */
-  readMuseUsage: (accountIds: number[]) => Promise<void>
+  /** Đọc lại hạn mức, hoặc các khung chat (chạy nền); kết quả tới qua `onMuseUsage`. */
+  readMuseUsage: (accountIds: number[], part: MusePart) => Promise<void>
   /** Trả hàm hủy đăng ký. */
   onMuseUsage: (listener: (usage: MuseUsage) => void) => () => void
   /** Chép cookie của tài khoản vào clipboard theo dạng chọn; trả số cookie đã chép. */

@@ -1,6 +1,7 @@
 /* global window, document */
 // Theo dõi tài khoản Muse trên app thật với trang muse.ai giả (chặn https://muse.ai trong phiên của từng
-// tài khoản, không ra mạng): đọc hạn mức, đếm video, hết đăng nhập, không đọc được, hộp Cookie, MCP.
+// tài khoản, không ra mạng): đọc hạn mức, đếm video và yêu cầu theo khung chat, menu chuột phải, hết đăng nhập, không đọc
+// được, hộp Cookie, MCP, mở lại app thì tự đọc.
 // Chạy: npm run build && npm i --no-save playwright-core && xvfb-run -a node scripts/e2e/theo-doi-muse.mjs [thư mục ảnh]
 import { _electron as electron } from 'playwright-core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -11,15 +12,23 @@ import { join } from 'node:path'
 import { electronPath, passVault, SANDBOX_ARGS } from './helpers.mjs'
 
 const repo = process.env.TABBY_REPO ?? join(import.meta.dirname, '../..')
-const before = process.env.BEFORE === '1'
 const out = process.argv[2] ?? join(tmpdir(), 'theo-doi-muse')
 mkdirSync(out, { recursive: true })
-const env = {
-  ...process.env,
-  TABBY_E2E_PLAIN_OS_KEY: '1',
-  TABBY_E2E_MUSE_TICK_MS: '2000',
-  TABBY_E2E_MUSE_GAP_MS: '3000',
-}
+const profile = mkdtempSync(join(tmpdir(), 'tabby-muse-'))
+/** `tick`: nhịp tự đọc. Lần chạy đầu để rất dài: chỉ đọc khi kịch bản bấm. */
+const launch = (tick) =>
+  electron.launch({
+    executablePath: electronPath(repo),
+    args: [
+      repo,
+      `--user-data-dir=${profile}`,
+      '--force-device-scale-factor=2',
+      '--disable-gpu',
+      ...SANDBOX_ARGS,
+    ],
+    env: { ...env, TABBY_E2E_MUSE_TICK_MS: String(tick) },
+  })
+const env = { ...process.env, TABBY_E2E_PLAIN_OS_KEY: '1' }
 delete env.ELECTRON_RENDERER_URL
 delete env.ELECTRON_RUN_AS_NODE
 let failed = 0
@@ -27,18 +36,8 @@ const check = (ok, what, detail = '') => {
   if (!ok) failed += 1
   console.log(ok ? 'ok' : 'FAIL', what, ok ? '' : detail)
 }
-const app = await electron.launch({
-  executablePath: electronPath(repo),
-  args: [
-    repo,
-    `--user-data-dir=${mkdtempSync(join(tmpdir(), 'tabby-muse-'))}`,
-    '--force-device-scale-factor=2',
-    '--disable-gpu',
-    ...SANDBOX_ARGS,
-  ],
-  env,
-})
-const page = await app.firstWindow()
+let app = await launch(3_600_000)
+let page = await app.firstWindow()
 page.setDefaultTimeout(8000)
 await passVault(page)
 const size = async (w, h) => {
@@ -72,31 +71,22 @@ const accounts = await page.evaluate(async () => {
 })
 const [v1, v2, v3, spare, odd] = accounts
 
-/** Một việc trong Activity: `ago` phút trước, theo giờ máy, chữ như trang thật. */
-const task = (ago, title, summary) => {
-  const at = new Date(Date.now() - ago * 60_000)
-  const day = at.getDate() === new Date().getDate() ? 'Today' : 'Yesterday'
-  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()
-  return [day, [[title, summary, time]]]
-}
-const oldTasks = [
-  task(10, 'Create 1-second video', 'Created 1-second video a1.mp4'),
-  ['Dec 21', [['Create video', 'Video generation blocked; offered image', '7:22 pm']]],
-]
-
-/** Trang muse.ai giả của từng tài khoản: `week`/`extra` là phần trăm đã dùng, `videos` mới nhất trước. */
-await app.evaluate(
-  ({ session }, states) => {
-    globalThis.muse = states
+/**
+ * Trang muse.ai giả của từng tài khoản: `week`/`extra` là phần trăm đã dùng, `chats` là các khung chat,
+ * Main chat đầu tiên. Mỗi dòng: chuỗi = mốc giờ; [id, 'you' | 'muse', chữ, tên video…] = tin nhắn.
+ */
+const install = (target, states) =>
+  target.evaluate(({ session }, all) => {
+    globalThis.muse = all
     globalThis.requests = []
-    for (const uid of Object.keys(states)) {
+    for (const uid of Object.keys(all)) {
       const ses = session.fromPartition(`persist:acc-${uid}`)
       ses.protocol.handle('https', (request) => {
         const s = globalThis.muse[uid]
         globalThis.requests.push(`${uid} ${request.method} ${request.url}`)
         const url = new URL(request.url)
         if (url.pathname.includes('favicon')) return new Response('', { status: 404 })
-        const settings = `<button id="s" aria-haspopup="menu">Settings</button><div id="m"></div><div id="d"></div>
+        const settings = `<button id="s" aria-haspopup="menu" style="position:fixed;left:14px;bottom:20px;width:44px;overflow:hidden">Settings</button><div id="m"></div><div id="d"></div>
 <script>
 s.onclick = () => setTimeout(() => {
   m.innerHTML = '<div role="menu"><div role="menuitem" tabindex="-1">Settings Ctrl+,</div><div role="menuitem" tabindex="-1">Log out</div></div>'
@@ -107,36 +97,56 @@ s.onclick = () => setTimeout(() => {
   )} }, 200) }
 }, 200)
 </script>`
-        // Trang chủ thật: khung Activity bên phải (đóng thì mở bằng nút tròn giữa phía trên), video trong chat.
-        const side = `<div id="p"></div><script>
-const S = ${JSON.stringify({ tasks: s.tasks ?? null, open: s.panel !== false })}
-const paint = (open) => {
-  p.innerHTML = open
-    ? '<aside style="position:fixed;right:0;top:0;width:340px"><button aria-label="Close panel" id="c">x</button><button>Activity</button><button>Approvals</button><div role="button"><div>Agentic feature tour</div><div>Tomorrow 1:12 PM</div><div>Daily</div></div>' +
-      S.tasks.map(([day, list]) => '<button>' + day + '</button>' + list.map((t) => '<button style="display:block">' + t.map((x) => '<div>' + x + '</div>').join('') + '</button>').join('')).join('') + '</aside>'
-    : '<button id="o" style="position:fixed;top:12px;left:50%;width:54px;height:54px;transform:translateX(-50%);margin-left:36px;border-radius:50%"><canvas width="40" height="40"></canvas></button>'
-  if (open) c.onclick = () => paint(false)
-  else o.onclick = () => setTimeout(() => paint(true), 200)
+        // Khung chat như trang thật: chỉ tải 6 dòng cuối, cuộn lên đầu mới tải thêm; tin ngoài tầm nhìn bị
+        // thu gọn (không còn nút video); danh sách chat mở bằng nút tròn, bấm một chat thì danh sách đóng.
+        const chat = `<div id="list"></div><button id="o" style="position:fixed;top:12px;right:12px">Main chat Open chat and side chats</button>
+<div id="box"></div><textarea aria-label="Message"></textarea><script>
+const chats = ${JSON.stringify(s.chats ?? null)}
+const show = (i) => {
+  const items = chats[i].items
+  let from = Math.max(0, items.length - 6)
+  box.innerHTML = '<div role="log" style="height:260px;overflow:auto;padding-bottom:40px"></div>'
+  const log = box.firstChild
+  const full = (el, [id, who, text, ...videos]) => {
+    el.innerHTML = '<div style="min-height:90px">' + (who === 'you' ? 'You: ' : '') + text + videos.map((v) =>
+      '<div>Video duration: 0:01</div><button aria-label="Open animated video ' + v + '">play</button>').join('') + '</div>'
+  }
+  const fold = (el, [id, who, text]) => {
+    el.innerHTML = '<div style="min-height:90px">' + (who === 'you' ? 'User' : 'Assistant') + ' message: ' + text + '</div>'
+  }
+  const seen = new IntersectionObserver((list) => list.forEach((e) => {
+    if (e.target.item) (e.isIntersecting ? full : fold)(e.target, e.target.item)
+  }), { root: log })
+  const make = (item) => {
+    const el = document.createElement('div')
+    if (typeof item === 'string') el.textContent = item
+    else { el.dataset.messageId = item[0]; el.item = item; fold(el, item); seen.observe(el) }
+    return el
+  }
+  log.append(...items.slice(from).map(make))
+  log.scrollTop = 1e6
+  log.onscroll = () => {
+    if (log.scrollTop > 40 || from === 0) return
+    const more = items.slice(Math.max(0, from - 6), from)
+    from = Math.max(0, from - 6)
+    setTimeout(() => log.prepend(...more.map(make)), 300)
+  }
 }
-if (S.tasks) setTimeout(() => paint(S.open), 300)
+o.onclick = () => {
+  list.innerHTML = chats.map((c, i) => '<button data-testid="' + (i ? 'side-thread-' + i : 'main-thread') + '">' + c.name + '</button>').join('')
+  ;[...list.children].forEach((b, i) => (b.onclick = () => {
+    list.innerHTML = ''
+    history.pushState(null, '', i ? '/thread/' + chats[i].id : '/')
+    setTimeout(() => show(i), 300)
+  }))
+}
+if (chats) setTimeout(() => show(0), 400)
 </script>`
-        const nav = settings.replace(
-          '<button id="s"',
-          '<button id="s" style="position:fixed;left:14px;bottom:20px;width:44px;overflow:hidden"',
-        )
         const body = s.out
           ? '<h1>Welcome</h1><button>Log in</button>'
           : s.odd
             ? '<h1>New design</h1><button>Create</button>'
-            : url.pathname.startsWith('/library')
-              ? `<main id="lib"><h1>All Media</h1><button data-testid="media-0"></button></main><script>
-const names = ${JSON.stringify(s.videos)}
-const strip = () => { lib.innerHTML = names.map((n) => '<button aria-label="View ' + n + '">x</button>').join('') }
-setTimeout(() => {
-  lib.innerHTML = names.length ? '<h1>Videos</h1>' + names.map((n, i) => '<button data-testid="media-' + i + '" style="width:200px;height:120px"><img width="80" height="80"></button>').join('') : '<p>No videos yet</p>'
-  lib.querySelectorAll('button').forEach((b) => (b.onclick = () => setTimeout(strip, 200)))
-}, 600)</script>`
-              : nav + side
+            : settings + (s.chats ? chat : '')
         // Như muse.ai thật: chỉ dựng trang khi trình duyệt có vẽ (cửa sổ bị che thì trang trống mãi).
         const lazy = `<div id="root"></div><script>requestAnimationFrame(() => requestAnimationFrame(() => {
 if (document.visibilityState !== 'visible') return
@@ -147,38 +157,66 @@ root.append(document.createRange().createContextualFragment(${JSON.stringify(bod
         })
       })
     }
+  }, states)
+
+const yesterday = `${new Date(Date.now() - 86_400_000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, 8:12 PM`
+/** Một yêu cầu tạo video và câu trả lời của Muse. */
+const made = (id, ...videos) => [
+  [`${id}-q`, 'you', 'Tạo video con mèo 1 giây'],
+  [`${id}-a`, 'muse', 'Here is your video', ...videos],
+]
+const old = [...made('old', 'old.mp4')]
+const v1Main = [
+  yesterday,
+  ...old,
+  '9:05 AM',
+  ...made('m1', 'a1.mp4'),
+  ...made('m2', 'a2.mp4', 'a3.mp4'),
+  '10:30 AM',
+  ['m3-q', 'you', 'Make a dog video'],
+  ['m3-a', 'muse', 'Which breed would you like?'],
+  ['m3-q2', 'you', 'corgi'],
+  ['m3-b', 'muse', 'Done!', 'a4.mp4'],
+  '1:15 PM',
+  ['m4-q', 'you', 'Tạo video có người nổi tiếng'],
+  ['m4-a', 'muse', 'Video generation was blocked by the safety system.'],
+  ['m5-a', 'muse', 'I also made this one for you', 'a5.mp4'],
+]
+const side = (id, name, ...items) => ({ id, name, items })
+const states = {
+  [v1.uid]: {
+    week: 100,
+    extra: 43,
+    left: '570.2M',
+    reset: 'Dec 31',
+    chats: [
+      side('main', 'Main chat', ...v1Main),
+      side('5f1c-01', 'Ideas', yesterday, ...old, '11:00 AM', ...made('s1', 's1.mp4')),
+      side('5f1c-02', 'Old one', yesterday, ...old),
+    ],
   },
-  Object.fromEntries([
-    [
-      v1.uid,
-      {
-        week: 100,
-        extra: 43,
-        left: '570.2M',
-        reset: 'Dec 31',
-        videos: ['a1.mp4', 'a0.mp4'],
-        tasks: oldTasks,
-      },
-    ],
-    [
-      v2.uid,
-      {
-        week: 36,
-        extra: 2,
-        left: '1.9B',
-        reset: 'Dec 31',
-        videos: ['b0.mp4'],
-        tasks: oldTasks,
-        panel: false,
-      },
-    ],
-    [v3.uid, { week: 100, extra: 100, left: '0', reset: 'Dec 30', videos: [], tasks: [] }],
-    [spare.uid, { week: 12, extra: 2, left: '1.9B', reset: 'Dec 31', videos: ['d0.mp4'] }],
-    [odd.uid, { odd: true, videos: [] }],
-  ]),
-)
-const setMuse = (uid, patch) =>
-  app.evaluate((_e, a) => Object.assign(globalThis.muse[a.uid], a.patch), { uid, patch })
+  [v2.uid]: {
+    week: 36,
+    extra: 2,
+    left: '1.9B',
+    reset: 'Dec 31',
+    chats: [side('main', 'Main chat', '8:00 AM', ...made('b1', 'b1.mp4'), ...made('b2', 'b2.mp4'))],
+  },
+  [v3.uid]: {
+    week: 100,
+    extra: 100,
+    left: '0',
+    reset: 'Dec 30',
+    chats: [side('main', 'Main chat')],
+  },
+  [spare.uid]: { week: 12, extra: 2, left: '1.9B', reset: 'Dec 31' },
+  [odd.uid]: { odd: true },
+}
+await install(app, states)
+const setMuse = (uid, patch) => {
+  Object.assign(states[uid], patch)
+  return app.evaluate((_e, a) => Object.assign(globalThis.muse[a.uid], a.patch), { uid, patch })
+}
 await page.evaluate(
   async (ids) => {
     for (const id of ids)
@@ -214,38 +252,36 @@ const openAccounts = async () => {
 }
 const shot = (name) => page.screenshot({ path: join(out, `${name}.png`) })
 await openAccounts()
-if (before) {
-  await shot('truoc-1280')
-  await size(900, 640)
-  await shot('truoc-900')
-  await app.close()
-  process.exit(0)
-}
 
 const usage = () => page.evaluate(() => window.api.listMuseUsage())
 const settled = async () => {
   for (let i = 0; i < 300; i++) {
     const list = await usage()
-    if (list.every((u) => !u.reading)) return Object.fromEntries(list.map((u) => [u.accountId, u]))
+    if (list.every((u) => !u.reading && !u.chatsReading))
+      return Object.fromEntries(list.map((u) => [u.accountId, u]))
     await page.waitForTimeout(200)
   }
   throw new Error('still reading')
 }
 const row = (name) => page.locator('.accounts-table tbody tr', { hasText: name })
-const readAgain = async (first, last) => {
+const MORE = /Hiện thêm lựa chọn|Show more options/
+/** Chọn các hàng rồi bấm "Đọc lại …" trong menu chuột phải. */
+const readAgain = async (what, first, last) => {
   await row(first).locator('td.col-id').click()
   if (last)
     await row(last)
       .locator('td.col-id')
       .click({ modifiers: ['Shift'] })
   await row(first).locator('td.col-id').click({ button: 'right' })
-  await page.getByRole('menuitem', { name: /Đọc lại hạn mức/ }).click()
+  await page.getByRole('menuitem', { name: what }).click()
 }
+const QUOTA = /^Đọc lại hạn mức/
+const CHATS = /^Đọc lại “Video” và “Tác vụ”/
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const counts = (x) => [x.videosToday, x.requestsToday, x.requestsWithVideo]
 
 await shot('chua-doc')
-await readAgain('Video 1', 'Trang lạ')
-await page.waitForTimeout(300)
-await shot('dang-doc')
+await readAgain(QUOTA, 'Video 1', 'Trang lạ')
 let u = await settled()
 check(
   u[v1.id].quota?.weekUsed === 100 && u[v1.id].quota.extraLeft === 570200000,
@@ -253,17 +289,33 @@ check(
   JSON.stringify(u[v1.id]),
 )
 check(/-12-31$/.test(u[v1.id].quota?.weekResetsOn ?? ''), 'ngày đặt lại')
-check(u[v1.id].videosToday === 0 && u[v1.id].countingSince !== null, 'video có sẵn không tính')
-check(u[v3.id].countingSince !== null, 'Library trống vẫn bắt đầu đếm')
-check(u[odd.id].error === 'unreadable' && u[odd.id].quota === null, 'trang lạ: không đoán')
 check(
-  [v1, v2, v3].every((a) => u[a.id].tasksSince !== null && u[a.id].tasksDone === 0),
-  'việc có sẵn không tính, kể cả khi khung Activity đang đóng',
-  JSON.stringify([u[v1.id], u[v2.id], u[v3.id]]),
+  Object.values(u).every((x) => x.chatsReadAt === null && x.chatsError === null),
+  '"Đọc lại hạn mức" không đọc khung chat',
+)
+check(u[odd.id].error === 'unreadable' && u[odd.id].quota === null, 'trang lạ: không đoán')
+
+const readAt = u[v1.id].readAt
+await readAgain(CHATS, 'Video 1', 'Trang lạ')
+await page.waitForTimeout(300)
+await shot('dang-doc')
+u = await settled()
+check(u[v1.id].readAt === readAt, 'đọc "Video" và "Tác vụ" không đọc hạn mức')
+// Main: 1 + 2 + 1 + 1 (Muse tự gửi) video, 4 yêu cầu, 3 có video; chat phụ: 1 video, 1 yêu cầu.
+check(
+  same(counts(u[v1.id]), [6, 5, 4]),
+  'đếm hôm nay ở Main chat và chat phụ, không tính hôm qua',
+  JSON.stringify(u[v1.id]),
+)
+check(same(counts(u[v2.id]), [2, 2, 2]), 'chỉ có Main chat', JSON.stringify(u[v2.id]))
+check(
+  same(counts(u[v3.id]), [0, 0, 0]) && u[v3.id].chatsReadAt !== null,
+  'chat trống là 0, không phải lỗi',
+  JSON.stringify(u[v3.id]),
 )
 check(
-  u[spare.id].tasksUnread && u[spare.id].tasksSince === null && u[spare.id].error === null,
-  'không thấy Activity thì báo, hạn mức vẫn lưu',
+  u[spare.id].chatsError === 'unreadable' && u[spare.id].quota?.weekUsed === 12,
+  'không thấy khung chat thì báo, hạn mức vẫn còn',
   JSON.stringify(u[spare.id]),
 )
 const hidden = await app.evaluate(
@@ -272,33 +324,20 @@ const hidden = await app.evaluate(
 )
 check(hidden === 0, 'trang ẩn đã đóng', String(hidden))
 
-const fresh1 = [
-  task(2, 'Create cat video', 'Created cat video'),
-  task(2, 'Create dog video', 'Could not create the video; offered image'),
-  ...oldTasks,
-]
-await setMuse(v1.uid, { tasks: fresh1, videos: ['a4.mp4', 'a3.mp4', 'a2.mp4', 'a1.mp4', 'a0.mp4'] })
-await setMuse(v3.uid, { videos: ['c1.mp4'] })
-await setMuse(spare.uid, { out: true })
-await readAgain('Video 1', 'Dự phòng')
+// Có tin mới, và hết đăng nhập.
+states[v1.uid].chats[0].items.push(...made('m6', 'a6.mp4'))
+await setMuse(v1.uid, { chats: states[v1.uid].chats })
+await setMuse(v2.uid, { out: true })
+await readAgain(CHATS, 'Video 1', 'Video 2')
 u = await settled()
+check(same(counts(u[v1.id]), [7, 6, 5]), 'đếm thêm tin mới', JSON.stringify(u[v1.id]))
 check(
-  u[v1.id].videosToday === 3 && u[v1.id].videosDay === 3,
-  'đếm video mới',
-  JSON.stringify(u[v1.id]),
-)
-check(
-  u[v1.id].tasksDone === 1 && u[v1.id].tasksFailed === 1,
-  'đếm việc mới, nhận ra việc lỗi',
-  JSON.stringify(u[v1.id]),
-)
-check(u[v3.id].videosToday === 1, 'video đầu tiên của tài khoản trống')
-check(
-  u[spare.id].error === 'signedOut' && u[spare.id].quota?.weekUsed === 12,
+  u[v2.id].chatsError === 'signedOut' && same(counts(u[v2.id]), [2, 2, 2]),
   'hết đăng nhập giữ số cũ',
+  JSON.stringify(u[v2.id]),
 )
 
-// AI báo kết quả qua MCP thật.
+// MCP thật.
 await page.evaluate(() => window.api.setMcpEnabled(true))
 const status = await page.evaluate(() => window.api.getMcpStatus())
 const client = new Client({ name: 'e2e-agent', version: '1.0' })
@@ -312,47 +351,20 @@ const call = async (name, args = {}) => {
   const text = r.content.find((c) => c.type === 'text')?.text ?? ''
   return { error: r.isError === true, text }
 }
-for (const [id, done, bad] of [
-  [v1.id, 50, 6],
-  [v2.id, 28, 1],
-  [v3.id, 26, 2],
-])
-  await call('report_muse_result', { account_id: id, done, failed: bad })
 const listed = await call('get_muse_usage')
 check(
-  (!listed.text.includes('@example.com') && listed.text.includes('"tasks_done":50')) ||
-    /"tasks_done": 50/.test(listed.text),
-  'AI báo và xem số',
+  !listed.text.includes('@example.com') &&
+    /"videos_today": ?7/.test(listed.text) &&
+    /"video_requests_with_video": ?5/.test(listed.text),
+  'AI xem số',
   listed.text,
 )
-await setMuse(v2.uid, { week: 40 })
+check(!/con mèo|corgi|a1\.mp4/.test(listed.text), 'AI không thấy chữ trong chat', listed.text)
+await setMuse(v2.uid, { week: 85, out: false })
 const fresh = await call('refresh_muse_usage', { account_id: v2.id })
-check(/"week_left_percent": ?60/.test(fresh.text), 'AI đọc lại ngay', fresh.text)
+check(/"week_left_percent": ?15/.test(fresh.text), 'AI đọc lại ngay', fresh.text)
 await settled()
 await client.close()
-
-// Trang đang mở có việc và video mới (người dùng tự làm): tự đọc lại, không chờ 30 phút.
-const before2 = (await usage()).find((x) => x.accountId === v2.id)
-await setMuse(v2.uid, { panel: true })
-await page.evaluate((id) => window.api.openTab(id), v2.id)
-await page.waitForTimeout(6000)
-await setMuse(v2.uid, {
-  tasks: [task(2, 'Create own video', 'Created own video'), ...oldTasks],
-  videos: ['b1.mp4', 'b0.mp4'],
-})
-await page.evaluate((id) => window.api.reload(id), v2.id)
-let own = before2
-for (let i = 0; i < 60 && own.videosToday === before2.videosToday; i++) {
-  await page.waitForTimeout(500)
-  own = (await usage()).find((x) => x.accountId === v2.id)
-}
-check(
-  own.videosToday === before2.videosToday + 1,
-  'việc tự làm: tự đọc lại sớm',
-  JSON.stringify(own),
-)
-await settled()
-if (!(await page.locator('.accounts-table').isVisible())) await openAccounts()
 
 const posts = await app.evaluate(() =>
   globalThis.requests.filter((r) => / (POST|PUT|DELETE) /.test(r)),
@@ -399,10 +411,76 @@ await shot('hop-cookie')
 await page.keyboard.press('Escape')
 await row('Video 1').locator('td.col-id').click({ button: 'right' })
 await page.waitForTimeout(200)
+const texts = (scope) => scope.locator(':scope > button').allInnerTexts()
+const menu = page.locator('.menu-list:not(.submenu)')
+const sub = page.locator('.submenu')
+check(
+  same(
+    (await texts(menu)).map((x) => x.trim()),
+    [
+      'Bật',
+      'Đi tới',
+      'Sửa',
+      'Đọc lại “Video” và “Tác vụ”',
+      'Đọc lại hạn mức',
+      'Hiện thêm lựa chọn',
+      'Xóa',
+    ],
+  ),
+  'menu ngắn, đúng thứ tự',
+  (await texts(menu)).join(),
+)
 await shot('chuot-phai')
+/** Bảng con nằm trọn trong cửa sổ, không đè chữ của menu lớn (chỉ chồng mép vài px như Windows). */
+const beside = async (what) => {
+  const [a, b] = [await menu.boundingBox(), await sub.boundingBox()]
+  const win = await page.evaluate(() => [window.innerWidth, window.innerHeight])
+  const inside = b.x >= 0 && b.y >= 0 && b.x + b.width <= win[0] && b.y + b.height <= win[1]
+  const apart = b.x >= a.x + a.width - 4 || b.x + b.width <= a.x + 4
+  check(inside && apart, `bảng con nằm cạnh menu (${what})`, JSON.stringify({ a, b, win }))
+}
+await page.getByRole('menuitem', { name: MORE }).hover()
+await sub.waitFor()
+await beside('rê chuột')
+await shot('chuot-phai-them')
+const second = await sub.locator('button').nth(1).boundingBox()
+await page.mouse.move(second.x + 20, second.y + 10, { steps: 8 })
+await page.waitForTimeout(500)
+check(await sub.isVisible(), 'rê sang bảng con thì bảng con vẫn mở')
+await page.getByRole('menuitem', { name: 'Sửa', exact: true }).hover()
+await page.waitForTimeout(500)
+check((await sub.count()) === 0, 'rê sang mục khác thì bảng con đóng')
+await page.getByRole('menuitem', { name: MORE }).focus()
+await page.keyboard.press('ArrowRight')
+await sub.waitFor()
 await page.keyboard.press('Escape')
+check((await sub.count()) === 0 && (await menu.isVisible()), 'Esc lần đầu chỉ đóng bảng con')
+await page.keyboard.press('Escape')
+check((await menu.count()) === 0, 'Esc lần hai đóng menu')
+// Nhiều tài khoản.
+await row('Video 1').locator('td.col-id').click()
+await row('Video 3')
+  .locator('td.col-id')
+  .click({ modifiers: ['Shift'] })
+await row('Video 2').locator('td.col-id').click({ button: 'right' })
+await page.getByRole('menuitem', { name: MORE }).click()
+await sub.waitFor()
+await shot('chuot-phai-nhieu')
+await page.keyboard.press('Escape')
+await page.keyboard.press('Escape')
+await page.keyboard.press('Escape')
+if (!(await page.locator('.accounts-table').isVisible())) await openAccounts()
 await size(900, 640)
 await shot('sau-900')
+// Bấm chuột phải sát mép phải: bảng con mở sang trái.
+const table = await page.locator('.accounts-table-scroll').boundingBox()
+await page.mouse.click(table.x + table.width - 30, table.y + 120, { button: 'right' })
+await page.getByRole('menuitem', { name: MORE }).hover()
+await sub.waitFor()
+await beside('sát mép phải')
+await shot('chuot-phai-900')
+await page.keyboard.press('Escape')
+await page.keyboard.press('Escape')
 await size(1280, 760)
 await page.evaluate(() => window.localStorage.setItem('tabby.language', 'en'))
 await page.reload()
@@ -410,6 +488,41 @@ await page.waitForSelector('.sidebar-content')
 await openAccounts()
 await noCut('en')
 await shot('sau-en')
+await row('Video 1').locator('td.col-id').click({ button: 'right' })
+await page.getByRole('menuitem', { name: MORE }).hover()
+await sub.waitFor()
+await beside('en')
+await shot('chuot-phai-en')
+await app.close()
+
+// Mở lại app: tự đọc mọi tài khoản Muse, không cần bấm; số cũ vẫn còn trong lúc chờ.
+app = await launch(4000)
+await install(app, states)
+page = await app.firstWindow()
+await passVault(page)
+const kept = Object.fromEntries((await usage()).map((x) => [x.accountId, x]))
+check(same(counts(kept[v1.id]), [7, 6, 5]), 'mở lại app vẫn còn số', JSON.stringify(kept[v1.id]))
+for (let i = 0; i < 100; i++) {
+  if (
+    (await usage()).every(
+      (x) => x.reading || x.chatsReading || x.readAt !== kept[x.accountId].readAt,
+    )
+  )
+    break
+  await page.waitForTimeout(100)
+}
+u = await settled()
+check(
+  [v1, v2, v3].every(
+    (a) =>
+      u[a.id].readAt > kept[a.id].readAt &&
+      u[a.id].chatsReadAt > kept[a.id].chatsReadAt &&
+      u[a.id].chatsError === null,
+  ),
+  'mở app thì tự đọc hết',
+  JSON.stringify(u),
+)
+check(same(counts(u[v1.id]), [7, 6, 5]), 'đọc lại không đếm hai lần', JSON.stringify(u[v1.id]))
 await app.close()
 console.log(failed === 0 ? 'ALL OK' : `${failed} FAILED`, out)
 process.exit(failed === 0 ? 0 : 1)

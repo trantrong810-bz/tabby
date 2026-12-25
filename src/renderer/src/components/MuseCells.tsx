@@ -1,7 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import type { MuseUsage } from '../../../shared/types'
-import { formatTokens, isOldUsage, museTone, shortDate, shortTime } from '../muse-format'
-import { CheckIcon, CloseIcon } from './icons'
+import {
+  formatTokens,
+  isOldChats,
+  isOldUsage,
+  museTone,
+  shortDate,
+  shortTime,
+} from '../muse-format'
 
 export interface MuseCellProps {
   usage: MuseUsage
@@ -47,9 +53,9 @@ export function MuseQuotaCell({ usage, now = new Date() }: MuseCellProps) {
   if (weekUsed === null) weekText = t('muse.unknown')
   else if (weekOut) weekText = t('muse.out')
   else weekText = t('muse.left', { value: weekPct })
-  const weekTone = weekOut ? (allOut ? ' all-out' : ' week-out') : ''
+  const weekTone = weekOut ? ' used-up' : tone === 'weekLow' ? ' week-low' : ''
   const weekValueClass = `muse-value${weekTone}`
-  const weekBarClass = weekOut ? `muse-bar${weekTone}` : 'muse-bar'
+  const weekBarClass = `muse-bar${weekTone}`
   const weekAria = weekOut || weekUsed === null ? 0 : weekRounded
   const weekWidth = weekOut ? '100%' : weekUsed === null ? '0%' : `${weekRounded}%`
 
@@ -65,7 +71,7 @@ export function MuseQuotaCell({ usage, now = new Date() }: MuseCellProps) {
         ? 100
         : 0
   const extraRounded = Math.round(extraLeftPct)
-  const extraTone = extraOut && allOut ? ' all-out' : ''
+  const extraTone = extraOut && allOut ? ' used-up' : ''
   const extraValueClass = `muse-value${extraTone}`
   const extraBarClass = extraTone ? `muse-bar${extraTone}` : 'muse-bar extra'
   let extraText: string
@@ -139,71 +145,74 @@ export function MuseQuotaCell({ usage, now = new Date() }: MuseCellProps) {
   )
 }
 
-/** Cột Video: số video hôm nay và 24 giờ qua. */
+/** Phần chưa đọc của hai ô Video và Tác vụ: một dòng mờ duy nhất. */
+function UnreadNote({ usage }: { usage: MuseUsage }) {
+  const { t } = useTranslation()
+  let text: string
+  if (usage.chatsReading) text = t('muse.reading')
+  else if (usage.chatsError === 'signedOut') text = t('muse.signedOutShort')
+  else if (usage.chatsError === 'offline') text = t('muse.offline')
+  else if (usage.chatsError === 'unreadable') text = t('muse.chatsUnread')
+  else text = t('muse.never')
+  return <span className="table-muted">{text}</span>
+}
+
+/** Cột Video: số video hôm nay và giờ đọc khung chat. */
 export function MuseVideosCell({ usage, now = new Date() }: MuseCellProps) {
   const { t } = useTranslation()
-  const old = isOldUsage(usage, now)
+  const old = isOldChats(usage, now)
   const className = old ? 'muse-cell muse-old' : 'muse-cell'
-  const since = usage.countingSince
-  if (since === null) {
-    const text = usage.videosUnread ? t('muse.videosUnread') : t('muse.never')
+  const title = t('muse.videosHint')
+  const readAt = usage.chatsReadAt
+  if (readAt === null) {
     return (
-      <div className={className}>
-        <span className="table-muted">{text}</span>
+      <div className={className} title={title}>
+        <UnreadNote usage={usage} />
       </div>
     )
   }
 
+  const note = usage.chatsReading
+    ? t('muse.reading')
+    : t('muse.updated', { time: shortTime(readAt, now) })
+  let errorText: string | null = null
+  if (!usage.chatsReading && usage.chatsError !== null) {
+    if (usage.chatsError === 'offline') errorText = t('muse.offline')
+    else if (usage.chatsError === 'signedOut') errorText = t('muse.signedOutShort')
+    else if (usage.chatsError === 'unreadable') errorText = t('muse.chatsUnread')
+  }
+
   return (
-    <div className={className} title={t('muse.countingSince', { time: shortTime(since, now) })}>
+    <div className={className} title={title}>
       <strong>{t('muse.videosToday', { count: usage.videosToday })}</strong>
-      <span className="muse-note">{t('muse.videosDay', { count: usage.videosDay })}</span>
-      {usage.videosUnread && (
-        <span className="muse-note muse-unread">{t('muse.videosUnread')}</span>
-      )}
+      <span className="muse-note">{note}</span>
+      {errorText !== null && <span className="muse-note muse-unread">{errorText}</span>}
     </div>
   )
 }
 
-/** Cột Tác vụ: lần AI tạo xong và lỗi. */
+/** Cột Tác vụ: số yêu cầu tạo video hôm nay và số yêu cầu đã có video. */
 export function MuseTasksCell({ usage, now = new Date() }: MuseCellProps) {
-  const { t, i18n } = useTranslation()
-  const language = i18n.language
-  const old = isOldUsage(usage, now)
+  const { t } = useTranslation()
+  const old = isOldChats(usage, now)
   const className = old ? 'muse-cell muse-old' : 'muse-cell'
-  const since = usage.tasksSince
-  if (since === null && usage.tasksDone === 0 && usage.tasksFailed === 0) {
-    const text = usage.tasksUnread ? t('muse.tasksUnread') : t('muse.never')
+  const title = t('muse.requestsHint')
+  if (usage.chatsReadAt === null) {
     return (
-      <div className={className}>
-        <span className="table-muted">{text}</span>
+      <div className={className} title={title}>
+        <UnreadNote usage={usage} />
       </div>
     )
   }
 
-  const done = usage.tasksDone.toLocaleString(language)
-  const failed = usage.tasksFailed.toLocaleString(language)
-  const title =
-    since === null ? t('muse.tasksReported') : t('muse.tasksSince', { time: shortTime(since, now) })
   return (
     <div className={className} title={title}>
-      <span
-        className="muse-done"
-        role="img"
-        aria-label={t('muse.tasksDone', { count: usage.tasksDone })}
-      >
-        <CheckIcon />
-        {done}
-      </span>
-      <span
-        className="muse-failed"
-        role="img"
-        aria-label={t('muse.tasksFailed', { count: usage.tasksFailed })}
-      >
-        <CloseIcon />
-        {failed}
-      </span>
-      {usage.tasksUnread && <span className="muse-note muse-unread">{t('muse.tasksUnread')}</span>}
+      <strong>{t('muse.requests', { count: usage.requestsToday })}</strong>
+      {usage.requestsToday > 0 && (
+        <span className="muse-note">
+          {t('muse.requestsWithVideo', { count: usage.requestsWithVideo })}
+        </span>
+      )}
     </div>
   )
 }

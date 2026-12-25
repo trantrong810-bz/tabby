@@ -37,20 +37,25 @@ Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng 
 | `upload_file` | Chọn file cho ô tải lên (chỉ file trong `Downloads\Tabby\`) |
 | `list_downloads` | Xem các file đã tải về (đường dẫn, trạng thái) |
 | `wait_for_download` | Chờ lượt tải mới của tài khoản xong (tối đa 10 phút mỗi lần) |
-| `get_muse_usage` | Hạn mức tuần, token bổ sung, ngày đặt lại, số video, số việc xong và lỗi (tự làm lẫn AI làm) của các tài khoản Muse (từ 0.56.0) |
-| `refresh_muse_usage` | Đọc lại hạn mức của một tài khoản ngay (từ 0.56.0) |
-| `report_muse_result` | AI báo mỗi lần tạo xong (`done`) hay lỗi (`failed`) (từ 0.56.0) |
+| `get_muse_usage` | Hạn mức tuần, token bổ sung, ngày đặt lại, số video và số yêu cầu tạo video hôm nay của các tài khoản Muse (từ 0.56.0) |
+| `refresh_muse_usage` | Đọc lại một tài khoản ngay: `part` là `quota` (hạn mức), `chats` (video, yêu cầu) hoặc `all` (từ 0.56.0) |
 
 ## Theo dõi hạn mức (từ 0.56.0)
 
 Màn **Quản lý tài khoản** có ba cột cho tài khoản Muse và một dòng ở cột Cookie:
 
-- **Hạn mức**: còn bao nhiêu phần trăm tuần, còn bao nhiêu token bổ sung, ngày đặt lại, giờ đọc. Vàng là hết tuần nhưng còn bổ sung; đỏ là hết cả hai.
-- **Video**: số video mới hôm nay và trong 24 giờ, đếm theo Library, gồm cả video Muse gửi trong khung chat, dù anh hay AI tạo. Tabby đếm từ lần đọc đầu tiên; video có trước đó không tính. Không đọc được Library thì cột ghi rõ và giữ số cũ.
-- **Tác vụ**: số việc xong ✓ và lỗi ✕ theo mục **Activity** ở trang chủ Muse, cả việc anh tự làm lẫn AI làm, kể cả việc không phải tạo video. Đếm từ lần đọc đầu tiên. Muse không đánh dấu việc lỗi, Tabby nhận ra qua chữ tóm tắt nên có thể thiếu; AI báo lỗi bằng `report_muse_result` thì chắc chắn được tính. Việc AI báo mà Activity cũng có thì chỉ tính một lần.
+- **Hạn mức**: còn bao nhiêu phần trăm tuần, còn bao nhiêu token bổ sung, ngày đặt lại, giờ đọc. Thanh tuần vàng là còn dưới 20%, đỏ là đã hết tuần (dù còn bổ sung); thanh bổ sung cũng đỏ khi hết cả hai.
+- **Video**: số video Muse gửi trong mọi khung chat (Main chat và chat phụ) từ 0 giờ hôm nay, dù anh hay AI yêu cầu, kể cả video Muse tự gửi; kèm giờ cập nhật.
+- **Tác vụ**: số yêu cầu tạo video hôm nay và bao nhiêu yêu cầu đã có video. Muse hỏi lại rồi anh trả lời vẫn là một yêu cầu; Muse từ chối thì vẫn tính yêu cầu, không có video; gửi lại là yêu cầu mới. Tabby nhận ra yêu cầu qua chữ trong tin (tiếng Việt, tiếng Anh) hoặc vì Muse trả lời bằng video, nên có thể lệch ở tin viết khác thường.
 - **Cookie**: "Cookie tốt" hoặc "Hết đăng nhập". Bấm số cookie vẫn mở hộp Cookie.
 
-Tabby đọc ở một trang ẩn dùng đúng phiên và proxy của tài khoản, chỉ xem trang chủ, Cài đặt và Library: ngay khi trang Muse đang mở có việc hay video mới (việc mới xong được tính sau khoảng 2 phút), mỗi 30 phút khi tài khoản đang mở, sau mỗi lần AI báo kết quả, hoặc khi chuột phải › **Đọc lại hạn mức**. Lần đọc hỏng thì thử lại sau 2 phút, tối đa 3 lần. Tài khoản đóng giữ số cũ (mờ đi). muse.ai đổi giao diện thì ô ghi "Không đọc được trang Muse" và giữ số cũ.
+Tabby đọc ở trang ẩn dùng đúng phiên và proxy của tài khoản, tối đa 3 trang cùng lúc, đọc xong là đóng, chỉ xem, không lưu chữ trong chat:
+
+- **Mở app**: đọc mọi tài khoản Muse, tài khoản đang xem trước, rồi đang chạy, rồi phần còn lại.
+- **Đang xem hoặc đang chạy**: đọc lại Video, Tác vụ mỗi 5 phút, hạn mức mỗi 30 phút.
+- **Bấm tay**: chuột phải › **Đọc lại “Video” và “Tác vụ”**, hoặc **Đọc lại hạn mức**.
+
+Danh sách chat của Muse không ghi giờ, nên Tabby mở từng chat phụ từ trên xuống và dừng khi gặp vài chat liền nhau không có gì mới; chat nằm sâu bên dưới có thể bị sót. Lần đọc hỏng thì thử lại sau 2 phút, tối đa 3 lần, giữ số cũ và ghi rõ.
 
 ## Giới hạn và an toàn
 

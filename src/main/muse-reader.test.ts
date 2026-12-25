@@ -1,68 +1,111 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { MuseMessage } from './muse-chats'
 import type { PageElement } from './page-control'
 import {
-  ACTIVITY_SCRIPT,
   BARS_SCRIPT,
+  chatIdOf,
   isSignInUrl,
-  MUSE_LIBRARY,
+  LOG_SCRIPT,
   MuseReader,
-  peekMuse,
   READ_TIMEOUT_MS,
-  VIDEOS_SCRIPT,
+  todayItems,
+  type LogItem,
   type MusePageTarget,
 } from './muse-reader'
+import type { MuseAsk } from './muse-watcher'
 
 const WEEK = { name: 'Free plan', text: '40% used Weekly limit resets on Dec 31', percent: 40 }
-const EXTRA = { name: 'Additional tokens', text: '2% used (1.9B tokens left)', percent: 2 }
-
 const el = (ref: number, role: string, name: string): PageElement => ({
   ref,
   role,
   name,
   in_view: true,
 })
+const QUOTA: MuseAsk = { quota: true, chats: null }
+const ask = (known: Record<string, MuseMessage[]> = {}, full = false): MuseAsk => ({
+  quota: false,
+  chats: { known, full },
+})
 
-/** Trang giả: `clicks` lần bấm thì ra màn kế trong `screens`. */
+interface Said {
+  id: string
+  user?: boolean
+  text?: string
+  videos?: number
+  /** Trang chỉ ghi chữ cho tới khi cuộn tới. */
+  folded?: boolean
+}
+type Line = string | Said
+
+/**
+ * muse.ai giả. `chats[0]` là Main chat. `loaded`: lúc đầu chỉ có ngần này dòng cuối, cuộn lên đầu mới
+ * tải thêm. Nút: 1 Settings, 2 mục menu, 3 mở danh sách chat, 100+ các chat.
+ */
 function setup(opts: {
-  screens: { elements: PageElement[]; bars?: unknown[]; activity?: unknown }[]
-  /** Ô video đã có trong lưới Library. */
-  tiles?: boolean
-  videos?: { videos: string[]; empty: boolean }[]
+  chats?: Line[][]
+  loaded?: number
+  elements?: PageElement[]
+  menu?: boolean
+  noList?: boolean
+  brokenRow?: number
   url?: string
-  now?: number
   load?: (url: string) => Promise<void>
 }) {
-  const clock = { t: opts.now ?? 0 }
+  const clock = { t: 0 }
+  const chats = opts.chats ?? [[]]
   const clicked: string[] = []
   let at = 0
-  let videoReads = 0
-  const screen = () => opts.screens[Math.min(at, opts.screens.length - 1)]!
-  const loadURL = vi.fn(opts.load ?? (() => Promise.resolve()))
+  let list = false
+  let settings: 'closed' | 'menu' | 'open' = 'closed'
+  const size = chats.map(() => opts.loaded ?? 1000)
+  const open = new Set<string>()
+  const lines = (): Line[] => chats[at]!.slice(-size[at]!)
   const page = {
-    loadURL,
+    loadURL: vi.fn(opts.load ?? (() => Promise.resolve())),
     isDestroyed: () => false,
     isLoading: () => false,
-    getURL: () => opts.url ?? 'https://muse.ai/',
+    getURL: () => opts.url ?? (at === 0 ? 'https://muse.ai/' : `https://muse.ai/thread/c${at}`),
     getTitle: () => 'Muse',
     executeJavaScriptInIsolatedWorld: (_world: number, [script]: { code: string }[]) => {
       const code = script!.code
-      if (code === BARS_SCRIPT) return Promise.resolve(screen().bars ?? [])
-      if (code === ACTIVITY_SCRIPT) return Promise.resolve(screen().activity ?? null)
-      if (code === VIDEOS_SCRIPT) {
-        const list = opts.videos ?? [{ videos: [], empty: false }]
-        return Promise.resolve(list[Math.min(videoReads++, list.length - 1)])
+      if (code === BARS_SCRIPT) return Promise.resolve(settings === 'open' ? [WEEK] : [])
+      if (code === LOG_SCRIPT)
+        return Promise.resolve(
+          lines().map((line): LogItem => {
+            if (typeof line === 'string') return { mark: line }
+            const folded = line.folded === true && !open.has(line.id)
+            return {
+              id: line.id,
+              user: line.user === true,
+              text: line.text ?? '',
+              videos: folded ? 0 : (line.videos ?? 0),
+              folded,
+            }
+          }),
+        )
+      const scroll = /log\.children\[(\d+)\]/.exec(code)
+      if (scroll) {
+        const line = lines()[Number(scroll[1])]
+        if (scroll[1] === '0') size[at]! += 3
+        if (line && typeof line !== 'string') open.add(line.id)
+        return Promise.resolve(true)
       }
       if (code.includes('__tabbyRefs = ')) {
-        const inLibrary = code.includes('data-testid')
-        const elements = inLibrary ? (opts.tiles ? [TILE] : []) : screen().elements
+        const elements = code.includes('data-testid')
+          ? list
+            ? chats.map((_c, i) => el(100 + i, 'button', i === 0 ? 'Main chat' : `Chat ${i}`))
+            : []
+          : (opts.elements ?? [
+              el(1, 'button', 'Settings'),
+              ...(settings === 'menu' ? [el(2, 'menuitem', 'Settings Ctrl+,')] : []),
+              ...(opts.noList ? [] : [el(3, 'button', 'Chats Open chat and side chats')]),
+            ])
         return Promise.resolve({ url: '', title: '', total: elements.length, elements })
       }
       const ref = Number(
         /__tabbyRefs[^;]*?\[(\d+)\]/.exec(code)?.[1] ?? /\b(\d+)\b/.exec(code)?.[1],
       )
-      clicked.push(
-        ref === TILE.ref ? 'tile' : (screen().elements.find((e) => e.ref === ref)?.name ?? '?'),
-      )
+      clicked.push(String(ref))
       return Promise.resolve({ x: 5, y: 5, covered: false, coveredBy: '' })
     },
     debugger: {
@@ -70,7 +113,15 @@ function setup(opts: {
       attach: () => undefined,
       detach: () => undefined,
       sendCommand: (_method: string, params?: { type?: string }) => {
-        if (params?.type === 'mouseReleased') at += 1
+        if (params?.type !== 'mouseReleased') return Promise.resolve({})
+        const ref = Number(clicked.at(-1))
+        if (ref === 1) settings = opts.menu ? 'menu' : 'open'
+        if (ref === 2) settings = 'open'
+        if (ref === 3) list = true
+        if (ref >= 100 && ref - 100 !== opts.brokenRow) {
+          at = ref - 100
+          list = false
+        }
         return Promise.resolve({})
       },
       on: () => undefined,
@@ -87,81 +138,67 @@ function setup(opts: {
       return Promise.resolve()
     },
   })
-  return { reader, close, clicked, loadURL }
+  return { reader, close, clicked, page }
 }
 
-const HOME = { elements: [el(0, 'button', 'Create'), el(1, 'button', 'Settings')] }
-const MENU = {
-  elements: [...HOME.elements, el(2, 'menuitem', 'Settings Ctrl+,'), el(3, 'menuitem', 'Log out')],
-}
-const TILE = el(7, 'button', '')
-const DIALOG = { elements: [el(4, 'button', 'Buy tokens')], bars: [WEEK, EXTRA] }
+const you = (id: string, text: string): Said => ({ id, user: true, text })
+const clip = (id: string, folded = false): Said => ({ id, videos: 1, folded, text: 'Video mèo' })
+const got = (id: string, kind: MuseMessage['kind'], videos = 0): MuseMessage => ({
+  id,
+  kind,
+  videos,
+})
 
-describe('MuseReader', () => {
-  it('reads the bars in Settings, then the file names once they stop changing', async () => {
-    const s = setup({
-      screens: [HOME, MENU, DIALOG],
-      tiles: true,
-      videos: [
-        { videos: [], empty: false },
-        { videos: ['b.mp4'], empty: false },
-        { videos: ['c.mp4', 'b.mp4'], empty: false },
-      ],
-    })
-    expect(await s.reader.read(3)).toEqual({
-      bars: [WEEK, EXTRA],
-      videos: ['c.mp4', 'b.mp4'],
-      tasks: null,
-      pending: false,
-    })
-    expect(s.clicked).toEqual(['Settings', 'Settings Ctrl+,', 'tile'])
-    expect(s.loadURL.mock.calls.map((c) => c[0])).toEqual(['https://muse.ai/', MUSE_LIBRARY])
+describe('MuseReader: page and limits', () => {
+  it('reads only the limits when only they are asked for', async () => {
+    const s = setup({ menu: true })
+    expect(await s.reader.read(3, QUOTA)).toEqual({ bars: [WEEK], chats: null })
+    expect(s.clicked).toEqual(['1', '2'])
     expect(s.close).toHaveBeenCalledTimes(1)
   })
 
   it('accepts a Settings button that opens the dialog directly', async () => {
-    const s = setup({ screens: [HOME, DIALOG], videos: [{ videos: [], empty: true }] })
-    expect(await s.reader.read(3)).toMatchObject({ bars: [WEEK, EXTRA], videos: [] })
-    expect(s.clicked).toEqual(['Settings'])
+    expect(await setup({}).reader.read(3, QUOTA)).toMatchObject({ bars: [WEEK] })
   })
 
-  it('keeps the quota when the library is not recognised', async () => {
-    const s = setup({ screens: [HOME, DIALOG] })
-    expect(await s.reader.read(3)).toMatchObject({ bars: [WEEK, EXTRA], videos: null })
+  it('reads both parts in one visit', async () => {
+    const s = setup({ chats: [['5:18 PM', clip('a')]] })
+    expect(await s.reader.read(3, { ...ask(), quota: true })).toEqual({
+      bars: [WEEK],
+      chats: { chats: [{ id: 'main', messages: [got('a', 'video', 1)] }], incomplete: false },
+    })
   })
 
   it('reports a signed-out account and clicks nothing', async () => {
-    const s = setup({ screens: [{ elements: [el(0, 'button', 'Log in')] }] })
-    expect(await s.reader.read(3)).toEqual({ error: 'signedOut' })
-    const moved = setup({ screens: [{ elements: [] }], url: 'https://auth.example.com/x' })
-    expect(await moved.reader.read(3)).toEqual({ error: 'signedOut' })
+    const s = setup({ elements: [el(0, 'button', 'Log in')] })
+    expect(await s.reader.read(3, QUOTA)).toEqual({ error: 'signedOut' })
+    const moved = setup({ elements: [], url: 'https://auth.example.com/x' })
+    expect(await moved.reader.read(3, ask())).toEqual({ error: 'signedOut' })
     expect([...s.clicked, ...moved.clicked]).toEqual([])
   })
 
   it('says unreadable for an unknown page, and always closes it', async () => {
-    const s = setup({ screens: [{ elements: [el(0, 'button', 'Create')] }] })
-    expect(await s.reader.read(3)).toEqual({ error: 'unreadable' })
-    const noBars = setup({ screens: [HOME, MENU, { elements: [] }] })
-    expect(await noBars.reader.read(3)).toEqual({ error: 'unreadable' })
+    const s = setup({ elements: [el(0, 'button', 'Create')] })
+    expect(await s.reader.read(3, QUOTA)).toEqual({ error: 'unreadable' })
     expect(s.close).toHaveBeenCalled()
-    expect(noBars.close).toHaveBeenCalled()
   })
 
   it('says offline when the page or the proxy cannot be reached, but follows redirects', async () => {
     const fail = (code: string) => () => Promise.reject(Object.assign(new Error(code), { code }))
-    const s = setup({ screens: [HOME], load: fail('ERR_PROXY_CONNECTION_FAILED') })
-    expect(await s.reader.read(3)).toEqual({ error: 'offline' })
-    const redirect = setup({ screens: [HOME, DIALOG], load: fail('ERR_ABORTED') })
-    expect(await redirect.reader.read(3)).toMatchObject({ bars: [WEEK, EXTRA] })
+    const s = setup({ load: fail('ERR_PROXY_CONNECTION_FAILED') })
+    expect(await s.reader.read(3, QUOTA)).toEqual({ error: 'offline' })
+    expect(await setup({ load: fail('ERR_ABORTED') }).reader.read(3, QUOTA)).toMatchObject({
+      bars: [WEEK],
+    })
     const noProxy = new MuseReader({ open: () => Promise.reject(new Error('proxy')) })
-    expect(await noProxy.read(3)).toEqual({ error: 'offline' })
+    expect(await noProxy.read(3, QUOTA)).toEqual({ error: 'offline' })
   })
 
   it('gives up on a page that never finishes loading', async () => {
     vi.useFakeTimers()
     try {
-      const s = setup({ screens: [HOME], load: () => new Promise(() => undefined) })
-      const result = s.reader.read(3)
+      const s = setup({ load: () => new Promise(() => undefined) })
+      const result = s.reader.read(3, QUOTA)
       await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS)
       expect(await result).toEqual({ error: 'unreadable' })
       expect(s.close).toHaveBeenCalled()
@@ -170,73 +207,140 @@ describe('MuseReader', () => {
     }
   })
 
-  const NOW = new Date(2026, 11, 25, 17, 40).getTime()
-  const item = (time: string, title: string, summary = '') => ({
-    day: 'Today',
-    time,
-    title,
-    summary,
-  })
-  const TASKS = [item('5:32 pm', 'Make a video', 'Video failed'), item('5:10 pm', 'Edit image')]
-  const READ = [
-    { key: '2026-12-25 17:32 Make a video', failed: true },
-    { key: '2026-12-25 17:10 Edit image', failed: false },
-  ]
-  const EMPTY = { videos: [{ videos: [], empty: true }], now: NOW }
-
-  it('reads Activity from the open panel and leaves the panel alone', async () => {
-    const home = { ...HOME, activity: { panel: true, items: TASKS, videos: [], opener: null } }
-    const s = setup({ screens: [home, DIALOG], ...EMPTY })
-    expect(await s.reader.read(3)).toMatchObject({ tasks: READ, pending: false, videos: [] })
-    expect(s.clicked).toEqual(['Settings'])
-  })
-
-  it('opens a closed panel to read it, then closes it again', async () => {
-    const closed = {
-      elements: [...HOME.elements, el(5, 'button', 'Muse')],
-      activity: { panel: false, items: [], videos: [], opener: 5 },
-    }
-    const opened = {
-      elements: [...HOME.elements, el(6, 'button', 'Close panel')],
-      activity: { panel: true, items: TASKS, videos: [], opener: null },
-    }
-    const s = setup({ screens: [closed, opened, closed, DIALOG], ...EMPTY })
-    expect(await s.reader.read(3)).toMatchObject({ tasks: READ, bars: [WEEK, EXTRA] })
-    expect(s.clicked).toEqual(['Muse', 'Close panel', 'Settings'])
-  })
-
-  it('says when a task is still too fresh to count', async () => {
-    const items = [item('5:39 pm', 'Running'), ...TASKS]
-    const home = { ...HOME, activity: { panel: true, items, videos: [], opener: null } }
-    const s = setup({ screens: [home, DIALOG], ...EMPTY })
-    expect(await s.reader.read(3)).toMatchObject({ tasks: READ, pending: true })
-  })
-
-  it('an empty Activity is no tasks; a panel that is not found is unknown', async () => {
-    const home = { ...HOME, activity: { panel: true, items: [], videos: [], opener: null } }
-    const s = setup({ screens: [home, DIALOG], ...EMPTY })
-    expect(await s.reader.read(3)).toMatchObject({ tasks: [] })
-    const lost = setup({ screens: [HOME, DIALOG], ...EMPTY })
-    expect(await lost.reader.read(3)).toMatchObject({ tasks: null, bars: [WEEK, EXTRA] })
-  })
-
-  it('peeks at open pages without clicking', async () => {
-    const page = (result: unknown) => ({
-      executeJavaScriptInIsolatedWorld: () =>
-        result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
-    })
-    const now = new Date(NOW)
-    const home = page({ panel: true, items: TASKS, videos: ['a.mp4'], opener: null })
-    expect(await peekMuse([page(null), page(new Error('gone')), home], now)).toEqual([
-      ...READ.map((t) => `task ${t.key}`),
-      'video a.mp4',
-    ])
-    expect(await peekMuse([page(null)], now)).toBeNull()
-    expect(await peekMuse([], now)).toBeNull()
-  })
-
-  it('knows sign-in pages', () => {
+  it('knows sign-in pages and side chats', () => {
     expect(isSignInUrl('https://muse.ai/login?next=/')).toBe(true)
     expect(isSignInUrl('https://muse.ai/library')).toBe(false)
+    expect(chatIdOf('https://muse.ai/thread/fc7c-40')).toBe('fc7c-40')
+    expect(chatIdOf('https://muse.ai/')).toBeNull()
+    expect(chatIdOf('https://evil.example/thread/x')).toBeNull()
+  })
+})
+
+describe('MuseReader: chats', () => {
+  const read = async (s: ReturnType<typeof setup>, a = ask()) => {
+    const r = await s.reader.read(3, a)
+    if ('error' in r) throw new Error(r.error)
+    return r.chats
+  }
+  const OLD: Line[] = ['Dec 24, 8:12 PM', you('o1', 'tạo video cũ'), clip('o2')]
+
+  it('takes the messages of today only, without their text', async () => {
+    const s = setup({
+      chats: [
+        [
+          ...OLD,
+          '1:12 PM',
+          { id: 'a', text: 'Mẹo 4' },
+          '5:18 PM',
+          you('b', 'tạo video 1 giây'),
+          clip('c'),
+        ],
+      ],
+    })
+    const r = await read(s)
+    expect(r).toEqual({
+      chats: [{ id: 'main', messages: [got('a', 'reply'), got('b', 'ask'), got('c', 'video', 1)] }],
+      incomplete: false,
+    })
+    expect(JSON.stringify(r)).not.toContain('tạo')
+  })
+
+  it('scrolls to folded messages it does not know yet, to see whether they hold a video', async () => {
+    const s = setup({ chats: [[...OLD, '9:00 AM', clip('a', true), clip('b', true)]] })
+    expect((await read(s))?.chats[0]!.messages).toEqual([
+      got('a', 'video', 1),
+      got('b', 'video', 1),
+    ])
+    const known = setup({ chats: [[...OLD, '9:00 AM', clip('a', true), clip('b')]] })
+    const stored = { main: [got('a', 'video', 1)] }
+    expect((await read(known, ask(stored)))?.chats[0]!.messages).toHaveLength(2)
+  })
+
+  it('climbs until it meets another day, or a message it already knows', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => clip(`v${i}`))
+    const s = setup({ chats: [[...OLD, '9:00 AM', ...many]], loaded: 4 })
+    expect((await read(s))?.chats[0]!.messages).toHaveLength(12)
+    const again = setup({ chats: [[...OLD, '9:00 AM', ...many]], loaded: 4 })
+    const stored = { main: many.slice(0, 10).map((m) => got(m.id, 'video', 1)) }
+    expect((await read(again, ask(stored)))?.chats[0]!.messages.map((m) => m.id)).toEqual([
+      'v8',
+      'v9',
+      'v10',
+      'v11',
+    ])
+  })
+
+  it('a chat that began today is read to its start; an empty chat has no messages', async () => {
+    const s = setup({ chats: [['9:00 AM', you('a', 'chào')]] })
+    expect((await read(s))?.chats[0]!.messages).toEqual([got('a', 'say')])
+    expect(await read(setup({ chats: [[]] }))).toEqual({
+      chats: [{ id: 'main', messages: [] }],
+      incomplete: false,
+    })
+  })
+
+  const today = (id: string): Line[] => ['9:00 AM', clip(id)]
+  const old = (id: string): Line[] => ['Dec 23, 9:00 AM', clip(id)]
+
+  it('reads side chats from the top and stops after two without news', async () => {
+    const s = setup({ chats: [today('m'), today('a'), old('b'), old('c'), today('d')] })
+    const r = await read(s)
+    expect(r?.chats.map((c) => [c.id, c.messages.length])).toEqual([
+      ['main', 1],
+      ['c1', 1],
+      ['c2', 0],
+      ['c3', 0],
+    ])
+    expect(r?.incomplete).toBe(false)
+  })
+
+  it('messages it already knows are no news, except when reading thoroughly', async () => {
+    const list = () => [today('m'), today('a'), today('b'), today('c')]
+    const known = { c1: [got('a', 'video', 1)], c2: [got('b', 'video', 1)] }
+    expect((await read(setup({ chats: list() }), ask(known)))?.chats).toHaveLength(3)
+    expect((await read(setup({ chats: list() }), ask(known, true)))?.chats).toHaveLength(4)
+    const quiet = setup({ chats: [today('m'), old('a'), old('b'), old('c'), today('d')] })
+    expect((await read(quiet, ask({}, true)))?.chats).toHaveLength(4)
+  })
+
+  it('keeps what it read when the list or a chat cannot be opened, and clicks no further', async () => {
+    const noList = await read(setup({ chats: [today('m'), today('a')], noList: true }))
+    expect(noList).toMatchObject({ incomplete: true, chats: [{ id: 'main' }] })
+    const s = setup({ chats: [today('m'), today('a'), today('b')], brokenRow: 1 })
+    expect(await read(s)).toMatchObject({ incomplete: true, chats: [{ id: 'main' }] })
+    expect(s.clicked).toEqual(['3', '101'])
+  })
+})
+
+describe('todayItems', () => {
+  const m = (id: string): LogItem => ({ id, user: false, text: '', videos: 0, folded: false })
+  const none = new Set<string>()
+  it('starts after the last mark of another day', () => {
+    expect(
+      todayItems([{ mark: 'Dec 24, 8:12 PM' }, m('a'), { mark: '1:12 PM' }, m('b')], none),
+    ).toEqual({ from: 2, complete: true })
+    expect(todayItems([{ mark: 'Dec 24, 8:12 PM' }, m('a')], none)).toEqual({
+      from: 2,
+      complete: true,
+    })
+  })
+  it('ignores lines that are neither a time nor a message', () => {
+    const items = [
+      { mark: 'Dec 24, 8:12 PM' },
+      { mark: '1:12 PM' },
+      m('b'),
+      { mark: 'Muse is typing' },
+    ]
+    expect(todayItems(items, none).from).toBe(1)
+  })
+  it('does not trust messages above the first mark unless they are known', () => {
+    expect(todayItems([m('a'), { mark: '1:12 PM' }, m('b')], none)).toEqual({
+      from: 1,
+      complete: false,
+    })
+    expect(todayItems([m('a'), { mark: '1:12 PM' }, m('b')], new Set(['a']))).toEqual({
+      from: 0,
+      complete: true,
+    })
   })
 })

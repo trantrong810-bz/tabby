@@ -171,11 +171,6 @@ function setup(answer: ApprovalResult = 'allowed') {
     muse: {
       list: vi.fn(() => [museUsage(m1.id)]),
       readNow: vi.fn((id: number) => Promise.resolve(museUsage(id))),
-      report: vi.fn((id: number, done: number, failed: number) => ({
-        ...museUsage(id),
-        tasksDone: done,
-        tasksFailed: failed,
-      })),
     },
   }
   const activity = new AiActivity({
@@ -287,14 +282,12 @@ function museUsage(accountId: number): MuseUsage {
     readAt: '2026-12-21T09:58:00.000Z',
     error: null,
     videosToday: 3,
-    videosDay: 5,
-    countingSince: null,
-    videosUnread: false,
-    tasksDone: 0,
-    tasksFailed: 0,
-    tasksSince: null,
-    tasksUnread: true,
+    requestsToday: 2,
+    requestsWithVideo: 1,
+    chatsReadAt: null,
+    chatsError: 'unreadable',
     reading: false,
+    chatsReading: false,
   }
 }
 
@@ -1275,10 +1268,10 @@ describe('Muse usage tools', () => {
       additional_left_percent: 98,
       signed_in: true,
       videos_today: null,
-      videos_read_failed: false,
-      tasks_done: null,
-      tasks_failed: null,
-      tasks_read_failed: true,
+      video_requests_today: null,
+      video_requests_with_video: null,
+      chats_read_at: null,
+      chats_read_error: 'unreadable',
     })
     expect(Object.keys(row!)).not.toContain('username')
   })
@@ -1295,17 +1288,30 @@ describe('Muse usage tools', () => {
     const s = withMuse()
     for (const name of ['get_muse_usage', 'refresh_muse_usage'])
       expect((await s.run(name, { account_id: s.a1.id })).text).toMatch(/not a muse.ai account/)
-    const r = await s.run('report_muse_result', { account_id: s.a1.id, done: 1 })
-    expect(r.res.isError).toBe(true)
-    expect(s.manage.muse.report).not.toHaveBeenCalled()
   })
 
-  it('records results, and refuses an empty report', async () => {
+  it('reads again the parts asked for, all by default, and shows the counts of today', async () => {
     const s = withMuse()
-    const r = await s.run('report_muse_result', { account_id: s.m1.id, failed: 1 })
-    expect(s.manage.muse.report).toHaveBeenCalledWith(s.m1.id, 0, 1)
-    expect(r.json()).toMatchObject({ tasks_done: 0, tasks_failed: 1 })
-    expect((await s.run('report_muse_result', { account_id: s.m1.id })).res.isError).toBe(true)
-    expect(s.manage.muse.report).toHaveBeenCalledTimes(1)
+    s.manage.muse.readNow.mockImplementation((id: number) =>
+      Promise.resolve({
+        ...museUsage(id),
+        chatsReadAt: '2026-12-21T10:00:00.000Z',
+        chatsError: null,
+      }),
+    )
+    const r = (await s.run('refresh_muse_usage', { account_id: s.m1.id })).json()
+    expect(r).toMatchObject({
+      videos_today: 3,
+      video_requests_today: 2,
+      video_requests_with_video: 1,
+      chats_read_at: '2026-12-21T10:00:00.000Z',
+    })
+    await s.run('refresh_muse_usage', { account_id: s.m1.id, part: 'chats' })
+    await s.run('refresh_muse_usage', { account_id: s.m1.id, part: 'quota' })
+    expect(s.manage.muse.readNow.mock.calls).toEqual([
+      [s.m1.id, ['quota', 'chats']],
+      [s.m1.id, ['chats']],
+      [s.m1.id, ['quota']],
+    ])
   })
 })

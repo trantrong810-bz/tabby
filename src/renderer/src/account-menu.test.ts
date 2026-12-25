@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { TFunction } from 'i18next'
 import type { Account } from '../../shared/types'
 import { accountMenuItems } from './account-menu'
+import type { MenuEntry } from './components/MenuList'
 
 const t = ((key: string) => key) as unknown as TFunction
 const account = { id: 7, alwaysOn: false, proxyId: null } as Account
@@ -14,14 +15,61 @@ const handlers = {
   onDelete: vi.fn(),
 }
 
-describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
+/** Mục ngoài và mục trong "Hiện thêm lựa chọn". */
+const flat = (items: MenuEntry[]): MenuEntry[] => items.flatMap((i) => i.children ?? [i])
+const inside = (items: MenuEntry[]): string[] =>
+  items.find((i) => i.label === 'accounts.menu.more')?.children?.map((i) => i.label) ?? []
+
+describe('accountMenuItems (menu chuột phải ở bảng)', () => {
+  it('groups everything a Muse account can do, the rare things one level down', () => {
+    const items = accountMenuItems(t, [{ ...account, proxyId: 4 }], () => false, {
+      ...handlers,
+      onSetMcp: vi.fn(),
+      onReadMuse: vi.fn(),
+      onReadMuseChats: vi.fn(),
+      isMuse: () => true,
+      onOpenProxy: vi.fn(),
+      onHistory: vi.fn(),
+      onExport: vi.fn(),
+    })
+    expect(items.map((i) => (i.separator ? `| ${i.label}` : i.label))).toEqual([
+      'accounts.turnOn',
+      'accounts.goTo',
+      '| common.edit',
+      '| accounts.menu.readChats',
+      'accounts.menu.readMuse',
+      '| accounts.menu.more',
+      '| common.delete',
+    ])
+    expect(inside(items)).toEqual([
+      'accounts.alwaysOnOn',
+      'accounts.mcpOn',
+      'accounts.menu.openProxy',
+      'accounts.menu.history',
+      'accounts.menu.export',
+    ])
+  })
+
+  it('leaves out "more" when it would be empty', () => {
+    const items = accountMenuItems(t, [account], () => false, {
+      onOpen: vi.fn(),
+      onEdit: vi.fn(),
+      onDelete: vi.fn(),
+    })
+    expect(items.map((i) => (i.separator ? `| ${i.label}` : i.label))).toEqual([
+      'accounts.goTo',
+      '| common.edit',
+      '| common.delete',
+    ])
+  })
+
   it('offers Turn on but not Close tab for a closed account', () => {
     const labels = accountMenuItems(t, [account], () => false, handlers).map((i) => i.label)
     expect(labels).toEqual([
       'accounts.turnOn',
       'accounts.goTo',
       'common.edit',
-      'accounts.alwaysOnOn',
+      'accounts.menu.more',
       'common.delete',
     ])
   })
@@ -30,13 +78,14 @@ describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
     const items = accountMenuItems(t, [{ ...account, alwaysOn: true }], () => true, handlers)
     expect(items.map((i) => i.label)).toEqual([
       'accounts.goTo',
-      'common.edit',
       'sidebar.closeTab',
-      'accounts.alwaysOnOff',
+      'common.edit',
+      'accounts.menu.more',
       'common.delete',
     ])
+    expect(inside(items)).toEqual(['accounts.alwaysOnOff'])
     expect(items.at(-1)?.danger).toBe(true)
-    items[2]?.onSelect()
+    items[1]?.onSelect()
     expect(handlers.onCloseTab).toHaveBeenCalledWith([{ ...account, alwaysOn: true }])
   })
 
@@ -48,12 +97,12 @@ describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
     })
     expect(items.map((i) => i.label)).toEqual([
       'accounts.menu.turnOn',
-      'accounts.menu.edit',
       'accounts.menu.closeTab',
-      'accounts.alwaysOnOn',
+      'accounts.menu.edit',
+      'accounts.menu.more',
       'accounts.menu.delete',
     ])
-    for (const item of items) item.onSelect()
+    for (const item of flat(items)) item.onSelect()
     expect(handlers.onTurnOn).toHaveBeenLastCalledWith([list[0], list[1]])
     expect(handlers.onCloseTab).toHaveBeenLastCalledWith([list[2]])
     expect(handlers.onSetAlwaysOn).toHaveBeenLastCalledWith(list, true)
@@ -63,7 +112,7 @@ describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
   it('lets AI see the picked accounts, or hides them when AI already sees all of them', () => {
     const onSetMcp = vi.fn()
     const pick = (list: Account[]) =>
-      accountMenuItems(t, list, () => false, { ...handlers, onSetMcp })
+      flat(accountMenuItems(t, list, () => false, { ...handlers, onSetMcp }))
     const seen = { ...account, mcpEnabled: true }
     const hidden = { ...account, id: 8, mcpEnabled: false }
     const labels = pick([seen]).map((i) => i.label)
@@ -84,28 +133,39 @@ describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
       ...handlers,
       onOpenProxy,
     })
-    items.find((i) => i.label === 'accounts.menu.openProxy')?.onSelect()
+    flat(items)
+      .find((i) => i.label === 'accounts.menu.openProxy')
+      ?.onSelect()
     expect(onOpenProxy).toHaveBeenCalledWith(4)
   })
 
-  it('offers to read the usage again for the Muse accounts only', () => {
-    const onReadMuse = vi.fn()
-    const isMuse = (a: Account) => a.id === 8
-    const list = [account, { ...account, id: 8 }]
-    const items = accountMenuItems(t, list, () => false, { ...handlers, onReadMuse, isMuse })
-    items.find((i) => i.label === 'accounts.menu.readMuse')?.onSelect()
-    expect(onReadMuse).toHaveBeenCalledWith([list[1]])
-    const other = accountMenuItems(t, [account], () => false, { ...handlers, onReadMuse, isMuse })
-    expect(other.some((i) => i.label.includes('readMuse'))).toBe(false)
+  it('reads the limit or the chats again, for the Muse accounts only', () => {
+    const read = { onReadMuse: vi.fn(), onReadMuseChats: vi.fn() }
+    const muse = { ...handlers, ...read, isMuse: (a: Account) => a.id !== 7 }
+    const eight = { ...account, id: 8 }
+    const nine = { ...account, id: 9 }
+    const one = accountMenuItems(t, [account, eight], () => false, muse)
+    one.find((i) => i.label === 'accounts.menu.readMuse')?.onSelect()
+    expect(read.onReadMuse).toHaveBeenCalledWith([eight])
+    expect(read.onReadMuseChats).not.toHaveBeenCalled()
+    one.find((i) => i.label === 'accounts.menu.readChats')?.onSelect()
+    expect(read.onReadMuseChats).toHaveBeenCalledWith([eight])
+    const many = accountMenuItems(t, [account, eight, nine], () => false, muse)
+    many.find((i) => i.label === 'accounts.menu.readChatsMany')?.onSelect()
+    expect(read.onReadMuseChats).toHaveBeenLastCalledWith([eight, nine])
+    expect(many.some((i) => i.label === 'accounts.menu.readMuseMany')).toBe(true)
+    const none = accountMenuItems(t, [account], () => false, muse)
+    expect(none.some((i) => /read/.test(i.label))).toBe(false)
   })
 
-  it('offers the history of one account, right above Delete', () => {
+  it('offers the history of one account only', () => {
     const onHistory = vi.fn()
-    const items = accountMenuItems(t, [account], () => false, { ...handlers, onHistory })
-    expect(items.at(-2)?.label).toBe('accounts.menu.history')
-    items.at(-2)?.onSelect()
+    const menu = (list: Account[]) =>
+      flat(accountMenuItems(t, list, () => false, { ...handlers, onHistory }))
+    menu([account])
+      .find((i) => i.label === 'accounts.menu.history')
+      ?.onSelect()
     expect(onHistory).toHaveBeenCalledWith(account)
-    const many = accountMenuItems(t, [account, account], () => false, { ...handlers, onHistory })
-    expect(many.some((i) => i.label === 'accounts.menu.history')).toBe(false)
+    expect(menu([account, account]).some((i) => i.label === 'accounts.menu.history')).toBe(false)
   })
 })

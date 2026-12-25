@@ -27,7 +27,7 @@ colors:
   ai-soft: '#fff3dc'
   ai-ink: '#7a4a00'
   quota-week: '#27529b'
-  quota-week-out: '#e3c000'
+  quota-week-low: '#e3c000'
   quota-extra: '#6aa3ee'
   light-shell-base: '#f3f5f8'
   light-sidebar-text: '#15181e'
@@ -54,7 +54,7 @@ colors:
   light-ai-soft: '#fff3dc'
   light-ai-ink: '#7a4a00'
   light-quota-week: '#335ca0'
-  light-quota-week-out: '#e3c000'
+  light-quota-week-low: '#e3c000'
   light-quota-extra: '#6aa3ee'
   dark-shell-base: '#0c0e12'
   dark-sidebar-text: '#f1f3f6'
@@ -81,7 +81,7 @@ colors:
   dark-ai-soft: '#3b2d14'
   dark-ai-ink: '#ffc879'
   dark-quota-week: '#729fe9'
-  dark-quota-week-out: '#e3c000'
+  dark-quota-week-low: '#e3c000'
   dark-quota-extra: '#4a78c0'
   running: '#3fb950'
   ai: '#e08a00'
@@ -197,7 +197,7 @@ Hai nhóm token, viết CSS chỉ cần biết mình đang ở nhóm nào:
 - **Trạng thái:** `danger` (chữ lỗi), `danger-strong` (nút xóa), `success`, `warning`, mỗi màu có bản `-soft` làm nền thông báo. `running` là chấm "đang chạy".
 - **AI:** `ai` (cam) giống nhau ở mọi theme, dùng cho mọi dấu hiệu AI và không dùng việc khác. `ai-soft`/`ai-ink` là nền và chữ dòng báo, `ai-text` là chữ trên nền cam, `sidebar-ai` là icon trên nền loang, `row-on-ai` là icon trên hàng đang xem.
 - **Số đỏ của chuông:** `noti-badge` (nền), `noti-badge-text` (chữ), giống nhau ở mọi theme; chỉ dùng cho số thông báo mới.
-- **Hạn mức Muse:** `quota-week` là thanh tuần, `quota-week-out` (vàng) là hết hạn mức tuần nhưng còn token bổ sung, `-soft`/`-ink` là nền và chữ "Hết"; `quota-extra` (xanh dương) là thanh bổ sung. Hết cả hai dùng `danger-strong`.
+- **Hạn mức Muse:** `quota-week` là thanh tuần, `quota-week-low` (vàng) là hạn mức tuần còn dưới 20%, `-soft`/`-ink` là nền và chữ "còn …%"; `quota-extra` (xanh dương) là thanh bổ sung. Hết tuần (dù còn bổ sung) và hết cả hai dùng `danger-strong`.
 - **Màu loại tài khoản** do người dùng chọn, chỉ hiện ở ô icon của loại; không dùng làm nền chữ và không nhuộm khung app.
 - Tương phản: chữ thường từ 4,5:1 trên nền của nó ở cả ba theme, test `scripts/checks/theme-contrast.test.ts` tính từ CSS thật. Viền ô nhập dùng `border-strong`; `border`, `border-subtle` chỉ để chia vùng.
 - **Thêm token màu:** khai báo ở **cả ba** khối theme (test báo thiếu), thêm cặp chữ và nền vào test tương phản, ghi vào file này và skill `tabby-ui`.
@@ -235,7 +235,7 @@ Class dùng chung trong `styles.css` (mục "Thành phần dùng chung"):
 | Lưu tài khoản          | `SaveAccount`: `.save-account` > `.btn-primary.btn-sm` hoặc `.save-account-done` (✓ Đã lưu #17), `.save-account-error`                                                                                                                                            | đang lưu (`aria-busy`), đã lưu, lỗi                                           |
 | Ô mật khẩu             | `<PasswordInput>` tạo `.password-field` > `.input` + `.password-eye`                                                                                                                                                                                              | ẩn, hiện, đang lấy, lỗi                                                       |
 | Ô chọn có hình         | `<IconSelect>` (`.icon-select`, ô chọn gốc kiểu `base-select`) với `typeOptions`, `proxyOptions`                                                                                                                                                                  | như ô chọn; `option` hover, focus, đang chọn (✓)                              |
-| Menu                   | `<MenuList>` (`MenuList.tsx`; trong vùng cuộn dùng `floating`, chuột phải dùng `at`) tạo `.menu-list` > `.menu-item` (+ `.menu-item-danger`), `.menu-separator`                                                                                                   | hover, focus, ↑/↓, Esc                                                        |
+| Menu                   | `<MenuList>` (`MenuList.tsx`; trong vùng cuộn dùng `floating`, chuột phải dùng `at`; mục có `children` mở bảng con `.submenu`) tạo `.menu-list` > `.menu-item` (+ `.menu-item-danger`), `.menu-separator`                                                         | hover, focus, ↑/↓, Esc                                                        |
 | Bảng                   | `table.table`, cột số `.num`                                                                                                                                                                                                                                      | hover hàng                                                                    |
 | Thông báo              | `.notice` (+ `-success`, `-error`, `-warning`), `role="status"` hoặc `role="alert"`                                                                                                                                                                               |                                                                               |
 | Trống / đang tải       | `<EmptyState>` tạo `.empty-state` (+ `.empty-state-title`, `.empty-state-hint`), `.spinner`                                                                                                                                                                       |                                                                               |

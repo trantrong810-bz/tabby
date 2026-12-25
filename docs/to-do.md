@@ -12,6 +12,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 - [ ] Chủ dự án thử **proxy riêng từng tài khoản** (0.34.0) với proxy thật: thêm proxy, gắn cho 1–2 tài khoản, xem IP ra ngoài ở màn Quản lý proxy; tắt proxy để thấy tab bị chặn.
 - [ ] Chủ dự án gửi số đo RAM thật (10/20/40 tab) để chỉnh mặc định trần RAM và chu kỳ luân phiên (đợt 4 đã làm với giá trị mặc định).
 - [ ] Chủ dự án thử Claude tạo ảnh/video trên muse.ai thật theo `docs/huong-dan-muse-ai.md` (0.32.0), báo chỗ nào AI bấm sai.
+- [ ] So số ở cột **Video, Tác vụ** với khung chat Muse thật (`docs/plans/muse-dem-theo-chat.md`): bản này mới thử với trang giả dựng theo trang thật; xem thêm danh sách chat xếp theo tin mới nhất hay theo ngày tạo.
 
 ## Chờ chủ dự án trả lời
 

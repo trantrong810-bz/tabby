@@ -145,10 +145,12 @@ function sortValue(
     }
     case 'museVideos': {
       const usage = ctx.museFor?.(account.id)
-      return usage && usage.countingSince !== null ? usage.videosToday : null
+      return usage && usage.chatsReadAt !== null ? usage.videosToday : null
     }
-    case 'museTasks':
-      return ctx.museFor?.(account.id)?.tasksDone ?? null
+    case 'museTasks': {
+      const usage = ctx.museFor?.(account.id)
+      return usage && usage.chatsReadAt !== null ? usage.requestsToday : null
+    }
     case 'tags':
       return account.tags.length > 0 ? account.tags.join(', ') : null
     case 'notes':

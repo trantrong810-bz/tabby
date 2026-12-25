@@ -11,8 +11,9 @@ export interface AccountMenuHandlers {
   onSetAlwaysOn?: (accounts: Account[], alwaysOn: boolean) => void
   /** Cho / không cho AI sử dụng các tài khoản (chỉ bảng). */
   onSetMcp?: (accounts: Account[], enabled: boolean) => void
-  /** Đọc lại hạn mức của các tài khoản Muse trong nhóm đang chọn (chỉ bảng). */
+  /** Đọc lại hạn mức, hoặc Video và Tác vụ, của các tài khoản Muse trong nhóm đang chọn (chỉ bảng). */
   onReadMuse?: (accounts: Account[]) => void
+  onReadMuseChats?: (accounts: Account[]) => void
   isMuse?: (account: Account) => boolean
   /** Xem lịch sử của một tài khoản (chỉ một tài khoản đang chọn). */
   onHistory?: (account: Account) => void
@@ -27,7 +28,8 @@ export interface AccountMenuHandlers {
  * Menu chuột phải của tài khoản ở bảng Quản lý tài khoản (thanh bên có menu riêng, `browser-menu.ts`).
  * Đang chọn nhiều thì menu tác dụng lên cả nhóm và ghi rõ số lượng
  * (sửa giao diện đợt 4, mục 7A). "Bật" (chạy nền) chỉ có khi còn tài khoản chưa mở; "Đi tới" chỉ có khi
- * chọn một; "Đóng tab" chỉ có khi có tab đang mở.
+ * chọn một; "Đóng tab" chỉ có khi có tab đang mở. Chia nhóm bằng kẻ ngang, mục ít dùng nằm trong
+ * "Hiện thêm lựa chọn" (`docs/plans/muse-dem-theo-chat.md`).
  */
 export function accountMenuItems(
   t: TFunction,
@@ -41,62 +43,80 @@ export function accountMenuItems(
   const all = [...accounts]
   const closed = all.filter((a) => !isOpen(a.id))
   const open = all.filter((a) => isOpen(a.id))
-  const items: MenuEntry[] = []
   const { onTurnOn, onCloseTab, onSetAlwaysOn, onSetMcp, onOpenProxy, onExport, onHistory } = h
+
+  const go: MenuEntry[] = []
   if (closed.length > 0 && onTurnOn)
-    items.push({
+    go.push({
       label: single ? t('accounts.turnOn') : t('accounts.menu.turnOn', { count: closed.length }),
       onSelect: () => onTurnOn(closed),
     })
-  if (single) items.push({ label: t('accounts.goTo'), onSelect: () => h.onOpen(first) })
-  items.push({
-    label: single ? t('common.edit') : t('accounts.menu.edit', { count: all.length }),
-    onSelect: () => h.onEdit(all),
-  })
+  if (single) go.push({ label: t('accounts.goTo'), onSelect: () => h.onOpen(first) })
   if (open.length > 0 && onCloseTab)
-    items.push({
+    go.push({
       label: single ? t('sidebar.closeTab') : t('accounts.menu.closeTab', { count: open.length }),
       onSelect: () => onCloseTab(open),
     })
+
+  const edit: MenuEntry = {
+    label: single ? t('common.edit') : t('accounts.menu.edit', { count: all.length }),
+    onSelect: () => h.onEdit(all),
+  }
+
+  const { onReadMuse, onReadMuseChats } = h
+  const muse = h.isMuse ? all.filter(h.isMuse) : []
+  const count = muse.length
+  const read: MenuEntry[] = []
+  if (count > 0 && onReadMuseChats)
+    read.push({
+      label:
+        count === 1 ? t('accounts.menu.readChats') : t('accounts.menu.readChatsMany', { count }),
+      onSelect: () => onReadMuseChats(muse),
+    })
+  if (count > 0 && onReadMuse)
+    read.push({
+      label: count === 1 ? t('accounts.menu.readMuse') : t('accounts.menu.readMuseMany', { count }),
+      onSelect: () => onReadMuse(muse),
+    })
+
+  const more: MenuEntry[] = []
   if (onSetAlwaysOn) {
     const on = all.every((a) => a.alwaysOn)
-    items.push({
+    more.push({
       label: on ? t('accounts.alwaysOnOff') : t('accounts.alwaysOnOn'),
       onSelect: () => onSetAlwaysOn(all, !on),
     })
   }
   if (onSetMcp) {
     const on = all.every((a) => a.mcpEnabled)
-    items.push({
+    more.push({
       label: on ? t('accounts.mcpOff') : t('accounts.mcpOn'),
       onSelect: () => onSetMcp(all, !on),
     })
   }
-  const muse = h.isMuse ? all.filter(h.isMuse) : []
-  if (muse.length > 0 && h.onReadMuse) {
-    const { onReadMuse } = h
-    items.push({
-      label:
-        muse.length === 1
-          ? t('accounts.menu.readMuse')
-          : t('accounts.menu.readMuseMany', { count: muse.length }),
-      onSelect: () => onReadMuse(muse),
-    })
-  }
   const proxyId = first.proxyId
   if (single && proxyId !== null && onOpenProxy)
-    items.push({ label: t('accounts.menu.openProxy'), onSelect: () => onOpenProxy(proxyId) })
+    more.push({ label: t('accounts.menu.openProxy'), onSelect: () => onOpenProxy(proxyId) })
+  if (single && onHistory)
+    more.push({ label: t('accounts.menu.history'), onSelect: () => onHistory(first) })
   if (onExport)
-    items.push({
+    more.push({
       label: t('accounts.menu.export', { count: all.length }),
       onSelect: () => onExport(all),
     })
-  if (single && onHistory)
-    items.push({ label: t('accounts.menu.history'), onSelect: () => onHistory(first) })
-  items.push({
+
+  const remove: MenuEntry = {
     label: single ? t('common.delete') : t('accounts.menu.delete', { count: all.length }),
     onSelect: () => h.onDelete(all),
     danger: true,
-  })
-  return items
+  }
+  const rare: MenuEntry[] =
+    more.length > 0
+      ? [{ label: t('accounts.menu.more'), onSelect: () => undefined, children: more }]
+      : []
+  return [go, [edit], read, rare, [remove]]
+    .filter((group) => group.length > 0)
+    .flatMap((group, g) =>
+      group.map((item, i) => (g > 0 && i === 0 ? { ...item, separator: true } : item)),
+    )
 }

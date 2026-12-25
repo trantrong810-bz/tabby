@@ -50,7 +50,7 @@ export interface ManageDeps {
   theme: Pick<ThemeController, 'state' | 'set'>
   app(): { version: string; update: unknown }
   /** Theo dõi tài khoản Muse (main/muse-watcher.ts). */
-  muse: Pick<MuseWatcher, 'list' | 'readNow' | 'report'>
+  muse: Pick<MuseWatcher, 'list' | 'readNow'>
 }
 
 export interface ToolDeps {

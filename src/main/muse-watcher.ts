@@ -1,64 +1,88 @@
-// Lúc nào đọc lại số liệu Muse: tự đọc khi tài khoản đang mở, đọc khi được yêu cầu, từng tài khoản một.
-import type { MuseReadError, MuseUsage } from '../shared/types'
-import { parseQuota, type MuseTask, type UsageBar } from './muse-parse'
+// Lúc nào đọc lại số liệu Muse: khi mở app, định kỳ cho tài khoản đang mở, và khi được yêu cầu.
+import type { MusePart, MuseReadError, MuseUsage } from '../shared/types'
+import { mergeChat, type MuseMessage } from './muse-chats'
+import { parseQuota, type UsageBar } from './muse-parse'
 import type { MuseStore } from './muse-store'
 
-/** Tài khoản đang mở thì đọc lại sau chừng này. */
+/** Khung chat của tài khoản đang xem hoặc đang chạy: đọc lại sau chừng này. */
+export const CHATS_READ_MS = 5 * 60_000
+/** Hạn mức của tài khoản đang mở, và khung chat của tài khoản đang ngủ: đọc lại sau chừng này. */
 export const AUTO_READ_MS = 30 * 60_000
-/** Lần đọc hỏng thì thử lại sau chừng này, tối đa MAX_RETRIES lần liền nhau. */
+/** Phần đọc hỏng thì thử lại sau chừng này, tối đa MAX_RETRIES lần liền nhau. */
 export const RETRY_MS = 2 * 60_000
 export const MAX_RETRIES = 3
-/** Hai lần đọc do trang có việc hoặc video mới cách nhau ít nhất chừng này. */
-export const MIN_GAP_MS = 60_000
+/** Số trang ẩn mở cùng lúc. */
+export const MAX_PARALLEL = 3
 
-/**
- * Kết quả đọc trang. `videos`: khóa video trong Library, mới nhất trước; `tasks`: việc trong Activity;
- * null = không đọc được. `pending`: có việc vừa xong hoặc đang chạy, chưa tính được, cần đọc lại.
- */
+/** closed: chưa mở, hoặc tab đã đóng để trả RAM. */
+export type MuseAccountState = 'viewing' | 'running' | 'sleeping' | 'closed'
+
+/** Cần đọc phần nào. `known`: tin hôm nay đã lưu; `full`: đọc kỹ, không dừng sớm. */
+export interface MuseAsk {
+  quota: boolean
+  chats: { known: Record<string, MuseMessage[]>; full: boolean } | null
+}
+
+export interface MuseChatsReading {
+  chats: { id: string; messages: MuseMessage[] }[]
+  /** Có chat không đọc được: lưu phần đọc được, vẫn báo lỗi. */
+  incomplete: boolean
+}
+
+/** Phần không được hỏi, hoặc hỏi mà không đọc được, là null. */
 export type MuseReading =
-  | { error: MuseReadError }
-  | { bars: UsageBar[]; videos: string[] | null; tasks: MuseTask[] | null; pending?: boolean }
+  { error: MuseReadError } | { bars: UsageBar[] | null; chats: MuseChatsReading | null }
 
 export interface MuseWatcherDeps {
   store: MuseStore
-  /** Tài khoản Muse chưa xóa; `open` = tab đang chạy hoặc ngủ (không tính tab đã đóng để trả RAM). */
-  accounts(): { id: number; open: boolean }[]
+  /** Tài khoản Muse chưa xóa. */
+  accounts(): { id: number; state: MuseAccountState }[]
   /** App đang khóa: không đọc. */
   locked(): boolean
   /** Mở trang ẩn và đọc. */
-  read(accountId: number): Promise<MuseReading>
-  /** Khóa video và việc đang thấy trên trang đang mở; null = không biết. */
-  peek?(accountId: number): Promise<string[] | null>
+  read(accountId: number, ask: MuseAsk): Promise<MuseReading>
   publish(usage: MuseUsage): void
   now?: () => Date
-  /** Chỉ cho kịch bản e2e; mặc định MIN_GAP_MS. */
-  minGapMs?: number
 }
 
 interface Waiter {
-  resolve(usage: MuseUsage): void
-  reject(error: Error): void
+  resolve: (usage: MuseUsage) => void
+  reject: (error: Error) => void
 }
 
-interface QueueEntry {
-  id: number
+interface Round {
+  accountId: number
+  quota: boolean
+  chats: boolean
+  full: boolean
+  /** Người dùng bấm: đứng trước các lượt tự động. */
+  user: boolean
+  seq: number
+  running: boolean
   waiters: Waiter[]
 }
 
+interface Track {
+  quotaTried: number | null
+  chatsTried: number | null
+  quotaFailures: number
+  chatsFailures: number
+  /** null = chưa đọc chat tốt lần nào trong phiên này. */
+  chatsGood: boolean | null
+}
+
+const STATE_RANK: Record<MuseAccountState, number> = {
+  viewing: 0,
+  running: 1,
+  sleeping: 2,
+  closed: 3,
+}
+
 export class MuseWatcher {
-  private readonly queue: QueueEntry[] = []
-  /** Tài khoản đang đọc; null = rảnh. */
-  private current: number | null = null
-  /** Lúc bắt đầu lần thử đọc gần nhất của mỗi tài khoản (ms), kể cả lần lỗi. */
-  private readonly lastAttempt = new Map<number, number>()
-  /** Số lần đọc hỏng liền nhau của mỗi tài khoản. */
-  private readonly failures = new Map<number, number>()
-  /** Khóa đã từng thấy trên trang đang mở của mỗi tài khoản. */
-  private readonly seen = new Map<number, Set<string>>()
-  /** Tài khoản đang có khóa mới chưa đọc. */
-  private readonly hasNew = new Set<number>()
-  /** Tài khoản đang có lần gọi peek chưa xong. */
-  private readonly peeking = new Set<number>()
+  private rounds: Round[] = []
+  private seq = 0
+  private started = false
+  private readonly tracks = new Map<number, Track>()
   private readonly now: () => Date
 
   constructor(private readonly deps: MuseWatcherDeps) {
@@ -70,207 +94,283 @@ export class MuseWatcher {
   }
 
   usage(accountId: number): MuseUsage {
-    return { ...this.deps.store.usage(accountId), reading: this.isReading(accountId) }
+    const stored = this.deps.store.usage(accountId)
+    const pending = this.pendingParts(accountId)
+    return { ...stored, reading: pending.quota, chatsReading: pending.chats }
   }
 
-  request(accountIds: readonly number[]): void {
+  request(accountIds: readonly number[], parts: readonly MusePart[]): void {
     const known = new Set(this.deps.accounts().map((account) => account.id))
+    const want = { quota: parts.includes('quota'), chats: parts.includes('chats') }
+    if (!want.quota && !want.chats) return
     for (const id of accountIds) {
       if (!known.has(id)) continue
-      if (this.isQueued(id)) continue
-      this.queue.push({ id, waiters: [] })
-      this.hasNew.delete(id)
-      this.deps.publish(this.usage(id))
+      const before = this.pendingParts(id)
+      this.addRound(id, want, { user: true, full: true })
+      this.publishIfChanged(id, before)
     }
     this.pump()
   }
 
-  async readNow(accountId: number): Promise<MuseUsage> {
-    if (!this.isKnown(accountId)) throw new Error('not a Muse account')
-    if (this.deps.locked()) throw new Error('the app is locked')
-    return await new Promise<MuseUsage>((resolve, reject) => {
-      let entry = this.queue.find((item) => item.id === accountId)
-      if (entry === undefined) {
-        entry = { id: accountId, waiters: [] }
-        this.queue.push(entry)
-        this.hasNew.delete(accountId)
-        this.deps.publish(this.usage(accountId))
-      }
-      entry.waiters.push({ resolve, reject })
-      this.pump()
-    })
-  }
+  readNow(accountId: number, parts: readonly MusePart[]): Promise<MuseUsage> {
+    if (!this.deps.accounts().some((account) => account.id === accountId)) {
+      return Promise.reject(new Error('not a Muse account'))
+    }
+    if (this.deps.locked()) return Promise.reject(new Error('the app is locked'))
+    const want = { quota: parts.includes('quota'), chats: parts.includes('chats') }
+    if (!want.quota && !want.chats) return Promise.resolve(this.usage(accountId))
 
-  report(accountId: number, done: number, failed: number): MuseUsage {
-    if (!this.isKnown(accountId)) throw new Error('not a Muse account')
-    this.deps.store.addTasks(accountId, done, failed)
-    this.request([accountId])
-    this.deps.publish(this.usage(accountId))
-    return this.usage(accountId)
+    const before = this.pendingParts(accountId)
+    const round = this.addRound(accountId, want, { user: true, full: true })
+    this.publishIfChanged(accountId, before)
+    const promise = new Promise<MuseUsage>((resolve, reject) => {
+      round.waiters.push({ resolve, reject })
+    })
+    this.pump()
+    return promise
   }
 
   tick(): void {
     if (this.deps.locked()) return
-    const nowMs = this.now().getTime()
-    const toQueue: number[] = []
-    for (const account of this.deps.accounts()) {
-      const id = account.id
-      if (account.open) {
-        if (this.deps.peek !== undefined && !this.peeking.has(id)) this.startPeek(id)
-        if (this.isDue(id, nowMs) && !this.isQueued(id)) toQueue.push(id)
+    const accounts = this.deps.accounts()
+    if (!this.started) {
+      this.started = true
+      for (const account of accounts) {
+        this.addRound(account.id, { quota: true, chats: true }, { user: false, full: true })
       }
-      if (this.hasNew.has(id) && this.current !== id) {
-        if (this.isQueued(id)) {
-          this.hasNew.delete(id)
-        } else if (this.gapOk(id, nowMs)) {
-          toQueue.push(id)
-        }
-      }
-    }
-    // Kể cả khi không có gì mới: chạy tiếp hàng đang chờ từ lúc app khóa.
-    this.request(toQueue)
-  }
-
-  private isKnown(accountId: number): boolean {
-    return this.deps.accounts().some((account) => account.id === accountId)
-  }
-
-  private isReading(accountId: number): boolean {
-    return this.current === accountId || this.isQueued(accountId)
-  }
-
-  private isQueued(accountId: number): boolean {
-    return this.queue.some((entry) => entry.id === accountId)
-  }
-
-  private gapOk(accountId: number, nowMs: number): boolean {
-    const last = this.lastAttempt.get(accountId)
-    return last === undefined || nowMs - last >= (this.deps.minGapMs ?? MIN_GAP_MS)
-  }
-
-  private isDue(accountId: number, nowMs: number): boolean {
-    const last = this.lastAttempt.get(accountId)
-    if (last === undefined) return true
-    const failures = this.failures.get(accountId) ?? 0
-    const gap = failures >= 1 && failures <= MAX_RETRIES ? RETRY_MS : AUTO_READ_MS
-    return nowMs - last >= gap
-  }
-
-  private startPeek(accountId: number): void {
-    this.peeking.add(accountId)
-    const run = async (): Promise<void> => {
-      let keys: string[] | null
-      try {
-        keys = (await this.deps.peek?.(accountId)) ?? null
-      } catch {
-        keys = null
-      }
-      this.peeking.delete(accountId)
-      this.applyPeek(accountId, keys)
-    }
-    void run().catch(() => {})
-  }
-
-  private applyPeek(accountId: number, keys: string[] | null): void {
-    if (this.deps.locked()) return
-    if (!this.isKnown(accountId)) return
-    if (keys === null) return
-
-    const known = this.seen.get(accountId)
-    if (known === undefined) {
-      this.seen.set(accountId, new Set(keys))
+      this.pump()
       return
     }
 
-    let fresh = false
-    for (const key of keys) {
-      if (known.has(key)) continue
-      known.add(key)
-      fresh = true
+    const now = this.now().getTime()
+    for (const account of accounts) {
+      const pending = this.pendingParts(account.id)
+      const want = {
+        quota: !pending.quota && this.due(account.id, 'quota', account.state, now),
+        chats: !pending.chats && this.due(account.id, 'chats', account.state, now),
+      }
+      if (!want.quota && !want.chats) continue
+      this.addRound(account.id, want, {
+        user: false,
+        full: this.track(account.id).chatsGood !== true,
+      })
     }
-    if (!fresh) return
-
-    this.hasNew.add(accountId)
-    this.queueNew(accountId)
+    this.pump()
   }
 
-  private queueNew(accountId: number): void {
-    if (this.current === accountId) return
-    if (this.isQueued(accountId)) {
-      this.hasNew.delete(accountId)
-      return
+  private pendingParts(accountId: number): { quota: boolean; chats: boolean } {
+    const rounds = this.rounds.filter((round) => round.accountId === accountId)
+    return {
+      quota: rounds.some((round) => round.quota),
+      chats: rounds.some((round) => round.chats),
     }
-    if (!this.gapOk(accountId, this.now().getTime())) return
-    this.request([accountId])
+  }
+
+  private publishIfChanged(accountId: number, before: { quota: boolean; chats: boolean }): void {
+    const after = this.pendingParts(accountId)
+    if (after.quota !== before.quota || after.chats !== before.chats) {
+      this.deps.publish(this.usage(accountId))
+    }
+  }
+
+  /** Gộp vào lượt đang chờ của tài khoản, hoặc thêm lượt mới. */
+  private addRound(
+    accountId: number,
+    parts: { quota: boolean; chats: boolean },
+    options: { user: boolean; full: boolean },
+  ): Round {
+    const queued = this.rounds.find((round) => round.accountId === accountId && !round.running)
+    if (queued !== undefined) {
+      queued.quota = queued.quota || parts.quota
+      queued.chats = queued.chats || parts.chats
+      if (queued.chats) queued.full = queued.full || options.full || options.user
+      if (options.user) queued.user = true
+      return queued
+    }
+    const round: Round = {
+      accountId,
+      quota: parts.quota,
+      chats: parts.chats,
+      full: options.full || options.user,
+      user: options.user,
+      seq: this.seq++,
+      running: false,
+      waiters: [],
+    }
+    this.rounds.push(round)
+    return round
   }
 
   private pump(): void {
-    if (this.current !== null || this.deps.locked()) return
-    while (this.queue.length > 0) {
-      const entry = this.queue.shift()
-      if (entry === undefined) return
-      if (!this.isKnown(entry.id)) {
-        for (const waiter of entry.waiters) waiter.reject(new Error('not a Muse account'))
-        continue
+    if (this.deps.locked()) return
+    const states = new Map(this.deps.accounts().map((account) => [account.id, account.state]))
+    this.rounds = this.rounds.filter((round) => {
+      if (round.running || states.has(round.accountId)) return true
+      this.rejectRound(round, new Error('not a Muse account'))
+      return false
+    })
+
+    for (;;) {
+      const running = this.rounds.filter((round) => round.running)
+      if (running.length >= MAX_PARALLEL) return
+      const busy = new Set(running.map((round) => round.accountId))
+      let best: Round | undefined
+      for (const round of this.rounds) {
+        if (round.running || busy.has(round.accountId)) continue
+        if (best === undefined || this.before(round, best, states)) best = round
       }
-      this.start(entry)
+      if (best === undefined) return
+      best.running = true
+      void this.run(best)
+    }
+  }
+
+  private before(a: Round, b: Round, states: Map<number, MuseAccountState>): boolean {
+    if (a.user !== b.user) return a.user
+    const rankA = STATE_RANK[states.get(a.accountId) ?? 'closed']
+    const rankB = STATE_RANK[states.get(b.accountId) ?? 'closed']
+    if (rankA !== rankB) return rankA < rankB
+    return a.seq < b.seq
+  }
+
+  private async run(round: Round): Promise<void> {
+    const at = this.now().getTime()
+    const track = this.track(round.accountId)
+    if (round.quota) track.quotaTried = at
+    if (round.chats) track.chatsTried = at
+
+    const known = this.deps.store.chats(round.accountId)
+    const ask: MuseAsk = {
+      quota: round.quota,
+      chats: round.chats ? { known, full: round.full } : null,
+    }
+    let reading: MuseReading
+    try {
+      reading = await this.deps.read(round.accountId, ask)
+    } catch {
+      reading = { error: 'unreadable' }
+    }
+
+    if (!this.deps.accounts().some((account) => account.id === round.accountId)) {
+      this.rounds = this.rounds.filter((r) => r !== round)
+      this.rejectRound(round, new Error('not a Muse account'))
+      this.pump()
       return
     }
-  }
 
-  private start(entry: QueueEntry): void {
-    const id = entry.id
-    this.current = id
-    this.lastAttempt.set(id, this.now().getTime())
-    this.hasNew.delete(id)
-    const run = async (): Promise<void> => {
-      let result: MuseReading | null = null
-      let threw = false
-      try {
-        result = await this.deps.read(id)
-      } catch {
-        threw = true
-      }
-      this.current = null
-      const exists = this.isKnown(id)
-      try {
-        if (exists) this.save(id, result, threw)
-      } finally {
-        for (const waiter of entry.waiters) {
-          if (exists) waiter.resolve(this.usage(id))
-          else waiter.reject(new Error('not a Muse account'))
-        }
-        this.pump()
-      }
+    try {
+      this.save(round, reading, known)
+    } catch {
+      // Lỗi khi lưu không được làm kẹt hàng chờ.
     }
-    void run().catch(() => {})
+
+    this.rounds = this.rounds.filter((r) => r !== round)
+    const usage = this.usage(round.accountId)
+    this.deps.publish(usage)
+    this.resolveRound(round, usage)
+    this.pump()
   }
 
-  private save(accountId: number, result: MuseReading | null, threw: boolean): void {
+  private save(round: Round, reading: MuseReading, known: Record<string, MuseMessage[]>): void {
+    const id = round.accountId
+    const track = this.track(id)
     const store = this.deps.store
-    let failed: boolean
 
-    if (threw || result === null) {
-      store.saveError(accountId, 'unreadable')
-      failed = true
-    } else if ('error' in result) {
-      store.saveError(accountId, result.error)
-      failed = result.error !== 'signedOut'
-    } else {
-      if (result.videos !== null) store.saveVideos(accountId, result.videos)
-      if (result.tasks !== null) store.saveTasks(accountId, result.tasks)
-      const quota = parseQuota(result.bars, this.now())
-      if (quota !== null) store.saveQuota(accountId, quota)
-      else store.saveError(accountId, 'unreadable')
-      store.saveReads(accountId, {
-        videosFailed: result.videos === null,
-        tasksFailed: result.tasks === null,
-      })
-      if (result.pending === true) this.hasNew.add(accountId)
-      failed = quota === null || result.videos === null || result.tasks === null
+    if ('error' in reading) {
+      const error = reading.error
+      if (round.quota || error === 'signedOut') store.saveError(id, error)
+      if (round.chats) store.saveChatsRead(id, error)
+      if (error === 'signedOut') {
+        if (round.quota) track.quotaFailures = 0
+        if (round.chats) track.chatsFailures = 0
+      } else {
+        if (round.quota) track.quotaFailures += 1
+        if (round.chats) track.chatsFailures += 1
+      }
+      if (round.chats) track.chatsGood = false
+      return
     }
 
-    this.failures.set(accountId, failed ? (this.failures.get(accountId) ?? 0) + 1 : 0)
-    this.deps.publish(this.usage(accountId))
+    let failed = false
+    if (round.quota) {
+      const quota = reading.bars === null ? null : parseQuota(reading.bars, this.now())
+      if (quota === null) {
+        store.saveError(id, 'unreadable')
+        track.quotaFailures += 1
+        failed = true
+      } else {
+        store.saveQuota(id, quota)
+        track.quotaFailures = 0
+      }
+    }
+
+    if (round.chats) {
+      if (new Date(track.chatsTried ?? 0).toDateString() !== this.now().toDateString()) {
+        // Qua nửa đêm giữa chừng: tin vừa đọc là của hôm qua, bỏ và đọc lại sau ít phút.
+        track.chatsFailures += 1
+        track.chatsGood = false
+      } else if (reading.chats === null) {
+        store.saveChatsRead(id, 'unreadable')
+        track.chatsFailures += 1
+        track.chatsGood = false
+        failed = true
+      } else {
+        const chats = reading.chats.chats.map((chat) => ({
+          id: chat.id,
+          messages: mergeChat(known[chat.id] ?? [], chat.messages),
+        }))
+        store.saveChats(id, chats)
+        const incomplete = reading.chats.incomplete
+        store.saveChatsRead(id, incomplete ? 'unreadable' : null)
+        if (incomplete) {
+          track.chatsFailures += 1
+          track.chatsGood = false
+          failed = true
+        } else {
+          track.chatsFailures = 0
+          track.chatsGood = true
+        }
+      }
+    }
+
+    if (!failed) store.clearSignedOut(id)
+  }
+
+  private due(accountId: number, part: MusePart, state: MuseAccountState, now: number): boolean {
+    const track = this.track(accountId)
+    const tried = part === 'quota' ? track.quotaTried : track.chatsTried
+    const failures = part === 'quota' ? track.quotaFailures : track.chatsFailures
+    if (tried === null) return state !== 'closed'
+    if (failures >= 1 && failures <= MAX_RETRIES) return now - tried >= RETRY_MS
+    if (state === 'closed') return false
+    const interval = part === 'chats' && state !== 'sleeping' ? CHATS_READ_MS : AUTO_READ_MS
+    return now - tried >= interval
+  }
+
+  private track(accountId: number): Track {
+    let track = this.tracks.get(accountId)
+    if (track === undefined) {
+      track = {
+        quotaTried: null,
+        chatsTried: null,
+        quotaFailures: 0,
+        chatsFailures: 0,
+        chatsGood: null,
+      }
+      this.tracks.set(accountId, track)
+    }
+    return track
+  }
+
+  private rejectRound(round: Round, error: Error): void {
+    const waiters = round.waiters
+    round.waiters = []
+    for (const waiter of waiters) waiter.reject(error)
+  }
+
+  private resolveRound(round: Round, usage: MuseUsage): void {
+    const waiters = round.waiters
+    round.waiters = []
+    for (const waiter of waiters) waiter.resolve(usage)
   }
 }

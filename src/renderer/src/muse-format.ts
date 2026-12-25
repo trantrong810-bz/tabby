@@ -1,8 +1,8 @@
 // Chữ và trạng thái của các cột Muse. Hàm thuần.
 import type { MuseUsage } from '../../shared/types'
 
-/** ok: còn hạn mức tuần; weekOut: hết tuần, còn bổ sung; allOut: hết cả hai. */
-export type MuseTone = 'ok' | 'weekOut' | 'allOut'
+/** ok: tuần còn từ 20%; weekLow: còn dưới 20%; weekOut: hết tuần, còn bổ sung; allOut: hết cả hai. */
+export type MuseTone = 'ok' | 'weekLow' | 'weekOut' | 'allOut'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -34,7 +34,8 @@ export function formatTokens(tokens: number, language: string): string {
 
 export function museTone(usage: MuseUsage): MuseTone {
   const quota = usage.quota
-  if (!quota || quota.weekUsed === null || quota.weekUsed < 100) return 'ok'
+  if (!quota || quota.weekUsed === null) return 'ok'
+  if (quota.weekUsed < 100) return quota.weekUsed > 80 ? 'weekLow' : 'ok'
   const hasExtra =
     quota.extraLeft !== null
       ? quota.extraLeft > 0
@@ -51,6 +52,14 @@ export function isOldUsage(usage: MuseUsage, now: Date): boolean {
   const resetsOn = usage.quota?.weekResetsOn ?? null
   if (resetsOn === null) return false
   return dayString(now) >= resetsOn && dayString(read) < resetsOn
+}
+
+/** Số video, yêu cầu là số cũ: lần đọc cuối lỗi, hoặc chưa đọc lại trong hôm nay. */
+export function isOldChats(usage: MuseUsage, now: Date): boolean {
+  const readAt = usage.chatsReadAt
+  if (readAt === null) return false
+  if (usage.chatsError !== null) return true
+  return dayString(new Date(readAt)) !== dayString(now)
 }
 
 export function shortTime(iso: string, now: Date): string {

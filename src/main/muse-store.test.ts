@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { DatabaseSync } from 'node:sqlite'
 import { openDatabase } from './db'
 import { createRepository } from './repository'
+import type { MuseMessage } from './muse-chats'
 import { MuseStore } from './muse-store'
 
 let db: DatabaseSync
@@ -28,13 +29,10 @@ describe('MuseStore', () => {
       readAt: null,
       error: null,
       videosToday: 0,
-      videosDay: 0,
-      countingSince: null,
-      videosUnread: false,
-      tasksDone: 0,
-      tasksFailed: 0,
-      tasksSince: null,
-      tasksUnread: false,
+      requestsToday: 0,
+      requestsWithVideo: 0,
+      chatsReadAt: null,
+      chatsError: null,
     })
   })
 
@@ -57,120 +55,77 @@ describe('MuseStore', () => {
     expect(store.usage(id)).toMatchObject({ quota: null, readAt: null, error: 'offline' })
   })
 
-  it('does not count videos that were there at the first read', () => {
-    store.saveVideos(id, ['b', 'a'])
+  const msg = (id: string, kind: MuseMessage['kind'], videos = 0): MuseMessage => ({
+    id,
+    kind,
+    videos,
+  })
+
+  it('counts videos and requests of today over all chats', () => {
+    store.saveChats(id, [
+      { id: 'main', messages: [msg('1', 'ask'), msg('2', 'video', 2)] },
+      { id: 'x', messages: [msg('3', 'ask'), msg('4', 'refusal')] },
+    ])
+    store.saveChatsRead(id, null)
     expect(store.usage(id)).toMatchObject({
-      videosToday: 0,
-      videosDay: 0,
-      countingSince: clock.toISOString(),
+      videosToday: 2,
+      requestsToday: 2,
+      requestsWithVideo: 1,
+      chatsReadAt: clock.toISOString(),
+      chatsError: null,
+    })
+    expect(store.chats(id)).toEqual({
+      main: [msg('1', 'ask'), msg('2', 'video', 2)],
+      x: [msg('3', 'ask'), msg('4', 'refusal')],
     })
   })
 
-  it('counts new videos today and in the last 24 hours', () => {
-    clock = new Date(2026, 11, 24, 8, 0)
-    store.saveVideos(id, [])
-    store.saveVideos(id, ['a'])
-    clock = new Date(2026, 11, 24, 20, 0)
-    store.saveVideos(id, ['c', 'b', 'a'])
-    clock = new Date(2026, 11, 25, 9, 0)
-    store.saveVideos(id, ['d', 'c', 'b', 'a'])
-    expect(store.usage(id)).toMatchObject({ videosToday: 1, videosDay: 3 })
-    expect(store.usage(id).countingSince).toBe(new Date(2026, 11, 24, 8, 0).toISOString())
+  it('replaces only the chats it is given, and an empty list empties a chat', () => {
+    store.saveChats(id, [
+      { id: 'main', messages: [msg('1', 'ask')] },
+      { id: 'x', messages: [msg('3', 'video', 1)] },
+    ])
+    store.saveChats(id, [{ id: 'main', messages: [msg('1', 'ask'), msg('2', 'video', 1)] }])
+    expect(store.usage(id)).toMatchObject({ videosToday: 2, requestsWithVideo: 1 })
+    store.saveChats(id, [{ id: 'x', messages: [] }])
+    expect(Object.keys(store.chats(id))).toEqual(['main'])
   })
 
-  it('remembers older videos shown later without counting them, and never counts one twice', () => {
-    store.saveVideos(id, ['b'])
-    store.saveVideos(id, ['b', 'a'])
-    store.saveVideos(id, ['a'])
-    store.saveVideos(id, ['b', 'a'])
-    expect(store.usage(id).videosDay).toBe(0)
+  it('starts again at midnight and forgets older days', () => {
+    store.saveChats(id, [{ id: 'main', messages: [msg('1', 'ask'), msg('2', 'video', 1)] }])
+    clock = new Date(2026, 11, 26, 0, 1)
+    expect(store.usage(id)).toMatchObject({ videosToday: 0, requestsToday: 0 })
+    expect(store.chats(id)).toEqual({})
+    store.saveChats(id, [{ id: 'y', messages: [msg('9', 'video', 1)] }])
+    expect(db.prepare('SELECT count(*) AS n FROM muse_messages').get()).toEqual({ n: 1 })
   })
 
-  it('saving quota or an error keeps the counting start', () => {
-    store.saveVideos(id, ['a'])
-    store.saveQuota(id, quota)
-    store.saveError(id, 'unreadable')
-    expect(store.usage(id).countingSince).toBe(clock.toISOString())
+  it('keeps accounts apart', () => {
+    const type = createRepository(db).listAccountTypes()[0]!
+    const other = createRepository(db).createAccount({ typeId: type.id }).id
+    store.saveChats(id, [{ id: 'main', messages: [msg('1', 'video', 1)] }])
+    store.saveChats(other, [{ id: 'main', messages: [msg('1', 'video', 3)] }])
+    expect([store.usage(id).videosToday, store.usage(other).videosToday]).toEqual([1, 3])
   })
 
-  it('adds up task results', () => {
-    store.addTasks(id, 1, 0)
-    store.addTasks(id, 2, 1)
-    expect(store.usage(id)).toMatchObject({ tasksDone: 3, tasksFailed: 1 })
-  })
-
-  const ok = (key: string) => ({ key, failed: false })
-  const bad = (key: string) => ({ key, failed: true })
-
-  it('counts only tasks that came after the first read', () => {
-    store.saveTasks(id, [bad('b'), ok('a')])
-    expect(store.usage(id)).toMatchObject({
-      tasksDone: 0,
-      tasksFailed: 0,
-      tasksSince: clock.toISOString(),
-    })
-    const since = clock.toISOString()
+  it('keeps the time and the numbers when a later read of the chats fails', () => {
+    store.saveChats(id, [{ id: 'main', messages: [msg('1', 'video', 1)] }])
+    store.saveChatsRead(id, null)
+    const chatsReadAt = clock.toISOString()
     clock = new Date(2026, 11, 25, 10, 0)
-    store.saveTasks(id, [ok('e'), bad('d'), ok('c'), bad('b'), ok('a'), ok('older')])
-    store.saveTasks(id, [ok('e'), bad('d'), ok('c'), bad('b'), ok('a'), ok('older')])
-    expect(store.usage(id)).toMatchObject({ tasksDone: 2, tasksFailed: 1, tasksSince: since })
+    store.saveChatsRead(id, 'unreadable')
+    expect(store.usage(id)).toMatchObject({ videosToday: 1, chatsReadAt, chatsError: 'unreadable' })
+    store.saveChatsRead(id, null)
+    expect(store.usage(id)).toMatchObject({ chatsReadAt: clock.toISOString(), chatsError: null })
   })
 
-  it('does not count old tasks that only showed up after the first read', () => {
-    store.saveTasks(id, [])
-    store.saveTasks(id, [ok('2026-12-25 08:59 new'), ok('2026-12-25 08:57 old')])
-    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 0 })
-  })
-
-  it('counts the first tasks of an account that had none, and follows a changed outcome', () => {
-    store.saveTasks(id, [])
-    store.saveTasks(id, [ok('a')])
-    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 0 })
-    store.saveTasks(id, [bad('a')])
-    expect(store.usage(id)).toMatchObject({ tasksDone: 0, tasksFailed: 1 })
-  })
-
-  it('does not count a task twice when the AI also reported it', () => {
-    store.saveTasks(id, [])
-    store.addTasks(id, 1, 0)
-    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 0 })
-    store.saveTasks(id, [ok('a')])
-    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 0 })
-    // Muse ghi như việc xong nhưng AI báo lỗi: tin AI.
-    store.saveTasks(id, [ok('b'), ok('a')])
-    store.addTasks(id, 0, 1)
-    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 1 })
-  })
-
-  it('keeps results reported before the first read of Activity', () => {
-    store.addTasks(id, 5, 2)
-    store.saveTasks(id, [ok('a')])
-    expect(store.usage(id)).toMatchObject({ tasksDone: 5, tasksFailed: 2 })
-    store.saveTasks(id, [bad('c'), ok('b'), ok('a')])
-    expect(store.usage(id)).toMatchObject({ tasksDone: 6, tasksFailed: 3 })
-  })
-
-  it('remembers which part could not be read, without touching the counts', () => {
-    store.saveReads(id, { videosFailed: true, tasksFailed: false })
-    expect(store.usage(id)).toMatchObject({ videosUnread: true, tasksUnread: false })
-    store.saveTasks(id, [])
-    store.saveTasks(id, [ok('a')])
-    store.saveReads(id, { videosFailed: false, tasksFailed: true })
-    expect(store.usage(id)).toMatchObject({
-      videosUnread: false,
-      tasksUnread: true,
-      tasksDone: 1,
-      tasksSince: clock.toISOString(),
-    })
-  })
-
-  it('is removed with the account', () => {
-    store.saveQuota(id, quota)
-    store.saveVideos(id, ['a'])
-    store.addTasks(id, 1, 0)
-    store.saveTasks(id, [ok('a')])
-    db.prepare('DELETE FROM accounts WHERE id = ?').run(id)
-    for (const table of ['muse_quota', 'muse_videos', 'muse_tasks', 'muse_activity', 'muse_reads'])
-      expect(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()?.n).toBe(0)
+  it('clearSignedOut forgets only a sign-out', () => {
+    store.clearSignedOut(id)
+    store.saveError(id, 'offline')
+    store.clearSignedOut(id)
+    expect(store.usage(id).error).toBe('offline')
+    store.saveError(id, 'signedOut')
+    store.clearSignedOut(id)
+    expect(store.usage(id).error).toBeNull()
   })
 })

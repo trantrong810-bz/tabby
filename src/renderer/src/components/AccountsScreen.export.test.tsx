@@ -135,6 +135,7 @@ describe('AccountsScreen: account export', () => {
   it('the right-click menu exports the rows it acts on', async () => {
     const { user, exportAccountsFile } = await setup(vi.fn().mockResolvedValue(SAVED), false)
     await user.pointer({ keys: '[MouseRight]', target: screen.getByText('#2') })
+    await user.click(screen.getByRole('menuitem', { name: 'Hiện thêm lựa chọn' }))
     await user.click(screen.getByRole('menuitem', { name: 'Xuất 1 tài khoản ra CSV' }))
     const dialog = screen.getByRole('dialog', { name: 'Xuất tài khoản' })
     expect(within(dialog).getByText('Xuất 1 tài khoản đang chọn ra file CSV.')).toBeTruthy()

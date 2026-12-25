@@ -40,6 +40,7 @@ import {
   validateCopyField,
   validatePin,
   validateIdList,
+  validateMusePart,
   validateUsernameAttempt,
   validateAccountLifecyclePatch,
   validateTabLifecycleSettings,
@@ -81,6 +82,7 @@ import type {
   ProxyImportPreview,
   ProxyImportResult,
   ProxyInput,
+  MusePart,
   MuseUsage,
   ProxyServer,
 } from '../shared/types'
@@ -159,8 +161,8 @@ export interface AiController {
 /** Theo dõi tài khoản Muse (main/muse-watcher.ts). */
 export interface MuseController {
   list(): MuseUsage[]
-  /** Đọc lại, chạy nền; bỏ qua id không phải tài khoản Muse. */
-  request(accountIds: number[]): void
+  /** Đọc lại phần được chọn, chạy nền; bỏ qua id không phải tài khoản Muse. */
+  request(accountIds: number[], parts: MusePart[]): void
 }
 
 /** Chuông thông báo (main/activity-log.ts, main/activity-recorder.ts). */
@@ -493,7 +495,7 @@ export function registerIpc(
   handle(IPC.alertsToastGet, () => alerts.toasts())
   handle(IPC.alertsToastSet, (enabled) => alerts.setToasts(validateBoolean(enabled)))
   handle(IPC.museList, () => muse.list())
-  handle(IPC.museRead, (ids) => muse.request(validateIdList(ids)))
+  handle(IPC.museRead, (ids, part) => muse.request(validateIdList(ids), [validateMusePart(part)]))
   handle(IPC.accountsCopyCookies, (id, format) =>
     cookies.copy(validateId(id), validateCookieExportFormat(format)),
   )
