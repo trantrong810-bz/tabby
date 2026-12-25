@@ -690,9 +690,15 @@ export interface MuseUsage {
   videosDay: number
   /** Tabby bắt đầu đếm video từ lúc này (ISO); null = chưa đọc được Library lần nào. */
   countingSince: string | null
-  /** Lần tạo video do AI làm qua Tabby và báo lại. */
+  /** Lần đọc cuối không đọc được Library: số video là số cũ. */
+  videosUnread: boolean
+  /** Việc trong Activity của Muse từ `tasksSince` (tự làm lẫn AI làm), gộp với số AI báo, không trùng. */
   tasksDone: number
   tasksFailed: number
+  /** Tabby bắt đầu đếm việc từ lúc này (ISO); null = chưa đọc được Activity lần nào. */
+  tasksSince: string | null
+  /** Lần đọc cuối không đọc được Activity: số việc là số cũ. */
+  tasksUnread: boolean
   /** Đang đọc hoặc đang chờ tới lượt. */
   reading: boolean
 }

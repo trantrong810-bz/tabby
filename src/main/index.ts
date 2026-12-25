@@ -67,7 +67,7 @@ import { ClipboardGuard } from './clipboard'
 import { AccountSecrets, clearAllSecrets } from './secrets'
 import { Security } from './security'
 import { Vault } from './vault'
-import { MuseReader } from './muse-reader'
+import { MuseReader, peekMuse } from './muse-reader'
 import { MuseStore } from './muse-store'
 import { MuseWatcher } from './muse-watcher'
 import { secureWebContents, TabManager } from './tabs'
@@ -1155,6 +1155,15 @@ void app.whenReady().then(() => {
     accounts: museAccounts,
     locked: () => !security.isUnlocked(),
     read: (accountId) => museReader.read(accountId),
+    minGapMs: e2e('TABBY_E2E_MUSE_GAP_MS'),
+    peek: (accountId) => {
+      const browserId = blanks.locate(accountId)?.browserId ?? accountId
+      const tab = tabs.snapshot().tabs.find((t) => t.id === browserId)
+      // Tab ngủ bị đóng băng, không trả lời.
+      if (!tab || tab.status === 'sleeping' || tab.status === 'unloaded')
+        return Promise.resolve(null)
+      return peekMuse(tabs.allWebContents(browserId).filter((wc) => isMuseUrl(wc.getURL())))
+    },
     publish: (usage) => {
       if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.museChanged, usage)
     },
@@ -1513,7 +1522,7 @@ void app.whenReady().then(() => {
   void security.boot().catch((error: unknown) => console.error('[security] boot failed', error))
   win.webContents.once('did-finish-load', () => recorder.start())
   lifecycle.start()
-  const museTimer = setInterval(() => muse.tick(), MUSE_TICK_MS)
+  const museTimer = setInterval(() => muse.tick(), e2e('TABBY_E2E_MUSE_TICK_MS') ?? MUSE_TICK_MS)
   const alertTimer = setInterval(
     () => checkAlerts?.(),
     e2e('TABBY_E2E_ALERT_TICK_MS') ?? ALERT_TICK_MS,

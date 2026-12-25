@@ -16,7 +16,7 @@ Chủ dự án duyệt ảnh mẫu 2026-12-24/25: kiểu bảng 1A (đủ như �
 
 - Trang ẩn là cửa sổ không hiện, vẽ vào bộ nhớ (`offscreen`). Thử 2026-12-25: `WebContentsView` không gắn vào cửa sổ chỉ chạy đúng một khung hình, mà muse.ai chỉ dựng trang khi có vẽ, nên trống mãi; tab thật cũng trống khi Tabby bị cửa sổ khác che.
 - Trang thật (tài khoản #3, chỉ xem): nút `Settings` mở menu có mục "Settings Ctrl+,", hộp mở thẳng General có hai `role=progressbar`, `aria-valuenow` là phần trăm **đã dùng**, khối cha chứa đủ chữ.
-- Library thật: lưới chỉ có ảnh (`button[data-testid*="media"]:has(img)`), không có tên hay ngày. Mở xem video đầu tiên thì có dải `button[aria-label^="View "]` kèm tên file, mới nhất trước, giữ nguyên sau khi tải lại: dùng tên file làm khóa. Library chỉ có video người dùng yêu cầu; video Muse tự gửi trong khung chat không có ở đó nên không đếm. Chưa thấy Library trống trông ra sao, và chưa biết khi nhiều video có phải cuộn thêm không.
+- Library thật: lưới chỉ có ảnh (`button[data-testid*="media"]:has(img)`), không có tên hay ngày. Mở xem video đầu tiên thì có dải `button[aria-label^="View "]` kèm tên file, mới nhất trước, giữ nguyên sau khi tải lại: dùng tên file làm khóa. Library có cả video gửi trong khung chat (sửa 2026-12-25, `muse-dem-video-tac-vu.md`). Chưa thấy Library trống trông ra sao, và chưa biết khi nhiều video có phải cuộn thêm không.
 
 ## Ảnh hưởng MCP
 

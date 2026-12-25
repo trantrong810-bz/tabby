@@ -9,8 +9,11 @@ export const museUsage = (patch: Partial<MuseUsage> = {}): MuseUsage => ({
   videosToday: 12,
   videosDay: 17,
   countingSince: new Date(2026, 11, 24, 8, 0).toISOString(),
+  videosUnread: false,
   tasksDone: 286,
   tasksFailed: 10,
+  tasksSince: new Date(2026, 11, 24, 8, 0).toISOString(),
+  tasksUnread: false,
   reading: false,
   ...patch,
 })

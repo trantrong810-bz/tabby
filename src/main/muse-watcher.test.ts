@@ -2,12 +2,20 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase } from './db'
 import { createRepository } from './repository'
 import { MuseStore } from './muse-store'
-import { AUTO_READ_MS, MuseWatcher, type MuseReading } from './muse-watcher'
+import {
+  AUTO_READ_MS,
+  MAX_RETRIES,
+  MIN_GAP_MS,
+  MuseWatcher,
+  RETRY_MS,
+  type MuseReading,
+} from './muse-watcher'
 import type { MuseUsage } from '../shared/types'
 
 const good: MuseReading = {
   bars: [{ name: 'Free plan', text: '40% used\nWeekly limit resets on Dec 31', percent: null }],
   videos: ['a'],
+  tasks: [],
 }
 
 let ids: number[]
@@ -18,6 +26,7 @@ let started: number[]
 let finish: ((r: MuseReading | Error) => void)[]
 let published: MuseUsage[]
 let watcher: MuseWatcher
+let seen: Map<number, string[] | null | Error>
 
 beforeEach(() => {
   const db = openDatabase(':memory:')
@@ -30,6 +39,7 @@ beforeEach(() => {
   started = []
   finish = []
   published = []
+  seen = new Map()
   const now = (): Date => new Date(clock)
   watcher = new MuseWatcher({
     store: new MuseStore(db, now),
@@ -40,6 +50,10 @@ beforeEach(() => {
       return new Promise((resolve, reject) =>
         finish.push((r) => (r instanceof Error ? reject(r) : resolve(r))),
       )
+    },
+    peek: (id) => {
+      const keys = seen.get(id) ?? null
+      return keys instanceof Error ? Promise.reject(keys) : Promise.resolve(keys)
     },
     publish: (usage) => published.push(usage),
     now,
@@ -109,7 +123,7 @@ describe('MuseWatcher', () => {
     expect(watcher.usage(ids[0]!).error).toBe('signedOut')
     await done(new Error('boom'))
     expect(watcher.usage(ids[1]!).error).toBe('unreadable')
-    await done({ bars: [], videos: null })
+    await done({ bars: [], videos: null, tasks: null })
     expect(watcher.usage(ids[2]!)).toMatchObject({ error: 'unreadable', countingSince: null })
   })
 
@@ -117,33 +131,130 @@ describe('MuseWatcher', () => {
     watcher.request([ids[0]!])
     await settle()
     await done({ ...good, videos: null })
-    expect(watcher.usage(ids[0]!)).toMatchObject({ error: null, countingSince: null })
+    expect(watcher.usage(ids[0]!)).toMatchObject({
+      error: null,
+      countingSince: null,
+      videosUnread: true,
+      tasksUnread: false,
+      tasksSince: new Date(clock).toISOString(),
+    })
+    watcher.request([ids[0]!])
+    await settle()
+    await done({ ...good, tasks: null })
+    expect(watcher.usage(ids[0]!)).toMatchObject({ videosUnread: false, tasksUnread: true })
   })
 
   it('saves new videos even when the usage part changed', async () => {
     watcher.request([ids[0]!])
     await settle()
-    await done({ bars: [], videos: ['a'] })
+    await done({ bars: [], videos: ['a'], tasks: [] })
     expect(watcher.usage(ids[0]!)).toMatchObject({
       error: 'unreadable',
       countingSince: new Date(clock).toISOString(),
     })
   })
 
-  it('reads open accounts on tick, then again only after AUTO_READ_MS, failed or not', async () => {
+  const tick = async (ms: number): Promise<number> => {
+    clock += ms
+    watcher.tick()
+    await settle()
+    return started.length
+  }
+
+  it('reads open accounts on tick, then again only after AUTO_READ_MS', async () => {
     open.add(ids[1]!)
-    watcher.tick()
-    await settle()
+    expect(await tick(0)).toBe(1)
     expect(started).toEqual([ids[1]])
-    await done({ error: 'offline' })
-    clock += AUTO_READ_MS - 1
-    watcher.tick()
-    await settle()
-    expect(started).toHaveLength(1)
-    clock += 1
-    watcher.tick()
-    await settle()
-    expect(started).toHaveLength(2)
+    await done()
+    expect(await tick(AUTO_READ_MS - 1)).toBe(1)
+    expect(await tick(1)).toBe(2)
+  })
+
+  it.each<[string, MuseReading | Error]>([
+    ['offline', { error: 'offline' }],
+    ['unreadable', { error: 'unreadable' }],
+    ['a crash', new Error('boom')],
+    ['no videos', { ...good, videos: null }],
+    ['no tasks', { ...good, tasks: null }],
+    ['no quota', { bars: [], videos: [], tasks: [] }],
+  ])('tries again soon after a failed read (%s), a few times only', async (_name, result) => {
+    open.add(ids[0]!)
+    await tick(0)
+    await done(result)
+    for (let i = 1; i <= MAX_RETRIES; i++) {
+      expect(await tick(RETRY_MS - 1)).toBe(i)
+      expect(await tick(1)).toBe(i + 1)
+      await done(result)
+    }
+    expect(await tick(RETRY_MS)).toBe(MAX_RETRIES + 1)
+    expect(await tick(AUTO_READ_MS - RETRY_MS)).toBe(MAX_RETRIES + 2)
+    await done()
+    expect(await tick(RETRY_MS)).toBe(MAX_RETRIES + 2)
+  })
+
+  it('does not hurry for a signed-out account', async () => {
+    open.add(ids[0]!)
+    await tick(0)
+    await done({ error: 'signedOut' })
+    expect(await tick(RETRY_MS)).toBe(1)
+  })
+
+  it('reads again as soon as the open page shows a new task or video', async () => {
+    open.add(ids[0]!)
+    seen.set(ids[0]!, ['a', 'b'])
+    await tick(0)
+    await done()
+    expect(await tick(MIN_GAP_MS)).toBe(1)
+    seen.set(ids[0]!, ['b'])
+    expect(await tick(MIN_GAP_MS)).toBe(1)
+    seen.set(ids[0]!, ['c', 'a', 'b'])
+    expect(await tick(1)).toBe(2)
+    await done()
+    expect(await tick(MIN_GAP_MS)).toBe(2)
+  })
+
+  it('waits MIN_GAP_MS between reads, and does not lose what came during a read', async () => {
+    open.add(ids[0]!)
+    seen.set(ids[0]!, ['a'])
+    await tick(0)
+    seen.set(ids[0]!, ['b', 'a'])
+    expect(await tick(1000)).toBe(1)
+    await done()
+    expect(await tick(1000)).toBe(1)
+    expect(await tick(MIN_GAP_MS - 2000)).toBe(2)
+    await done()
+    expect(await tick(MIN_GAP_MS)).toBe(2)
+  })
+
+  it('reads once more when a task was still too fresh to count', async () => {
+    open.add(ids[0]!)
+    await tick(0)
+    await done({ ...good, pending: true })
+    expect(await tick(MIN_GAP_MS - 1)).toBe(1)
+    expect(await tick(1)).toBe(2)
+    await done()
+    expect(await tick(MIN_GAP_MS)).toBe(2)
+  })
+
+  it('goes on with accounts that were waiting when the app was locked', async () => {
+    locked = true
+    watcher.request([ids[2]!])
+    expect(await tick(0)).toBe(0)
+    locked = false
+    expect(await tick(0)).toBe(1)
+  })
+
+  it('does not look at closed accounts, and survives a page it cannot look at', async () => {
+    open.add(ids[0]!)
+    seen.set(ids[0]!, new Error('frozen'))
+    seen.set(ids[1]!, ['a'])
+    await tick(0)
+    await done()
+    seen.set(ids[0]!, null)
+    seen.set(ids[1]!, ['b'])
+    expect(await tick(MIN_GAP_MS)).toBe(1)
+    seen.set(ids[0]!, ['x'])
+    expect(await tick(MIN_GAP_MS)).toBe(1)
   })
 
   it('does nothing while locked and continues waiting accounts on the next tick', async () => {

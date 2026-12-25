@@ -37,7 +37,7 @@ Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng 
 | `upload_file` | Chọn file cho ô tải lên (chỉ file trong `Downloads\Tabby\`) |
 | `list_downloads` | Xem các file đã tải về (đường dẫn, trạng thái) |
 | `wait_for_download` | Chờ lượt tải mới của tài khoản xong (tối đa 10 phút mỗi lần) |
-| `get_muse_usage` | Hạn mức tuần, token bổ sung, ngày đặt lại, số video, kết quả AI đã báo của các tài khoản Muse (từ 0.56.0) |
+| `get_muse_usage` | Hạn mức tuần, token bổ sung, ngày đặt lại, số video, số việc xong và lỗi (tự làm lẫn AI làm) của các tài khoản Muse (từ 0.56.0) |
 | `refresh_muse_usage` | Đọc lại hạn mức của một tài khoản ngay (từ 0.56.0) |
 | `report_muse_result` | AI báo mỗi lần tạo xong (`done`) hay lỗi (`failed`) (từ 0.56.0) |
 
@@ -46,11 +46,11 @@ Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng 
 Màn **Quản lý tài khoản** có ba cột cho tài khoản Muse và một dòng ở cột Cookie:
 
 - **Hạn mức**: còn bao nhiêu phần trăm tuần, còn bao nhiêu token bổ sung, ngày đặt lại, giờ đọc. Vàng là hết tuần nhưng còn bổ sung; đỏ là hết cả hai.
-- **Video**: số video mới hôm nay và trong 24 giờ. Tabby đếm từ lần đọc đầu tiên; video có trước đó không tính. Chỉ đếm video nằm trong Library; video Muse tự gửi trong khung chat không có ở đó nên không tính.
-- **Tác vụ**: chỉ tính lần AI tạo qua Tabby và có báo kết quả bằng `report_muse_result`. Tabby đã nhắc AI báo; nếu AI hay quên thì thêm vào Ghi chú cho AI của loại Muse: "Sau mỗi lần tạo, gọi report_muse_result".
+- **Video**: số video mới hôm nay và trong 24 giờ, đếm theo Library, gồm cả video Muse gửi trong khung chat, dù anh hay AI tạo. Tabby đếm từ lần đọc đầu tiên; video có trước đó không tính. Không đọc được Library thì cột ghi rõ và giữ số cũ.
+- **Tác vụ**: số việc xong ✓ và lỗi ✕ theo mục **Activity** ở trang chủ Muse, cả việc anh tự làm lẫn AI làm, kể cả việc không phải tạo video. Đếm từ lần đọc đầu tiên. Muse không đánh dấu việc lỗi, Tabby nhận ra qua chữ tóm tắt nên có thể thiếu; AI báo lỗi bằng `report_muse_result` thì chắc chắn được tính. Việc AI báo mà Activity cũng có thì chỉ tính một lần.
 - **Cookie**: "Cookie tốt" hoặc "Hết đăng nhập". Bấm số cookie vẫn mở hộp Cookie.
 
-Tabby đọc ở một trang ẩn dùng đúng phiên và proxy của tài khoản, chỉ xem Cài đặt và Library: mỗi 30 phút khi tài khoản đang mở, sau mỗi lần AI báo kết quả, hoặc khi chuột phải › **Đọc lại hạn mức**. Tài khoản đóng giữ số cũ (mờ đi). muse.ai đổi giao diện thì ô ghi "Không đọc được trang Muse" và giữ số cũ.
+Tabby đọc ở một trang ẩn dùng đúng phiên và proxy của tài khoản, chỉ xem trang chủ, Cài đặt và Library: ngay khi trang Muse đang mở có việc hay video mới (việc mới xong được tính sau khoảng 2 phút), mỗi 30 phút khi tài khoản đang mở, sau mỗi lần AI báo kết quả, hoặc khi chuột phải › **Đọc lại hạn mức**. Lần đọc hỏng thì thử lại sau 2 phút, tối đa 3 lần. Tài khoản đóng giữ số cũ (mờ đi). muse.ai đổi giao diện thì ô ghi "Không đọc được trang Muse" và giữ số cũ.
 
 ## Giới hạn và an toàn
 

@@ -30,8 +30,11 @@ describe('MuseStore', () => {
       videosToday: 0,
       videosDay: 0,
       countingSince: null,
+      videosUnread: false,
       tasksDone: 0,
       tasksFailed: 0,
+      tasksSince: null,
+      tasksUnread: false,
     })
   })
 
@@ -96,12 +99,78 @@ describe('MuseStore', () => {
     expect(store.usage(id)).toMatchObject({ tasksDone: 3, tasksFailed: 1 })
   })
 
+  const ok = (key: string) => ({ key, failed: false })
+  const bad = (key: string) => ({ key, failed: true })
+
+  it('counts only tasks that came after the first read', () => {
+    store.saveTasks(id, [bad('b'), ok('a')])
+    expect(store.usage(id)).toMatchObject({
+      tasksDone: 0,
+      tasksFailed: 0,
+      tasksSince: clock.toISOString(),
+    })
+    const since = clock.toISOString()
+    clock = new Date(2026, 11, 25, 10, 0)
+    store.saveTasks(id, [ok('e'), bad('d'), ok('c'), bad('b'), ok('a'), ok('older')])
+    store.saveTasks(id, [ok('e'), bad('d'), ok('c'), bad('b'), ok('a'), ok('older')])
+    expect(store.usage(id)).toMatchObject({ tasksDone: 2, tasksFailed: 1, tasksSince: since })
+  })
+
+  it('does not count old tasks that only showed up after the first read', () => {
+    store.saveTasks(id, [])
+    store.saveTasks(id, [ok('2026-12-25 08:59 new'), ok('2026-12-25 08:57 old')])
+    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 0 })
+  })
+
+  it('counts the first tasks of an account that had none, and follows a changed outcome', () => {
+    store.saveTasks(id, [])
+    store.saveTasks(id, [ok('a')])
+    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 0 })
+    store.saveTasks(id, [bad('a')])
+    expect(store.usage(id)).toMatchObject({ tasksDone: 0, tasksFailed: 1 })
+  })
+
+  it('does not count a task twice when the AI also reported it', () => {
+    store.saveTasks(id, [])
+    store.addTasks(id, 1, 0)
+    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 0 })
+    store.saveTasks(id, [ok('a')])
+    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 0 })
+    // Muse ghi như việc xong nhưng AI báo lỗi: tin AI.
+    store.saveTasks(id, [ok('b'), ok('a')])
+    store.addTasks(id, 0, 1)
+    expect(store.usage(id)).toMatchObject({ tasksDone: 1, tasksFailed: 1 })
+  })
+
+  it('keeps results reported before the first read of Activity', () => {
+    store.addTasks(id, 5, 2)
+    store.saveTasks(id, [ok('a')])
+    expect(store.usage(id)).toMatchObject({ tasksDone: 5, tasksFailed: 2 })
+    store.saveTasks(id, [bad('c'), ok('b'), ok('a')])
+    expect(store.usage(id)).toMatchObject({ tasksDone: 6, tasksFailed: 3 })
+  })
+
+  it('remembers which part could not be read, without touching the counts', () => {
+    store.saveReads(id, { videosFailed: true, tasksFailed: false })
+    expect(store.usage(id)).toMatchObject({ videosUnread: true, tasksUnread: false })
+    store.saveTasks(id, [])
+    store.saveTasks(id, [ok('a')])
+    store.saveReads(id, { videosFailed: false, tasksFailed: true })
+    expect(store.usage(id)).toMatchObject({
+      videosUnread: false,
+      tasksUnread: true,
+      tasksDone: 1,
+      tasksSince: clock.toISOString(),
+    })
+  })
+
   it('is removed with the account', () => {
     store.saveQuota(id, quota)
     store.saveVideos(id, ['a'])
     store.addTasks(id, 1, 0)
+    store.saveTasks(id, [ok('a')])
     db.prepare('DELETE FROM accounts WHERE id = ?').run(id)
-    for (const table of ['muse_quota', 'muse_videos', 'muse_tasks'])
+    for (const table of ['muse_quota', 'muse_videos', 'muse_tasks', 'muse_activity', 'muse_reads'])
       expect(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()?.n).toBe(0)
   })
 })

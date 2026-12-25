@@ -22,6 +22,7 @@ const agentUsage = (u: MuseUsage) => {
   const q = u.quota
   const left = (used: number | null | undefined): number | null =>
     used === null || used === undefined ? null : Math.max(0, 100 - used)
+  const tasksKnown = u.tasksSince !== null || u.tasksDone + u.tasksFailed > 0
   return {
     account_id: u.accountId,
     week_left_percent: left(q?.weekUsed),
@@ -34,8 +35,11 @@ const agentUsage = (u: MuseUsage) => {
     ...(u.error === null ? {} : { last_read_error: u.error }),
     videos_today: u.countingSince === null ? null : u.videosToday,
     videos_last_24h: u.countingSince === null ? null : u.videosDay,
-    reported_done: u.tasksDone,
-    reported_failed: u.tasksFailed,
+    videos_read_failed: u.videosUnread,
+    // Chưa đọc Activity mà AI cũng chưa báo gì: không biết, không phải 0.
+    tasks_done: tasksKnown ? u.tasksDone : null,
+    tasks_failed: tasksKnown ? u.tasksFailed : null,
+    tasks_read_failed: u.tasksUnread,
     reading: u.reading,
   }
 }
@@ -44,7 +48,7 @@ export const MUSE_TOOLS: ToolDef[] = [
   {
     name: 'get_muse_usage',
     description:
-      'Saved usage of muse.ai accounts: weekly limit left (%), its reset date, additional tokens left, videos today and in the last 24 hours, results you reported. Use it to pick an account that can still generate. null = not known. read_at says how old the numbers are; refresh_muse_usage reads them again.',
+      'Saved usage of muse.ai accounts: weekly limit left (%), its reset date, additional tokens left, videos today and in the last 24 hours, tasks done and failed since Tabby started counting (made by the user or by you, from Activity in Muse and your reports). Use it to pick an account that can still generate. null = not known; videos_read_failed or tasks_read_failed: that count is old. read_at says how old the numbers are; refresh_muse_usage reads them again.',
     input: { account_id: id.optional() },
     run: (a, d) => {
       if (a.account_id !== undefined) {
@@ -64,7 +68,7 @@ export const MUSE_TOOLS: ToolDef[] = [
   {
     name: 'refresh_muse_usage',
     description:
-      'Read the usage of one muse.ai account again from its settings page, in a hidden page (the tab is not touched). Takes up to a minute, longer if other accounts are waiting.',
+      'Read the usage, videos and tasks of one muse.ai account again, in a hidden page (the tab is not touched). Takes up to a minute, longer if other accounts are waiting.',
     input: { account_id: id },
     run: async (a, d) =>
       agentUsage(await d.manage.muse.readNow(museAccount(d, a.account_id as number).id)),
@@ -72,7 +76,7 @@ export const MUSE_TOOLS: ToolDef[] = [
   {
     name: 'report_muse_result',
     description:
-      'Tell Tabby how generating on a muse.ai account ended, once per attempt, right after you know the result: done = videos made, failed = attempts that ended in an error or a refusal. The user sees these counts. Tabby then reads the usage again.',
+      'Tell Tabby how generating on a muse.ai account ended, once per attempt, right after you know the result: done = videos made, failed = attempts that ended in an error or a refusal. A task that Muse also lists in Activity is not counted twice; your failed reports matter most, because Muse does not mark failed tasks. Tabby then reads the usage again.',
     input: {
       account_id: id,
       done: z.number().int().min(0).max(MAX_REPORTED).optional(),

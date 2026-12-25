@@ -317,6 +317,25 @@ CREATE TABLE IF NOT EXISTS sign_ins (
   expires_at TEXT
 );
 `,
+  // 23 (2026-12-25): việc trong Activity của Muse, và phần nào lần đọc cuối không đọc được.
+  `
+CREATE TABLE IF NOT EXISTS muse_activity (
+  account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  task_key   TEXT NOT NULL,
+  seen_at    TEXT NOT NULL,
+  counted    INTEGER NOT NULL,
+  failed     INTEGER NOT NULL,
+  PRIMARY KEY (account_id, task_key)
+);
+CREATE TABLE IF NOT EXISTS muse_reads (
+  account_id    INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  videos_failed INTEGER NOT NULL DEFAULT 0,
+  tasks_failed  INTEGER NOT NULL DEFAULT 0,
+  tasks_since   TEXT,
+  base_done     INTEGER NOT NULL DEFAULT 0,
+  base_failed   INTEGER NOT NULL DEFAULT 0
+);
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */

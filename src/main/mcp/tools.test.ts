@@ -289,8 +289,11 @@ function museUsage(accountId: number): MuseUsage {
     videosToday: 3,
     videosDay: 5,
     countingSince: null,
+    videosUnread: false,
     tasksDone: 0,
     tasksFailed: 0,
+    tasksSince: null,
+    tasksUnread: true,
     reading: false,
   }
 }
@@ -1272,6 +1275,10 @@ describe('Muse usage tools', () => {
       additional_left_percent: 98,
       signed_in: true,
       videos_today: null,
+      videos_read_failed: false,
+      tasks_done: null,
+      tasks_failed: null,
+      tasks_read_failed: true,
     })
     expect(Object.keys(row!)).not.toContain('username')
   })
@@ -1297,7 +1304,7 @@ describe('Muse usage tools', () => {
     const s = withMuse()
     const r = await s.run('report_muse_result', { account_id: s.m1.id, failed: 1 })
     expect(s.manage.muse.report).toHaveBeenCalledWith(s.m1.id, 0, 1)
-    expect(r.json()).toMatchObject({ reported_done: 0, reported_failed: 1 })
+    expect(r.json()).toMatchObject({ tasks_done: 0, tasks_failed: 1 })
     expect((await s.run('report_muse_result', { account_id: s.m1.id })).res.isError).toBe(true)
     expect(s.manage.muse.report).toHaveBeenCalledTimes(1)
   })

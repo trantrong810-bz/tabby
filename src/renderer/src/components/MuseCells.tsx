@@ -146,9 +146,10 @@ export function MuseVideosCell({ usage, now = new Date() }: MuseCellProps) {
   const className = old ? 'muse-cell muse-old' : 'muse-cell'
   const since = usage.countingSince
   if (since === null) {
+    const text = usage.videosUnread ? t('muse.videosUnread') : t('muse.never')
     return (
       <div className={className}>
-        <span className="table-muted">{t('muse.never')}</span>
+        <span className="table-muted">{text}</span>
       </div>
     )
   }
@@ -157,18 +158,35 @@ export function MuseVideosCell({ usage, now = new Date() }: MuseCellProps) {
     <div className={className} title={t('muse.countingSince', { time: shortTime(since, now) })}>
       <strong>{t('muse.videosToday', { count: usage.videosToday })}</strong>
       <span className="muse-note">{t('muse.videosDay', { count: usage.videosDay })}</span>
+      {usage.videosUnread && (
+        <span className="muse-note muse-unread">{t('muse.videosUnread')}</span>
+      )}
     </div>
   )
 }
 
 /** Cột Tác vụ: lần AI tạo xong và lỗi. */
-export function MuseTasksCell({ usage }: MuseCellProps) {
+export function MuseTasksCell({ usage, now = new Date() }: MuseCellProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
+  const old = isOldUsage(usage, now)
+  const className = old ? 'muse-cell muse-old' : 'muse-cell'
+  const since = usage.tasksSince
+  if (since === null && usage.tasksDone === 0 && usage.tasksFailed === 0) {
+    const text = usage.tasksUnread ? t('muse.tasksUnread') : t('muse.never')
+    return (
+      <div className={className}>
+        <span className="table-muted">{text}</span>
+      </div>
+    )
+  }
+
   const done = usage.tasksDone.toLocaleString(language)
   const failed = usage.tasksFailed.toLocaleString(language)
+  const title =
+    since === null ? t('muse.tasksReported') : t('muse.tasksSince', { time: shortTime(since, now) })
   return (
-    <div className="muse-cell" title={t('muse.tasksHint')}>
+    <div className={className} title={title}>
       <span
         className="muse-done"
         role="img"
@@ -185,6 +203,7 @@ export function MuseTasksCell({ usage }: MuseCellProps) {
         <CloseIcon />
         {failed}
       </span>
+      {usage.tasksUnread && <span className="muse-note muse-unread">{t('muse.tasksUnread')}</span>}
     </div>
   )
 }

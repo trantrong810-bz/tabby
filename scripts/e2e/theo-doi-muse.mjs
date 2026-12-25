@@ -14,7 +14,12 @@ const repo = process.env.TABBY_REPO ?? join(import.meta.dirname, '../..')
 const before = process.env.BEFORE === '1'
 const out = process.argv[2] ?? join(tmpdir(), 'theo-doi-muse')
 mkdirSync(out, { recursive: true })
-const env = { ...process.env, TABBY_E2E_PLAIN_OS_KEY: '1' }
+const env = {
+  ...process.env,
+  TABBY_E2E_PLAIN_OS_KEY: '1',
+  TABBY_E2E_MUSE_TICK_MS: '2000',
+  TABBY_E2E_MUSE_GAP_MS: '3000',
+}
 delete env.ELECTRON_RENDERER_URL
 delete env.ELECTRON_RUN_AS_NODE
 let failed = 0
@@ -67,6 +72,18 @@ const accounts = await page.evaluate(async () => {
 })
 const [v1, v2, v3, spare, odd] = accounts
 
+/** Một việc trong Activity: `ago` phút trước, theo giờ máy, chữ như trang thật. */
+const task = (ago, title, summary) => {
+  const at = new Date(Date.now() - ago * 60_000)
+  const day = at.getDate() === new Date().getDate() ? 'Today' : 'Yesterday'
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()
+  return [day, [[title, summary, time]]]
+}
+const oldTasks = [
+  task(10, 'Create 1-second video', 'Created 1-second video a1.mp4'),
+  ['Dec 21', [['Create video', 'Video generation blocked; offered image', '7:22 pm']]],
+]
+
 /** Trang muse.ai giả của từng tài khoản: `week`/`extra` là phần trăm đã dùng, `videos` mới nhất trước. */
 await app.evaluate(
   ({ session }, states) => {
@@ -90,6 +107,23 @@ s.onclick = () => setTimeout(() => {
   )} }, 200) }
 }, 200)
 </script>`
+        // Trang chủ thật: khung Activity bên phải (đóng thì mở bằng nút tròn giữa phía trên), video trong chat.
+        const side = `<div id="p"></div><script>
+const S = ${JSON.stringify({ tasks: s.tasks ?? null, open: s.panel !== false })}
+const paint = (open) => {
+  p.innerHTML = open
+    ? '<aside style="position:fixed;right:0;top:0;width:340px"><button aria-label="Close panel" id="c">x</button><button>Activity</button><button>Approvals</button><div role="button"><div>Agentic feature tour</div><div>Tomorrow 1:12 PM</div><div>Daily</div></div>' +
+      S.tasks.map(([day, list]) => '<button>' + day + '</button>' + list.map((t) => '<button style="display:block">' + t.map((x) => '<div>' + x + '</div>').join('') + '</button>').join('')).join('') + '</aside>'
+    : '<button id="o" style="position:fixed;top:12px;left:50%;width:54px;height:54px;transform:translateX(-50%);margin-left:36px;border-radius:50%"><canvas width="40" height="40"></canvas></button>'
+  if (open) c.onclick = () => paint(false)
+  else o.onclick = () => setTimeout(() => paint(true), 200)
+}
+if (S.tasks) setTimeout(() => paint(S.open), 300)
+</script>`
+        const nav = settings.replace(
+          '<button id="s"',
+          '<button id="s" style="position:fixed;left:14px;bottom:20px;width:44px;overflow:hidden"',
+        )
         const body = s.out
           ? '<h1>Welcome</h1><button>Log in</button>'
           : s.odd
@@ -102,7 +136,7 @@ setTimeout(() => {
   lib.innerHTML = names.length ? '<h1>Videos</h1>' + names.map((n, i) => '<button data-testid="media-' + i + '" style="width:200px;height:120px"><img width="80" height="80"></button>').join('') : '<p>No videos yet</p>'
   lib.querySelectorAll('button').forEach((b) => (b.onclick = () => setTimeout(strip, 200)))
 }, 600)</script>`
-              : settings
+              : nav + side
         // Như muse.ai thật: chỉ dựng trang khi trình duyệt có vẽ (cửa sổ bị che thì trang trống mãi).
         const lazy = `<div id="root"></div><script>requestAnimationFrame(() => requestAnimationFrame(() => {
 if (document.visibilityState !== 'visible') return
@@ -117,10 +151,28 @@ root.append(document.createRange().createContextualFragment(${JSON.stringify(bod
   Object.fromEntries([
     [
       v1.uid,
-      { week: 100, extra: 43, left: '570.2M', reset: 'Dec 31', videos: ['a1.mp4', 'a0.mp4'] },
+      {
+        week: 100,
+        extra: 43,
+        left: '570.2M',
+        reset: 'Dec 31',
+        videos: ['a1.mp4', 'a0.mp4'],
+        tasks: oldTasks,
+      },
     ],
-    [v2.uid, { week: 36, extra: 2, left: '1.9B', reset: 'Dec 31', videos: ['b0.mp4'] }],
-    [v3.uid, { week: 100, extra: 100, left: '0', reset: 'Dec 30', videos: [] }],
+    [
+      v2.uid,
+      {
+        week: 36,
+        extra: 2,
+        left: '1.9B',
+        reset: 'Dec 31',
+        videos: ['b0.mp4'],
+        tasks: oldTasks,
+        panel: false,
+      },
+    ],
+    [v3.uid, { week: 100, extra: 100, left: '0', reset: 'Dec 30', videos: [], tasks: [] }],
     [spare.uid, { week: 12, extra: 2, left: '1.9B', reset: 'Dec 31', videos: ['d0.mp4'] }],
     [odd.uid, { odd: true, videos: [] }],
   ]),
@@ -204,13 +256,28 @@ check(/-12-31$/.test(u[v1.id].quota?.weekResetsOn ?? ''), 'ngày đặt lại')
 check(u[v1.id].videosToday === 0 && u[v1.id].countingSince !== null, 'video có sẵn không tính')
 check(u[v3.id].countingSince !== null, 'Library trống vẫn bắt đầu đếm')
 check(u[odd.id].error === 'unreadable' && u[odd.id].quota === null, 'trang lạ: không đoán')
+check(
+  [v1, v2, v3].every((a) => u[a.id].tasksSince !== null && u[a.id].tasksDone === 0),
+  'việc có sẵn không tính, kể cả khi khung Activity đang đóng',
+  JSON.stringify([u[v1.id], u[v2.id], u[v3.id]]),
+)
+check(
+  u[spare.id].tasksUnread && u[spare.id].tasksSince === null && u[spare.id].error === null,
+  'không thấy Activity thì báo, hạn mức vẫn lưu',
+  JSON.stringify(u[spare.id]),
+)
 const hidden = await app.evaluate(
   ({ webContents }) =>
     webContents.getAllWebContents().filter((w) => w.getURL().includes('muse.ai')).length,
 )
 check(hidden === 0, 'trang ẩn đã đóng', String(hidden))
 
-await setMuse(v1.uid, { videos: ['a4.mp4', 'a3.mp4', 'a2.mp4', 'a1.mp4', 'a0.mp4'] })
+const fresh1 = [
+  task(2, 'Create cat video', 'Created cat video'),
+  task(2, 'Create dog video', 'Could not create the video; offered image'),
+  ...oldTasks,
+]
+await setMuse(v1.uid, { tasks: fresh1, videos: ['a4.mp4', 'a3.mp4', 'a2.mp4', 'a1.mp4', 'a0.mp4'] })
 await setMuse(v3.uid, { videos: ['c1.mp4'] })
 await setMuse(spare.uid, { out: true })
 await readAgain('Video 1', 'Dự phòng')
@@ -218,6 +285,11 @@ u = await settled()
 check(
   u[v1.id].videosToday === 3 && u[v1.id].videosDay === 3,
   'đếm video mới',
+  JSON.stringify(u[v1.id]),
+)
+check(
+  u[v1.id].tasksDone === 1 && u[v1.id].tasksFailed === 1,
+  'đếm việc mới, nhận ra việc lỗi',
   JSON.stringify(u[v1.id]),
 )
 check(u[v3.id].videosToday === 1, 'video đầu tiên của tài khoản trống')
@@ -248,8 +320,8 @@ for (const [id, done, bad] of [
   await call('report_muse_result', { account_id: id, done, failed: bad })
 const listed = await call('get_muse_usage')
 check(
-  (!listed.text.includes('@example.com') && listed.text.includes('"reported_done":50')) ||
-    /"reported_done": 50/.test(listed.text),
+  (!listed.text.includes('@example.com') && listed.text.includes('"tasks_done":50')) ||
+    /"tasks_done": 50/.test(listed.text),
   'AI báo và xem số',
   listed.text,
 )
@@ -259,7 +331,29 @@ check(/"week_left_percent": ?60/.test(fresh.text), 'AI đọc lại ngay', fresh
 await settled()
 await client.close()
 
-// Mở tab thì tự đọc lại (nhịp 30 giây): tài khoản mở lần đầu trong phiên này đã đọc nên không đọc nữa.
+// Trang đang mở có việc và video mới (người dùng tự làm): tự đọc lại, không chờ 30 phút.
+const before2 = (await usage()).find((x) => x.accountId === v2.id)
+await setMuse(v2.uid, { panel: true })
+await page.evaluate((id) => window.api.openTab(id), v2.id)
+await page.waitForTimeout(6000)
+await setMuse(v2.uid, {
+  tasks: [task(2, 'Create own video', 'Created own video'), ...oldTasks],
+  videos: ['b1.mp4', 'b0.mp4'],
+})
+await page.evaluate((id) => window.api.reload(id), v2.id)
+let own = before2
+for (let i = 0; i < 60 && own.videosToday === before2.videosToday; i++) {
+  await page.waitForTimeout(500)
+  own = (await usage()).find((x) => x.accountId === v2.id)
+}
+check(
+  own.videosToday === before2.videosToday + 1,
+  'việc tự làm: tự đọc lại sớm',
+  JSON.stringify(own),
+)
+await settled()
+if (!(await page.locator('.accounts-table').isVisible())) await openAccounts()
+
 const posts = await app.evaluate(() =>
   globalThis.requests.filter((r) => / (POST|PUT|DELETE) /.test(r)),
 )

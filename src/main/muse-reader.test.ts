@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { PageElement } from './page-control'
 import {
+  ACTIVITY_SCRIPT,
   BARS_SCRIPT,
   isSignInUrl,
   MUSE_LIBRARY,
   MuseReader,
+  peekMuse,
   READ_TIMEOUT_MS,
   VIDEOS_SCRIPT,
   type MusePageTarget,
@@ -22,14 +24,15 @@ const el = (ref: number, role: string, name: string): PageElement => ({
 
 /** Trang giả: `clicks` lần bấm thì ra màn kế trong `screens`. */
 function setup(opts: {
-  screens: { elements: PageElement[]; bars?: unknown[] }[]
+  screens: { elements: PageElement[]; bars?: unknown[]; activity?: unknown }[]
   /** Ô video đã có trong lưới Library. */
   tiles?: boolean
   videos?: { videos: string[]; empty: boolean }[]
   url?: string
+  now?: number
   load?: (url: string) => Promise<void>
 }) {
-  const clock = { t: 0 }
+  const clock = { t: opts.now ?? 0 }
   const clicked: string[] = []
   let at = 0
   let videoReads = 0
@@ -44,6 +47,7 @@ function setup(opts: {
     executeJavaScriptInIsolatedWorld: (_world: number, [script]: { code: string }[]) => {
       const code = script!.code
       if (code === BARS_SCRIPT) return Promise.resolve(screen().bars ?? [])
+      if (code === ACTIVITY_SCRIPT) return Promise.resolve(screen().activity ?? null)
       if (code === VIDEOS_SCRIPT) {
         const list = opts.videos ?? [{ videos: [], empty: false }]
         return Promise.resolve(list[Math.min(videoReads++, list.length - 1)])
@@ -104,7 +108,12 @@ describe('MuseReader', () => {
         { videos: ['c.mp4', 'b.mp4'], empty: false },
       ],
     })
-    expect(await s.reader.read(3)).toEqual({ bars: [WEEK, EXTRA], videos: ['c.mp4', 'b.mp4'] })
+    expect(await s.reader.read(3)).toEqual({
+      bars: [WEEK, EXTRA],
+      videos: ['c.mp4', 'b.mp4'],
+      tasks: null,
+      pending: false,
+    })
     expect(s.clicked).toEqual(['Settings', 'Settings Ctrl+,', 'tile'])
     expect(s.loadURL.mock.calls.map((c) => c[0])).toEqual(['https://muse.ai/', MUSE_LIBRARY])
     expect(s.close).toHaveBeenCalledTimes(1)
@@ -112,13 +121,13 @@ describe('MuseReader', () => {
 
   it('accepts a Settings button that opens the dialog directly', async () => {
     const s = setup({ screens: [HOME, DIALOG], videos: [{ videos: [], empty: true }] })
-    expect(await s.reader.read(3)).toEqual({ bars: [WEEK, EXTRA], videos: [] })
+    expect(await s.reader.read(3)).toMatchObject({ bars: [WEEK, EXTRA], videos: [] })
     expect(s.clicked).toEqual(['Settings'])
   })
 
   it('keeps the quota when the library is not recognised', async () => {
     const s = setup({ screens: [HOME, DIALOG] })
-    expect(await s.reader.read(3)).toEqual({ bars: [WEEK, EXTRA], videos: null })
+    expect(await s.reader.read(3)).toMatchObject({ bars: [WEEK, EXTRA], videos: null })
   })
 
   it('reports a signed-out account and clicks nothing', async () => {
@@ -159,6 +168,71 @@ describe('MuseReader', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  const NOW = new Date(2026, 11, 25, 17, 40).getTime()
+  const item = (time: string, title: string, summary = '') => ({
+    day: 'Today',
+    time,
+    title,
+    summary,
+  })
+  const TASKS = [item('5:32 pm', 'Make a video', 'Video failed'), item('5:10 pm', 'Edit image')]
+  const READ = [
+    { key: '2026-12-25 17:32 Make a video', failed: true },
+    { key: '2026-12-25 17:10 Edit image', failed: false },
+  ]
+  const EMPTY = { videos: [{ videos: [], empty: true }], now: NOW }
+
+  it('reads Activity from the open panel and leaves the panel alone', async () => {
+    const home = { ...HOME, activity: { panel: true, items: TASKS, videos: [], opener: null } }
+    const s = setup({ screens: [home, DIALOG], ...EMPTY })
+    expect(await s.reader.read(3)).toMatchObject({ tasks: READ, pending: false, videos: [] })
+    expect(s.clicked).toEqual(['Settings'])
+  })
+
+  it('opens a closed panel to read it, then closes it again', async () => {
+    const closed = {
+      elements: [...HOME.elements, el(5, 'button', 'Muse')],
+      activity: { panel: false, items: [], videos: [], opener: 5 },
+    }
+    const opened = {
+      elements: [...HOME.elements, el(6, 'button', 'Close panel')],
+      activity: { panel: true, items: TASKS, videos: [], opener: null },
+    }
+    const s = setup({ screens: [closed, opened, closed, DIALOG], ...EMPTY })
+    expect(await s.reader.read(3)).toMatchObject({ tasks: READ, bars: [WEEK, EXTRA] })
+    expect(s.clicked).toEqual(['Muse', 'Close panel', 'Settings'])
+  })
+
+  it('says when a task is still too fresh to count', async () => {
+    const items = [item('5:39 pm', 'Running'), ...TASKS]
+    const home = { ...HOME, activity: { panel: true, items, videos: [], opener: null } }
+    const s = setup({ screens: [home, DIALOG], ...EMPTY })
+    expect(await s.reader.read(3)).toMatchObject({ tasks: READ, pending: true })
+  })
+
+  it('an empty Activity is no tasks; a panel that is not found is unknown', async () => {
+    const home = { ...HOME, activity: { panel: true, items: [], videos: [], opener: null } }
+    const s = setup({ screens: [home, DIALOG], ...EMPTY })
+    expect(await s.reader.read(3)).toMatchObject({ tasks: [] })
+    const lost = setup({ screens: [HOME, DIALOG], ...EMPTY })
+    expect(await lost.reader.read(3)).toMatchObject({ tasks: null, bars: [WEEK, EXTRA] })
+  })
+
+  it('peeks at open pages without clicking', async () => {
+    const page = (result: unknown) => ({
+      executeJavaScriptInIsolatedWorld: () =>
+        result instanceof Error ? Promise.reject(result) : Promise.resolve(result),
+    })
+    const now = new Date(NOW)
+    const home = page({ panel: true, items: TASKS, videos: ['a.mp4'], opener: null })
+    expect(await peekMuse([page(null), page(new Error('gone')), home], now)).toEqual([
+      ...READ.map((t) => `task ${t.key}`),
+      'video a.mp4',
+    ])
+    expect(await peekMuse([page(null)], now)).toBeNull()
+    expect(await peekMuse([], now)).toBeNull()
   })
 
   it('knows sign-in pages', () => {

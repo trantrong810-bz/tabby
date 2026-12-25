@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.62.2 — 2026-12-25
+
+Release: urgent
+
+### Developer
+
+- Read the Activity panel of muse.ai in the hidden reader and count tasks in `muse_activity` (migration 23), merged with reported results without double counting
+- Peek at open Muse pages every 30 s and read again when a new task or video shows up; retry failed reads after 2 minutes, three times
+- `get_muse_usage` returns `tasks_done`, `tasks_failed`, `videos_read_failed`, `tasks_read_failed` instead of `reported_done`, `reported_failed`
+
+### Commits
+
+#### Fixes
+
+- 4afbf61 fix(accounts): count every muse video and task and refresh sooner
+
 ## 0.62.1 — 2026-12-25
 
 ### Developer
