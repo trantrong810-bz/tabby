@@ -9,9 +9,13 @@ const css = readFileSync(join(import.meta.dirname, '../../src/renderer/src/style
 type Rgba = [number, number, number, number]
 
 function tokens(theme: string): Map<string, string> {
-  const at = css.indexOf(`[data-theme='${theme}'] {`)
-  const block = css.slice(at, css.indexOf('\n}\n', at))
-  return new Map([...block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!]))
+  const block = (selector: string): string => {
+    const at = css.indexOf(selector)
+    return css.slice(at, css.indexOf('\n}\n', at))
+  }
+  // `:root` đứng trước: token giống nhau ở mọi theme, theme khai báo lại thì theo theme.
+  const both = block(':root {') + block(`[data-theme='${theme}'] {`)
+  return new Map([...both.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!]))
 }
 
 function parse(value: string): Rgba {
@@ -68,6 +72,7 @@ const CARD: [string, string][] = [
   ['--color-success', '--color-success-soft'],
   ['--color-warning', '--color-warning-soft'],
   ['--color-ai-ink', '--color-ai-soft'],
+  ['--noti-badge-text', '--noti-badge'],
   ['--color-quota-week-out-ink', '--color-quota-week-out-soft'],
   ['--row-on-text', '--row-on'],
   ['--row-on-ai', '--row-on'],

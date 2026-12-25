@@ -9,6 +9,8 @@ import {
   type Repository,
 } from '../shared/ipc-contract'
 import {
+  validateActivityIds,
+  validateActivityQuery,
   validateBrowserIds,
   validateOffset,
   validateOverlayPart,
@@ -49,6 +51,7 @@ import type {
   AiOverlayPart,
   Account,
   AccountColumnKey,
+  AccountSecretsPatch,
   AddressSuggestions,
   CookieExportFormat,
   CookieImportResult,
@@ -56,6 +59,7 @@ import type {
   CookieRecord,
   TabLifecycleSettings,
 } from '../shared/types'
+import type { ActivityPage, ActivityQuery } from '../shared/activity'
 import type { Security } from './security'
 import {
   parseCookieImport,
@@ -155,6 +159,18 @@ export interface MuseController {
   list(): MuseUsage[]
   /** Đọc lại, chạy nền; bỏ qua id không phải tài khoản Muse. */
   request(accountIds: number[]): void
+}
+
+/** Chuông thông báo (main/activity-log.ts, main/activity-recorder.ts). */
+export interface ActivityController {
+  list(query: ActivityQuery): ActivityPage
+  markSeen(): void
+  setRead(ids: number[] | null, read: boolean): void
+  remove(id: number): void
+  /** Mọi thứ đổi trong `fn` là do người dùng làm. */
+  asUser<T>(fn: () => T): T
+  /** Vừa lưu mật khẩu hoặc khóa 2FA. */
+  secretsChanged(accountId: number, patch: AccountSecretsPatch): void
 }
 
 /** Đo RAM: lần đo mới nhất và xuất CSV (main tự mở hộp thoại lưu). */
@@ -378,6 +394,7 @@ export function registerIpc(
   muse: MuseController,
   theme: Pick<ThemeController, 'state' | 'set'>,
   pageKeys: PageKeysController,
+  activity: ActivityController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -386,7 +403,7 @@ export function registerIpc(
         throw new UntrustedSenderError(`untrusted sender for ${channel}`)
       // Khóa: chỉ các kênh mở khóa/cập nhật chạy được (giao diện đang hiện màn khóa).
       if (!IPC_WHEN_LOCKED.has(channel) && !security.isUnlocked()) throw new LockedError()
-      return fn(...args)
+      return activity.asUser(() => fn(...args))
     })
   }
 
@@ -453,6 +470,12 @@ export function registerIpc(
   handle(IPC.accountColumnsGet, () => columns.get())
   handle(IPC.accountColumnsSet, (keys) => columns.set(validateAccountColumns(keys)))
   handle(IPC.accountsCookieCounts, (typeId) => cookies.counts(validateId(typeId, 'typeId')))
+  handle(IPC.activityList, (query) => activity.list(validateActivityQuery(query)))
+  handle(IPC.activitySeen, () => activity.markSeen())
+  handle(IPC.activitySetRead, (ids, read) =>
+    activity.setRead(validateActivityIds(ids), validateBoolean(read)),
+  )
+  handle(IPC.activityRemove, (id) => activity.remove(validateId(id)))
   handle(IPC.museList, () => muse.list())
   handle(IPC.museRead, (ids) => muse.request(validateIdList(ids)))
   handle(IPC.accountsCopyCookies, (id, format) =>
@@ -771,9 +794,13 @@ export function registerIpc(
   handle(IPC.vaultSetUsernameUnlock, (enabled) =>
     security.setUsernameUnlock(validateBoolean(enabled)),
   )
-  handle(IPC.accountsSetSecrets, (id, patch) =>
-    security.setSecrets(validateId(id), validateSecretsPatch(patch)),
-  )
+  handle(IPC.accountsSetSecrets, (id, patch) => {
+    const accountId = validateId(id)
+    const checked = validateSecretsPatch(patch)
+    const account = security.setSecrets(accountId, checked)
+    activity.secretsChanged(accountId, checked)
+    return account
+  })
   handle(IPC.accountsRevealPassword, (id) => security.revealPassword(validateId(id)))
   handle(IPC.accountsCopy, (id, field) => security.copy(validateId(id), validateCopyField(field)))
   handle(IPC.accountsTotp, (id) => security.totp(validateId(id)))

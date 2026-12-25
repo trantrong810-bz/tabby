@@ -68,7 +68,7 @@ function proxyList(d: ToolDeps, value: unknown): ProxyServer[] {
 }
 
 /** Phần Thùng rác AI được thấy: loại đang bật cho AI (còn dùng hoặc đã xóa) và tài khoản không tắt riêng. */
-function visibleTrash(d: ToolDeps): Trash {
+export function visibleTrash(d: ToolDeps): Trash {
   const trash = d.repo.listTrash()
   const types = trash.types.filter((t) => t.mcpEnabled)
   const typeIds = new Set([...visibleScope(d.repo).types, ...types].map((t) => t.id))

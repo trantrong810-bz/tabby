@@ -64,6 +64,9 @@ export interface Account {
   closeAfterMinutes: number | null
   /** Proxy riêng (màn Quản lý proxy); null = không dùng proxy. */
   proxyId: number | null
+  /** Ngày thêm; null với tài khoản có từ trước 0.60 (chưa ghi lại). */
+  createdAt: string | null
+  /** Lần cuối thông tin (kể cả mật khẩu, cookie sửa trong app) đổi, không tính sắp xếp hay khôi phục. */
   updatedAt: string
 }
 
@@ -383,6 +386,7 @@ export type AccountColumnKey =
   | 'cookies'
   | 'secrets'
   | 'memory'
+  | 'createdAt'
   | 'updatedAt'
 
 /**

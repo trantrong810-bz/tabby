@@ -18,6 +18,10 @@
   --color-ai: #e08a00;
   --color-ai-text: #1e2126;
   --color-ai-hover: rgb(0 0 0 / 12%);
+
+  /* Số trên chuông thông báo, giống nhau ở mọi theme */
+  --noti-badge: #d3222a;
+  --noti-badge-text: #fff;
   --shadow-ai-overlay: 0 1px 5px rgb(0 0 0 / 28%);
 
   /* Lớp tối trên nền mờ của màn khóa: đậm hơn lớp phủ hộp thoại (chủ dự án, 2026-12-21). */
@@ -3920,6 +3924,17 @@ select.icon-select.icon-select,
   pointer-events: none;
 }
 
+.activity-badge-alert {
+  top: 2px;
+  right: 1px;
+  min-width: 16px;
+  height: 16px;
+  background: var(--noti-badge);
+  color: var(--noti-badge-text);
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+}
+
 /* ===== Màn Quản lý tài khoản ===== */
 /* Hai màn quản lý là thẻ nổi như trang web, chừa dải trên cùng cho nút cửa sổ và để kéo cửa sổ. */
 .accounts-screen {
@@ -5781,4 +5796,257 @@ dialog,
 .theme-mini-line.strong {
   width: 50%;
   background: var(--card-text);
+}
+
+/* ===== Chuông thông báo ===== */
+/* Thả từ cột tính năng, đè lên thanh bên và vùng trang (App ẩn trang web khi mở). */
+.noti-panel {
+  position: fixed;
+  left: 54px;
+  top: 46px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 384px;
+  max-height: calc(100vh - 56px);
+  border-radius: var(--page-radius);
+  background: var(--card-popup);
+  box-shadow: var(--shadow-menu);
+  color: var(--card-text);
+}
+
+.noti-panel:focus {
+  outline: none;
+}
+
+.noti-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 10px var(--space-1) var(--space-4);
+}
+
+.noti-head h2 {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.noti-more {
+  position: relative;
+}
+
+.noti-more .menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 1;
+  width: max-content;
+}
+
+.noti-tabs {
+  padding: var(--space-1) var(--space-3) var(--space-2);
+}
+
+/* Trong bảng, hai tab là hai viên như bản mẫu, không có khung bao. */
+.noti-tabs .tabs-segmented {
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.noti-tabs .tabs-item {
+  height: 30px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--card-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.noti-tabs .tabs-item[aria-selected='true'] {
+  background: var(--card-selected);
+  box-shadow: none;
+  color: var(--card-focus);
+}
+
+.noti-list {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 0 6px 6px;
+  scrollbar-width: thin;
+}
+
+.noti-section {
+  margin: 0;
+  padding: var(--space-2) 10px var(--space-1);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.noti-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 28px 7px 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--card-text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.noti-row:hover {
+  background: var(--card-surface-hover);
+}
+
+.noti-row:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.noti-row.unread,
+.noti-row strong {
+  color: var(--card-text);
+}
+
+.noti-row strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.noti-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.noti-text time {
+  display: block;
+  margin-top: 1px;
+  color: var(--card-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.noti-row.unread time {
+  color: var(--card-focus);
+  font-weight: var(--font-weight-semibold);
+}
+
+.noti-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: var(--card-focus);
+}
+
+.noti-row .noti-dot {
+  position: absolute;
+  top: calc(50% - 4px);
+  right: 11px;
+}
+
+.noti-icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  background: var(--card-surface-pressed);
+  color: var(--card-text-muted);
+}
+
+.noti-icon > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.noti-icon-ai {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: var(--radius-full);
+  background: var(--color-ai);
+  box-shadow: 0 0 0 2px var(--card-popup);
+  color: var(--color-ai-text);
+}
+
+.noti-icon-ai svg {
+  width: 12px;
+  height: 12px;
+}
+
+.noti-foot {
+  padding: 6px var(--space-2) var(--space-2);
+  border-top: var(--border-width) solid var(--card-border-subtle);
+}
+
+.noti-foot .btn {
+  width: 100%;
+}
+
+.noti-empty {
+  padding: 44px var(--space-5) 52px;
+}
+
+.notifications-screen .tabs-segmented {
+  margin: 0;
+}
+
+.notifications-screen .filter-chips-row {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.notifications-table .col-unread {
+  width: 18px;
+}
+
+.notifications-table td {
+  height: var(--table-row-height);
+  white-space: nowrap;
+}
+
+.notifications-table .unread td:not(.col-detail) {
+  font-weight: var(--font-weight-semibold);
+}
+
+.notifications-table .unread .link-button {
+  font-weight: inherit;
+}
+
+.notifications-table .by-ai {
+  color: var(--color-ai-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.notifications-table .by-ai svg {
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+.notifications-table .col-detail {
+  max-width: 280px;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+}
+
+.notifications-more {
+  display: block;
+  margin: var(--space-3) auto;
 }

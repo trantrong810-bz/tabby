@@ -207,6 +207,19 @@ export const RobotIcon = () => (
   </Icon>
 )
 
+export const BellIcon = () => (
+  <Icon>
+    <path d="M3.2 11.6h9.6c-.9-.9-1.2-1.7-1.2-3.2V6.9a3.6 3.6 0 0 0-7.2 0v1.5c0 1.5-.3 2.3-1.2 3.2zM6.6 13.7c.6.7 2.2.7 2.8 0" />
+  </Icon>
+)
+
+export const UserIcon = () => (
+  <Icon>
+    <circle cx="8" cy="5.3" r="2.6" />
+    <path d="M2.9 13.4c.5-2.7 2.6-4 5.1-4s4.6 1.3 5.1 4" />
+  </Icon>
+)
+
 export const EyeIcon = () => (
   <Icon>
     <path d="M1.5 8S3.8 3.5 8 3.5 14.5 8 14.5 8 12.2 12.5 8 12.5 1.5 8 1.5 8Z" />

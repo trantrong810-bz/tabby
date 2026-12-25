@@ -278,6 +278,27 @@ UPDATE account_types SET mcp_enabled = 1, mcp_page_control = 1,
   `
 CREATE TABLE IF NOT EXISTS used_nicknames (name TEXT PRIMARY KEY);
 `,
+  // 21 (2026-12-25): nhật ký thêm, sửa, xóa cho chuông thông báo (không có giá trị cookie, mật khẩu);
+  // `accounts.edited_at` là lúc thông tin được sửa lần cuối, tách khỏi `updated_at` (đổi cả khi sắp
+  // xếp, xóa, khôi phục; để dành cho đồng bộ). `accounts.created_at` trống = tài khoản có từ trước.
+  `
+CREATE TABLE IF NOT EXISTS activity (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  action TEXT NOT NULL,
+  target_ids TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  type_name TEXT,
+  fields TEXT NOT NULL DEFAULT '[]',
+  amount INTEGER,
+  seen INTEGER NOT NULL DEFAULT 0,
+  read INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS activity_at ON activity (at);
+UPDATE accounts SET edited_at = updated_at WHERE edited_at IS NULL;
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */
@@ -318,6 +339,8 @@ export const REQUIRED_COLUMNS: { table: string; column: string; definition: stri
     column: 'proxy_id',
     definition: 'INTEGER REFERENCES proxies(id) ON DELETE SET NULL',
   },
+  { table: 'accounts', column: 'created_at', definition: 'TEXT' },
+  { table: 'accounts', column: 'edited_at', definition: 'TEXT' },
 ]
 
 export function ensureColumns(db: DatabaseSync): void {

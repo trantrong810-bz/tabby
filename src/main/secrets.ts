@@ -39,7 +39,9 @@ export class AccountSecrets {
       if (value === undefined) continue
       const blob = value === null ? null : this.vault.encrypt(value, secretAad(uid, kind))
       this.db
-        .prepare(`UPDATE accounts SET ${COLUMN[kind]} = ?, updated_at = ? WHERE id = ?`)
+        .prepare(
+          `UPDATE accounts SET ${COLUMN[kind]} = ?1, updated_at = ?2, edited_at = ?2 WHERE id = ?3`,
+        )
         .run(blob, new Date().toISOString(), accountId)
     }
   }

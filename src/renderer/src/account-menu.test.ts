@@ -98,4 +98,14 @@ describe('accountMenuItems (menu chung thanh bên + bảng)', () => {
     const other = accountMenuItems(t, [account], () => false, { ...handlers, onReadMuse, isMuse })
     expect(other.some((i) => i.label.includes('readMuse'))).toBe(false)
   })
+
+  it('offers the history of one account, right above Delete', () => {
+    const onHistory = vi.fn()
+    const items = accountMenuItems(t, [account], () => false, { ...handlers, onHistory })
+    expect(items.at(-2)?.label).toBe('accounts.menu.history')
+    items.at(-2)?.onSelect()
+    expect(onHistory).toHaveBeenCalledWith(account)
+    const many = accountMenuItems(t, [account, account], () => false, { ...handlers, onHistory })
+    expect(many.some((i) => i.label === 'accounts.menu.history')).toBe(false)
+  })
 })

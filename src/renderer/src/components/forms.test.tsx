@@ -39,6 +39,7 @@ const acc = (id: number, label: string): Account => ({
   sleepAfterMinutes: null,
   closeAfterMinutes: null,
   proxyId: null,
+  createdAt: null,
   sortOrder: id,
   mcpEnabled: false,
   updatedAt: '2026-12-18T00:00:00.000Z',

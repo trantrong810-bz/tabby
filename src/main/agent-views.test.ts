@@ -33,6 +33,7 @@ const account: Account = {
   sleepAfterMinutes: 5,
   closeAfterMinutes: 10,
   proxyId: 3,
+  createdAt: null,
   updatedAt: '2026-12-24T00:00:00Z',
 }
 const viewed = {

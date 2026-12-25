@@ -555,6 +555,43 @@ describe('updateAccounts (ql-tai-khoan phần 1)', () => {
     expect(list.find((x) => x.id === c.id)!.notes).toBe('')
   })
 
+  it('dates new accounts, and updatedAt only moves when the account itself changes', () => {
+    const { a, c } = setup()
+    const old = '2020-01-01T00:00:00.000Z'
+    const get = (id: number) => repo.listAccounts().find((x) => x.id === id)!
+    expect(get(a.id).createdAt).toBe(new Date(get(a.id).createdAt!).toISOString())
+    const reset = (): void => void db.prepare('UPDATE accounts SET edited_at = ?').run(old)
+
+    reset()
+    repo.updateAccount(a.id, { notes: get(a.id).notes })
+    repo.setAccountMcp(a.id, false)
+    repo.updateAccounts([a.id], { alwaysOn: true })
+    repo.reorderAccounts(
+      get(c.id).typeId,
+      repo
+        .listAccounts()
+        .filter((x) => x.typeId === get(c.id).typeId)
+        .map((x) => x.id)
+        .reverse(),
+    )
+    expect(get(a.id).updatedAt).toBe(old)
+    expect(get(c.id).updatedAt).toBe(old)
+
+    repo.updateAccount(a.id, { notes: 'changed' })
+    expect(get(a.id).updatedAt).not.toBe(old)
+    expect(get(c.id).updatedAt).toBe(old)
+    repo.touchAccounts([c.id])
+    expect(get(c.id).updatedAt).not.toBe(old)
+  })
+
+  it('says nothing about when accounts from before 0.60.0 were added', () => {
+    const { a } = setup()
+    db.prepare('UPDATE accounts SET created_at = NULL, edited_at = NULL WHERE id = ?').run(a.id)
+    const old = repo.listAccounts().find((x) => x.id === a.id)!
+    expect(old.createdAt).toBeNull()
+    expect(old.updatedAt).toBe(new Date(old.updatedAt).toISOString())
+  })
+
   it('sets alwaysOn and idle minutes, idle null clears both', () => {
     const { a } = setup()
     repo.updateAccounts([a.id], {

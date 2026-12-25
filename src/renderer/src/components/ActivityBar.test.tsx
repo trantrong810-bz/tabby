@@ -11,7 +11,12 @@ import {
   type Feature,
 } from './ActivityBar'
 
-async function setup(active: Feature | null = null, activeDownloads = 0, showLock = true) {
+async function setup(
+  active: Feature | null = null,
+  activeDownloads = 0,
+  showLock = true,
+  unseen?: number,
+) {
   const i18n = await initI18n()
   const onSelect = vi.fn()
   render(
@@ -20,6 +25,7 @@ async function setup(active: Feature | null = null, activeDownloads = 0, showLoc
         active={active}
         activeDownloads={activeDownloads}
         showLock={showLock}
+        unseenNotifications={unseen}
         onSelect={onSelect}
       />
     </I18nextProvider>,
@@ -37,7 +43,7 @@ describe('ActivityBar', () => {
       within(top!)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
-    ).toEqual(['Quản lý tài khoản', 'Quản lý proxy'])
+    ).toEqual(['Quản lý tài khoản', 'Quản lý proxy', 'Thông báo'])
     expect(
       within(bottom!)
         .getAllByRole('button')
@@ -72,6 +78,26 @@ describe('ActivityBar', () => {
   it('keeps each group at 5 icons or fewer', () => {
     expect(TOP_FEATURES.length).toBeLessThanOrEqual(MAX_ICONS_PER_GROUP)
     expect(BOTTOM_FEATURES.length).toBeLessThanOrEqual(MAX_ICONS_PER_GROUP)
+  })
+
+  it('shows how many things AI did since the bell was last opened', async () => {
+    await setup(null, 0, true, 3)
+    const bell = screen.getByRole('button', { name: 'Thông báo (3 mới)' })
+    expect(bell.textContent).toBe('3')
+    expect(bell.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('caps the bell at 99+ and marks it open', async () => {
+    await setup('notifications', 0, true, 120)
+    const bell = screen.getByRole('button', { name: 'Thông báo (120 mới)' })
+    expect(bell.textContent).toBe('99+')
+    expect(bell.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Tải về' }).getAttribute('aria-expanded')).toBeNull()
+  })
+
+  it('has no number on the bell when nothing is new', async () => {
+    await setup()
+    expect(screen.getByRole('button', { name: 'Thông báo' }).textContent).toBe('')
   })
 
   it('hides "Khóa app" when the PIN is off', async () => {

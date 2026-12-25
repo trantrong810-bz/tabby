@@ -398,6 +398,12 @@ export function AccountsTable({
         const kb = ctx.memoryFor(account.id)
         return kb === null ? '' : formatMemory(kb, i18n.language)
       }
+      case 'createdAt':
+        return account.createdAt === null ? (
+          <span className="table-na">{t('accounts.createdUnknown')}</span>
+        ) : (
+          new Date(account.createdAt).toLocaleString(i18n.language)
+        )
       case 'updatedAt':
         return new Date(account.updatedAt).toLocaleString(i18n.language)
     }

@@ -19,6 +19,7 @@ export const ACCOUNT_COLUMN_KEYS: readonly AccountColumnKey[] = [
   'cookies',
   'secrets',
   'memory',
+  'createdAt',
   'updatedAt',
 ]
 
@@ -38,6 +39,7 @@ export const DEFAULT_ACCOUNT_COLUMNS: readonly AccountColumnKey[] = [
   'mcp',
   'cookies',
   'memory',
+  'createdAt',
 ]
 
 export function isAccountColumnKey(v: unknown): v is AccountColumnKey {
