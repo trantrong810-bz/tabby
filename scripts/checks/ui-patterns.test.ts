@@ -34,6 +34,14 @@ describe('UI patterns (đợt 3)', () => {
     expect(bad).toEqual([])
   })
 
+  it('proxy status dots use ProxyDot, so they always say the status in words too', () => {
+    const bad = components
+      .filter(({ file }) => file !== 'ProxyDot.tsx')
+      .filter(({ src }) => /proxy-dot(?!-gap)/.test(src))
+      .map(({ file }) => file)
+    expect(bad).toEqual([])
+  })
+
   it('no legacy "<label>text<input/></label>" fields in dialogs: use <Field>', () => {
     const bad: string[] = []
     for (const { file, src } of components) {

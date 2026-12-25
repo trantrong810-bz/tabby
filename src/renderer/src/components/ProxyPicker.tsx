@@ -4,6 +4,7 @@ import type { ProxyServer } from '../../../shared/types'
 import { proxyAddress } from '../../../shared/proxies'
 import { normalizeText } from '../../../shared/text'
 import { ChevronDownIcon, GlobeIcon } from './icons'
+import { ProxyDot } from './ProxyDot'
 
 export interface ProxyPickerProps {
   proxies: ProxyServer[]
@@ -144,7 +145,7 @@ export function ProxyPicker({
         onClick={toggle}
       >
         <GlobeIcon />
-        {currentProxy && <span className={`proxy-dot ${currentProxy.status}`} aria-hidden="true" />}
+        {currentProxy && <ProxyDot status={currentProxy.status} decorative />}
         <span className="picker-name">
           {currentProxy ? currentProxy.name : t('proxyPicker.none')}
         </span>
@@ -203,7 +204,7 @@ export function ProxyPicker({
                     </>
                   ) : (
                     <>
-                      <span className={`proxy-dot ${item.status}`} aria-hidden="true" />
+                      <ProxyDot status={item.status} decorative />
                       <span className="picker-id">#{item.id}</span>
                       <span className="picker-name">{item.name}</span>
                       {meta !== null && <span className="picker-meta">{meta}</span>}

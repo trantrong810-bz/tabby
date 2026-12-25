@@ -814,7 +814,7 @@
     "filterSearch": "Find a proxy to filter by",
     "filterSearchPlaceholder": "Find a proxy to add…",
     "pickedLabel": "Selected proxies",
-    "chip": "Proxy: {{names}}",
+    "chip": "Proxy:",
     "removeChip": "Clear the proxy filter",
     "col": {
       "id": "ID",

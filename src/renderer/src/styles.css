@@ -4836,6 +4836,21 @@ html.lock-overlay #root {
   flex-shrink: 0;
 }
 
+.table-proxy > .proxy-dot {
+  margin-right: 0;
+}
+
+/* Chấm ngoài khung flex (chip, hộp nhập proxy) vẫn phải giữ kích thước. */
+.proxy-dot {
+  display: inline-block;
+}
+
+.proxy-chip-name {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-1);
+}
+
 .table-proxy-bad,
 .proxy-status {
   display: inline-flex;

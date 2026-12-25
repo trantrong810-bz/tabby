@@ -55,6 +55,7 @@ import { ColumnPicker, withFixedColumn } from './ColumnPicker'
 import { FilterPanel } from './FilterPanel'
 import { TypeIcon } from './TypeIcon'
 import { ProxyFilterSearch } from './ProxyFilterSearch'
+import { ProxyDot } from './ProxyDot'
 import { ChevronDownIcon, CloseIcon, FilterIcon, ReloadIcon } from './icons'
 import { MenuList } from './MenuList'
 
@@ -827,7 +828,13 @@ export function AccountsScreen({
             )}
             {pickedProxies.length > 0 && (
               <li className="chip">
-                {t('proxies.chip', { names: pickedProxies.map((p) => p.name).join(', ') })}
+                {t('proxies.chip')}{' '}
+                {pickedProxies.map((p, i) => (
+                  <span key={p.id} className="proxy-chip-name">
+                    <ProxyDot status={p.status} />
+                    {i < pickedProxies.length - 1 ? `${p.name},` : p.name}
+                  </span>
+                ))}
                 <button
                   type="button"
                   className="chip-remove"
