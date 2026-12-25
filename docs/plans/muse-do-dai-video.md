@@ -21,6 +21,8 @@ Lưu ở cột `muse_messages.seconds` (thêm qua `REQUIRED_COLUMNS`), NULL = ch
 
 Tài khoản #34 báo "Không đọc được khung chat" vì trang hiện tiếng Việt, Tabby chỉ tìm chữ tiếng Anh. `muse-reader.ts` nhận cả hai: nút "Cài đặt"; "Mở đoạn chat và các đoạn chat phụ"; "Bạn:"; tin thu gọn "Tin nhắn của người dùng:", "Tin nhắn của Assistant:"; "Thời lượng video: 0:03"; mốc giờ ngày khác có giờ đứng trước ("17:31 25 thg 12").
 
+Hạn mức: hộp "Cài đặt", nút menu "Cài đặt Ctrl+,"; hai thanh "Gói miễn phí / Giới hạn hàng tuần sẽ đặt lại vào 28 tháng 12 / Đã dùng 0%" và "Token bổ sung / Không bao giờ hết hạn / Đã dùng 0% (còn 2 tỷ token)". Nút mở video là phần tử `role=button`, tên "Mở video có hoạt ảnh …"; nút tạo chat phụ "Đoạn chat phụ mới". Chưa thấy trên trang thật: cách viết số token lẻ (nhận cả `1,9 tỷ` và `1.9 tỷ`), mốc giờ hôm nay (nhận dạng `17:31`).
+
 ## Ảnh hưởng MCP
 
 `get_muse_usage`, `refresh_muse_usage`: thêm `video_seconds_today` (giây) và `videos_without_length` (chỉ có khi lớn hơn 0). Sửa mô tả tool, `MCP_INSTRUCTIONS`, `docs/huong-dan-muse-ai.md`. Không thêm tool (vẫn cùng số tool). `week_left_percent`, `additional_*_left` giữ nguyên: AI dùng số còn lại để chọn tài khoản, đổi cách hiện trên bảng không đổi dữ liệu.
@@ -30,7 +32,7 @@ Tài khoản #34 báo "Không đọc được khung chat" vì trang hiện tiế
 | Ai | Việc |
 |---|---|
 | Claude | Kế hoạch, test, kiểu ở `src/shared`, cột trong `db.ts`, `muse-reader.ts`, MCP, i18n, e2e, ảnh, tài liệu |
-| DeepSeek | Task 1: cộng và lưu độ dài. Task 2: ô Video hôm nay. Task 3: chú thích ở ô tiêu đề. Task 4: ô Hạn mức |
+| DeepSeek | Task 1: cộng và lưu độ dài. Task 2: ô Video hôm nay. Task 3: chú thích ở ô tiêu đề. Task 4: ô Hạn mức. Task 5: hiểu chữ hạn mức tiếng Việt |
 
 ## Task 1: Cộng và lưu độ dài
 
@@ -68,3 +70,14 @@ Sửa `src/renderer/src/components/MuseCells.tsx`, chỉ hàm `percentText` và 
 - Dòng Bổ sung: có `extraLeft` thì `t('muse.tokensLeft', { value: formatTokens(...) })` (0 thì "còn 0 token"); chỉ có `extraUsed` thì `muse.used`; không có cả hai thì `muse.noExtra`. Thanh theo `extraUsed`; `extraUsed` null thì 0, riêng khi đã hết (`extraOut`) thì 100. Màu như cũ.
 - Khi biết cả `extraUsed` và `extraLeft`: câu `muse.extraDetail` là `aria-valuetext` của thanh Bổ sung, và hiện bằng `ColumnTip` khi rê chuột vào phần Bổ sung.
 - Dòng chữ và thanh của Bổ sung nằm chung trong `<div className="muse-extra">` (đã có CSS), nhận `onMouseEnter` / `onMouseLeave`; `ColumnTip` là con trực tiếp của nó, `id` từ `useId`. Hook phải đặt trước mọi `return`.
+
+## Task 5: Hiểu chữ hạn mức tiếng Việt
+
+Sửa `src/main/muse-parse.ts`. Đọc `muse-parse.test.ts`. Test: `muse-parse.test.ts`.
+
+- Mọi hàm chuẩn hóa chữ bằng `normalize('NFC')` trước khi so. Tiếng Anh giữ nguyên hành vi.
+- `parseTokens`: nhận thêm đơn vị `nghìn`, `triệu`, `tỷ` / `tỉ` trước chữ `token` ("còn 1,9 tỷ token"). Có đơn vị tiếng Việt thì dấu `,` hoặc `.` là dấu thập phân; không có đơn vị thì dấu `.` hoặc `,` đứng trước đúng 3 chữ số là dấu ngăn nghìn ("1.234 token" là 1234).
+- `parseResetDate`: mốc "đặt lại" như "resets"; ngày dạng `28 tháng 12`, `28 thg 12`, có thể kèm năm (`, 2027`); "hôm nay", "ngày mai". Suy ra năm bằng đúng cách đang dùng cho tiếng Anh.
+- `barPercent`: nhận thêm "Đã dùng 36%" (số đứng sau chữ).
+- `parseQuota`: thanh tuần có "hàng tuần", thanh bổ sung có "bổ sung" (trong tên hoặc chữ).
+- `\\b` không hiểu chữ có dấu: với chữ tiếng Việt dùng `(?<![\\p{L}\\p{N}])` và cờ `u`.

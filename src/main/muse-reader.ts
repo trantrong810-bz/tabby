@@ -57,7 +57,7 @@ export interface MuseReaderDeps {
 /** Các thanh hạn mức: tên, chữ quanh thanh (khối to nhất chỉ chứa thanh đó), phần trăm khai báo. */
 export const BARS_SCRIPT = `(() => {
   const SEL = '[role=progressbar],progress';
-  const clean = (s) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, 400);
+  const clean = (s) => String(s || '').normalize('NFC').replace(/\\s+/g, ' ').trim().slice(0, 400);
   return [...document.querySelectorAll(SEL)].slice(0, 20).map((bar) => {
     let box = bar;
     while (box.parentElement && box.parentElement !== document.body &&
@@ -94,8 +94,8 @@ export const LOG_SCRIPT = `(() => {
     const id = el.getAttribute('data-message-id');
     if (!id) return { mark: text.slice(0, 80) };
     const role = /^(You|Bạn|User message|Tin nhắn của người dùng|Assistant message|Tin nhắn của Assistant):\\s*/.exec(text);
-    const buttons = [...el.querySelectorAll('button[aria-label]')]
-      .filter((b) => /^Open (animated )?video /i.test(b.getAttribute('aria-label'))).length;
+    const buttons = [...el.querySelectorAll(':is(button, [role=button])[aria-label]')]
+      .filter((b) => /^(Open (animated )?video|Mở video) /i.test(b.getAttribute('aria-label').normalize('NFC'))).length;
     const durations = text.match(/(Video duration|Thời lượng video):/g) || [];
     return {
       id: id.slice(0, 100),
@@ -117,7 +117,7 @@ export const scrollScript = (index: number): string => `(() => {
 })()`
 
 const SETTINGS = /^(settings|cài đặt)(?![\p{L}\p{N}])/iu
-const NEW_CHAT = /^new side chat$/i
+const NEW_CHAT = /^(new side chat|đoạn chat phụ mới)$/i
 const CHAT_LIST = /(open chat and side chats|mở đoạn chat và các đoạn chat phụ)$/i
 const SIGN_IN =
   /^(log ?in|sign ?in|sign ?up|continue with|create account)\b|^(đăng nhập|đăng ký|tiếp tục với|tạo tài khoản)/i
@@ -413,7 +413,7 @@ export class MuseReader {
   }
 }
 
-const isWeekly = (bar: UsageBar): boolean => /weekly/i.test(bar.text)
+const isWeekly = (bar: UsageBar): boolean => /weekly|hàng tuần/i.test(bar.text)
 const keyOf = (m: MuseMessage): string => `${m.id} ${m.kind} ${m.videos} ${m.seconds ?? ''}`
 const hasLength = (m: MuseMessage): boolean => m.kind !== 'video' || m.seconds !== undefined
 

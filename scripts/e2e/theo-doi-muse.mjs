@@ -96,6 +96,13 @@ const install = (target, states) =>
               user: 'Tin nhắn của người dùng',
               muse: 'Tin nhắn của Assistant',
               duration: 'Thời lượng video',
+              open: 'Mở video có hoạt ảnh',
+              side: 'Đoạn chat phụ mới',
+              week: 'Gói miễn phí',
+              resets: 'Giới hạn hàng tuần sẽ đặt lại vào',
+              extra: 'Token bổ sung',
+              used: `Đã dùng ${s.extra}% (còn ${s.left} token)`,
+              weekUsed: `Đã dùng ${s.week}%`,
             }
           : {
               settings: 'Settings',
@@ -104,6 +111,13 @@ const install = (target, states) =>
               user: 'User message',
               muse: 'Assistant message',
               duration: 'Video duration',
+              open: 'Open animated video',
+              side: 'New side chat',
+              week: 'Free plan',
+              resets: 'Weekly limit resets on',
+              extra: 'Additional tokens',
+              used: `${s.extra}% used${s.left ? ` (${s.left} tokens left)` : ''}`,
+              weekUsed: `${s.week}% used`,
             }
         const settings = `<button id="s" aria-haspopup="menu" style="position:fixed;left:14px;bottom:20px;width:44px;overflow:hidden">${t.settings}</button><div id="m"></div><div id="d"></div>
 <script>
@@ -111,8 +125,8 @@ s.onclick = () => setTimeout(() => {
   m.innerHTML = '<div role="menu"><div role="menuitem" tabindex="-1">${t.settings} Ctrl+,</div><div role="menuitem" tabindex="-1">Log out</div></div>'
   m.querySelectorAll('[role=menuitem]')[1].onclick = () => fetch('/logout', { method: 'POST' })
   m.querySelector('[role=menuitem]').onclick = () => { m.innerHTML = ''; setTimeout(() => { d.innerHTML = ${JSON.stringify(
-    `<div role="dialog"><h2>Usage</h2><section><h3 id="a">Free plan</h3><p>${s.week}% used</p><div role="progressbar" aria-labelledby="a" aria-valuenow="${s.week}" aria-valuemax="100"></div><p>Weekly limit resets on ${s.reset}</p></section>
-<section><h3 id="b">Additional tokens</h3><p>${s.extra}% used${s.left ? ` (${s.left} tokens left)` : ''}</p><div role="progressbar" aria-labelledby="b" aria-valuenow="${s.extra}" aria-valuemax="100"></div><p>Never expires</p></section><button>Buy tokens</button></div>`,
+    `<div role="dialog"><h2>Usage</h2><section><h3 id="a">${t.week}</h3><p>${t.weekUsed}</p><div role="progressbar" aria-labelledby="a" aria-valuenow="${s.week}" aria-valuemax="100"></div><p>${t.resets} ${s.reset}</p></section>
+<section><h3 id="b">${t.extra}</h3><p>${t.used}</p><div role="progressbar" aria-labelledby="b" aria-valuenow="${s.extra}" aria-valuemax="100"></div><p>Never expires</p></section><button>Buy tokens</button></div>`,
   )} }, 200) }
 }, 200)
 </script>`
@@ -129,7 +143,7 @@ const show = (i) => {
   const log = box.firstChild
   const full = (el, [id, who, text, ...videos]) => {
     el.innerHTML = '<div style="min-height:90px">' + (who === 'you' ? T.you + ': ' : '') + text + videos.map((v) =>
-      (v.startsWith('x') ? '' : '<div>' + T.duration + ': 0:0' + v.length % 10 + '</div>') + '<button aria-label="Open animated video ' + v + '">play</button>').join('') + '</div>'
+      (v.startsWith('x') ? '' : '<div>' + T.duration + ': 0:0' + v.length % 10 + '</div>') + '<div role="button" aria-label="' + T.open + ' ' + v + '">play</div>').join('') + '</div>'
   }
   const fold = (el, [id, who, text]) => {
     el.innerHTML = '<div style="min-height:90px">' + (who === 'you' ? T.user : T.muse) + ': ' + text + '</div>'
@@ -156,7 +170,7 @@ const show = (i) => {
 // chưa có chat phụ thì chỉ có nút New side chat, không có cả dòng Main chat.
 const docked = ${JSON.stringify(s.docked === true)}
 const fill = () => {
-  list.innerHTML = (chats.length > 1 ? chats.map((c, i) => '<div role="button" tabindex="0" data-testid="' + (i ? 'side-thread-' + i : 'main-thread') + '">' + c.name + '</div>').join('') : '<h4>Start a side chat</h4>') + '<button>New side chat</button>'
+  list.innerHTML = (chats.length > 1 ? chats.map((c, i) => '<div role="button" tabindex="0" data-testid="' + (i ? 'side-thread-' + i : 'main-thread') + '">' + c.name + '</div>').join('') : '<h4>Start a side chat</h4>') + '<button>' + T.side + '</button>'
   ;[...list.querySelectorAll('[data-testid]')].forEach((b, i) => (b.onclick = () => {
     if (!docked) list.innerHTML = ''
     history.pushState(null, '', i ? '/thread/' + chats[i].id : '/')
@@ -225,8 +239,8 @@ const states = {
   [v2.uid]: {
     week: 36,
     extra: 2,
-    left: '1.9B',
-    reset: 'Dec 31',
+    left: '1,9 tỷ',
+    reset: '31 tháng 12',
     vi: true,
     chats: [
       side(
