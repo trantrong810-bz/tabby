@@ -15,7 +15,9 @@ describe('UI patterns (đợt 3)', () => {
   it('every <select> uses the shared .input look (or sits in <Field>, which adds it)', () => {
     const bad: string[] = []
     for (const { file, src } of components) {
-      for (const m of src.matchAll(/<select\b([\s\S]*?)>/g)) {
+      // IconSelect chỉ chuyển className của nơi dùng xuống; nơi dùng cũng bị kiểm tra ở đây.
+      if (file === 'IconSelect.tsx') continue
+      for (const m of src.matchAll(/<(?:select|IconSelect)\b([\s\S]*?)>/g)) {
         const before = src.slice(Math.max(0, m.index - 400), m.index)
         const inField = before.lastIndexOf('<Field') > before.lastIndexOf('</Field>')
         if (!/className=\{?["'`][^"'`]*\binput\b/.test(m[1] ?? '') && !inField) bad.push(file)

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { AccountType } from '../../../shared/types'
 import { Dialog } from './Dialog'
 import { Field } from './Field'
+import { IconSelect } from './IconSelect'
+import { typeOptions } from './icon-options'
 
 export interface SaveTypeDialogProps {
   types: AccountType[]
@@ -96,14 +98,11 @@ export function SaveTypeDialog({ types, url, onSave, onCancel }: SaveTypeDialogP
     >
       <p>{t('saveAccount.message', { host })}</p>
       <Field id={selectId} label={t('saveAccount.type')}>
-        <select value={selection} onChange={(event) => setSelection(event.target.value)}>
-          <option value={NEW_TYPE}>{t('saveAccount.newType')}</option>
-          {types.map((type) => (
-            <option key={type.id} value={String(type.id)}>
-              {type.name}
-            </option>
-          ))}
-        </select>
+        <IconSelect
+          value={selection}
+          options={[{ value: NEW_TYPE, label: t('saveAccount.newType') }, ...typeOptions(types)]}
+          onChange={(event) => setSelection(event.target.value)}
+        />
       </Field>
       {selection === NEW_TYPE && (
         <Field

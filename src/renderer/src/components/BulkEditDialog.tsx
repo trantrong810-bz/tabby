@@ -2,6 +2,8 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AccountType, BulkAccountPatch, ProxyServer } from '../../../shared/types'
 import { Dialog } from './Dialog'
+import { IconSelect } from './IconSelect'
+import { proxyOptions, typeOptions } from './icon-options'
 
 export interface BulkEditDialogProps {
   count: number
@@ -264,19 +266,13 @@ export function BulkEditDialog({
         'proxy',
         t('accounts.bulk.proxy'),
         <>
-          <select
+          <IconSelect
             className="input"
             aria-label={t('accounts.bulk.proxy')}
-            value={proxyId ?? ''}
+            value={proxyId === null ? '' : String(proxyId)}
+            options={proxyOptions(proxies, t)}
             onChange={(e) => setProxyId(e.target.value === '' ? null : Number(e.target.value))}
-          >
-            <option value="">{t('proxies.none')}</option>
-            {proxies.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+          />
           <p className="field-hint">{t('accounts.bulk.proxyHint')}</p>
         </>,
       )}
@@ -284,18 +280,13 @@ export function BulkEditDialog({
         section(
           'type',
           t('accounts.bulk.type'),
-          <select
+          <IconSelect
             className="input"
             aria-label={t('accounts.bulk.type')}
-            value={typeId ?? ''}
+            value={typeId === null ? '' : String(typeId)}
+            options={typeOptions(others)}
             onChange={(e) => setTypeId(Number(e.target.value))}
-          >
-            {others.map((type) => (
-              <option key={type.id} value={type.id}>
-                {type.name}
-              </option>
-            ))}
-          </select>,
+          />,
         )}
       {error && (
         <p className="notice notice-error" role="alert">

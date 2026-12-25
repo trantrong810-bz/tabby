@@ -98,6 +98,7 @@ export function ProxyFilterSearch({ proxies, selected, onToggle }: ProxyFilterSe
                     <span className="proxy-filter-check">
                       {selected.has(p.id) && <CheckIcon />}
                     </span>
+                    <span className={`proxy-dot ${p.status}`} aria-hidden="true" />
                     {p.name}
                   </span>
                   <span className="proxy-filter-option-meta">

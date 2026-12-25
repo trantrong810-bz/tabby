@@ -108,13 +108,12 @@
       "totpSecret": "The 2FA key must be base32 (A–Z, 2–7), at least 16 characters, or an otpauth://totp link.",
       "sleepAfterMinutes": "Sleep minutes must be a whole number from 1 to 129600 (3 months).",
       "closeAfterMinutes": "Close minutes must be greater than sleep minutes, at most 129600 (3 months).",
-      "identityCookie": "The identity cookie may only have letters, digits and signs like _ - . (no spaces, no ; , =)."
+      "identityCookie": "The identity cookie may only have letters, digits and signs like _ - . (no spaces, no ; , =).",
+      "cookies": "The account was created, but some cookies could not be imported. Check the cookies and choose Save, or choose Cancel to keep the account as it is."
     },
     "notes": "Notes",
     "tags": "Tags (comma separated)",
     "password": "Password",
-    "passwordSaved": "A password is saved. Leave blank to keep it.",
-    "clearPassword": "Remove the saved password",
     "totpSecret": "2FA key",
     "totpSaved": "A 2FA key is saved. Leave blank to keep it.",
     "clearTotp": "Remove the saved 2FA key",
@@ -126,7 +125,15 @@
     "proxy": "Proxy",
     "proxyHint": "Pick a proxy from the shared list (Proxy manager). If the proxy is down the tab does not load; your real IP is never used.",
     "advanced": "Advanced: notes, tags, proxy, tab",
-    "totpPlaceholder": "Base32 key or otpauth:// link"
+    "totpPlaceholder": "Base32 key or otpauth:// link",
+    "nicknameNote": "(Leave empty to fill in automatically)",
+    "loginGroup": "Sign-in details",
+    "cookies": "Cookies",
+    "cookiesButton": "Import cookies…",
+    "cookiesCount_zero": "No cookies yet",
+    "cookiesCount_one": "1 cookie ready",
+    "cookiesCount_other": "{{count}} cookies ready",
+    "newCookiesTitle": "Cookies of the new account"
   },
   "confirm": {
     "deleteTypeTitle": "Delete account type",
@@ -642,7 +649,8 @@
     "mcpOff": "Do not let AI use",
     "mcpFailed": "Could not change it. Try again.",
     "mcpInfoLabel": "About the Usable by AI (MCP) column",
-    "mcpInfo": "AI can never read saved sign-in details (username, password, 2FA, cookies). It may only control accounts as you instruct."
+    "mcpInfo": "AI can never read saved sign-in details (username, password, 2FA, cookies). It may only control accounts as you instruct.",
+    "importExport": "Import/Export"
   },
   "activity": {
     "label": "Features",
@@ -827,8 +835,6 @@
       "port": "Port",
       "username": "Username",
       "password": "Password",
-      "passwordKeep": "Leave empty to keep the saved password",
-      "clearPassword": "Remove the saved password",
       "notes": "Notes",
       "usedBy_one": "1 account uses this proxy.",
       "usedBy_other": "{{count}} accounts use this proxy.",
@@ -1015,7 +1021,8 @@
     "noMatch": "No rows match the filters.",
     "cookiesNoteBad": "This row has {{count}} cookies with errors, so it can't be imported yet. Fix or delete them and the row is checked again. Your CSV file does not change.",
     "cookiesNoteStatus": "Row status: {{status}}. Editing cookies here does not change your CSV file.",
-    "cookiesNoteReadOnly": "This row can no longer be edited. You can only view and export its cookies."
+    "cookiesNoteReadOnly": "This row can no longer be edited. You can only view and export its cookies.",
+    "autoNickname": "filled in automatically"
   },
   "accountExport": {
     "button": "Export accounts",
@@ -1166,5 +1173,10 @@
     "tasksHint": "Only counts what AI made through Tabby and reported",
     "signedIn": "Cookies OK",
     "signedOut": "Signed out"
+  },
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password",
+    "failed": "Could not load the saved password. Please try again."
   }
 }

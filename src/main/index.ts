@@ -32,12 +32,13 @@ import {
 } from './account-columns'
 import { createCookieFlusher } from './cookie-flush'
 import { BlankBrowsers } from './blank-browsers'
+import { ANIMAL_NAMES } from './animal-names'
 import { createCookieEditor, createCookieReader } from './cookies'
 import { createAccountImporter, type AccountImporter } from './account-import'
 import { createAccountExporter } from './account-export'
 import { MAX_IMPORT_FILE_BYTES } from '../shared/account-import'
 import { randomUUID } from 'node:crypto'
-import { parseCookieImport } from '../shared/cookies'
+import { formatCookies, parseCookieImport } from '../shared/cookies'
 import { ValidationError } from '../shared/validation'
 import { IPC_EVENTS, NotFoundError, type AppShortcut } from '../shared/ipc-contract'
 import type {
@@ -169,7 +170,9 @@ void app.whenReady().then(() => {
   const dbPath = join(app.getPath('userData'), 'data.db')
   const freshInstall = !existsSync(dbPath)
   const db = openDatabase(dbPath)
-  const repo = createRepository(db)
+  /** Ngôn ngữ giao diện do renderer báo (app:setLanguage): trang lỗi proxy, tên gợi nhớ tự điền. */
+  let uiLanguage: 'vi' | 'en' = 'vi'
+  const repo = createRepository(db, { nicknames: () => ANIMAL_NAMES[uiLanguage] })
   const pageHistory = createPageHistory(db)
   const partitionCleaner = createPartitionCleaner({
     fromPartition: (partition) => session.fromPartition(partition),
@@ -490,8 +493,6 @@ void app.whenReady().then(() => {
       )
     },
   })
-  /** Ngôn ngữ giao diện do renderer báo (app:setLanguage); trang lỗi proxy dùng nó. */
-  let uiLanguage: 'vi' | 'en' = 'vi'
   /** Lần chép cookie cuối sang tài khoản sắp mở (theo partition); trang chờ xong mới tải. */
   const lastCopies = new Map<string, Promise<void>>()
   /** Đang tắt app: đóng tab nhưng giữ trình duyệt "Trống" cho lần sau. */
@@ -1205,6 +1206,8 @@ void app.whenReady().then(() => {
       version: () => app.getVersion(),
       setLanguage: (lang) => {
         uiLanguage = lang
+        // Tài khoản cũ còn trống tên gợi nhớ: điền một lần, bằng ngôn ngữ của app.
+        if (repo.fillNicknames() > 0) notifyDataChanged()
       },
     },
     security,
@@ -1260,6 +1263,11 @@ void app.whenReady().then(() => {
         await clipboard.writeText(text)
         return count
       },
+      pickFile: readCookieFile,
+      saveRecords: (records, format) =>
+        saveCookieFile('tabby-cookies', format, () =>
+          Promise.resolve({ text: formatCookies(records, format), count: records.length }),
+        ),
       exportFile: async (accountId, keys, format) => {
         const uid = uidOf(accountId)
         return saveCookieFile(`tabby-cookies-${accountId}`, format, () =>

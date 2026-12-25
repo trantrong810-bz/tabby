@@ -81,6 +81,9 @@ export const IPC = {
   cookiesImportFile: 'cookies:importFile',
   cookiesExportText: 'cookies:exportText',
   cookiesExportFile: 'cookies:exportFile',
+  /** Cookie nháp của tài khoản sắp tạo (hộp Thêm tài khoản): main chỉ đọc file và ghi file. */
+  cookiesPickFile: 'cookies:pickFile',
+  cookiesSaveRecordsFile: 'cookies:saveRecordsFile',
   /**
    * Nhập tài khoản từ CSV / bảng dán từ Excel (2026-12-22). Main đọc file, giữ mật khẩu; giao diện
    * nhận bản xem trước không có mật khẩu, giá trị cookie chỉ khi mở hộp xem cookie của một dòng.
@@ -178,6 +181,10 @@ export const IPC = {
   /** Chỉ khi `osFailed`: xóa bí mật không mở được và tạo kho mới. */
   vaultReset: 'vault:reset',
   accountsSetSecrets: 'accounts:setSecrets',
+  /** Nút mắt (chủ dự án chọn 1A, 2026-12-25): xem lại mật khẩu đã lưu. */
+  accountsRevealPassword: 'accounts:revealPassword',
+  proxiesRevealPassword: 'proxies:revealPassword',
+  accountsSuggestNickname: 'accounts:suggestNickname',
   accountsCopy: 'accounts:copy',
   accountsTotp: 'accounts:totp',
   accountsSetLifecycle: 'accounts:setLifecycle',
@@ -281,6 +288,13 @@ export interface Repository {
   /** Ném NotFoundError nếu typeId không có hoặc đã xóa. */
   createAccount(input: NewAccount): Account
   updateAccount(id: number, patch: AccountPatch): Account
+  /**
+   * Tên con vật sẽ được điền nếu để trống tên gợi nhớ (chưa giữ chỗ). Tên hệ thống đã điền thì không
+   * bao giờ dùng lại, kể cả khi tài khoản đã đổi tên hoặc xóa vĩnh viễn. '' nếu không có danh sách tên.
+   */
+  suggestNickname(): string
+  /** Điền tên cho mọi tài khoản đang trống tên gợi nhớ (cả trong Thùng rác); trả số đã điền. */
+  fillNicknames(): number
   removeAccount(id: number): void
   /**
    * Sửa nhiều tài khoản trong một transaction; bỏ qua id không có hoặc đã xóa. Ném NotFoundError
@@ -327,7 +341,7 @@ type PurgeKeys = 'purgeAccounts' | 'purgeAccountType' | 'emptyTrash'
 
 /** API renderer gọi qua `window.api` (preload). Giống Repository nhưng bất đồng bộ. */
 /** Chỉ main gọi (favicon tự động), giao diện không có. */
-type MainOnlyKeys = 'setAccountTypeAutoIcon' | 'updateAccounts'
+type MainOnlyKeys = 'setAccountTypeAutoIcon' | 'updateAccounts' | 'fillNicknames'
 
 export type AccApi = {
   [K in Exclude<keyof Repository, PurgeKeys | MainOnlyKeys>]: (
@@ -381,6 +395,13 @@ export type AccApi = {
   exportCookiesFile: (
     accountId: number,
     keys: CookieKey[],
+    format: CookieExportFormat,
+  ) => Promise<number | null>
+  /** Hộp chọn file cookie, chưa nhập vào đâu; null nếu hủy. */
+  pickCookieFile: () => Promise<CookieRecord[] | null>
+  /** Hộp lưu file cho cookie nháp; trả số cookie, null nếu hủy. */
+  saveCookieRecordsFile: (
+    records: CookieRecord[],
     format: CookieExportFormat,
   ) => Promise<number | null>
   /** Hộp nhập tài khoản: đọc chữ dán vào (CSV hoặc bảng Excel), so trùng, mở phiên nhập mới. */
@@ -636,6 +657,8 @@ export interface VaultApi {
   setAutoLockMinutes: (minutes: number) => Promise<VaultStatus>
   /** Lưu/xóa mật khẩu, khóa 2FA. Trả tài khoản sau khi đổi (`hasPassword`, `hasTotp`). */
   setAccountSecrets: (id: number, patch: AccountSecretsPatch) => Promise<Account>
+  /** Mật khẩu đã lưu, chỉ khi người dùng bấm nút mắt; null nếu chưa lưu. MCP không có đường này. */
+  revealAccountPassword: (id: number) => Promise<string | null>
   /** Main ghi clipboard và tự xóa sau 30 giây. Ném NotFoundError nếu trường chưa có. */
   copyAccountField: (id: number, field: CopyField) => Promise<void>
   /** Mã 2FA hiện tại. Ném NotFoundError nếu chưa lưu khóa 2FA. */
@@ -682,6 +705,8 @@ export interface ProxiesApi {
   createProxy: (input: ProxyInput) => Promise<ProxyServer>
   /** `password` bỏ trống (undefined) = giữ mật khẩu cũ. Tab đang dùng proxy tải lại. */
   updateProxy: (id: number, input: ProxyInput) => Promise<ProxyServer>
+  /** Mật khẩu proxy đã lưu, chỉ khi người dùng bấm nút mắt; null nếu chưa lưu. */
+  revealProxyPassword: (id: number) => Promise<string | null>
   /** Xóa; tài khoản đang dùng về "không dùng proxy" (tab tải lại). Trả số proxy đã xóa. */
   removeProxies: (ids: number[]) => Promise<number>
   /** Kiểm tra (song song vài cái một lúc), lưu kết quả; trả danh sách sau khi kiểm tra. */

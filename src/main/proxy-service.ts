@@ -1,5 +1,5 @@
 // Ghép kho proxy, áp proxy, kiểm tra, nhập/xuất file cho IPC. CHỈ CLAUDE sửa file này.
-import type { ProxyExportResult } from '../shared/ipc-contract'
+import { NotFoundError, type ProxyExportResult } from '../shared/ipc-contract'
 import { formatProxyLine } from '../shared/proxies'
 import type {
   ProxyCheckResult,
@@ -58,6 +58,11 @@ export function createProxyService(deps: ProxyServiceDeps): ProxiesController {
       await manager.proxyChanged(id)
       deps.publish()
       return updated
+    },
+    revealPassword(id) {
+      const proxy = store.withSecret(id)
+      if (!proxy) throw new NotFoundError(`proxy ${id} not found`)
+      return proxy.password === '' ? null : proxy.password
     },
     async remove(ids) {
       const known = ids.filter((id) => store.list().some((p) => p.id === id))

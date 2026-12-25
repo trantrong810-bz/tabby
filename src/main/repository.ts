@@ -1,3 +1,4 @@
+import { nextAnimalName } from './animal-names'
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { NotFoundError, type Repository } from '../shared/ipc-contract'
@@ -67,7 +68,28 @@ function mapAccount(row: Record<string, unknown>): Account {
   }
 }
 
-export function createRepository(db: DatabaseSync): Repository {
+export interface RepositoryOptions {
+  /** Danh sách tên điền khi để trống tên gợi nhớ (theo ngôn ngữ app); không có thì để trống. */
+  nicknames?: () => readonly string[]
+}
+
+export function createRepository(db: DatabaseSync, options: RepositoryOptions = {}): Repository {
+  /** Tên hệ thống điền tiếp theo: chưa từng điền và không trùng tên đang có (cả trong Thùng rác). */
+  function peekNickname(): string {
+    if (!options.nicknames) return ''
+    const used = db
+      .prepare('SELECT name FROM used_nicknames UNION SELECT label AS name FROM accounts')
+      .all()
+      .map((row) => String(row.name))
+    return nextAnimalName(used, options.nicknames())
+  }
+
+  function takeNickname(): string {
+    const name = peekNickname()
+    if (name !== '') db.prepare('INSERT INTO used_nicknames (name) VALUES (?)').run(name)
+    return name
+  }
+
   function getAccountTypeById(id: number): AccountType | undefined {
     const row = db.prepare(`SELECT ${ACCOUNT_TYPE_COLUMNS} FROM account_types WHERE id = ?`).get(id)
     return row ? mapAccountType(row) : undefined
@@ -267,7 +289,7 @@ export function createRepository(db: DatabaseSync): Repository {
           'INSERT INTO accounts (label, username, notes, tags, type_id, uid, sort_order, mcp_enabled, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)',
         )
         .run(
-          input.nickname ?? '',
+          input.nickname || takeNickname(),
           input.username ?? null,
           input.notes ?? '',
           JSON.stringify(input.tags ?? []),
@@ -297,7 +319,7 @@ export function createRepository(db: DatabaseSync): Repository {
       for (const { key, column } of columnByKey) {
         if (key in patch) {
           setParts.push(`${column} = ?`)
-          const value = patch[key]
+          const value = key === 'nickname' ? patch.nickname || takeNickname() : patch[key]
           values.push(Array.isArray(value) ? JSON.stringify(value) : (value ?? null))
         }
       }
@@ -311,6 +333,20 @@ export function createRepository(db: DatabaseSync): Repository {
       if (result.changes === 0) throw new NotFoundError()
 
       return getAccountById(id)!
+    },
+
+    suggestNickname: peekNickname,
+
+    fillNicknames(): number {
+      if (!options.nicknames) return 0
+      const blank = db.prepare("SELECT id FROM accounts WHERE label = '' ORDER BY id").all()
+      if (blank.length === 0) return 0
+      return tx(() => {
+        // Không đổi updated_at: không phải người dùng sửa.
+        const set = db.prepare('UPDATE accounts SET label = ? WHERE id = ?')
+        for (const row of blank) set.run(takeNickname(), Number(row.id))
+        return blank.length
+      })
     },
 
     setAccountTypeMcp(id: number, enabled: boolean): AccountType {

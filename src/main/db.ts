@@ -274,6 +274,10 @@ UPDATE account_types SET mcp_enabled = 1, mcp_page_control = 1,
 `,
   // 19 (2026-12-25): theo dõi hạn mức, video và tác vụ của tài khoản Muse.
   MUSE_TABLES,
+  // 20 (2026-12-25): tên gợi nhớ hệ thống đã điền; không bao giờ điền lại, kể cả khi tài khoản đã xóa hẳn.
+  `
+CREATE TABLE IF NOT EXISTS used_nicknames (name TEXT PRIMARY KEY);
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */

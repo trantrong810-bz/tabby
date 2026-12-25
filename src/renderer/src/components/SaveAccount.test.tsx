@@ -119,7 +119,10 @@ describe('SaveAccount', () => {
     const dialog = screen.getByRole('dialog', { name: 'Lưu thành tài khoản của loại nào?' })
     expect(window.api.saveAccountFromPage).not.toHaveBeenCalled()
     expect(onPopupChange).toHaveBeenLastCalledWith(true)
-    await user.selectOptions(within(dialog).getByLabelText('Loại tài khoản'), 'Facebook')
+    await user.selectOptions(
+      within(dialog).getByLabelText('Loại tài khoản'),
+      within(dialog).getByRole('option', { name: 'Facebook' }),
+    )
     await user.click(within(dialog).getByRole('button', { name: 'Lưu tài khoản' }))
     expect(window.api.saveAccountFromPage).toHaveBeenCalledExactlyOnceWith(-1, 2, 1)
     expect(window.api.createAccountType).not.toHaveBeenCalled()

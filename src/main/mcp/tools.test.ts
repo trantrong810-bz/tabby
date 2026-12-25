@@ -36,7 +36,7 @@ function proxyRow(id: number, input: Partial<ProxyInput> = {}): ProxyServer {
 }
 
 function setup(answer: ApprovalResult = 'allowed') {
-  const repo = createRepository(openDatabase(':memory:'))
+  const repo = createRepository(openDatabase(':memory:'), { nicknames: () => ['Fox', 'Bee'] })
   // Loại có sẵn (bật sẵn cho AI từ migration 18) không tính trong các test này.
   for (const t of repo.listAccountTypes()) repo.setAccountTypeMcp(t.id, false)
   const fb = repo.createAccountType({
@@ -477,10 +477,16 @@ describe('MCP tools', () => {
     ).json() as { id: number }
     const acc = (await run('create_account', { type_id: t.id, nickname: 'Z1' })).json()
     expect(acc).toMatchObject({ type_id: t.id, nickname: 'Z1' })
+    // Để trống tên gợi nhớ: hệ thống điền tên con vật, AI thấy tên đó.
+    const named = (await run('create_account', { type_id: t.id })).json() as { id: number }
+    expect(named).toMatchObject({ nickname: 'Fox' })
+    expect(
+      (await run('update_account', { account_id: named.id, nickname: '' })).json(),
+    ).toMatchObject({ nickname: 'Bee' })
     expect((await run('create_account', { type_id: muse.id, nickname: 'x' })).res.isError).toBe(
       true,
     )
-    expect(changed).toHaveBeenCalledTimes(2)
+    expect(changed).toHaveBeenCalledTimes(4)
   })
 
   it('reject bad input through the shared validators', async () => {

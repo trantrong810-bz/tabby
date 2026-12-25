@@ -10,6 +10,7 @@ import { validateProxyInput } from '../../../shared/proxies'
 import { ValidationError } from '../../../shared/validation'
 import { collectFieldErrors } from '../field-errors'
 import { Dialog } from './Dialog'
+import { PasswordInput } from './PasswordInput'
 
 export interface ProxyDialogProps {
   /** Có thì là sửa, không thì là thêm. */
@@ -43,8 +44,8 @@ function problemFrom(err: unknown): Problem {
 
 /**
  * Hộp thêm/sửa một proxy (mẫu chủ dự án duyệt 2026-12-21): lưới 2 cột, ghi chú cao 4 dòng, nút
- * Kiểm tra bên trái footer. Khi sửa, để trống mật khẩu = giữ mật khẩu cũ (mật khẩu không bao giờ
- * gửi sang giao diện).
+ * Kiểm tra bên trái footer. Khi sửa, ô mật khẩu hiện chấm cho mật khẩu đã lưu (bấm nút mắt để
+ * main gửi mật khẩu), không đụng vào thì giữ mật khẩu cũ, xoá trống thì bỏ mật khẩu.
  */
 export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
   const { t } = useTranslation()
@@ -53,8 +54,7 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
   const [host, setHost] = useState(proxy?.host ?? '')
   const [port, setPort] = useState(proxy ? String(proxy.port) : '')
   const [username, setUsername] = useState(proxy?.username ?? '')
-  const [password, setPassword] = useState('')
-  const [clearPassword, setClearPassword] = useState(false)
+  const [password, setPassword] = useState<string | null>(proxy?.hasPassword ? null : '')
   const [notes, setNotes] = useState(proxy?.notes ?? '')
   const [problems, setProblems] = useState<Problem[]>([])
   const [busy, setBusy] = useState<'save' | 'test' | null>(null)
@@ -70,8 +70,8 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
       username,
       notes,
     }
-    if (password !== '') raw.password = password
-    else if (clearPassword || !proxy) raw.password = null
+    // null = chưa đụng tới mật khẩu đã lưu (bỏ khỏi dữ liệu); '' = bỏ mật khẩu.
+    if (password !== null) raw.password = password === '' ? null : password
     try {
       return validateProxyInput(raw)
     } catch (err) {
@@ -257,29 +257,15 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
             {t('proxies.form.password')}{' '}
             <span className="optional">{t('proxies.form.optional')}</span>
           </label>
-          <input
+          <PasswordInput
             id="proxy-password"
             className="input"
-            type="password"
             value={password}
-            autoComplete="new-password"
-            placeholder={proxy?.hasPassword ? t('proxies.form.passwordKeep') : ''}
+            onChange={setPassword}
+            onReveal={proxy ? () => window.api.revealProxyPassword(proxy.id) : undefined}
             {...invalid('password')}
-            onChange={(e) => setPassword(e.target.value)}
           />
-          <div className="field-extra">
-            {errorFor('password')}
-            {proxy?.hasPassword && password === '' && (
-              <label className="proxy-check-row">
-                <input
-                  type="checkbox"
-                  checked={clearPassword}
-                  onChange={(e) => setClearPassword(e.target.checked)}
-                />
-                {t('proxies.form.clearPassword')}
-              </label>
-            )}
-          </div>
+          <div className="field-extra">{errorFor('password')}</div>
         </div>
         <div className="field span-2">
           <label className="field-label" htmlFor="proxy-notes">

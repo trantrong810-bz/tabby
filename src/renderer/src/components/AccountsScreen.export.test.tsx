@@ -74,12 +74,18 @@ const pick = async (user: ReturnType<typeof userEvent.setup>, id: number) => {
   await user.keyboard('{/Control}')
 }
 
+/** Nút Nhập/Xuất mở menu (gộp hai nút, 2026-12-25). */
+const openExportDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: 'Nhập/Xuất' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Xuất tài khoản' }))
+}
+
 describe('AccountsScreen: account export', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('exports every account shown when nothing is selected, after the PIN', async () => {
     const { user, exportAccountsFile } = await setup()
-    await user.click(screen.getByRole('button', { name: 'Xuất tài khoản' }))
+    await openExportDialog(user)
     const dialog = screen.getByRole('dialog', { name: 'Xuất tài khoản' })
     expect(within(dialog).getByText('Xuất 3 tài khoản đang hiện ra file CSV.')).toBeTruthy()
     expect(within(dialog).getByText(/mật khẩu ở dạng chữ thường/)).toBeTruthy()
@@ -97,7 +103,7 @@ describe('AccountsScreen: account export', () => {
     const { user } = await setup(exportAccountsFile)
     await pick(user, 3)
     await pick(user, 1)
-    await user.click(screen.getByRole('button', { name: 'Xuất tài khoản' }))
+    await openExportDialog(user)
     const dialog = screen.getByRole('dialog', { name: 'Xuất tài khoản' })
     expect(within(dialog).getByText('Xuất 2 tài khoản đang chọn ra file CSV.')).toBeTruthy()
     await user.keyboard('111111')
@@ -116,7 +122,7 @@ describe('AccountsScreen: account export', () => {
       vi.fn().mockResolvedValue({ ...SAVED, droppedCookies: 3, skippedCookieRows: 1 }),
       false,
     )
-    await user.click(screen.getByRole('button', { name: 'Xuất tài khoản' }))
+    await openExportDialog(user)
     const dialog = screen.getByRole('dialog', { name: 'Xuất tài khoản' })
     expect(within(dialog).queryByLabelText(/Mã PIN/)).toBeNull()
     await user.click(within(dialog).getByRole('button', { name: 'Chọn nơi lưu' }))
@@ -138,7 +144,7 @@ describe('AccountsScreen: account export', () => {
 
   it('a canceled save dialog closes quietly', async () => {
     const { user } = await setup(vi.fn().mockResolvedValue({ status: 'canceled' }), false)
-    await user.click(screen.getByRole('button', { name: 'Xuất tài khoản' }))
+    await openExportDialog(user)
     await user.click(screen.getByRole('button', { name: 'Chọn nơi lưu' }))
     expect(screen.queryByRole('dialog', { name: 'Xuất tài khoản' })).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()

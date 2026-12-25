@@ -8,6 +8,8 @@ type Handler = (event: unknown, ...args: unknown[]) => unknown
 function setup() {
   const handlers = new Map<string, Handler>()
   const repo = {
+    suggestNickname: vi.fn(() => 'Cáo'),
+    fillNicknames: vi.fn(() => 0),
     listAccountTypes: vi.fn(() => []),
     createAccountType: vi.fn((input: { name: string }) => ({ id: 7, ...input }) as never),
     updateAccountType: vi.fn((id: number) => ({ id }) as never),
@@ -95,6 +97,7 @@ function setup() {
     unlockWithUsernames: vi.fn(() => Promise.resolve({ state: 'unlocked' })),
     lockSnapshot: vi.fn(() => null),
     setUsernameUnlock: vi.fn(() => ({ usernameUnlock: false })),
+    revealPassword: vi.fn(() => 'p@ss'),
     setSecrets: vi.fn(() => ({ id: 1 })),
     copy: vi.fn(() => Promise.resolve()),
     totp: vi.fn(() => ({ code: '123456', secondsLeft: 10 })),
@@ -128,6 +131,8 @@ function setup() {
     importFile: vi.fn(() => Promise.resolve(null)),
     exportText: vi.fn(() => Promise.resolve(2)),
     exportFile: vi.fn(() => Promise.resolve(null)),
+    pickFile: vi.fn(() => Promise.resolve(null)),
+    saveRecords: vi.fn(() => Promise.resolve(1)),
   }
   const address = {
     suggest: vi.fn(() => Promise.resolve({ history: [], search: ['giá vàng'] })),
@@ -149,6 +154,7 @@ function setup() {
   }
   const proxies = {
     list: vi.fn(() => []),
+    revealPassword: vi.fn(() => 'px'),
     create: vi.fn((input: unknown) => input as never),
     update: vi.fn((_id: number, input: unknown) => Promise.resolve(input as never)),
     remove: vi.fn((ids: number[]) => Promise.resolve(ids.length)),
@@ -738,6 +744,35 @@ describe('update channels', () => {
     expect(security.copy).toHaveBeenCalledWith(3, 'totp')
     call(IPC.vaultSetAutoLock, 'app://ok', 0)
     expect(security.setAutoLockMinutes).toHaveBeenCalledWith(0)
+  })
+
+  it('reveals saved passwords only for a valid id, a trusted page and an open app', () => {
+    const { call, security, proxies, unlocked } = setup()
+    expect(call(IPC.accountsRevealPassword, 'app://ok', 3)).toBe('p@ss')
+    expect(security.revealPassword).toHaveBeenCalledExactlyOnceWith(3)
+    expect(call(IPC.proxiesRevealPassword, 'app://ok', 2)).toBe('px')
+    for (const channel of [IPC.accountsRevealPassword, IPC.proxiesRevealPassword]) {
+      expect(() => call(channel, 'app://ok', '3')).toThrow()
+      expect(() => call(channel, 'https://evil.test/', 3)).toThrow(/untrusted/)
+    }
+    unlocked.value = false
+    expect(() => call(IPC.accountsRevealPassword, 'app://ok', 3)).toThrow(LockedError)
+    expect(() => call(IPC.proxiesRevealPassword, 'app://ok', 2)).toThrow(LockedError)
+    expect(security.revealPassword).toHaveBeenCalledOnce()
+    expect(proxies.revealPassword).toHaveBeenCalledOnce()
+  })
+
+  it('checks draft cookies before writing them to a file', async () => {
+    const { call, cookies } = setup()
+    const cookie = { name: 'a', value: '1', domain: '.x.com', path: '/' }
+    expect(() => call(IPC.cookiesSaveRecordsFile, 'app://ok', [], 'json')).toThrow(/records/)
+    expect(() => call(IPC.cookiesSaveRecordsFile, 'app://ok', [{ name: '' }], 'json')).toThrow()
+    expect(() => call(IPC.cookiesSaveRecordsFile, 'app://ok', [cookie], 'exe')).toThrow()
+    expect(cookies.saveRecords).not.toHaveBeenCalled()
+    await call(IPC.cookiesSaveRecordsFile, 'app://ok', [cookie], 'json')
+    expect(cookies.saveRecords).toHaveBeenCalledOnce()
+    await call(IPC.cookiesPickFile, 'app://ok')
+    expect(cookies.pickFile).toHaveBeenCalledOnce()
   })
 
   it('moves many accounts to the trash and closes their tabs', () => {

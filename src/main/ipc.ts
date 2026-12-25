@@ -64,6 +64,7 @@ import {
   validateCookieKeys,
   validateCookieKey,
   validateCookieRecord,
+  validateCookieRecords,
 } from '../shared/cookies'
 import type { TabManager } from './tabs'
 import type { AccountExportResult, ProxyExportResult } from '../shared/ipc-contract'
@@ -247,6 +248,9 @@ export interface CookiesController {
     keys: CookieKey[],
     format: CookieExportFormat,
   ): Promise<number | null>
+  /** Cookie nháp của tài khoản sắp tạo: đọc file, lưu file; null nếu hủy. */
+  pickFile(): Promise<CookieRecord[] | null>
+  saveRecords(records: CookieRecord[], format: CookieExportFormat): Promise<number | null>
 }
 
 /** Số thứ tự dòng của phiên nhập: 1–5000. */
@@ -307,6 +311,8 @@ export interface ProxiesController {
   list(): ProxyServer[]
   create(input: ProxyInput): ProxyServer
   update(id: number, input: ProxyInput): Promise<ProxyServer>
+  /** null nếu chưa lưu mật khẩu. Ném NotFoundError nếu không có proxy. */
+  revealPassword(id: number): string | null
   remove(ids: number[]): Promise<number>
   check(ids: number[]): Promise<ProxyServer[]>
   test(input: ProxyInput, id: number | null): Promise<ProxyCheckResult>
@@ -335,6 +341,7 @@ export type SecurityController = Pick<
   | 'enablePin'
   | 'resetVault'
   | 'setSecrets'
+  | 'revealPassword'
   | 'copy'
   | 'totp'
 >
@@ -418,6 +425,7 @@ export function registerIpc(
   })
   handle(IPC.accountsList, (typeId) => repo.listAccounts(validateOptionalTypeId(typeId)))
   handle(IPC.accountsSearch, (query) => repo.searchAccounts(validateQuery(query)))
+  handle(IPC.accountsSuggestNickname, () => repo.suggestNickname())
   handle(IPC.accountsCreate, (input) => repo.createAccount(validateNewAccount(input)))
   handle(IPC.accountsUpdate, (id, patch) =>
     repo.updateAccount(validateId(id), validateAccountPatch(patch)),
@@ -483,6 +491,10 @@ export function registerIpc(
       validateCookieKeys(keys),
       validateCookieExportFormat(format),
     ),
+  )
+  handle(IPC.cookiesPickFile, () => cookies.pickFile())
+  handle(IPC.cookiesSaveRecordsFile, (records, format) =>
+    cookies.saveRecords(validateCookieRecords(records), validateCookieExportFormat(format)),
   )
   // Nhập tài khoản: chữ dán vào kiểm tra cỡ trong parser (≤ 20 MB); dòng là số thứ tự 1–5000.
   handle(IPC.accountImportPreviewText, (text) => {
@@ -672,6 +684,7 @@ export function registerIpc(
   handle(IPC.proxiesUpdate, (id, input) =>
     proxies.update(validateId(id), validateProxyInput(input)),
   )
+  handle(IPC.proxiesRevealPassword, (id) => proxies.revealPassword(validateId(id)))
   handle(IPC.proxiesRemove, (ids) => proxies.remove(validateIdList(ids)))
   handle(IPC.proxiesCheck, (ids) => proxies.check(validateIdList(ids)))
   handle(IPC.proxiesTest, (input, id) =>
@@ -761,6 +774,7 @@ export function registerIpc(
   handle(IPC.accountsSetSecrets, (id, patch) =>
     security.setSecrets(validateId(id), validateSecretsPatch(patch)),
   )
+  handle(IPC.accountsRevealPassword, (id) => security.revealPassword(validateId(id)))
   handle(IPC.accountsCopy, (id, field) => security.copy(validateId(id), validateCopyField(field)))
   handle(IPC.accountsTotp, (id) => security.totp(validateId(id)))
 }

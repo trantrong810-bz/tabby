@@ -283,6 +283,11 @@ export class Security {
     return this.account(accountId)
   }
 
+  /** Người dùng bấm nút mắt ở hộp Sửa tài khoản. Không nối vào MCP. */
+  revealPassword(accountId: number): string | null {
+    return this.deps.secrets.reveal(accountId, 'password')
+  }
+
   async copy(accountId: number, field: CopyField): Promise<void> {
     let value: string | null
     if (field === 'username') value = this.account(accountId).username

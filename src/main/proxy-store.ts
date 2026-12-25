@@ -1,5 +1,5 @@
 // Danh sách proxy dùng chung: lưu SQLite, mật khẩu mã hóa bằng kho. CHỈ CLAUDE sửa file này.
-// Giao diện không bao giờ nhận lại mật khẩu proxy (chỉ cờ hasPassword); chỉ main đọc để đăng nhập
+// Giao diện chỉ nhận cờ hasPassword, và mật khẩu khi người dùng bấm nút mắt; main đọc để đăng nhập
 // proxy, kiểm tra và xuất file (phải nhập PIN).
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'

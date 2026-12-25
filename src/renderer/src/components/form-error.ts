@@ -11,6 +11,7 @@ const FIELDS = [
   'sleepAfterMinutes',
   'closeAfterMinutes',
   'identityCookie',
+  'cookies',
 ] as const
 export type FormField = (typeof FIELDS)[number]
 

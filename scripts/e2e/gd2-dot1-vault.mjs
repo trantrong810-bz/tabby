@@ -88,7 +88,7 @@ await page
   .click()
 d = page.getByRole('dialog')
 await d.getByLabel('Tên gợi nhớ').fill('Tài khoản A')
-await d.getByLabel('Tên đăng nhập (không bắt buộc)').fill('a@x.vn')
+await d.getByLabel('Tên đăng nhập', { exact: true }).fill('a@x.vn')
 await d.getByLabel('Ghi chú').fill('ghi chú thử')
 await d.getByLabel('Nhãn (cách nhau bằng dấu phẩy)').fill('vip, shop')
 await d.getByLabel('Mật khẩu', { exact: true }).fill(PASSWORD)

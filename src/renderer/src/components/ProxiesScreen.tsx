@@ -391,7 +391,7 @@ export function ProxiesScreen({
         >
           {t('proxies.checkAll')}
         </button>
-        <div className="accounts-popover proxies-io">
+        <div className="accounts-popover io-popover">
           <button
             type="button"
             className="btn"
@@ -404,7 +404,7 @@ export function ProxiesScreen({
           </button>
           {ioMenu && (
             <MenuList
-              className="menu proxies-io-menu"
+              className="menu io-menu"
               onClose={() => setIoMenu(false)}
               items={[
                 {
