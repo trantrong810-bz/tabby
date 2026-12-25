@@ -39,7 +39,7 @@ Một danh sách tài khoản có thứ tự (ID số không dùng lại, loại
 
 ## Brand Commitments
 
-- Tên: Tabby. Biểu tượng: hình xoắn của chủ dự án (`build/icon.ico`).
+- Tên: Tabby. Biểu tượng: đuôi mèo trắng cuộn trong hình tròn xanh navy, chóp đuôi là chấm xanh nhạt (`build/icon.ico`, bản vẽ gốc `docs/design/icon/icon.svg`).
 - Giọng chữ: ngắn, rõ, thân thiện, không dùng từ kỹ thuật với người dùng.
 - Hướng diện mạo: "Navy" với ba theme Hiện đại, Sáng, Tối (chọn 2026-12-25, `DESIGN.md`), giữ tab dọc và tìm nhanh Ctrl+K của "Than chì" (2026-12-19).
 

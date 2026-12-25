@@ -59,6 +59,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-25: **Video, Tác vụ của Muse đếm theo khung chat, menu chuột phải chia nhóm** (`docs/plans/muse-dem-theo-chat.md`): thay cách đếm ở dòng trên; hiểu tin ở `src/main/muse-chats.ts`, đọc trang ở `muse-reader.ts`, lịch đọc ở `muse-watcher.ts`, bảng `muse_messages`, `muse_chat_reads` (migration 24); bỏ tool `report_muse_result` (tổng 65); `MenuList` có bảng con (`children`).
 - 2026-12-26: **cột "Video hôm nay" (số / tổng độ dài), Hạn mức ghi phần đã dùng, đọc được trang Muse tiếng Việt** (`docs/plans/muse-do-dai-video.md`): độ dài ở cột `muse_messages.seconds`, chú thích nổi `ColumnTip`.
 - 2026-12-26: **phím tắt lùi, tiến, tải lại, trang chủ, chọn tab** (`docs/plans/phim-tat-dieu-huong.md`): Alt+←/→, F5, Ctrl+R, Ctrl+Shift+R, Alt+Home, Ctrl+1…9, cùng đường `pageShortcut` với đợt 1; `reload_tab` có `ignore_cache`.
+- 2026-12-26: **icon mới** (đuôi mèo cuộn trong hình tròn xanh): bản vẽ gốc `docs/design/icon/icon.svg`, xuất ra `build/icon.ico` và `build/icon.png`.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
