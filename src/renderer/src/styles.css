@@ -4572,6 +4572,10 @@ select.icon-select.icon-select,
   color: var(--color-text-muted);
 }
 
+.muse-unread {
+  color: var(--color-warning);
+}
+
 /* Số cũ: mờ thanh và màu, chữ vẫn đủ tương phản để đọc. */
 .muse-old {
   color: var(--color-text-muted);

@@ -1,7 +1,8 @@
 // Đọc hạn mức và danh sách video của tài khoản Muse ở một trang ẩn, dùng phiên đăng nhập và proxy của
 // chính tài khoản. CHỈ CLAUDE sửa file này.
 //
-// Chỉ xem: chỉ bấm vào nút tên "Settings" và mục "Settings" trong menu của nó, mở Library và mở xem video đầu tiên. Không
+// Chỉ xem: chỉ bấm vào nút tên "Settings" và mục "Settings" trong menu của nó, nút mở và đóng khung
+// Activity, mở Library và mở xem video đầu tiên. Không
 // nhận ra trang thì trả 'unreadable', không đoán. Không trả tên đăng nhập, cookie hay nội dung khác.
 import type { DebuggerLike } from './debugger-lease'
 import { isMuseUrl, MUSE_HOME } from '../shared/muse'
@@ -12,7 +13,13 @@ import {
   type PageElement,
   type PageTarget,
 } from './page-control'
-import type { UsageBar } from './muse-parse'
+import {
+  parseActivity,
+  TASK_SETTLE_MS,
+  type ActivityItem,
+  type MuseTask,
+  type UsageBar,
+} from './muse-parse'
 import type { MuseReading } from './muse-watcher'
 
 export const MUSE_LIBRARY = `${MUSE_HOME}library/media?view=video`
@@ -20,6 +27,8 @@ export const MUSE_LIBRARY = `${MUSE_HOME}library/media?view=video`
 export const READ_TIMEOUT_MS = 90_000
 const APPEAR_MS = 20_000
 const MENU_MS = 5_000
+const PANEL_MS = 8_000
+const PEEK_MS = 5_000
 const POLL_MS = 500
 
 export interface MusePageTarget extends PageTarget {
@@ -68,6 +77,46 @@ export const VIDEOS_SCRIPT = `(() => {
   const root = document.querySelector('main') || document.body;
   const empty = names.length === 0 && /\\b(no (videos|media|results|items)|nothing here|library is empty)\\b/i.test(root.innerText);
   return { videos: names.slice(0, 200), empty };
+})()`
+
+/**
+ * Khung bên phải của trang chủ (tab Activity) và video trong khung chat. Mỗi việc là một nút có dòng cuối
+ * là giờ, đứng dưới nút ngày. `panel`: khung đang mở. Khung đóng thì `opener` là số ref của nút tròn hình
+ * nhân vật ở giữa phía trên khung chat: tên nút là tên nhân vật người dùng đặt, nên tìm theo chỗ đứng.
+ */
+export const ACTIVITY_SCRIPT = `(() => {
+  const DAY = /^(today|yesterday|[a-z]{3,9} \\d{1,2}(,? \\d{4})?)$/i;
+  const TIME = /^\\d{1,2}:\\d{2}(\\s*[ap]m)?$/i;
+  const buttons = [...document.querySelectorAll('button,[role=button],[role=tab]')];
+  const nameOf = (el) => String(el.getAttribute('aria-label') || el.innerText || '').trim();
+  const named = (re) => buttons.find((el) => re.test(nameOf(el)));
+  const panel = !!named(/^activity$/i) && !!named(/^close panel$/i);
+  const items = [];
+  let day = '';
+  for (const el of panel ? buttons : []) {
+    const lines = String(el.innerText || '').split('\\n').map((s) => s.trim()).filter(Boolean);
+    if (lines.length === 1 && DAY.test(lines[0])) day = lines[0];
+    else if (day && lines.length > 1 && TIME.test(lines[lines.length - 1]))
+      items.push({ day, time: lines[lines.length - 1], title: lines[0].slice(0, 200),
+        summary: lines.slice(1, -1).join(' ').slice(0, 400) });
+  }
+  const videos = buttons.map((el) => /^Open (?:animated )?video (.+)$/i.exec(el.getAttribute('aria-label') || ''))
+    .filter(Boolean).map((m) => m[1].slice(0, 200));
+  let opener = null;
+  const settings = named(/^settings\\b/i);
+  if (!panel && settings) {
+    const s = settings.getBoundingClientRect();
+    const middle = (s.left + s.right + innerWidth) / 2;
+    const found = buttons.find((el) => {
+      const r = el.getBoundingClientRect();
+      const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+      return r.width > 24 && r.width < 120 && r.top >= 0 && y < 90 && Math.abs(x - middle) < 12 &&
+        el.contains(document.elementFromPoint(x, y));
+    });
+    const at = found ? (window.__tabbyRefs || []).indexOf(found) : -1;
+    if (at >= 0) opener = at;
+  }
+  return { panel, items: items.slice(0, 200), videos: videos.slice(-100), opener };
 })()`
 
 const SETTINGS = /^settings\b/i
@@ -131,7 +180,11 @@ export class MuseReader {
     if (start === 'signedOut') return { error: 'signedOut' }
     if (start === null) return { error: 'unreadable' }
 
-    await control.click(accountId, start.ref)
+    const activity = await this.readActivity(accountId, page, control)
+
+    // Khung bên phải mở ra hoặc đóng lại thì số ref cũ không còn đúng: tìm lại nút.
+    const settings = (await elements()).find((e) => SETTINGS.test(e.name)) ?? start
+    await control.click(accountId, settings.ref)
     // Bấm "Settings" ra menu có mục "Settings Ctrl+,", hoặc ra thẳng hộp Settings.
     const next = await this.poll(MENU_MS, async () => {
       const bars = await readBars(page)
@@ -149,7 +202,58 @@ export class MuseReader {
       })
     }
     if (!bars) return { error: 'unreadable' }
-    return { bars, videos: await this.readVideos(accountId, page, control) }
+    return { bars, videos: await this.readVideos(accountId, page, control), ...activity }
+  }
+
+  /** Đọc Activity ở trang chủ; khung đang đóng thì mở ra, đọc xong đóng lại như cũ. */
+  private async readActivity(
+    accountId: number,
+    page: MusePageTarget,
+    control: PageControl,
+  ): Promise<{ tasks: MuseTask[] | null; pending: boolean }> {
+    const none = { tasks: null, pending: false }
+    try {
+      let last = ''
+      const panel = await this.poll(PANEL_MS, async () => {
+        // Đánh số lại các nút: `opener` là số trong lần liệt kê gần nhất.
+        await control.snapshot(accountId)
+        const now = await readActivityPanel(page)
+        if (now.panel) return 'open'
+        // Nút phải đứng yên qua một nhịp: trang còn đang dựng thì chưa bấm.
+        const seen = String(now.opener)
+        const settled = now.opener !== null && seen === last
+        last = seen
+        return settled ? now.opener : null
+      })
+      if (panel === null) return none
+      if (panel !== 'open') await control.click(accountId, panel)
+      let items: ActivityItem[] = []
+      let shown = false
+      last = ''
+      await this.poll(PANEL_MS, async () => {
+        const now = await readActivityPanel(page)
+        if (!now.panel) return null
+        shown = true
+        items = now.items
+        // Chờ danh sách đứng yên một nhịp. Trống thì chờ hết giờ: danh sách có thể chưa tải xong.
+        const seen = JSON.stringify(now.items)
+        const settled = now.items.length > 0 && seen === last
+        last = seen
+        return settled ? true : null
+      })
+      if (panel !== 'open' && shown) {
+        const list = (await control.snapshot(accountId)).elements
+        const close = list.find((e) => /^close panel$/i.test(e.name))
+        if (close) await control.click(accountId, close.ref)
+      }
+      if (!shown) return none
+      const at = this.now()
+      const tasks = parseActivity(items, new Date(at))
+      const all = parseActivity(items, new Date(at + 2 * TASK_SETTLE_MS))
+      return { tasks, pending: all.length > tasks.length }
+    } catch {
+      return none
+    }
   }
 
   /** null = không đọc được Library (số video giữ nguyên, hạn mức vẫn lưu). */
@@ -222,4 +326,49 @@ async function readNames(page: MusePageTarget): Promise<{ videos: string[]; empt
     videos: Array.isArray(r?.videos) ? r.videos.map(String) : [],
     empty: r?.empty === true,
   }
+}
+
+interface ActivityPanel {
+  panel: boolean
+  items: ActivityItem[]
+  videos: string[]
+  opener: number | null
+}
+
+async function readActivityPanel(page: Pick<MusePageTarget, 'executeJavaScriptInIsolatedWorld'>) {
+  const r = (await page.executeJavaScriptInIsolatedWorld(PAGE_WORLD, [
+    { code: ACTIVITY_SCRIPT },
+  ])) as Partial<ActivityPanel> | null
+  const out: ActivityPanel = {
+    panel: r?.panel === true,
+    items: Array.isArray(r?.items) ? r.items : [],
+    videos: Array.isArray(r?.videos) ? r.videos.map(String) : [],
+    opener: typeof r?.opener === 'number' ? r.opener : null,
+  }
+  return out
+}
+
+/**
+ * Ngó các trang Muse người dùng đang mở để biết có việc hay video mới: chỉ đọc chữ, không bấm, không mở
+ * trang. null = không trang nào cho biết gì (trang trống, đang ở Library…).
+ */
+export async function peekMuse(
+  pages: readonly Pick<MusePageTarget, 'executeJavaScriptInIsolatedWorld'>[],
+  now: Date = new Date(),
+): Promise<string[] | null> {
+  const lists = await Promise.all(
+    pages.map(async (page) => {
+      try {
+        const { items, videos } = await withTimeout(readActivityPanel(page), PEEK_MS, 'timeout')
+        return [
+          ...parseActivity(items, now).map((task) => `task ${task.key}`),
+          ...videos.map((name) => `video ${name}`),
+        ]
+      } catch {
+        return []
+      }
+    }),
+  )
+  const keys = lists.flat()
+  return keys.length > 0 ? keys : null
 }
