@@ -37,7 +37,7 @@ Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng 
 | `upload_file` | Chọn file cho ô tải lên (chỉ file trong `Downloads\Tabby\`) |
 | `list_downloads` | Xem các file đã tải về (đường dẫn, trạng thái) |
 | `wait_for_download` | Chờ lượt tải mới của tài khoản xong (tối đa 10 phút mỗi lần) |
-| `get_muse_usage` | Hạn mức tuần, token bổ sung, ngày đặt lại, số video và số yêu cầu tạo video hôm nay của các tài khoản Muse (từ 0.56.0) |
+| `get_muse_usage` | Hạn mức tuần, token bổ sung, ngày đặt lại, số video, tổng độ dài các video (giây) và số yêu cầu tạo video hôm nay của các tài khoản Muse (từ 0.56.0) |
 | `refresh_muse_usage` | Đọc lại một tài khoản ngay: `part` là `quota` (hạn mức), `chats` (video, yêu cầu) hoặc `all` (từ 0.56.0) |
 
 ## Theo dõi hạn mức (từ 0.56.0)
@@ -45,15 +45,15 @@ Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng 
 Màn **Quản lý tài khoản** có ba cột cho tài khoản Muse và một dòng ở cột Cookie:
 
 - **Hạn mức**: còn bao nhiêu phần trăm tuần, còn bao nhiêu token bổ sung, ngày đặt lại, giờ đọc. Thanh tuần vàng là còn dưới 20%, đỏ là đã hết tuần (dù còn bổ sung); thanh bổ sung cũng đỏ khi hết cả hai.
-- **Video**: số video Muse gửi trong mọi khung chat (Main chat và chat phụ) từ 0 giờ hôm nay, dù anh hay AI yêu cầu, kể cả video Muse tự gửi; kèm giờ cập nhật.
+- **Video hôm nay**: `số video / tổng độ dài` (phút:giây), ví dụ `2 / 0:06`. Đếm video Muse gửi trong mọi khung chat (Main chat và chat phụ) từ 0 giờ hôm nay, dù anh hay AI yêu cầu, kể cả video Muse tự gửi; kèm giờ cập nhật. Dấu `+` (`2 / 0:12+`) nghĩa là còn video chưa đọc được độ dài, tổng thật dài hơn; `?` là chưa rõ độ dài video nào.
 - **Tác vụ**: số yêu cầu tạo video hôm nay và bao nhiêu yêu cầu đã có video. Muse hỏi lại rồi anh trả lời vẫn là một yêu cầu; Muse từ chối thì vẫn tính yêu cầu, không có video; gửi lại là yêu cầu mới. Tabby nhận ra yêu cầu qua chữ trong tin (tiếng Việt, tiếng Anh) hoặc vì Muse trả lời bằng video, nên có thể lệch ở tin viết khác thường.
 - **Cookie**: "Cookie tốt" hoặc "Hết đăng nhập". Bấm số cookie vẫn mở hộp Cookie.
 
 Tabby đọc ở trang ẩn dùng đúng phiên và proxy của tài khoản, tối đa 3 trang cùng lúc, đọc xong là đóng, chỉ xem, không lưu chữ trong chat:
 
 - **Mở app**: đọc mọi tài khoản Muse, tài khoản đang xem trước, rồi đang chạy, rồi phần còn lại.
-- **Đang xem hoặc đang chạy**: đọc lại Video, Tác vụ mỗi 5 phút, hạn mức mỗi 30 phút.
-- **Bấm tay**: chuột phải › **Đọc lại “Video” và “Tác vụ”**, hoặc **Đọc lại hạn mức**.
+- **Đang xem hoặc đang chạy**: đọc lại Video hôm nay, Tác vụ mỗi 5 phút, hạn mức mỗi 30 phút.
+- **Bấm tay**: chuột phải › **Đọc lại “Video hôm nay” và “Tác vụ”**, hoặc **Đọc lại hạn mức**.
 
 Danh sách chat của Muse không ghi giờ, nên Tabby mở từng chat phụ từ trên xuống và dừng khi gặp vài chat liền nhau không có gì mới; chat nằm sâu bên dưới có thể bị sót. Đọc được Main chat mà hỏng ở chat phụ thì cột vẫn hiện số và ghi "Chưa đủ chat phụ". Lần đọc hỏng thì thử lại sau 2 phút, tối đa 3 lần, giữ số cũ và ghi rõ.
 

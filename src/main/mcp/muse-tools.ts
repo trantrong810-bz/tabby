@@ -32,6 +32,8 @@ const agentUsage = (u: MuseUsage) => {
       u.error === 'signedOut' ? false : u.error === null && u.readAt !== null ? true : null,
     ...(u.error === null ? {} : { last_read_error: u.error }),
     videos_today: known ? u.videosToday : null,
+    video_seconds_today: known ? u.videoSecondsToday : null,
+    ...(known && u.videosWithoutLength > 0 ? { videos_without_length: u.videosWithoutLength } : {}),
     video_requests_today: known ? u.requestsToday : null,
     video_requests_with_video: known ? u.requestsWithVideo : null,
     chats_read_at: u.chatsReadAt,
@@ -50,7 +52,7 @@ export const MUSE_TOOLS: ToolDef[] = [
   {
     name: 'get_muse_usage',
     description:
-      'Saved usage of muse.ai accounts: weekly limit left (%), its reset date, additional tokens left, and today (since midnight, all chats of the account, made by the user or by you): videos sent by Muse, video requests, and how many requests got a video. Use it to pick an account that can still generate. null = not known. read_at and chats_read_at say how old the numbers are, chats_read_error that the last count failed, or is new but misses some side chats (partial); refresh_muse_usage reads them again.',
+      'Saved usage of muse.ai accounts: weekly limit left (%), its reset date, additional tokens left, and today (since midnight, all chats of the account, made by the user or by you): videos sent by Muse, their total length in seconds (without the videos_without_length ones, whose length could not be read), video requests, and how many requests got a video. Use it to pick an account that can still generate. null = not known. read_at and chats_read_at say how old the numbers are, chats_read_error that the last count failed, or is new but misses some side chats (partial); refresh_muse_usage reads them again.',
     input: { account_id: id.optional() },
     run: (a, d) => {
       if (a.account_id !== undefined) {

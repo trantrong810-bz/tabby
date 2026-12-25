@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.65.0 — 2026-12-26
+
+### Developer
+
+- feat(ui): videos today show count / total length (`muse_messages.seconds`), quota cell shows the used part, `ColumnTip`
+- feat(mcp): `get_muse_usage` returns `video_seconds_today` and `videos_without_length`
+- fix(main): `muse-reader` and `muse-parse` understand Muse pages in Vietnamese
+
+### Commits
+
+#### Features
+
+- b021613 feat(ui): show the total length of today's muse videos and the used limits
+
+#### Fixes
+
+- d33a3f3 fix(main): read the limits of a muse page in vietnamese
+
 ## 0.64.0 — 2026-12-25
 
 ### Developer

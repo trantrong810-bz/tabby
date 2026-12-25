@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { describe, expect, it } from 'vitest'
@@ -17,20 +18,22 @@ const bar = (name: string): HTMLElement => screen.getByRole('meter', { name })
 const fill = (name: string): string => (bar(name).firstElementChild as HTMLElement).style.width
 
 describe('MuseQuotaCell', () => {
-  it('shows what is left of both limits, the reset date and the time of the read', async () => {
+  it('shows how much of the week is used, the additional tokens left, the reset date and the time of the read', async () => {
     const root = await show(<MuseQuotaCell usage={museUsage()} now={now} />)
-    expect(root.textContent).toContain('còn 64%')
-    expect(root.textContent).toContain('còn 570,2 triệu')
+    expect(root.textContent).toContain('đã dùng 36%')
+    expect(root.textContent).toContain('còn 570,2 triệu token')
+    expect(root.textContent).not.toContain('43%')
     expect(root.textContent).toContain('Đặt lại 31/12 · đọc 14:20')
-    expect(bar('Tuần').getAttribute('aria-valuenow')).toBe('64')
+    expect(bar('Tuần').getAttribute('aria-valuenow')).toBe('36')
     expect(bar('Tuần').className).toBe('muse-bar')
-    expect(fill('Tuần')).toBe('64%')
+    expect(fill('Tuần')).toBe('36%')
     expect(bar('Bổ sung').className).toBe('muse-bar extra')
-    expect(fill('Bổ sung')).toBe('57%')
+    expect(fill('Bổ sung')).toBe('43%')
+    expect(bar('Bổ sung').getAttribute('aria-valuenow')).toBe('43')
     expect(root.querySelector('.muse-old')).toBeNull()
   })
 
-  it('less than 20% of the week left: yellow', async () => {
+  it('more than 80% of the week used: yellow', async () => {
     await show(<MuseQuotaCell usage={museUsage({ quota: { ...quota, weekUsed: 85 } })} now={now} />)
     expect(bar('Tuần').className).toBe('muse-bar week-low')
   })
@@ -38,9 +41,9 @@ describe('MuseQuotaCell', () => {
     const usage = museUsage({ quota: { ...quota, weekUsed: 100 } })
     const root = await show(<MuseQuotaCell usage={usage} now={now} />)
     expect(bar('Tuần').className).toBe('muse-bar used-up')
-    expect(bar('Tuần').getAttribute('aria-valuenow')).toBe('0')
+    expect(bar('Tuần').getAttribute('aria-valuenow')).toBe('100')
     expect(fill('Tuần')).toBe('100%')
-    expect(root.querySelector('.muse-value.used-up')?.textContent).toBe('Hết')
+    expect(root.querySelector('.muse-value.used-up')?.textContent).toBe('đã dùng 100%')
     expect(bar('Bổ sung').className).toBe('muse-bar extra')
   })
 
@@ -50,9 +53,48 @@ describe('MuseQuotaCell', () => {
     expect(bar('Tuần').className).toBe('muse-bar used-up')
     expect(bar('Bổ sung').className).toBe('muse-bar used-up')
     expect([...root.querySelectorAll('.muse-value.used-up')].map((e) => e.textContent)).toEqual([
-      'Hết',
-      'Hết',
+      'đã dùng 100%',
+      'còn 0 token',
     ])
+  })
+
+  it('shows the details of the additional tokens while they are hovered', async () => {
+    const root = await show(<MuseQuotaCell usage={museUsage()} now={now} />)
+    const user = userEvent.setup()
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    await user.hover(screen.getByText('còn 570,2 triệu token'))
+    expect(screen.getByRole('tooltip').textContent).toBe('Đã dùng 43% (còn 570,2 triệu token)')
+    await user.unhover(root.querySelector('.muse-extra')!)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    await user.hover(screen.getByText('đã dùng 36%'))
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(bar('Bổ sung').getAttribute('aria-valuetext')).toBe(
+      'Đã dùng 43% (còn 570,2 triệu token)',
+    )
+  })
+
+  it('shows only the half it knows of the additional tokens, without details', async () => {
+    const user = userEvent.setup()
+    const usage = museUsage({ quota: { ...quota, extraLeft: null } })
+    await show(<MuseQuotaCell usage={usage} now={now} />)
+    await user.hover(screen.getByText('đã dùng 43%'))
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    cleanup()
+    const left = museUsage({ quota: { ...quota, extraUsed: null } })
+    await show(<MuseQuotaCell usage={left} now={now} />)
+    await user.hover(screen.getByText('còn 570,2 triệu token'))
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(fill('Bổ sung')).toBe('0%')
+  })
+
+  it.each([
+    [0, 'đã dùng 0%'],
+    [0.4, 'đã dùng <1%'],
+    [99.7, 'đã dùng 99%'],
+    [100, 'đã dùng 100%'],
+  ])('%s%% of the week used', async (weekUsed, text) => {
+    await show(<MuseQuotaCell usage={museUsage({ quota: { ...quota, weekUsed } })} now={now} />)
+    expect(screen.getByText(text)).toBeTruthy()
   })
 
   it('no additional tokens: says so with an empty bar', async () => {
@@ -73,7 +115,7 @@ describe('MuseQuotaCell', () => {
   it('explains a page that could not be read or loaded, keeping the old numbers', async () => {
     const usage = museUsage({ error: 'unreadable' })
     const root = await show(<MuseQuotaCell usage={usage} now={now} />)
-    expect(root.textContent).toContain('còn 64%')
+    expect(root.textContent).toContain('đã dùng 36%')
     expect(root.textContent).toContain('Không đọc được trang Muse')
     expect(root.firstElementChild!.getAttribute('title')).toBe('Số cũ, đọc 14:20')
   })
@@ -92,7 +134,7 @@ describe('MuseQuotaCell', () => {
 
   it('says it is reading, with or without numbers', async () => {
     const root = await show(<MuseQuotaCell usage={museUsage({ reading: true })} now={now} />)
-    expect(root.textContent).toContain('còn 64%')
+    expect(root.textContent).toContain('đã dùng 36%')
     expect(root.textContent).toContain('Đang đọc…')
     expect(root.textContent).not.toContain('Đặt lại')
     const first = museUsage({ quota: null, readAt: null, reading: true })
@@ -127,23 +169,28 @@ describe.each([
 })
 
 describe('MuseVideosCell', () => {
-  it('shows the videos of today and when they were counted', async () => {
+  it('shows the videos of today, their total length and when they were counted', async () => {
     const root = await show(<MuseVideosCell usage={museUsage()} now={now} />)
-    expect(root.querySelector('strong')?.textContent).toBe('12 video hôm nay')
+    expect(root.querySelector('strong')?.textContent).toBe('12 / 1:05')
     expect([...root.querySelectorAll('.muse-note')].map((e) => e.textContent)).toEqual([
       'cập nhật 14:30',
     ])
     expect(root.firstElementChild!.getAttribute('title')).toContain('khung chat')
   })
+  it('says how many videos have no known length', async () => {
+    const usage = museUsage({ videosToday: 2, videoSecondsToday: 12, videosWithoutLength: 1 })
+    const root = await show(<MuseVideosCell usage={usage} now={now} />)
+    expect(root.textContent).toBe('2 / 0:12+1 video chưa rõ độ dàicập nhật 14:30')
+  })
   it('says it is reading, keeping the count', async () => {
     const usage = museUsage({ chatsReading: true, chatsError: 'offline' })
     const root = await show(<MuseVideosCell usage={usage} now={now} />)
-    expect(root.textContent).toBe('12 video hôm nayĐang đọc…')
+    expect(root.textContent).toBe('12 / 1:05Đang đọc…')
   })
   it('says why the last read failed, keeping the count and its time', async () => {
     const usage = museUsage({ chatsError: 'unreadable' })
     const root = await show(<MuseVideosCell usage={usage} now={now} />)
-    expect(root.textContent).toContain('12 video hôm nay')
+    expect(root.textContent).toContain('12 / 1:05')
     expect(root.textContent).toContain('cập nhật 14:30')
     expect(root.querySelector('.muse-note.muse-unread')?.textContent).toBe(
       'Không đọc được khung chat',
@@ -153,7 +200,7 @@ describe('MuseVideosCell', () => {
     const root = await show(
       <MuseVideosCell usage={museUsage({ chatsError: 'partial' })} now={now} />,
     )
-    expect(root.textContent).toBe('12 video hôm naycập nhật 14:30Chưa đủ chat phụ')
+    expect(root.textContent).toBe('12 / 1:05cập nhật 14:30Chưa đủ chat phụ')
     expect(root.querySelector('.muse-old')).toBeNull()
   })
 })

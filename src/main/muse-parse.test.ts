@@ -77,3 +77,44 @@ describe('parseQuota', () => {
     expect(parseQuota([{ ...week, text: 'Weekly limit', percent: null }], now)).toBeNull()
   })
 })
+
+describe('a page in Vietnamese', () => {
+  const week = 'Gói miễn phí Giới hạn hàng tuần sẽ đặt lại vào 28 tháng 12 Đã dùng 36%'
+  const extra = 'Token bổ sung Không bao giờ hết hạn Đã dùng 2% (còn 1,9 tỷ token)'
+
+  it('gives the same numbers as the English one', () => {
+    const quota = { weekUsed: 36, weekResetsOn: '2026-12-28', extraUsed: 2, extraLeft: 1.9e9 }
+    const bars = [
+      { name: 'Gói miễn phí', text: week, percent: 0 },
+      { name: 'Token bổ sung', text: extra, percent: 0 },
+    ]
+    expect(parseQuota(bars, now)).toEqual(quota)
+    expect(parseQuota([bars[1]!, bars[0]!], now)).toEqual(quota)
+    const nfd = bars.map((b) => ({
+      ...b,
+      name: b.name.normalize('NFD'),
+      text: b.text.normalize('NFD'),
+    }))
+    expect(parseQuota(nfd, now)).toEqual(quota)
+  })
+
+  it.each([
+    ['còn 2 tỷ token', 2e9],
+    ['còn 1.9 tỷ token', 1.9e9],
+    ['còn 570,2 triệu token', 570_200_000],
+    ['còn 12 nghìn token', 12_000],
+    ['còn 1.234 token', 1234],
+    ['còn 0 token', 0],
+  ])('tokens: %s', (text, want) => expect(parseTokens(text)).toBeCloseTo(want))
+
+  it.each([
+    ['sẽ đặt lại vào 28 tháng 12', '2026-12-28'],
+    ['sẽ đặt lại vào 2 tháng 1', '2027-01-02'],
+    ['sẽ đặt lại vào 2 tháng 1, 2027', '2027-01-02'],
+    ['đặt lại vào 28 thg 12', '2026-12-28'],
+    ['sẽ đặt lại vào hôm nay', '2026-12-25'],
+    ['sẽ đặt lại vào ngày mai', '2026-12-26'],
+    ['sẽ đặt lại vào 31 tháng 2', null],
+    ['28 tháng 12', null],
+  ])('reset date: %s', (text, want) => expect(parseResetDate(text, now)).toBe(want))
+})

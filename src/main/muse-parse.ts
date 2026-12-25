@@ -8,13 +8,35 @@ export interface UsageBar {
   percent: number | null
 }
 
-const TOKEN_UNITS: Record<string, number> = { '': 1, K: 1e3, M: 1e6, B: 1e9, T: 1e12 }
+const TOKEN_UNITS: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9, t: 1e12 }
+const VI_TOKEN_UNITS: Record<string, number> = { nghìn: 1e3, triệu: 1e6, tỷ: 1e9, tỉ: 1e9 }
+
+function norm(text: string): string {
+  return text.normalize('NFC').toLowerCase()
+}
 
 export function parseTokens(text: string): number | null {
-  const match = /(\d[\d,]*(?:\.\d+)?)\s*([kmbt])?\s*tokens?\b/i.exec(text)
+  const match = /(\d[\d.,]*)\s*(nghìn|triệu|tỷ|tỉ|[kmbt])?\s*tokens?(?![\p{L}\p{N}])/u.exec(
+    norm(text),
+  )
   if (!match) return null
-  const value = Number(match[1]!.replace(/,/g, ''))
-  const unit = TOKEN_UNITS[(match[2] ?? '').toUpperCase()] ?? 1
+  const raw = match[1]!
+  const unitRaw = match[2]
+  const viUnit = unitRaw !== undefined && unitRaw in VI_TOKEN_UNITS
+  let value: number
+  if (viUnit) {
+    value = Number(raw.replace(/,/g, '.'))
+  } else if (unitRaw !== undefined) {
+    value = Number(raw.replace(/,/g, ''))
+  } else {
+    value = Number(raw.replace(/([.,])(?=\d{3}(?!\d))/g, '').replace(/,/g, '.'))
+  }
+  if (!Number.isFinite(value)) return null
+  const unit = viUnit
+    ? (VI_TOKEN_UNITS[unitRaw] ?? 1)
+    : unitRaw === undefined
+      ? 1
+      : (TOKEN_UNITS[unitRaw] ?? 1)
   return value * unit
 }
 
@@ -59,52 +81,79 @@ function localDay(year: number, month: number, day: number): string | null {
   return `${year}-${pad2(month)}-${pad2(day)}`
 }
 
-export function parseResetDate(text: string, now: Date): string | null {
-  const marker = /\bresets\b/i.exec(text)
-  if (!marker) return null
-  const part = text.slice(marker.index + marker[0].length)
+function relativeDay(now: Date, offset: number): string {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+}
 
-  if (/\btoday\b/i.test(part)) {
-    return localDay(now.getFullYear(), now.getMonth() + 1, now.getDate())
-  }
-  if (/\btomorrow\b/i.test(part)) {
-    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-    return localDay(next.getFullYear(), next.getMonth() + 1, next.getDate())
-  }
-
-  const match = /\b([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(\d{4}))?\b/i.exec(part)
-  if (!match) return null
-  const month = MONTHS[match[1]!.toLowerCase()]
-  if (month === undefined) return null
-  const day = Number(match[2])
-
-  if (match[3] !== undefined) return localDay(Number(match[3]), month, day)
-
-  const year = now.getFullYear()
-  const sameYear = localDay(year, month, day)
+function resolveDate(month: number, day: number, year: number | null, now: Date): string | null {
+  if (year !== null) return localDay(year, month, day)
+  const current = now.getFullYear()
+  const sameYear = localDay(current, month, day)
   if (!sameYear) return null
-  const today = new Date(year, now.getMonth(), now.getDate()).getTime()
-  const candidate = new Date(year, month - 1, day).getTime()
-  if (Math.round((today - candidate) / DAY_MS) > 7) return localDay(year + 1, month, day)
+  const today = new Date(current, now.getMonth(), now.getDate()).getTime()
+  const candidate = new Date(current, month - 1, day).getTime()
+  if (Math.round((today - candidate) / DAY_MS) > 7) return localDay(current + 1, month, day)
   return sameYear
 }
 
+const RESET_MARKER = /\bresets\b|(?<![\p{L}\p{N}])đặt\s+lại(?![\p{L}\p{N}])/u
+
+function parseEnglishReset(part: string, now: Date): string | null {
+  if (/\btoday\b/.test(part)) return relativeDay(now, 0)
+  if (/\btomorrow\b/.test(part)) return relativeDay(now, 1)
+  const match = /\b([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(\d{4}))?\b/.exec(part)
+  if (!match) return null
+  const month = MONTHS[match[1]!]
+  if (month === undefined) return null
+  return resolveDate(month, Number(match[2]), match[3] ? Number(match[3]) : null, now)
+}
+
+function parseVietnameseReset(part: string, now: Date): string | null {
+  if (/(?<![\p{L}\p{N}])hôm nay(?![\p{L}\p{N}])/u.test(part)) return relativeDay(now, 0)
+  if (/(?<![\p{L}\p{N}])ngày mai(?![\p{L}\p{N}])/u.test(part)) return relativeDay(now, 1)
+  const match =
+    /(?<![\p{L}\p{N}])(\d{1,2})\s*(?:tháng|thg)\s*(\d{1,2})(?![\p{L}\p{N}])(?:\s*,?\s*(\d{4}))?/u.exec(
+      part,
+    )
+  if (!match) return null
+  const year = match[3] ? Number(match[3]) : null
+  return resolveDate(Number(match[2]), Number(match[1]), year, now)
+}
+
+export function parseResetDate(text: string, now: Date): string | null {
+  const normalized = norm(text)
+  const marker = RESET_MARKER.exec(normalized)
+  if (!marker) return null
+  const part = normalized.slice(marker.index + marker[0].length)
+  return marker[0].startsWith('đ') ? parseVietnameseReset(part, now) : parseEnglishReset(part, now)
+}
+
+const PERCENT_BEFORE_RE = /(?<![\p{L}\p{N}])(\d+(?:[.,]\d+)?)\s*%\s*used/u
+const PERCENT_AFTER_RE = /(?<![\p{L}\p{N}])đã\s+dùng\s*(\d+(?:[.,]\d+)?)\s*%/u
+
 function barPercent(bar: UsageBar): number | null {
-  const match = /(\d+(?:\.\d+)?)\s*%\s*used/i.exec(bar.text)
-  const raw = match ? Number(match[1]) : bar.percent
+  const text = norm(bar.text)
+  const match = PERCENT_BEFORE_RE.exec(text) ?? PERCENT_AFTER_RE.exec(text)
+  const raw = match ? Number(match[1]!.replace(',', '.')) : bar.percent
   if (raw === null || Number.isNaN(raw)) return null
   return Math.min(100, Math.max(0, raw))
 }
 
+const WEEK_RE = /(?<![\p{L}\p{N}])(?:weekly|hàng tuần)(?![\p{L}\p{N}])/u
+const EXTRA_RE = /(?<![\p{L}\p{N}])(?:additional|bổ sung)(?![\p{L}\p{N}])/u
+
+function hasLabel(bar: UsageBar, pattern: RegExp): boolean {
+  return pattern.test(norm(bar.name)) || pattern.test(norm(bar.text))
+}
+
 export function parseQuota(bars: readonly UsageBar[], now: Date): MuseQuota | null {
-  const week = bars.find((bar) => /weekly/i.test(bar.text))
+  const week = bars.find((bar) => hasLabel(bar, WEEK_RE))
   if (!week) return null
   const weekUsed = barPercent(week)
   if (weekUsed === null) return null
 
-  const extra = bars.find(
-    (bar) => bar !== week && (/additional/i.test(bar.name) || /additional/i.test(bar.text)),
-  )
+  const extra = bars.find((bar) => bar !== week && hasLabel(bar, EXTRA_RE))
   return {
     weekUsed,
     weekResetsOn: parseResetDate(week.text, now),

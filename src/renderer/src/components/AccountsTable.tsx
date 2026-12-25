@@ -1,5 +1,13 @@
 import { proxyOptions, typeOptions } from './icon-options'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountColumnKey, AccountType, ProxyServer } from '../../../shared/types'
 import { MUSE_COLUMN_KEYS } from '../../../shared/account-columns'
@@ -17,6 +25,7 @@ import { rowLayout, visibleRows } from '../row-layout'
 import { MUSE_ROW_HEIGHT, TABLE_ROW_HEIGHT, useRowTable } from '../hooks/useRowTable'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { CellEditor } from './CellEditor'
+import { ColumnTip } from './ColumnTip'
 import { EmptyState } from './EmptyState'
 import { InfoTip } from './InfoTip'
 import { ProxyDot } from './ProxyDot'
@@ -97,6 +106,9 @@ export function AccountsTable({
   const scrollRef = useRef<HTMLDivElement>(null)
   const [range, setRange] = useState<{ start: number; end: number } | null>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  // Chú thích cột Video hôm nay: hiện khi rê chuột vào ô tiêu đề hoặc focus nút bên trong.
+  const videosTipId = useId()
+  const [videosTipOpen, setVideosTipOpen] = useState(false)
   const pick = (ids: Iterable<number>): Account[] => {
     const set = new Set(ids)
     return accounts.filter((a) => set.has(a.id))
@@ -472,9 +484,17 @@ export function AccountsTable({
                 className={`col-head${numeric(key) ? ' num' : ''}${key === 'id' ? ' col-id' : ''}${key === 'alwaysOn' || key === 'mcp' ? ' col-check' : ''}`}
                 style={sizeStyle(key)}
                 onClick={() => onSort(key)}
+                onMouseEnter={key === 'museVideos' ? () => setVideosTipOpen(true) : undefined}
+                onMouseLeave={key === 'museVideos' ? () => setVideosTipOpen(false) : undefined}
+                onFocus={key === 'museVideos' ? () => setVideosTipOpen(true) : undefined}
+                onBlur={key === 'museVideos' ? () => setVideosTipOpen(false) : undefined}
               >
                 {/* Bấm cả ô tiêu đề là sắp xếp; nút để dùng bằng bàn phím (click nổi lên ô). */}
-                <button type="button" className="table-sort">
+                <button
+                  type="button"
+                  className="table-sort"
+                  aria-describedby={key === 'museVideos' && videosTipOpen ? videosTipId : undefined}
+                >
                   {t(`accounts.col.${key}`)}
                   {sort?.key === key && (
                     <span aria-hidden="true">{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>
@@ -482,6 +502,13 @@ export function AccountsTable({
                 </button>
                 {key === 'mcp' && (
                   <InfoTip label={t('accounts.mcpInfoLabel')} text={t('accounts.mcpInfo')} />
+                )}
+                {key === 'museVideos' && videosTipOpen && (
+                  <ColumnTip
+                    id={videosTipId}
+                    text={t('muse.videosHead')}
+                    onClose={() => setVideosTipOpen(false)}
+                  />
                 )}
                 {onResize && (
                   <span

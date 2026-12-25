@@ -29,6 +29,8 @@ describe('MuseStore', () => {
       readAt: null,
       error: null,
       videosToday: 0,
+      videoSecondsToday: 0,
+      videosWithoutLength: 0,
       requestsToday: 0,
       requestsWithVideo: 0,
       chatsReadAt: null,
@@ -77,6 +79,23 @@ describe('MuseStore', () => {
     expect(store.chats(id)).toEqual({
       main: [msg('1', 'ask'), msg('2', 'video', 2)],
       x: [msg('3', 'ask'), msg('4', 'refusal')],
+    })
+  })
+
+  it('keeps the length of the videos, and tells which are not known', () => {
+    const long: MuseMessage = { ...msg('1', 'video', 2), seconds: 65 }
+    store.saveChats(id, [
+      { id: 'main', messages: [long, msg('2', 'video', 1)] },
+      { id: 'x', messages: [{ ...msg('3', 'video', 1), seconds: 3 }] },
+    ])
+    expect(store.usage(id)).toMatchObject({
+      videosToday: 4,
+      videoSecondsToday: 68,
+      videosWithoutLength: 1,
+    })
+    expect(store.chats(id)).toEqual({
+      main: [long, msg('2', 'video', 1)],
+      x: [{ ...msg('3', 'video', 1), seconds: 3 }],
     })
   })
 

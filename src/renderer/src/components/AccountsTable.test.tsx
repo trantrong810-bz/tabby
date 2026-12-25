@@ -420,6 +420,28 @@ describe('AccountsTable, Muse accounts', () => {
     expect(row(13).className).toBe('')
   })
 
+  it('explains the Video column while its header is hovered or focused', async () => {
+    const { user, onSort } = await setup({ columns: ['id', 'museVideos'], muse, appliesTo })
+    const head = screen.getByRole('columnheader', { name: /Video hôm nay/ })
+    const button = within(head).getByRole('button', { name: 'Video hôm nay' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    await user.hover(head)
+    const tip = screen.getByRole('tooltip')
+    expect(tip.textContent).toBe('Số video hôm nay / Tổng độ dài các video')
+    expect(tip.className).toBe('info-tip-bubble')
+    expect(button.getAttribute('aria-describedby')).toBe(tip.id)
+    await user.unhover(head)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    act(() => button.focus())
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    await user.hover(screen.getByRole('columnheader', { name: /ID/ }))
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    await user.click(head)
+    expect(onSort).toHaveBeenCalledWith('museVideos')
+  })
+
   it('keeps the cookie count as the button that opens the cookie dialog', async () => {
     const onOpenCookies = vi.fn()
     const { user } = await setup({

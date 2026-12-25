@@ -3,17 +3,23 @@
 /** ask: xin tạo video; say: tin khác của người dùng; các loại sau là tin của Muse. */
 export type MuseMessageKind = 'ask' | 'say' | 'video' | 'question' | 'refusal' | 'reply'
 
-/** Một tin đã hiểu. KHÔNG chứa chữ của tin. `videos`: số video trong tin (0 nếu không phải 'video'). */
+/**
+ * Một tin đã hiểu. KHÔNG chứa chữ của tin. `videos`: số video trong tin (0 nếu không phải 'video').
+ * `seconds`: tổng độ dài (giây) các video trong tin; không có = chưa biết.
+ */
 export interface MuseMessage {
   id: string
   kind: MuseMessageKind
   videos: number
+  seconds?: number
 }
 
 export interface ChatCount {
   videos: number
   requests: number
   withVideo: number
+  seconds: number
+  withoutLength: number
 }
 
 const VERBS =
@@ -81,7 +87,13 @@ export function classifyMessage(
 }
 
 export function countChat(messages: readonly MuseMessage[]): ChatCount {
-  const count: ChatCount = { videos: 0, requests: 0, withVideo: 0 }
+  const count: ChatCount = {
+    videos: 0,
+    requests: 0,
+    withVideo: 0,
+    seconds: 0,
+    withoutLength: 0,
+  }
   let current: 'none' | 'open' | 'refused' | 'done' = 'none'
   let asked = false
   let said = false
@@ -115,6 +127,11 @@ export function countChat(messages: readonly MuseMessage[]): ChatCount {
         break
       case 'video':
         count.videos += message.videos
+        if (message.seconds === undefined) {
+          count.withoutLength += message.videos
+        } else {
+          count.seconds += message.seconds
+        }
         if (current === 'open') {
           count.withVideo += 1
           current = 'done'
