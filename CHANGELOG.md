@@ -1,18 +1,5 @@
 # Changelog
 
-## 0.64.0 — 2026-12-25
-
-### Developer
-
-- Add shared `ProxyDot` component and `PROXY_STATUS_KEYS`; use it in the accounts and proxies tables, filter chips, import duplicates, picker and select options
-- `ui-patterns.test.ts` rejects hand-written `proxy-dot` spans outside `ProxyDot`
-
-### Commits
-
-#### Features
-
-- 54eeaa1 feat(proxy): show the status dot before every proxy name
-
 ## 0.63.1 — 2026-12-25
 
 Release: urgent
