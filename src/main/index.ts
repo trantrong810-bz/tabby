@@ -22,8 +22,11 @@ import { freemem, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
+import { ActivityLog } from './activity-log'
+import { createActivityRecorder } from './activity-recorder'
 import { registerIpc, type BlankController, type LifecycleController } from './ipc'
 import {
+  addCreatedColumnOnce,
   addMcpColumnOnce,
   addMuseColumnsOnce,
   addProxyColumnOnce,
@@ -172,7 +175,11 @@ void app.whenReady().then(() => {
   const db = openDatabase(dbPath)
   /** Ngôn ngữ giao diện do renderer báo (app:setLanguage): trang lỗi proxy, tên gợi nhớ tự điền. */
   let uiLanguage: 'vi' | 'en' = 'vi'
-  const repo = createRepository(db, { nicknames: () => ANIMAL_NAMES[uiLanguage] })
+  const plainRepo = createRepository(db, { nicknames: () => ANIMAL_NAMES[uiLanguage] })
+  // Chuông thông báo (docs/plans/chuong-thong-bao.md): ghi khi IPC (Bạn) hoặc MCP (AI) đổi dữ liệu.
+  const activityLog = new ActivityLog(db, () => publishActivity())
+  const activityRecorder = createActivityRecorder({ log: activityLog, repo: plainRepo })
+  const repo = activityRecorder.repo
   const pageHistory = createPageHistory(db)
   const partitionCleaner = createPartitionCleaner({
     fromPartition: (partition) => session.fromPartition(partition),
@@ -465,6 +472,9 @@ void app.whenReady().then(() => {
     const proxyId = blanks.get(browserId)?.proxyId ?? null
     return proxyStore?.list().find((p) => p.id === proxyId) ?? null
   }
+  const publishActivity = (): void => {
+    if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.activityChanged)
+  }
   const publishProxies = (): void => {
     if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.proxiesChanged)
   }
@@ -668,6 +678,7 @@ void app.whenReady().then(() => {
   const pruneAudit = (): void => {
     try {
       audit.prune()
+      activityLog.prune()
     } catch (err) {
       console.error('[mcp] audit prune failed', err)
     }
@@ -737,6 +748,10 @@ void app.whenReady().then(() => {
     (key, value) => settings.set(key, value),
   )
   addMcpColumnOnce(
+    (key) => settings.get(key),
+    (key, value) => settings.set(key, value),
+  )
+  addCreatedColumnOnce(
     (key) => settings.get(key),
     (key, value) => settings.set(key, value),
   )
@@ -940,8 +955,9 @@ void app.whenReady().then(() => {
       security.setSecrets(accountId, { password })
     },
     discardAccount: (accountId) => {
-      repo.removeAccount(accountId)
-      repo.purgeAccounts([accountId])
+      plainRepo.removeAccount(accountId)
+      plainRepo.purgeAccounts([accountId])
+      activityLog.forget(accountId)
     },
     importCookies: (uid, records) => cookieEditor.importRecords(uid, records),
     readImportFile: async () => {
@@ -987,7 +1003,7 @@ void app.whenReady().then(() => {
       if (account.alwaysOn) tabs.ensureRunning(account.id)
     },
   }
-  const proxyService = createProxyService({
+  const plainProxyService = createProxyService({
     store: proxies,
     manager,
     dropFromBlanks: (ids) => {
@@ -1021,6 +1037,7 @@ void app.whenReady().then(() => {
     retryAfterMs: () => vault.retryAfterMs(),
     publish: publishProxies,
   })
+  const proxyService = activityRecorder.proxies(plainProxyService)
   const blankController: BlankController = {
     open: (typeId) => {
       if (!repo.listAccountTypes().some((t) => t.id === typeId)) throw new NotFoundError()
@@ -1156,6 +1173,10 @@ void app.whenReady().then(() => {
       fs: { realpath, stat },
     }),
     downloads: () => downloads.list(),
+    history: {
+      list: (query) => activityLog.list(query),
+      asAi: (fn) => activityRecorder.runAs('ai', fn),
+    },
     manage: {
       updateAccounts: (ids, patch) => {
         const changed = repo.updateAccounts(ids, patch)
@@ -1165,13 +1186,21 @@ void app.whenReady().then(() => {
         return changed
       },
       refreshTypeIcon: (typeId) => typeIcons?.refresh(typeId),
-      setSecrets: (accountId, patch) => void security.setSecrets(accountId, patch),
-      importCookies: (browserId, records) => cookieEditor.importRecords(uidOf(browserId), records),
+      setSecrets: (accountId, patch) => {
+        security.setSecrets(accountId, patch)
+        activityRecorder.secretsChanged(accountId, patch)
+      },
+      importCookies: async (browserId, records) => {
+        const result = await cookieEditor.importRecords(uidOf(browserId), records)
+        activityRecorder.cookiesChanged(browserId, 'create', result.imported)
+        return result
+      },
       clearCookies: async (browserId) => {
         const uid = uidOf(browserId)
         const count = await cookieEditor.remove(uid, await cookieEditor.list(uid))
         // Không để lại bản hoàn tác: người dùng không thấy lần xóa này ở hộp Cookie.
         cookieEditor.forgetRemoved()
+        activityRecorder.cookiesChanged(browserId, 'delete', count)
         return count
       },
       openBlank: (typeId) => blankController.open(typeId),
@@ -1222,7 +1251,7 @@ void app.whenReady().then(() => {
       get: () => readAccountColumns((key) => settings.get(key)),
       set: (keys) => writeAccountColumns((key, v) => settings.set(key, v), keys),
     },
-    {
+    activityRecorder.cookies({
       counts: async (typeId) => {
         const type = repo.listAccountTypes().find((t) => t.id === typeId)
         if (!type) throw new NotFoundError()
@@ -1274,7 +1303,7 @@ void app.whenReady().then(() => {
           cookieEditor.exportText(uid, keys, format),
         )
       },
-    },
+    }),
     {
       suggest: async (accountId, text) => {
         const ses = session.fromPartition(partitionFor(uidOf(accountId)))
@@ -1340,6 +1369,14 @@ void app.whenReady().then(() => {
         wc.once('did-navigate', () => wc.removeListener('focus', keep))
         win.webContents.focus()
       },
+    },
+    {
+      list: (query) => activityLog.list(query),
+      markSeen: () => activityLog.markSeen(),
+      setRead: (ids, read) => activityLog.setRead(ids, read),
+      remove: (id) => activityLog.remove(id),
+      asUser: (fn) => activityRecorder.runAs('user', fn),
+      secretsChanged: (accountId, patch) => activityRecorder.secretsChanged(accountId, patch),
     },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).

@@ -9,6 +9,7 @@ function setup() {
   const handlers = new Map<string, Handler>()
   const repo = {
     suggestNickname: vi.fn(() => 'Cáo'),
+    touchAccounts: vi.fn(),
     fillNicknames: vi.fn(() => 0),
     listAccountTypes: vi.fn(() => []),
     createAccountType: vi.fn((input: { name: string }) => ({ id: 7, ...input }) as never),
@@ -205,6 +206,14 @@ function setup() {
   }
   const muse = { list: vi.fn(() => []), request: vi.fn() }
   const pageKeys = { find: vi.fn(), stopFind: vi.fn(), focusPage: vi.fn(), focusAddress: vi.fn() }
+  const activity = {
+    list: vi.fn(() => ({ items: [], unseen: 0 })),
+    markSeen: vi.fn(),
+    setRead: vi.fn(),
+    remove: vi.fn(),
+    secretsChanged: vi.fn(),
+    asUser: vi.fn((fn: () => unknown) => fn()) as never,
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -229,10 +238,12 @@ function setup() {
     muse,
     theme,
     pageKeys,
+    activity,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
   return {
+    activity,
     handlers,
     repo,
     tabs,
@@ -1078,5 +1089,28 @@ describe('page shortcuts and find in page', () => {
     expect(pageKeys.focusPage).not.toHaveBeenCalled()
     call(IPC.findStop, 'app://ok', true)
     expect(pageKeys.focusPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('checks notification input and runs every channel as the user', () => {
+    const { activity, call } = setup()
+    call(IPC.activityList, 'app://ok', { limit: 50, accountId: null })
+    expect(activity.list).toHaveBeenCalledWith({ limit: 50, accountId: null })
+    call(IPC.activitySetRead, 'app://ok', null, true)
+    call(IPC.activitySetRead, 'app://ok', [1, 2], false)
+    expect(activity.setRead.mock.calls).toEqual([
+      [null, true],
+      [[1, 2], false],
+    ])
+    call(IPC.activityRemove, 'app://ok', 3)
+    expect(activity.remove).toHaveBeenCalledWith(3)
+    for (const bad of [null, {}, { limit: 0, accountId: null }, { limit: 5, accountId: 'x' }])
+      expect(() => call(IPC.activityList, 'app://ok', bad)).toThrow()
+    expect(() => call(IPC.activitySetRead, 'app://ok', ['1'], true)).toThrow()
+    expect(() => call(IPC.activitySetRead, 'app://ok', null, 'yes')).toThrow()
+    expect(() => call(IPC.activityRemove, 'app://ok', 'x')).toThrow()
+    expect(() =>
+      call(IPC.activityList, 'https://evil.example', { limit: 5, accountId: null }),
+    ).toThrow()
+    expect(activity.asUser).toHaveBeenCalled()
   })
 })

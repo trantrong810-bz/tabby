@@ -1,5 +1,6 @@
 // Phần dùng chung của tool MCP: phạm vi AI được thấy, lỗi, kiểu. CHỈ CLAUDE sửa file này.
 import { z } from 'zod'
+import type { ActivityPage, ActivityQuery } from '../../shared/activity'
 import { NotFoundError, type Repository } from '../../shared/ipc-contract'
 import type {
   Account,
@@ -106,6 +107,12 @@ export interface ToolDeps {
   >
   /** Dấu hiệu AI trên giao diện và nút Dừng AI của người dùng. */
   activity: AiActivity
+  /** Nhật ký thêm, sửa, xóa của chuông thông báo. */
+  history: {
+    list(query: ActivityQuery): ActivityPage
+    /** Mọi thứ đổi trong `fn` là do AI làm. */
+    asAi<T>(fn: () => T): T
+  }
   /** Danh sách tải chung (mới nhất trước). */
   downloads(): DownloadEntry[]
   /** Để test: chờ và đồng hồ. */

@@ -1,4 +1,5 @@
 // Hợp đồng IPC giữa renderer và main. CHỈ CLAUDE sửa file này.
+import type { ActivityPage, ActivityQuery } from './activity'
 import type {
   AiActivitySnapshot,
   AiOverlayPart,
@@ -67,6 +68,11 @@ export const IPC = {
   /** Theo dõi tài khoản Muse (hạn mức, video, tác vụ) và đọc lại từ trang. */
   museList: 'muse:list',
   museRead: 'muse:read',
+  /** Chuông thông báo: việc thêm, sửa, xóa tài khoản, proxy, cookie. */
+  activityList: 'activity:list',
+  activitySeen: 'activity:seen',
+  activitySetRead: 'activity:setRead',
+  activityRemove: 'activity:remove',
   /** Main tự chép cookie vào clipboard (không tự xóa). */
   accountsCopyCookies: 'accounts:copyCookies',
   /** Như trên, lưu ra file. */
@@ -257,6 +263,8 @@ export const IPC_EVENTS = {
   cookieCountChanged: 'cookies:countChanged',
   /** Số liệu một tài khoản Muse vừa đổi (đang đọc, đọc xong, AI báo kết quả). */
   museChanged: 'muse:changed',
+  /** Có thông báo mới hoặc vừa đổi đã đọc / chưa đọc: renderer tải lại. */
+  activityChanged: 'activity:changed',
   /** Danh sách proxy đổi (kiểm tra xong, tab báo proxy lỗi): renderer tải lại. */
   proxiesChanged: 'proxies:changed',
   /** AI bắt đầu, đổi việc, xong hoặc bị dừng ở một tab. */
@@ -288,6 +296,8 @@ export interface Repository {
   /** Ném NotFoundError nếu typeId không có hoặc đã xóa. */
   createAccount(input: NewAccount): Account
   updateAccount(id: number, patch: AccountPatch): Account
+  /** Thông tin tài khoản vừa đổi ở chỗ khác (cookie): đổi "Sửa lần cuối". */
+  touchAccounts(ids: number[]): void
   /**
    * Tên con vật sẽ được điền nếu để trống tên gợi nhớ (chưa giữ chỗ). Tên hệ thống đã điền thì không
    * bao giờ dùng lại, kể cả khi tài khoản đã đổi tên hoặc xóa vĩnh viễn. '' nếu không có danh sách tên.
@@ -341,7 +351,7 @@ type PurgeKeys = 'purgeAccounts' | 'purgeAccountType' | 'emptyTrash'
 
 /** API renderer gọi qua `window.api` (preload). Giống Repository nhưng bất đồng bộ. */
 /** Chỉ main gọi (favicon tự động), giao diện không có. */
-type MainOnlyKeys = 'setAccountTypeAutoIcon' | 'updateAccounts' | 'fillNicknames'
+type MainOnlyKeys = 'setAccountTypeAutoIcon' | 'updateAccounts' | 'fillNicknames' | 'touchAccounts'
 
 export type AccApi = {
   [K in Exclude<keyof Repository, PurgeKeys | MainOnlyKeys>]: (
@@ -364,6 +374,14 @@ export type AccApi = {
   /** Cookie của tài khoản đang mở vừa đổi: số cookie mới, đếm như `getCookieCounts`. */
   onCookieCount: (listener: (accountId: number, count: number) => void) => () => void
   /** Số liệu mọi tài khoản Muse. */
+  /** Thông báo, mới nhất trước, và số trên chuông. */
+  getActivity: (query: ActivityQuery) => Promise<ActivityPage>
+  /** Vừa mở bảng thông báo: số trên chuông về 0 (chấm chưa đọc vẫn còn). */
+  markActivitySeen: () => Promise<void>
+  /** null = mọi thông báo. */
+  setActivityRead: (ids: number[] | null, read: boolean) => Promise<void>
+  removeActivity: (id: number) => Promise<void>
+  onActivityChanged: (listener: () => void) => () => void
   listMuseUsage: () => Promise<MuseUsage[]>
   /** Đọc lại hạn mức và video (lần lượt, chạy nền); kết quả tới qua `onMuseUsage`. */
   readMuseUsage: (accountIds: number[]) => Promise<void>

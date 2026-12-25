@@ -71,7 +71,9 @@ export interface AccountsScreenProps {
    */
   initialProxyId?: number | null
   /** "Chọn tất cả kết quả" ở Ctrl+K, "Tới quản lý tài khoản" ở thanh bên: tìm sẵn chữ này, bỏ mọi bộ lọc, chọn sẵn các tài khoản. */
-  initialSearch?: { text: string; ids: number[] } | null
+  initialSearch?: { text: string; ids: number[]; only?: boolean } | null
+  /** "Xem lịch sử" ở menu chuột phải. */
+  onHistory?: (account: Account) => void
   /** "Mở proxy" ở menu chuột phải: mở màn Quản lý proxy với hộp sửa proxy đó. */
   onOpenProxy?: (proxyId: number) => void
   statusFor: (id: number) => TabStatus | null
@@ -130,6 +132,7 @@ export function AccountsScreen({
   initialProxyId = null,
   initialSearch = null,
   onOpenProxy,
+  onHistory,
   statusFor,
   memoryFor,
   onOpenAccount,
@@ -195,8 +198,12 @@ export function AccountsScreen({
     ids: number[]
     scope: 'selected' | 'shown'
   } | null>(null)
-  /** "Xem tài khoản vừa nhập": chỉ hiện các tài khoản này (không nhớ khi đóng màn). */
-  const [recentIds, setRecentIds] = useState<ReadonlySet<number> | null>(null)
+  /** "Xem tài khoản vừa nhập", bấm một thông báo: chỉ hiện các tài khoản này (không nhớ khi đóng màn). */
+  const [recentIds, setRecentIds] = useState<ReadonlySet<number> | null>(() =>
+    initialSearch?.only ? new Set(initialSearch.ids) : null,
+  )
+  /** `recentIds` là từ thông báo, chưa phải vừa nhập ở màn này. */
+  const [fromNotice, setFromNotice] = useState(initialSearch?.only === true)
   /** Hộp Cookie đầy đủ mở từ cột Cookie. */
   const [cookieFor, setCookieFor] = useState<Account | null>(null)
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
@@ -804,7 +811,9 @@ export function AccountsScreen({
             )}
             {recentIds !== null && (
               <li className="chip">
-                {t('accounts.recentFilter', { count: recentIds.size })}
+                {t(fromNotice ? 'accounts.noticeFilter' : 'accounts.recentFilter', {
+                  count: recentIds.size,
+                })}
                 <button
                   type="button"
                   className="chip-remove"
@@ -879,6 +888,7 @@ export function AccountsScreen({
             isMuse,
             onDelete: trash,
             onOpenProxy,
+            onHistory,
             onExport: exportAccounts,
           })
         }
@@ -952,6 +962,7 @@ export function AccountsScreen({
           }}
           onViewImported={(ids) => {
             closeImport()
+            setFromNotice(false)
             setRecentIds(new Set(ids))
           }}
         />

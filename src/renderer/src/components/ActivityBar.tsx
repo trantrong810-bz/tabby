@@ -1,13 +1,22 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DownloadIcon, GlobeIcon, LockIcon, SettingsIcon, TableIcon, TrashIcon } from './icons'
+import {
+  BellIcon,
+  DownloadIcon,
+  GlobeIcon,
+  LockIcon,
+  SettingsIcon,
+  TableIcon,
+  TrashIcon,
+} from './icons'
 
-export type Feature = 'accounts' | 'proxies' | 'downloads' | 'trash' | 'lock' | 'settings'
+export type Feature =
+  'accounts' | 'proxies' | 'notifications' | 'downloads' | 'trash' | 'lock' | 'settings'
 
 /** Mỗi nhóm của cột tính năng có tối đa 5 icon (chủ dự án, 2026-12-20). */
 export const MAX_ICONS_PER_GROUP = 5
 /** Nhóm trên, xếp từ trên xuống; tính năng mới thêm vào đây. */
-export const TOP_FEATURES: readonly Feature[] = ['accounts', 'proxies']
+export const TOP_FEATURES: readonly Feature[] = ['accounts', 'proxies', 'notifications']
 /**
  * Nhóm dưới, dính đáy, xếp từ dưới lên theo thứ tự chủ dự án đặt: Cài đặt sát đáy, rồi Tải về,
  * Khóa, Thùng rác. Mảng này theo thứ tự từ trên xuống (thứ tự DOM).
@@ -21,12 +30,15 @@ export interface ActivityBarProps {
   activeDownloads: number
   /** false khi không dùng mã PIN: không có khóa app nên ẩn icon Khóa. Mặc định true. */
   showLock?: boolean
+  /** Số thông báo AI làm mà chưa mở chuông. Mặc định 0. */
+  unseenNotifications?: number
   onSelect: (feature: Feature) => void
 }
 
 const ICON: Record<Feature, () => ReactNode> = {
   accounts: TableIcon,
   proxies: GlobeIcon,
+  notifications: BellIcon,
   downloads: DownloadIcon,
   trash: TrashIcon,
   lock: LockIcon,
@@ -38,16 +50,24 @@ export function ActivityBar({
   active,
   activeDownloads,
   showLock = true,
+  unseenNotifications = 0,
   onSelect,
 }: ActivityBarProps) {
   const { t } = useTranslation()
 
   const button = (feature: Feature) => {
     const Icon = ICON[feature]
-    const label =
-      feature === 'downloads' && activeDownloads > 0
-        ? t('activity.downloadsCount', { count: activeDownloads })
-        : t(`activity.${feature}`)
+    const isBell = feature === 'notifications'
+    let label = t(`activity.${feature}`)
+    let badge: string | null = null
+    if (feature === 'downloads' && activeDownloads > 0) {
+      label = t('activity.downloadsCount', { count: activeDownloads })
+      badge = String(activeDownloads)
+    }
+    if (isBell && unseenNotifications > 0) {
+      label = t('activity.notificationsCount', { count: unseenNotifications })
+      badge = unseenNotifications > 99 ? '99+' : String(unseenNotifications)
+    }
     return (
       <button
         key={feature}
@@ -56,12 +76,17 @@ export function ActivityBar({
         aria-label={label}
         title={label}
         aria-current={active === feature ? 'page' : undefined}
+        aria-haspopup={isBell ? 'dialog' : undefined}
+        aria-expanded={isBell ? active === feature : undefined}
         onClick={() => onSelect(feature)}
       >
         <Icon />
-        {feature === 'downloads' && activeDownloads > 0 && (
-          <span className="activity-badge" aria-hidden="true">
-            {activeDownloads}
+        {badge !== null && (
+          <span
+            className={`activity-badge${isBell ? ' activity-badge-alert' : ''}`}
+            aria-hidden="true"
+          >
+            {badge}
           </span>
         )}
       </button>

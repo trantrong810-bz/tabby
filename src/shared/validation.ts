@@ -1,4 +1,5 @@
 // Kiểm tra dữ liệu từ renderer trước khi vào main. CHỈ CLAUDE sửa file này.
+import { ACTIVITY_MAX_LIMIT, type ActivityQuery } from './activity'
 import type {
   AiOverlayPart,
   AccountLifecyclePatch,
@@ -393,6 +394,27 @@ export function validateAuditLimit(v: unknown): number {
     throw new ValidationError('limit', 'must be an integer 1–1000')
   }
   return v
+}
+
+export function validateActivityQuery(v: unknown): ActivityQuery {
+  const q = (v ?? {}) as Record<string, unknown>
+  const { limit } = q
+  if (
+    typeof limit !== 'number' ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > ACTIVITY_MAX_LIMIT
+  )
+    throw new ValidationError('limit', `must be an integer 1–${ACTIVITY_MAX_LIMIT}`)
+  return { limit, accountId: q.accountId === null ? null : validateId(q.accountId, 'accountId') }
+}
+
+/** null = mọi thông báo. */
+export function validateActivityIds(v: unknown): number[] | null {
+  if (v === null) return null
+  if (!Array.isArray(v) || v.length === 0 || v.length > ACTIVITY_MAX_LIMIT)
+    throw new ValidationError('ids', 'must be null or a list of ids')
+  return v.map((id) => validateId(id))
 }
 
 export function validateTestTabCount(v: unknown): number {

@@ -23,6 +23,7 @@ import {
 import type { AiDoing } from './activity'
 import type { AuditRecord } from './audit'
 import { MANAGE_DATA_TOOLS, MANAGE_TOOLS } from './manage-tools'
+import { HISTORY_TOOLS } from './history-tools'
 import { MUSE_TOOLS } from './muse-tools'
 import {
   browserId,
@@ -790,7 +791,7 @@ const CORE_TOOLS: ToolDef[] = [
   },
 ]
 
-export const TOOLS: ToolDef[] = [...CORE_TOOLS, ...MANAGE_TOOLS, ...MUSE_TOOLS]
+export const TOOLS: ToolDef[] = [...CORE_TOOLS, ...MANAGE_TOOLS, ...MUSE_TOOLS, ...HISTORY_TOOLS]
 
 type CallResult = {
   content: ({ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string })[]
@@ -819,7 +820,7 @@ export async function callTool(
   try {
     if (deps.isLocked()) throw new Error(LOCKED_MESSAGE)
     const value = await deps.activity.guard(touchedBrowsers(tool.name, args, deps), () =>
-      tool.run(args, deps),
+      deps.history.asAi(() => tool.run(args, deps)),
     )
     audit({ client, tool: tool.name, args, result: 'ok' })
     if (DATA_TOOLS.has(tool.name)) onDataChanged()

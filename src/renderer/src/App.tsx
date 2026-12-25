@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { ActivityItem } from '../../shared/activity'
+import { activityDestination } from './activity-text'
+import { useActivity } from './hooks/useActivity'
+import { NotificationPanel } from './components/NotificationPanel'
+import { NotificationsScreen } from './components/NotificationsScreen'
 import type {
   Account,
   AccountType,
@@ -58,6 +63,11 @@ import { accountDisplayName, accountShortName } from '../../shared/account-name'
 
 type Modal =
   { kind: 'type'; type?: AccountType } | { kind: 'account'; typeId?: number; account?: Account }
+
+/** Số thông báo mới nhất trong bảng thả xuống; cũ hơn thì xem ở "Xem tất cả thông báo". */
+const PANEL_ITEMS = 50
+/** Nút chuông ở cột tính năng. */
+const BELL = '.activity-button[aria-haspopup="dialog"]'
 
 /** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
 export default function App() {
@@ -137,7 +147,7 @@ function UnlockedApp({
     typeId: number | null
     proxyId?: number
     /** "Chọn tất cả kết quả" ở Ctrl+K, "Tới quản lý tài khoản" ở thanh bên; n đổi mỗi lần để màn dựng lại với lựa chọn mới. */
-    search?: { text: string; ids: number[]; n: number }
+    search?: { text: string; ids: number[]; only: boolean; n: number }
   } | null>(null)
   /** Hộp Loại tài khoản (mở từ màn Quản lý tài khoản). */
   const [typesOpen, setTypesOpen] = useState(false)
@@ -145,6 +155,27 @@ function UnlockedApp({
   const [proxyScreen, setProxyScreen] = useState<{ selectId: number | null; n: number } | null>(
     null,
   )
+
+  // Chuông thông báo: bảng thả xuống, và màn "Xem tất cả" (accountId: "Xem lịch sử" của một tài khoản).
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [notificationsScreen, setNotificationsScreen] = useState<{
+    accountId: number | null
+  } | null>(null)
+  const activityPage = useActivity(PANEL_ITEMS)
+  // Đang mở bảng mà có việc mới thì cũng là đã thấy.
+  const newWhileOpen = notificationsOpen && (activityPage?.unseen ?? 0) > 0
+  useEffect(() => {
+    if (newWhileOpen) void window.api.markActivitySeen().catch(() => undefined)
+  }, [newWhileOpen])
+  useEffect(() => {
+    if (!notificationsOpen) return
+    const close = (event: Event): void => {
+      if (!(event.target as Element | null)?.closest?.(`.noti-panel, .menu-list, ${BELL}`))
+        setNotificationsOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [notificationsOpen])
 
   useEffect(() => {
     document.documentElement.lang = i18n.language
@@ -304,12 +335,18 @@ function UnlockedApp({
     (accountId: number): number | null => memoryById.get(accountId) ?? null,
     [memoryById],
   )
+  /** Về vùng trang web: đóng mọi màn đang thay chỗ nó. */
+  const closeScreens = useCallback(() => {
+    setAccountsScreen(null)
+    setProxyScreen(null)
+    setNotificationsScreen(null)
+  }, [])
   // Bảng nổi "AI đang dùng N tab": bấm tên thì về vùng trang web và tới tab đó.
   useEffect(
     () =>
       window.api.onGoToAiTab((browserId) => {
-        setAccountsScreen(null)
-        setProxyScreen(null)
+        closeScreens()
+        setNotificationsOpen(false)
         setSettingsOpen(false)
         setDownloadsOpen(false)
         setTrashOpen(false)
@@ -317,41 +354,77 @@ function UnlockedApp({
           browserId < 0 ? window.api.activateTab(browserId) : window.api.openTab(browserId)
         ).catch(() => undefined)
       }),
-    [],
+    [closeScreens],
   )
-  // Hai màn bảng có thanh đáy (số đang chọn, "Chọn tất cả"): bảng nổi nằm trên thanh đó.
-  const hasBottomBar = accountsScreen !== null || proxyScreen !== null
+  // Các màn bảng có thanh đáy (số đang chọn, "Chọn tất cả"): bảng nổi nằm trên thanh đó.
+  const hasBottomBar =
+    accountsScreen !== null || proxyScreen !== null || notificationsScreen !== null
   useEffect(() => {
     void window.api.raiseAiPanel(hasBottomBar).catch(() => undefined)
   }, [hasBottomBar])
   const closeAccountsScreen = useCallback(() => setAccountsScreen(null), [])
   const closeProxyScreen = useCallback(() => setProxyScreen(null), [])
   const openProxyScreen = (selectId: number | null): void => {
-    setAccountsScreen(null)
+    closeScreens()
     setProxyScreen((prev) => ({ selectId, n: (prev?.n ?? 0) + 1 }))
   }
-  /** Mở màn Quản lý tài khoản với các tài khoản này được chọn sẵn; bỏ bộ lọc để thấy đủ. */
-  const manageAccounts = (ids: number[], text = ''): void => {
-    setProxyScreen(null)
+  /** Mở màn Quản lý tài khoản với các tài khoản này được chọn sẵn; bỏ bộ lọc để thấy đủ; `only`: chỉ hiện chúng. */
+  const manageAccounts = (ids: number[], text = '', only = false): void => {
+    closeScreens()
     setAccountsScreen((prev) => ({
       typeId: null,
-      search: { text, ids, n: (prev?.search?.n ?? 0) + 1 },
+      search: { text, ids, only, n: (prev?.search?.n ?? 0) + 1 },
     }))
   }
-  const activeFeature: Feature | null = settingsOpen
-    ? 'settings'
-    : downloadsOpen
-      ? 'downloads'
-      : trashOpen
-        ? 'trash'
-        : accountsScreen
-          ? 'accounts'
-          : proxyScreen
-            ? 'proxies'
-            : null
+  // Chuông thông báo (docs/plans/chuong-thong-bao.md).
+  const notificationsHere = {
+    accountIds: new Set(accounts.map((a) => a.id)),
+    proxyIds: new Set(proxies.map((p) => p.id)),
+  }
+  const toggleNotifications = (): void => {
+    if (!notificationsOpen) void window.api.markActivitySeen().catch(() => undefined)
+    setNotificationsOpen(!notificationsOpen)
+  }
+  const setActivityRead = (ids: number[] | null, read: boolean): void => {
+    if (ids?.length !== 0) void window.api.setActivityRead(ids, read).catch(() => undefined)
+  }
+  const removeActivity = (id: number): void => {
+    void window.api.removeActivity(id).catch(() => undefined)
+  }
+  const openActivity = (item: ActivityItem): void => {
+    setNotificationsOpen(false)
+    if (!item.read) setActivityRead([item.id], true)
+    const to = activityDestination(item, notificationsHere)
+    if (to?.kind === 'accounts') manageAccounts(to.ids, '', to.ids.length > 1)
+    else if (to?.kind === 'proxies') openProxyScreen(to.id)
+    else if (to?.kind === 'trash') setTrashOpen(true)
+  }
+  const showNotifications = (accountId: number | null): void => {
+    setNotificationsOpen(false)
+    closeScreens()
+    setNotificationsScreen({ accountId })
+  }
+  const activeFeature: Feature | null = notificationsOpen
+    ? 'notifications'
+    : settingsOpen
+      ? 'settings'
+      : downloadsOpen
+        ? 'downloads'
+        : trashOpen
+          ? 'trash'
+          : accountsScreen
+            ? 'accounts'
+            : proxyScreen
+              ? 'proxies'
+              : notificationsScreen
+                ? 'notifications'
+                : null
   const selectFeature = (feature: Feature): void => {
+    if (feature === 'notifications') return toggleNotifications()
+    setNotificationsOpen(false)
     if (feature === 'accounts') {
       setProxyScreen(null)
+      setNotificationsScreen(null)
       setAccountsScreen((prev) => (prev ? null : { typeId: null }))
     } else if (feature === 'proxies') {
       if (proxyScreen) setProxyScreen(null)
@@ -421,6 +494,7 @@ function UnlockedApp({
     { id: 'trash', label: t('trash.title'), run: () => setTrashOpen(true) },
     { id: 'downloads', label: t('downloads.title'), run: () => setDownloadsOpen(true) },
     { id: 'proxies', label: t('proxies.title'), run: () => openProxyScreen(null) },
+    { id: 'notifications', label: t('notifications.title'), run: () => showNotifications(null) },
   ]
 
   const cookieOpen = activeTab !== null && cookieFor === activeTab.id
@@ -433,6 +507,7 @@ function UnlockedApp({
     settingsOpen ||
     trashOpen ||
     downloadsOpen ||
+    notificationsOpen ||
     credentialPopup ||
     pickerPopup ||
     proxyPopup ||
@@ -443,7 +518,7 @@ function UnlockedApp({
   const pageHidden = dialogOpen || addressPopup
 
   // Phím tắt như Chrome (docs/plans/phim-tat-chrome.md): chỉ khi đang ở vùng trang web, không có hộp nào mở.
-  const shownTab = accountsScreen || proxyScreen ? null : activeTab
+  const shownTab = accountsScreen || proxyScreen || notificationsScreen ? null : activeTab
   const shortcutTab = dialogOpen ? null : shownTab
   const shortcutId = shortcutTab?.id ?? null
   const shortcutPage = shortcutTab?.activePageId ?? null
@@ -488,6 +563,7 @@ function UnlockedApp({
         active={activeFeature}
         activeDownloads={activeDownloads}
         showLock={vault.pinEnabled}
+        unseenNotifications={notificationsOpen ? 0 : (activityPage?.unseen ?? 0)}
         onSelect={selectFeature}
       />
       <aside className="sidebar theme-sidebar">
@@ -513,19 +589,16 @@ function UnlockedApp({
           }}
           onSelectAccount={(account) => {
             // = "Bật" + "Đi tới": mở và chuyển sang; rời màn Quản lý tài khoản/proxy nếu đang mở.
-            setAccountsScreen(null)
-            setProxyScreen(null)
+            closeScreens()
             void window.api.openTab(account.id)
           }}
           blanks={blanks}
           onOpenBlank={(type) => {
-            setAccountsScreen(null)
-            setProxyScreen(null)
+            closeScreens()
             void window.api.openBlankBrowser(type.id).catch(() => undefined)
           }}
           onSelectBlank={(tab) => {
-            setAccountsScreen(null)
-            setProxyScreen(null)
+            closeScreens()
             void window.api.activateTab(tab.id)
           }}
           onCloseBlank={(tab) => {
@@ -588,6 +661,7 @@ function UnlockedApp({
             initialProxyId={accountsScreen.proxyId ?? null}
             initialSearch={accountsScreen.search ?? null}
             onOpenProxy={openProxyScreen}
+            onHistory={(account) => showNotifications(account.id)}
             statusFor={tabStatusFor}
             memoryFor={memoryFor}
             onOpenAccount={(account) => {
@@ -618,6 +692,30 @@ function UnlockedApp({
               void reload()
             }}
             onClose={closeProxyScreen}
+          />
+        ) : notificationsScreen ? (
+          <NotificationsScreen
+            key={notificationsScreen.accountId ?? 'all'}
+            account={
+              notificationsScreen.accountId === null
+                ? null
+                : {
+                    id: notificationsScreen.accountId,
+                    name: accountShortName(
+                      accounts.find((a) => a.id === notificationsScreen.accountId) ?? {
+                        id: notificationsScreen.accountId,
+                        nickname: '',
+                        username: null,
+                      },
+                    ),
+                  }
+            }
+            onClearAccount={() => showNotifications(null)}
+            canOpen={(item) => activityDestination(item, notificationsHere) !== null}
+            onOpen={openActivity}
+            onSetRead={setActivityRead}
+            onRemove={removeActivity}
+            onClose={closeScreens}
           />
         ) : snapshot.tabs.length === 0 ? (
           <IntroScreen backgroundCount={0} />
@@ -739,6 +837,20 @@ function UnlockedApp({
         )}
       </main>
 
+      {notificationsOpen && (
+        <NotificationPanel
+          items={activityPage?.items ?? null}
+          onOpen={openActivity}
+          onSetRead={setActivityRead}
+          onRemove={removeActivity}
+          onSeeAll={() => showNotifications(null)}
+          onClose={() => {
+            setNotificationsOpen(false)
+            document.querySelector<HTMLElement>(BELL)?.focus()
+          }}
+        />
+      )}
+
       {cookieOpen && activeTab && (
         <CookieDialog
           accountId={activeTab.id}
@@ -746,7 +858,11 @@ function UnlockedApp({
           pageUrl={activeTab.url}
           pages={activeTab.pages}
           activePageId={activeTab.activePageId}
-          onClose={() => setCookieFor(null)}
+          onClose={() => {
+            setCookieFor(null)
+            // Cookie vừa sửa thì "Sửa lần cuối" của tài khoản cũng đổi.
+            void reload()
+          }}
         />
       )}
 

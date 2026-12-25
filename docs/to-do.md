@@ -19,6 +19,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Để xem xét sau
 
+- [ ] **Chuông thông báo, đợt 3 và 4** (`docs/plans/chuong-thong-bao.md`): báo proxy lỗi hoặc hết hạn, tài khoản bị đăng xuất, nhóm "Cần xử lý" ghim đầu bảng; rồi thông báo Windows.
 - [ ] **Proxy, phần chưa làm** (proxy-dot-1): kiểm tra proxy tự động định kỳ; báo khi proxy chết lúc đang dùng (ngoài chấm "lỗi").
 
 

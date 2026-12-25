@@ -29,6 +29,7 @@ function acc(id: number, patch: Partial<Account> = {}): Account {
     sleepAfterMinutes: null,
     closeAfterMinutes: null,
     proxyId: null,
+    createdAt: null,
     updatedAt: '2026-12-20T00:00:00.000Z',
     ...patch,
   }
@@ -106,6 +107,14 @@ describe('Có / Không có groups', () => {
 })
 
 describe('sortAccounts', () => {
+  it('sorts by the day added, unknown days last both ways', () => {
+    const list = [acc(1), acc(2, { createdAt: '2026-12-24' }), acc(3, { createdAt: '2026-12-02' })]
+    const by = (dir: 'asc' | 'desc') =>
+      sortAccounts(list, { key: 'createdAt', dir }, ctx({})).map((a) => a.id)
+    expect(by('asc')).toEqual([3, 2, 1])
+    expect(by('desc')).toEqual([2, 3, 1])
+  })
+
   const list = [
     acc(1, { nickname: 'b', sortOrder: 3 }),
     acc(2, { nickname: '', sortOrder: 1 }),

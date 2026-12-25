@@ -14,6 +14,8 @@ export interface AccountMenuHandlers {
   /** Đọc lại hạn mức của các tài khoản Muse trong nhóm đang chọn (chỉ bảng). */
   onReadMuse?: (accounts: Account[]) => void
   isMuse?: (account: Account) => boolean
+  /** Xem lịch sử của một tài khoản (chỉ một tài khoản đang chọn). */
+  onHistory?: (account: Account) => void
   onDelete: (accounts: Account[]) => void
   /** Mở proxy của tài khoản ở màn Quản lý proxy (chỉ bảng, chỉ một tài khoản có proxy). */
   onOpenProxy?: (proxyId: number) => void
@@ -40,7 +42,7 @@ export function accountMenuItems(
   const closed = all.filter((a) => !isOpen(a.id))
   const open = all.filter((a) => isOpen(a.id))
   const items: MenuEntry[] = []
-  const { onTurnOn, onCloseTab, onSetAlwaysOn, onSetMcp, onOpenProxy, onExport } = h
+  const { onTurnOn, onCloseTab, onSetAlwaysOn, onSetMcp, onOpenProxy, onExport, onHistory } = h
   if (closed.length > 0 && onTurnOn)
     items.push({
       label: single ? t('accounts.turnOn') : t('accounts.menu.turnOn', { count: closed.length }),
@@ -89,6 +91,8 @@ export function accountMenuItems(
       label: t('accounts.menu.export', { count: all.length }),
       onSelect: () => onExport(all),
     })
+  if (single && onHistory)
+    items.push({ label: t('accounts.menu.history'), onSelect: () => onHistory(first) })
   items.push({
     label: single ? t('common.delete') : t('accounts.menu.delete', { count: all.length }),
     onSelect: () => h.onDelete(all),

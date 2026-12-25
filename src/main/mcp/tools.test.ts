@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import type { ActivityItem } from '../../shared/activity'
 import type {
   BulkAccountPatch,
   CookieRecord,
@@ -181,6 +182,11 @@ function setup(answer: ApprovalResult = 'allowed') {
     pageOf: (id) => (open.has(id) ? 5 : null),
     onChanged: () => undefined,
   })
+  const activityItems: ActivityItem[] = []
+  const history = {
+    list: vi.fn<ToolDeps['history']['list']>(() => ({ items: activityItems, unseen: 0 })),
+    asAi: vi.fn((fn: () => unknown) => fn()) as ToolDeps['history']['asAi'],
+  }
   const deps: ToolDeps = {
     activity,
     repo,
@@ -214,6 +220,7 @@ function setup(answer: ApprovalResult = 'allowed') {
       touch,
       ...tabCalls,
     },
+    history,
     manage,
     readText,
     screenshot,
@@ -264,6 +271,8 @@ function setup(answer: ApprovalResult = 'allowed') {
     manage,
     proxyRows,
     open,
+    activityItems,
+    history,
   }
 }
 
@@ -886,6 +895,83 @@ describe('MCP management tools', () => {
     await run('set_proxy', { account_id: -1, proxy_id: null })
     expect(manage.setBlankProxy).toHaveBeenCalledWith(-1, null)
     expect(repo.listAccounts(fb.id)).toHaveLength(3)
+  })
+
+  it('list_activity: who changed what, only for what the AI may see', async () => {
+    const { run, repo, fb, a1, a2, m1, activityItems, history } = setup()
+    const item = (patch: Partial<ActivityItem>): ActivityItem => ({
+      id: 1,
+      at: '2026-12-24T10:00:00.000Z',
+      actor: 'user',
+      kind: 'account',
+      action: 'update',
+      targetIds: [a1.id],
+      name: a1.nickname,
+      typeName: fb.name,
+      fields: ['password'],
+      amount: null,
+      read: true,
+      ...patch,
+    })
+    repo.removeAccount(a1.id)
+    activityItems.push(
+      item({}),
+      item({ targetIds: [m1.id], name: 'giấu' }),
+      item({ targetIds: [a1.id, a2.id, 999], name: '', actor: 'ai', fields: ['notes'] }),
+      item({ kind: 'cookie', action: 'delete', amount: 3, fields: [] }),
+      item({ kind: 'proxy', action: 'create', targetIds: [5], name: 'HN-02', fields: [] }),
+    )
+    const { json, text } = await run('list_activity', { limit: 20 })
+    expect(json()).toEqual([
+      {
+        at: '2026-12-24T10:00:00.000Z',
+        by: 'user',
+        what: 'account',
+        action: 'update',
+        ids: [a1.id],
+        name: a1.nickname,
+        changed: ['password'],
+      },
+      {
+        at: '2026-12-24T10:00:00.000Z',
+        by: 'ai',
+        what: 'account',
+        action: 'update',
+        ids: [a1.id],
+        name: a1.nickname,
+        changed: ['notes'],
+      },
+      {
+        at: '2026-12-24T10:00:00.000Z',
+        by: 'user',
+        what: 'cookie',
+        action: 'delete',
+        ids: [a1.id],
+        name: a1.nickname,
+        cookies: 3,
+      },
+      {
+        at: '2026-12-24T10:00:00.000Z',
+        by: 'user',
+        what: 'proxy',
+        action: 'create',
+        ids: [5],
+        name: 'HN-02',
+      },
+    ])
+    expect(text).not.toContain('giấu')
+    expect(history.list).toHaveBeenCalledWith({ limit: 5000, accountId: null })
+    expect((await run('list_activity', { account_id: m1.id })).res.isError).toBe(true)
+    expect((await run('list_activity', { account_id: a1.id })).res.isError).toBeUndefined()
+    expect(history.list).toHaveBeenLastCalledWith({ limit: 5000, accountId: a1.id })
+    const byAi = (await run('list_activity', { by: 'ai' })).json() as unknown[]
+    expect(byAi).toHaveLength(1)
+  })
+
+  it('runs every tool as AI, so its changes are recorded as AI', async () => {
+    const { run, a1, history } = setup()
+    await run('update_account', { account_id: a1.id, notes: 'x' })
+    expect(history.asAi).toHaveBeenCalledTimes(1)
   })
 
   it('switch the account of an open browser', async () => {

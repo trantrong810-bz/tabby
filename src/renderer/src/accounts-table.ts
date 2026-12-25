@@ -169,6 +169,8 @@ function sortValue(
       return ctx.memoryFor(account.id)
     case 'updatedAt':
       return account.updatedAt
+    case 'createdAt':
+      return account.createdAt ?? null
   }
 }
 

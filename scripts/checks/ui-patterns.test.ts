@@ -71,9 +71,16 @@ describe('UI patterns (đợt 3)', () => {
 
   it('management tables have no ⋯ button, actions column or select column', () => {
     const bad = components
-      // Thanh bên và hộp Loại tài khoản là danh sách, không phải bảng (ảnh mẫu duyệt 2026-12-23).
+      // Thanh bên và hộp Loại tài khoản là danh sách, không phải bảng (ảnh mẫu duyệt 2026-12-23),
+      // bảng thông báo thả từ chuông cũng vậy (2026-12-25).
       .filter(
-        ({ file }) => !['MenuList.tsx', 'Sidebar.tsx', 'AccountTypesDialog.tsx'].includes(file),
+        ({ file }) =>
+          ![
+            'MenuList.tsx',
+            'Sidebar.tsx',
+            'AccountTypesDialog.tsx',
+            'NotificationPanel.tsx',
+          ].includes(file),
       )
       .filter(({ src }) => /<MoreIcon\s*\/>/.test(src))
       .map(({ file }) => file)

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { makeProxy, makeTab } from './test-accounts'
 import { initI18n } from './i18n'
+import type { ActivityItem } from '../../shared/activity'
 import type { AppShortcut } from '../../shared/ipc-contract'
 import type { Account, AccountType, TabsSnapshot, VaultStatus } from '../../shared/types'
 
@@ -43,6 +44,7 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
     sleepAfterMinutes: null,
     closeAfterMinutes: null,
     proxyId: null,
+    createdAt: null,
     sortOrder: 0,
     mcpEnabled: false,
     updatedAt: '2026-12-18T00:00:00.000Z',
@@ -168,6 +170,53 @@ describe('App', () => {
     await user.dblClick(row)
     expect(window.api.openTab).toHaveBeenCalledWith(10)
     expect(screen.queryByRole('region', { name: 'Quản lý tài khoản' })).toBeNull()
+  })
+
+  it('opens the bell, clears the red number, and goes to the accounts of a notification', async () => {
+    const type = makeType({ id: 1, name: 'Facebook' })
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([
+      makeAccount({ id: 10, nickname: 'acc1' }),
+      makeAccount({ id: 11, nickname: 'acc2' }),
+      makeAccount({ id: 12, nickname: 'khac' }),
+    ])
+    const item: ActivityItem = {
+      id: 5,
+      at: new Date().toISOString(),
+      actor: 'ai',
+      kind: 'account',
+      action: 'update',
+      targetIds: [10, 11],
+      name: '',
+      typeName: 'Facebook',
+      fields: ['notes'],
+      amount: null,
+      read: false,
+    }
+    vi.mocked(window.api.getActivity).mockResolvedValue({ items: [item], unseen: 1 })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    const bell = await screen.findByRole('button', { name: /^Thông báo.*1/ })
+    await user.click(bell)
+    const panel = screen.getByRole('dialog', { name: 'Thông báo' })
+    expect(window.api.markActivitySeen).toHaveBeenCalled()
+    await user.click(
+      within(panel).getByRole('button', { name: /AI\s*đã sửa ghi chú của\s*2 tài khoản/ }),
+    )
+    expect(window.api.setActivityRead).toHaveBeenCalledWith([5], true)
+    expect(screen.queryByRole('dialog', { name: 'Thông báo' })).toBeNull()
+    const manager = screen.getByRole('region', { name: 'Quản lý tài khoản' })
+    expect(within(manager).getByText('acc2')).toBeTruthy()
+    expect(within(manager).queryByText('khac')).toBeNull()
+
+    await user.click(bell)
+    await user.click(document.body)
+    expect(screen.queryByRole('dialog', { name: 'Thông báo' })).toBeNull()
   })
 
   it('says how many accounts run in the background when no tab is being viewed', async () => {

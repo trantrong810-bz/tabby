@@ -49,6 +49,7 @@ function makeAccount(overrides: Partial<Account> = {}): Account {
     sleepAfterMinutes: null,
     closeAfterMinutes: null,
     proxyId: null,
+    createdAt: null,
     sortOrder: 0,
     mcpEnabled: false,
     updatedAt: '2026-12-18T00:00:00.000Z',

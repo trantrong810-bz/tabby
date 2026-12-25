@@ -77,6 +77,14 @@ export function addMcpColumnOnce(
   addColumnOnce(get, set, MCP_ADDED_KEY, 'mcp', 'alwaysOn')
 }
 
+/** Cột "Ngày thêm" (0.60): bảng đã lưu cột riêng thì chèn sau "RAM" một lần. */
+export function addCreatedColumnOnce(
+  get: (key: string) => string | null,
+  set: (key: string, value: string) => void,
+): void {
+  addColumnOnce(get, set, 'accountColumns.createdAdded', 'createdAt', 'memory')
+}
+
 /** Ba cột theo dõi Muse (0.56): bảng đã lưu cột riêng thì chèn sau "Proxy" một lần. */
 export function addMuseColumnsOnce(
   get: (key: string) => string | null,

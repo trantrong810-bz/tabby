@@ -562,7 +562,8 @@
       "mcp": "Cho AI sử dụng (MCP)",
       "museQuota": "Hạn mức",
       "museVideos": "Video",
-      "museTasks": "Tác vụ"
+      "museTasks": "Tác vụ",
+      "createdAt": "Ngày thêm"
     },
     "status": {
       "active": "Đang xem",
@@ -629,7 +630,8 @@
       "export_other": "Xuất {{count}} tài khoản ra CSV",
       "delete": "Xóa {{count}} tài khoản",
       "readMuse": "Đọc lại hạn mức",
-      "readMuseMany": "Đọc lại hạn mức của {{count}} tài khoản"
+      "readMuseMany": "Đọc lại hạn mức của {{count}} tài khoản",
+      "history": "Xem lịch sử"
     },
     "saveCellFailed": "Không lưu được. Thử lại.",
     "rowCount_one": "1 tài khoản",
@@ -650,7 +652,9 @@
     "mcpFailed": "Không đổi được. Thử lại.",
     "mcpInfoLabel": "Về cột Cho AI sử dụng (MCP)",
     "mcpInfo": "AI không bao giờ đọc được thông tin đăng nhập đã lưu (tên đăng nhập, mật khẩu, 2FA, cookie). AI chỉ được điều khiển tài khoản theo chỉ định của bạn.",
-    "importExport": "Nhập/Xuất"
+    "importExport": "Nhập/Xuất",
+    "createdUnknown": "Không rõ",
+    "noticeFilter": "Trong thông báo ({{count}})"
   },
   "activity": {
     "label": "Tính năng",
@@ -660,7 +664,10 @@
     "trash": "Thùng rác",
     "lock": "Khóa app",
     "settings": "Cài đặt",
-    "proxies": "Quản lý proxy"
+    "proxies": "Quản lý proxy",
+    "notifications": "Thông báo",
+    "notificationsCount_one": "Thông báo (1 mới)",
+    "notificationsCount_other": "Thông báo ({{count}} mới)"
   },
   "filters": {
     "status": "Trạng thái",
@@ -1178,5 +1185,147 @@
     "show": "Hiện mật khẩu",
     "hide": "Ẩn mật khẩu",
     "failed": "Không lấy được mật khẩu đã lưu. Vui lòng thử lại."
+  },
+  "notifications": {
+    "title": "Thông báo",
+    "all": "Tất cả",
+    "unread": "Chưa đọc",
+    "filterLabel": "Hiện thông báo",
+    "new": "Mới",
+    "earlier": "Trước đó",
+    "more": "Thêm lựa chọn",
+    "markAllRead": "Đánh dấu tất cả đã đọc",
+    "markRead": "Đánh dấu đã đọc",
+    "markUnread": "Đánh dấu chưa đọc",
+    "remove": "Gỡ thông báo này",
+    "seeAll": "Xem tất cả thông báo",
+    "close": "Đóng màn Thông báo",
+    "unreadMark": "Chưa đọc",
+    "empty": "Chưa có thông báo nào",
+    "emptyHint": "Việc thêm, sửa, xóa tài khoản, proxy và cookie sẽ hiện ở đây.",
+    "emptyUnread": "Không có thông báo chưa đọc",
+    "emptyUnreadHint": "Việc AI làm sẽ hiện ở đây cho tới khi bạn bấm vào.",
+    "noRows": "Không có thông báo nào khớp",
+    "search": "Tìm thông báo",
+    "searchPlaceholder": "Tìm tài khoản, proxy, việc đã làm…",
+    "filter": "Lọc thông báo",
+    "showMore": "Hiện thêm",
+    "history": "Lịch sử của {{name}}",
+    "historyClear": "Bỏ lọc, xem mọi thông báo",
+    "retention": "Giữ 90 ngày gần nhất.",
+    "count_one": "1 thông báo",
+    "count_other": "{{count}} thông báo",
+    "by": "Ai làm",
+    "actor": {
+      "user": "Bạn",
+      "ai": "AI"
+    },
+    "kindLabel": "Loại",
+    "kind": {
+      "account": "Tài khoản",
+      "proxy": "Proxy",
+      "cookie": "Cookie"
+    },
+    "verbLabel": "Việc",
+    "verb": {
+      "create": "Thêm",
+      "update": "Sửa",
+      "delete": "Xóa"
+    },
+    "col": {
+      "at": "Lúc",
+      "actor": "Ai làm",
+      "action": "Việc",
+      "target": "Tài khoản, proxy",
+      "detail": "Chi tiết"
+    },
+    "accounts_one": "1 tài khoản",
+    "accounts_other": "{{count}} tài khoản",
+    "proxies_one": "1 proxy",
+    "proxies_other": "{{count}} proxy",
+    "range": "#{{first}} đến #{{last}}",
+    "cookieCount_one": "1 cookie",
+    "cookieCount_other": "{{count}} cookie",
+    "toTrash": "Đã chuyển vào Thùng rác",
+    "field": {
+      "nickname": "Tên gợi nhớ",
+      "username": "Tên đăng nhập",
+      "password": "Mật khẩu",
+      "totp": "Khóa 2FA",
+      "notes": "Ghi chú",
+      "tags": "Nhãn",
+      "type": "Loại",
+      "proxy": "Proxy",
+      "alwaysOn": "Luôn chạy",
+      "idle": "Thời gian ngủ, đóng tab",
+      "mcp": "Cho AI sử dụng",
+      "name": "Tên",
+      "protocol": "Giao thức",
+      "host": "Máy chủ",
+      "port": "Cổng"
+    },
+    "action": {
+      "account": {
+        "create": "Thêm tài khoản",
+        "update": "Sửa tài khoản",
+        "delete": "Xóa tài khoản",
+        "restore": "Khôi phục tài khoản",
+        "purge": "Xóa vĩnh viễn tài khoản"
+      },
+      "proxy": {
+        "create": "Thêm proxy",
+        "update": "Sửa proxy",
+        "delete": "Xóa proxy",
+        "restore": "Khôi phục proxy",
+        "purge": "Xóa proxy"
+      },
+      "cookie": {
+        "create": "Nhập cookie",
+        "update": "Sửa cookie",
+        "delete": "Xóa cookie",
+        "restore": "Khôi phục cookie",
+        "purge": "Xóa cookie"
+      }
+    },
+    "text": {
+      "account": {
+        "create": "{{actor}} đã thêm tài khoản {{target}}",
+        "createMany": "{{actor}} đã thêm {{target}}",
+        "createManyOfType": "{{actor}} đã thêm {{target}} {{type}}",
+        "update": "{{actor}} đã sửa {{fields}} của {{target}}",
+        "password": "{{actor}} đã đổi mật khẩu của {{target}}",
+        "delete": "{{actor}} đã chuyển {{target}} vào Thùng rác",
+        "restore": "{{actor}} đã khôi phục {{target}}",
+        "purge": "{{actor}} đã xóa vĩnh viễn {{target}}"
+      },
+      "proxy": {
+        "create": "{{actor}} đã thêm proxy {{target}}",
+        "createMany": "{{actor}} đã thêm {{target}}",
+        "update": "{{actor}} đã sửa proxy {{target}}",
+        "updateMany": "{{actor}} đã sửa {{target}}",
+        "delete": "{{actor}} đã xóa proxy {{target}}",
+        "deleteMany": "{{actor}} đã xóa {{target}}"
+      },
+      "cookie": {
+        "create_one": "{{actor}} đã nhập 1 cookie vào {{target}}",
+        "create_other": "{{actor}} đã nhập {{count}} cookie vào {{target}}",
+        "update_one": "{{actor}} đã sửa 1 cookie của {{target}}",
+        "update_other": "{{actor}} đã sửa {{count}} cookie của {{target}}",
+        "delete_one": "{{actor}} đã xóa 1 cookie của {{target}}",
+        "delete_other": "{{actor}} đã xóa {{count}} cookie của {{target}}",
+        "restore_one": "{{actor}} đã khôi phục 1 cookie của {{target}}",
+        "restore_other": "{{actor}} đã khôi phục {{count}} cookie của {{target}}"
+      }
+    },
+    "time": {
+      "now": "Vừa xong",
+      "minutes_one": "1 phút trước",
+      "minutes_other": "{{count}} phút trước",
+      "hours_one": "1 giờ trước",
+      "hours_other": "{{count}} giờ trước",
+      "today": "Hôm nay lúc {{time}}",
+      "yesterday": "Hôm qua lúc {{time}}",
+      "date": "{{date}} lúc {{time}}"
+    }
   }
 }

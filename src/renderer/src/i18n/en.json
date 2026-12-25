@@ -562,7 +562,8 @@
       "mcp": "Usable by AI (MCP)",
       "museQuota": "Usage limit",
       "museVideos": "Videos",
-      "museTasks": "Tasks"
+      "museTasks": "Tasks",
+      "createdAt": "Added"
     },
     "status": {
       "active": "Viewing",
@@ -629,7 +630,8 @@
       "export_other": "Export {{count}} accounts to CSV",
       "delete": "Delete {{count}} accounts",
       "readMuse": "Read the limit again",
-      "readMuseMany": "Read the limit of {{count}} accounts again"
+      "readMuseMany": "Read the limit of {{count}} accounts again",
+      "history": "View history"
     },
     "saveCellFailed": "Could not save. Try again.",
     "rowCount_one": "1 account",
@@ -650,7 +652,9 @@
     "mcpFailed": "Could not change it. Try again.",
     "mcpInfoLabel": "About the Usable by AI (MCP) column",
     "mcpInfo": "AI can never read saved sign-in details (username, password, 2FA, cookies). It may only control accounts as you instruct.",
-    "importExport": "Import/Export"
+    "importExport": "Import/Export",
+    "createdUnknown": "Unknown",
+    "noticeFilter": "From the notification ({{count}})"
   },
   "activity": {
     "label": "Features",
@@ -660,7 +664,10 @@
     "trash": "Trash",
     "lock": "Lock app",
     "settings": "Settings",
-    "proxies": "Proxy manager"
+    "proxies": "Proxy manager",
+    "notifications": "Notifications",
+    "notificationsCount_one": "Notifications (1 new)",
+    "notificationsCount_other": "Notifications ({{count}} new)"
   },
   "filters": {
     "status": "Status",
@@ -1178,5 +1185,147 @@
     "show": "Show password",
     "hide": "Hide password",
     "failed": "Could not load the saved password. Please try again."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "all": "All",
+    "unread": "Unread",
+    "filterLabel": "Show notifications",
+    "new": "New",
+    "earlier": "Earlier",
+    "more": "More options",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "remove": "Remove this notification",
+    "seeAll": "See all notifications",
+    "close": "Close Notifications",
+    "unreadMark": "Unread",
+    "empty": "No notifications yet",
+    "emptyHint": "Accounts, proxies and cookies that are added, edited or deleted show up here.",
+    "emptyUnread": "No unread notifications",
+    "emptyUnreadHint": "What AI does shows up here until you click it.",
+    "noRows": "No notifications match",
+    "search": "Search notifications",
+    "searchPlaceholder": "Search accounts, proxies, actions…",
+    "filter": "Filter notifications",
+    "showMore": "Show more",
+    "history": "History of {{name}}",
+    "historyClear": "Clear this filter and show every notification",
+    "retention": "The last 90 days are kept.",
+    "count_one": "1 notification",
+    "count_other": "{{count}} notifications",
+    "by": "Who",
+    "actor": {
+      "user": "You",
+      "ai": "AI"
+    },
+    "kindLabel": "Kind",
+    "kind": {
+      "account": "Accounts",
+      "proxy": "Proxies",
+      "cookie": "Cookies"
+    },
+    "verbLabel": "Action",
+    "verb": {
+      "create": "Added",
+      "update": "Edited",
+      "delete": "Deleted"
+    },
+    "col": {
+      "at": "When",
+      "actor": "Who",
+      "action": "Action",
+      "target": "Account, proxy",
+      "detail": "Details"
+    },
+    "accounts_one": "1 account",
+    "accounts_other": "{{count}} accounts",
+    "proxies_one": "1 proxy",
+    "proxies_other": "{{count}} proxies",
+    "range": "#{{first}} to #{{last}}",
+    "cookieCount_one": "1 cookie",
+    "cookieCount_other": "{{count}} cookies",
+    "toTrash": "Moved to the trash",
+    "field": {
+      "nickname": "Nickname",
+      "username": "Username",
+      "password": "Password",
+      "totp": "2FA key",
+      "notes": "Notes",
+      "tags": "Tags",
+      "type": "Type",
+      "proxy": "Proxy",
+      "alwaysOn": "Always on",
+      "idle": "Sleep and close times",
+      "mcp": "AI access",
+      "name": "Name",
+      "protocol": "Protocol",
+      "host": "Host",
+      "port": "Port"
+    },
+    "action": {
+      "account": {
+        "create": "Account added",
+        "update": "Account edited",
+        "delete": "Account deleted",
+        "restore": "Account restored",
+        "purge": "Account deleted forever"
+      },
+      "proxy": {
+        "create": "Proxy added",
+        "update": "Proxy edited",
+        "delete": "Proxy deleted",
+        "restore": "Proxy restored",
+        "purge": "Proxy deleted"
+      },
+      "cookie": {
+        "create": "Cookies imported",
+        "update": "Cookies edited",
+        "delete": "Cookies deleted",
+        "restore": "Cookies restored",
+        "purge": "Cookies deleted"
+      }
+    },
+    "text": {
+      "account": {
+        "create": "{{actor}} added account {{target}}",
+        "createMany": "{{actor}} added {{target}}",
+        "createManyOfType": "{{actor}} added {{target}} ({{type}})",
+        "update": "{{actor}} edited the {{fields}} of {{target}}",
+        "password": "{{actor}} changed the password of {{target}}",
+        "delete": "{{actor}} moved {{target}} to the trash",
+        "restore": "{{actor}} restored {{target}}",
+        "purge": "{{actor}} deleted {{target}} forever"
+      },
+      "proxy": {
+        "create": "{{actor}} added proxy {{target}}",
+        "createMany": "{{actor}} added {{target}}",
+        "update": "{{actor}} edited proxy {{target}}",
+        "updateMany": "{{actor}} edited {{target}}",
+        "delete": "{{actor}} deleted proxy {{target}}",
+        "deleteMany": "{{actor}} deleted {{target}}"
+      },
+      "cookie": {
+        "create_one": "{{actor}} added 1 cookie to {{target}}",
+        "create_other": "{{actor}} imported {{count}} cookies into {{target}}",
+        "update_one": "{{actor}} edited 1 cookie of {{target}}",
+        "update_other": "{{actor}} edited {{count}} cookies of {{target}}",
+        "delete_one": "{{actor}} deleted 1 cookie of {{target}}",
+        "delete_other": "{{actor}} deleted {{count}} cookies of {{target}}",
+        "restore_one": "{{actor}} restored 1 cookie of {{target}}",
+        "restore_other": "{{actor}} restored {{count}} cookies of {{target}}"
+      }
+    },
+    "time": {
+      "now": "Just now",
+      "minutes_one": "1 minute ago",
+      "minutes_other": "{{count}} minutes ago",
+      "hours_one": "1 hour ago",
+      "hours_other": "{{count}} hours ago",
+      "today": "Today at {{time}}",
+      "yesterday": "Yesterday at {{time}}",
+      "date": "{{date}} at {{time}}"
+    }
   }
 }

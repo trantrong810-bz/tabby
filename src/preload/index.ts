@@ -38,6 +38,17 @@ const api: AppApi = {
       ipcRenderer.removeListener(IPC_EVENTS.cookieCountChanged, wrapped)
     }
   },
+  getActivity: (query) => ipcRenderer.invoke(IPC.activityList, query),
+  markActivitySeen: () => ipcRenderer.invoke(IPC.activitySeen),
+  setActivityRead: (ids, read) => ipcRenderer.invoke(IPC.activitySetRead, ids, read),
+  removeActivity: (id) => ipcRenderer.invoke(IPC.activityRemove, id),
+  onActivityChanged: (listener) => {
+    const wrapped = (): void => listener()
+    ipcRenderer.on(IPC_EVENTS.activityChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.activityChanged, wrapped)
+    }
+  },
   listMuseUsage: () => ipcRenderer.invoke(IPC.museList),
   readMuseUsage: (ids) => ipcRenderer.invoke(IPC.museRead, ids),
   onMuseUsage: (listener) => {

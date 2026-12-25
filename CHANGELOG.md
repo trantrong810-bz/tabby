@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.60.0 — 2026-12-25
+
+### Developer
+
+- Migration 21: table `activity`, columns `accounts.created_at` and `accounts.edited_at`; `Account.updatedAt` now reads `edited_at`, `updated_at` is kept for sync
+- `activity-recorder.ts` wraps the repository, proxy and cookie controllers and takes the actor from `AsyncLocalStorage` (IPC handlers run as user, MCP tools as ai, anything else is not recorded); `activity-log.ts` stores, merges and prunes
+- New IPC channels for listing, marking and removing notifications, all validated; new components `NotificationPanel`, `NotificationsScreen`, `NotificationIcon`
+- MCP: new read-only tool `list_activity` (65 tools), filtered to visible accounts, never returns secrets or usernames
+- E2E `scripts/e2e/chuong-thong-bao.mjs`
+
+### Commits
+
+#### Features
+
+- 640ad3a feat(notifications): add a bell that shows who changed what
+
 ## 0.59.0 — 2026-12-25
 
 ### Developer

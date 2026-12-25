@@ -36,6 +36,7 @@ function account(id: number, patch: Partial<Account> = {}): Account {
     sleepAfterMinutes: null,
     closeAfterMinutes: null,
     proxyId: null,
+    createdAt: null,
     updatedAt: '2026-12-22T00:00:00.000Z',
     ...patch,
   }

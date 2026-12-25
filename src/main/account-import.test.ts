@@ -40,6 +40,7 @@ function account(id: number, over: Partial<Account> = {}): Account {
     sleepAfterMinutes: null,
     closeAfterMinutes: null,
     proxyId: null,
+    createdAt: null,
     updatedAt: 'x',
     ...over,
   }
