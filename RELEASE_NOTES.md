@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.59.0 — 2026-12-25
+
+- Hộp Thêm tài khoản gọn hơn: chọn loại trước, có thể nhập cookie ngay lúc tạo, tên đăng nhập và mật khẩu nằm cùng một hàng.
+- Ô mật khẩu của tài khoản và proxy có nút hình con mắt để hiện hoặc ẩn mật khẩu, xem được cả mật khẩu đã lưu. Muốn xóa mật khẩu thì xóa trống ô rồi bấm Lưu.
+- Tài khoản để trống tên gợi nhớ được tự đặt tên một con vật, không lặp lại tên đã dùng. Tài khoản cũ chưa có tên cũng được đặt tên.
+- Danh sách chọn loại tài khoản có icon trước tên; danh sách chọn proxy có chấm xanh, đỏ cho biết proxy còn hoạt động hay không.
+- Ở màn Quản lý tài khoản, nút Nhập và nút Xuất gộp thành một nút Nhập/Xuất.
+
 ## 0.58.0 — 2026-12-25
 
 - Bấm Ctrl+F để tìm chữ trong trang; Enter tới chỗ sau, Shift+Enter về chỗ trước, Esc để đóng
