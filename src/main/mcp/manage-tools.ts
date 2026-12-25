@@ -226,11 +226,12 @@ const PAGE_TOOLS: ToolDef[] = [
   },
   {
     name: 'reload_tab',
-    description: 'Reload the active page of an open tab and wait until it has loaded.',
-    input: { account_id: browserId, wait },
+    description:
+      'Reload the active page of an open tab and wait until it has loaded. ignore_cache: fetch every file again, when a page looks outdated or broken.',
+    input: { account_id: browserId, ignore_cache: z.boolean().optional(), wait },
     run: (a, d) => {
       openTab(d, a.account_id as number, doing('navigate'))
-      d.tabs.reload(a.account_id as number)
+      d.tabs.reload(a.account_id as number, a.ignore_cache === true)
       return moved(d, a)
     },
   },

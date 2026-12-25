@@ -74,7 +74,7 @@ export interface ToolDeps {
     reopenPage(accountId: number): number | null
     goBack(accountId: number): void
     goForward(accountId: number): void
-    reload(accountId: number): void
+    reload(accountId: number, ignoreCache?: boolean): void
     zoom(accountId: number, action: ZoomAction): void
     switchAccount(fromId: number, toId: number): void
     /** Trang đang xem hiện trang lỗi: địa chỉ và lý do; null nếu tải được. */

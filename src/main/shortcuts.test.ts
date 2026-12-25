@@ -77,4 +77,51 @@ describe('pageShortcut', () => {
     expect(pageShortcut(key({ key: 'w', shift: true }))).toBeNull()
     for (const k of ['t', 'w', 'Tab']) expect(pageShortcut(key({ key: k, alt: true }))).toBeNull()
   })
+
+  const none = { control: false }
+
+  it('goes back, forward and home with Alt', () => {
+    expect(pageShortcut(key({ ...none, alt: true, key: 'ArrowLeft' }))).toBe('goBack')
+    expect(pageShortcut(key({ ...none, alt: true, key: 'ArrowRight' }))).toBe('goForward')
+    expect(pageShortcut(key({ ...none, alt: true, key: 'Home' }))).toBe('goHome')
+    for (const k of ['ArrowLeft', 'ArrowRight', 'Home']) {
+      expect(pageShortcut(key({ ...none, key: k }))).toBeNull()
+      expect(pageShortcut(key({ key: k }))).toBeNull()
+      expect(pageShortcut(key({ alt: true, key: k }))).toBeNull()
+      expect(pageShortcut(key({ ...none, alt: true, shift: true, key: k }))).toBeNull()
+      expect(pageShortcut(key({ ...none, alt: true, meta: true, key: k }))).toBeNull()
+      expect(pageShortcut(key({ ...none, alt: true, key: k, type: 'keyUp' }))).toBeNull()
+    }
+  })
+
+  it('reloads with F5 and Ctrl+R, without the cache when Shift or Ctrl+F5 is held', () => {
+    expect(pageShortcut(key({ ...none, key: 'F5' }))).toBe('reload')
+    expect(pageShortcut(key({ key: 'r' }))).toBe('reload')
+    expect(pageShortcut(key({ key: 'r', control: false, meta: true }))).toBe('reload')
+    expect(pageShortcut(key({ key: 'R', shift: true }))).toBe('hardReload')
+    expect(pageShortcut(key({ key: 'F5' }))).toBe('hardReload')
+    expect(pageShortcut(key({ ...none, key: 'F5', shift: true }))).toBe('hardReload')
+    expect(pageShortcut(key({ ...none, key: 'r' }))).toBeNull()
+    expect(pageShortcut(key({ ...none, key: 'F5', alt: true }))).toBeNull()
+    expect(pageShortcut(key({ key: 'r', alt: true }))).toBeNull()
+    expect(pageShortcut(key({ ...none, key: 'F5', type: 'keyUp' }))).toBeNull()
+  })
+
+  it('picks a tab with Ctrl+1 to Ctrl+8, and the last one with Ctrl+9', () => {
+    for (let n = 1; n <= 8; n++)
+      expect(pageShortcut(key({ key: String(n), code: `Digit${n}` }))).toBe(`page${n}`)
+    expect(pageShortcut(key({ key: '9', code: 'Digit9' }))).toBe('lastPage')
+    expect(pageShortcut(key({ key: '3', code: 'Numpad3' }))).toBe('page3')
+    expect(pageShortcut(key({ key: '2', control: false, meta: true }))).toBe('page2')
+    // Ctrl+0 là zoom về 100%.
+    expect(pageShortcut(key({ key: '0', code: 'Digit0' }))).toBeNull()
+    expect(pageShortcut(key({ ...none, key: '1', code: 'Digit1' }))).toBeNull()
+    expect(pageShortcut(key({ key: '1', code: 'Digit1', alt: true }))).toBeNull()
+    expect(pageShortcut(key({ key: '!', code: 'Digit1', shift: true }))).toBeNull()
+  })
+
+  it('knows the number row by its place, but not the number pad with Num Lock off', () => {
+    expect(pageShortcut(key({ key: 'ă', code: 'Digit1' }))).toBe('page1')
+    expect(pageShortcut(key({ key: 'ArrowLeft', code: 'Numpad4' }))).toBeNull()
+  })
 })

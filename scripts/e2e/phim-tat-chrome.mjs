@@ -1,6 +1,7 @@
 /* global window, document */
 // Phím tắt như Chrome trên app thật (docs/plans/phim-tat-chrome.md), bấm phím thật bằng xdotool:
-// Ctrl+F, Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+T, ở trang web, ở khung app, lúc mở hộp thoại, lúc khóa app.
+// Ctrl+F, Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+T, Alt+←/→/Home, F5, Ctrl+R, Ctrl+1…9
+// (docs/plans/phim-tat-dieu-huong.md), ở trang web, ở khung app, lúc mở hộp thoại, lúc khóa app.
 // Chỉ chạy trên Linux: npm run build, cài xdotool, openbox, imagemagick, rồi
 //   xvfb-run -a -s "-screen 0 1280x860x24" node scripts/e2e/phim-tat-chrome.mjs
 // SHOTS=<thư mục> để lưu ảnh, THEME=light|dark|modern, SIZE=900x600, LANG_UI=en.
@@ -38,7 +39,9 @@ const lines = Array.from(
   { length: 12 },
   (_, i) => `<p>Mã ${1000 + i}: đơn hàng số ${i + 1} đã giao cho khách.</p>`,
 ).join('')
+const hits = []
 const server = createServer((req, res) => {
+  if (req.url !== '/favicon.ico') hits.push([req.url, req.headers['cache-control'] ?? ''].join(' '))
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
   const own =
     req.url === '/sheet'
@@ -219,16 +222,99 @@ await key('ctrl+f')
 check('a page with its own Ctrl+F keeps it', !(await bar.isVisible()))
 check('and got the key', await waitFor(async () => (await tab()).title === 'tìm riêng'))
 
+// Lùi, tiến, tải lại, về trang chủ, chọn tab: con trỏ ở trang web rồi ở ô địa chỉ.
+await page.evaluate(() => (window.shellMark = true))
+const at = (path) =>
+  waitFor(async () => (await activeUrl()) === path && !(await tab()).loading, 3000)
+const reloaded = async (combo) => {
+  await loaded()
+  const from = hits.length
+  await key(combo)
+  await waitFor(() => hits.length > from, 3000)
+  return hits.slice(from).join()
+}
+for (const place of ['page', 'address box']) {
+  const focusPlace = async () => {
+    if (place === 'page') await page.evaluate(() => document.activeElement?.blur())
+    if (place === 'address box') await key('ctrl+l')
+    else
+      await app.evaluate(
+        ({ webContents }, url) => {
+          webContents
+            .getAllWebContents()
+            .find((wc) => wc.getURL() === url)
+            .focus()
+        },
+        (await tab()).url,
+      )
+  }
+  for (const path of ['m1', 'm2']) {
+    await page.evaluate(([i, url]) => window.api.navigateTab(i, url), [id, base + path])
+    await at('/' + path)
+  }
+  await focusPlace()
+  await key('alt+Left')
+  check(`Alt+Left goes back, from the ${place}`, await at('/m1'), await activeUrl())
+  await focusPlace()
+  await key('alt+Right')
+  check(`Alt+Right goes forward, from the ${place}`, await at('/m2'), await activeUrl())
+  for (const combo of ['F5', 'ctrl+r']) {
+    await focusPlace()
+    const got = await reloaded(combo)
+    check(`${combo} reloads the page, from the ${place}`, got.startsWith('/m2'), got)
+  }
+  for (const combo of ['ctrl+shift+r', 'ctrl+F5']) {
+    await focusPlace()
+    const got = await reloaded(combo)
+    check(`${combo} skips the cache, from the ${place}`, got === '/m2 no-cache', got)
+  }
+  await loaded()
+  await focusPlace()
+  await key('alt+Home')
+  check(`Alt+Home loads the home page, from the ${place}`, await at('/'), await activeUrl())
+  const count = (await tab()).pages.length
+  await focusPlace()
+  await key('ctrl+2')
+  check(`Ctrl+2 shows the second tab, from the ${place}`, await at('/a'), await activeUrl())
+  await focusPlace()
+  await key('ctrl+9')
+  const { pages, activePageId } = await tab()
+  check(
+    `Ctrl+9 shows the last tab, from the ${place}`,
+    pages.length === count && pages.at(-1).id === activePageId,
+  )
+}
+check(
+  'the app itself never reloaded',
+  await page.evaluate(() => window.shellMark === true).catch(() => false),
+)
+
 // Đang mở hộp thoại, đang khóa: không đóng tab nào, không tắt app.
 const before = (await urls()).join()
 await page.keyboard.press('Control+k')
 await page.locator('dialog.palette').waitFor()
-for (const combo of ['ctrl+w', 'ctrl+t', 'ctrl+Tab', 'ctrl+f']) await key(combo)
-check('nothing happens behind a dialog', (await urls()).join() === before)
+const hitsBefore = hits.length
+for (const combo of [
+  'ctrl+w',
+  'ctrl+t',
+  'ctrl+Tab',
+  'ctrl+f',
+  'ctrl+r',
+  'F5',
+  'alt+Left',
+  'ctrl+1',
+])
+  await key(combo)
+check(
+  'nothing happens behind a dialog',
+  (await urls()).join() === before && hits.length === hitsBefore,
+)
+check('and the dialog is still open', await page.locator('dialog.palette').isVisible())
 await key('Escape')
 await page.evaluate(() => window.api.lockVault())
 await lockOverlayPage(app)
-for (const combo of ['ctrl+w', 'ctrl+t', 'ctrl+shift+t', 'ctrl+f']) await key(combo)
+for (const combo of ['ctrl+w', 'ctrl+t', 'ctrl+shift+t', 'ctrl+f', 'ctrl+r', 'F5', 'alt+Left'])
+  await key(combo)
 check('the app survives Ctrl+W on the lock screen', app.windows().length > 0 && !page.isClosed())
 await type(E2E_PIN)
 await waitFor(

@@ -21,6 +21,7 @@ class FakeWebContents extends EventEmitter {
   })
   close = vi.fn()
   reload = vi.fn()
+  reloadIgnoringCache = vi.fn()
   session = { cookies: { flushStore: vi.fn(() => Promise.resolve()) } }
   navigationHistory = {
     canGoBack: vi.fn(() => true),
@@ -1117,6 +1118,56 @@ describe('page shortcuts', () => {
     tabs.closePage(1, state(tabs).activePageId)
     tabs.runPageShortcut(1, 'reopenPage')
     expect(activeUrl(tabs)).toBe('https://x.vn/10')
+  })
+
+  it('Alt+Left and Alt+Right move in the history of the active page, only when there is one', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    const history = views[0]!.webContents.navigationHistory
+    expect(tabs.runPageShortcut(1, 'goBack')).toBe(true)
+    expect(history.goBack).toHaveBeenCalledTimes(1)
+    expect(tabs.runPageShortcut(1, 'goForward')).toBe(false)
+    history.canGoForward.mockReturnValue(true)
+    expect(tabs.runPageShortcut(1, 'goForward')).toBe(true)
+    history.canGoBack.mockReturnValue(false)
+    expect(tabs.runPageShortcut(1, 'goBack')).toBe(false)
+    expect(history.goBack).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads the active page, without the cache for a hard reload', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    tabs.openPage(1, 'https://a.vn/')
+    const [home, page] = views.map((v) => v.webContents)
+    expect(tabs.runPageShortcut(1, 'reload')).toBe(true)
+    expect(page!.reload).toHaveBeenCalledTimes(1)
+    expect(tabs.runPageShortcut(1, 'hardReload')).toBe(true)
+    expect(page!.reloadIgnoringCache).toHaveBeenCalledTimes(1)
+    expect(page!.reload).toHaveBeenCalledTimes(1)
+    expect(home!.reload).not.toHaveBeenCalled()
+  })
+
+  it('Alt+Home loads the home address in the active page', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    tabs.openPage(1, 'https://a.vn/')
+    expect(tabs.runPageShortcut(1, 'goHome')).toBe(true)
+    expect(urls(tabs)).toEqual(['https://www.facebook.com/', 'https://www.facebook.com/'])
+    expect(state(tabs).pages[1]!.id).toBe(state(tabs).activePageId)
+  })
+
+  it('Ctrl+1 to Ctrl+8 pick a page by its place, Ctrl+9 the last one', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    for (const host of ['a', 'b', 'c']) tabs.openPage(1, `https://${host}.vn/`, true)
+    expect(tabs.runPageShortcut(1, 'page3')).toBe(true)
+    expect(activeUrl(tabs)).toBe('https://b.vn/')
+    expect(tabs.runPageShortcut(1, 'lastPage')).toBe(true)
+    expect(activeUrl(tabs)).toBe('https://c.vn/')
+    expect(tabs.runPageShortcut(1, 'page5')).toBe(false)
+    expect(activeUrl(tabs)).toBe('https://c.vn/')
+    expect(tabs.runPageShortcut(1, 'page1')).toBe(true)
+    expect(activeUrl(tabs)).toBe('https://www.facebook.com/')
   })
 
   it('forgets closed pages with their browser, so another account never gets them', () => {
