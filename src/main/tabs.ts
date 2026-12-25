@@ -86,9 +86,10 @@ function shownUrl(wc: WebContents): string {
 }
 
 /** Tải lại một trang; đang hiện trang lỗi proxy thì tải lại địa chỉ gốc. */
-function reloadWebContents(wc: WebContents): void {
+function reloadWebContents(wc: WebContents, ignoreCache = false): void {
   const failed = wc.getURL().startsWith(PROXY_ERROR_PREFIX) ? failedLoads.get(wc)?.url : undefined
   if (failed) wc.loadURL(failed).catch(() => undefined)
+  else if (ignoreCache) wc.reloadIgnoringCache()
   else wc.reload()
 }
 
@@ -449,6 +450,30 @@ export class TabManager {
         this.activatePage(accountId, pages[(index + step + pages.length) % pages.length]!.id)
         return true
       }
+      case 'goBack':
+        if (!activeView(entry)?.webContents.navigationHistory.canGoBack()) return false
+        this.goBack(accountId)
+        return true
+      case 'goForward':
+        if (!activeView(entry)?.webContents.navigationHistory.canGoForward()) return false
+        this.goForward(accountId)
+        return true
+      case 'goHome': {
+        const account = this.deps.resolveAccount(accountId)
+        if (!account) return false
+        this.navigate(accountId, account.homeUrl)
+        return true
+      }
+      case 'reload':
+      case 'hardReload':
+        this.reload(accountId, action === 'hardReload')
+        return true
+      default: {
+        const page = action === 'lastPage' ? pages.at(-1) : pages[Number(action.slice(4)) - 1]
+        if (!page) return false
+        this.activatePage(accountId, page.id)
+        return true
+      }
     }
   }
 
@@ -569,7 +594,8 @@ export class TabManager {
     if (history?.canGoForward()) history.goForward()
   }
 
-  reload(accountId: number): void {
+  /** `ignoreCache`: tải lại mọi file của trang từ mạng, không lấy bản đã lưu. */
+  reload(accountId: number, ignoreCache = false): void {
     const entry = this.get(accountId)
     const view = activeView(entry)
     if (!view) {
@@ -578,7 +604,7 @@ export class TabManager {
       this.publish()
       return
     }
-    reloadWebContents(view.webContents)
+    reloadWebContents(view.webContents, ignoreCache)
   }
 
   /** Tải lại mọi trang đang chạy của tài khoản (sau khi đổi proxy). Tab chưa mở thì thôi. */
