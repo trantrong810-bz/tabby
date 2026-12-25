@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.62.0 — 2026-12-25
+
+- Cài đặt không còn nút Lưu: bật tắt hay chọn là áp dụng ngay, ô nhập số thì lưu khi bấm Enter hoặc rời khỏi ô
+- Đang sửa một ô trong Cài đặt mà đổi ý thì bấm Esc để trả lại giá trị cũ
+
 ## 0.61.0 — 2026-12-25
 
 - Chuông thông báo có thêm nhóm “Cần xử lý” ở trên cùng: proxy bị lỗi, proxy sắp hết hạn, tài khoản Facebook, Gmail, YouTube bị đăng xuất; bấm vào để tới đúng chỗ, xử lý xong thì cảnh báo tự mất
