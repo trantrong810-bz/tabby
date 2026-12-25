@@ -1,21 +1,5 @@
 # Changelog
 
-## 0.61.0 — 2026-12-25
-
-### Developer
-
-- Migration 22: tables `alerts` and `sign_ins`, column `proxies.expires_on`
-- `proxy-monitor.ts` rechecks proxies of open browsers and confirms a failure after one minute; a direct request to the same IP echo service tells a dead proxy from a lost connection
-- `sign-ins.ts` watches sign-in cookies by name and expiry only (never values) and never opens sessions of closed accounts; `alerts.ts` joins the sources and batches Windows notifications
-- MCP: new read-only tool `list_alerts` (66 tools), `expires_on` in `list_proxies`, `create_proxy` and `update_proxy`
-- E2E `scripts/e2e/canh-bao.mjs`
-
-### Commits
-
-#### Features
-
-- e3d4e3d feat(notifications): warn about dead proxies and signed-out accounts
-
 ## 0.60.0 — 2026-12-25
 
 ### Developer
