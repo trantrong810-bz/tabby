@@ -1,19 +1,5 @@
 # Changelog
 
-## 0.62.0 — 2026-12-25
-
-### Developer
-
-- Remove `SettingsFooter` and `SettingsDirty` with the unsaved-changes dialog; settings fields commit on blur or Enter and keep the stored value when invalid
-- MCP: no tool changes, `get_tab_settings` and `update_tab_settings` use the same values and limits
-- E2E `scripts/e2e/cai-dat-luu-ngay.mjs`
-
-### Commits
-
-#### Features
-
-- 52766cf feat(ui): save settings as they change and drop the save buttons
-
 ## 0.61.0 — 2026-12-25
 
 ### Developer
