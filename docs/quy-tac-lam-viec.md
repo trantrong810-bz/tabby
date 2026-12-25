@@ -55,3 +55,4 @@ Phần lớn ghi chú cũ đã có sẵn trong repo, đọc ở:
 | AI điều khiển trang | `docs/plans/muse-dot-1.md`, `docs/plans/ai-dieu-khien-dot-1.md` |
 
 Còn sót đã biết: bảng tài khoản ở bề rộng 1280 vẫn phải cuộn ngang để thấy cột Cookie, RAM và ⋯ (0.40.0).
+- **Giả lập qua debugger (CDP) phải thử bằng Electron thật** (2026-12-25): test với đối tượng giả vẫn xanh trong khi script không chạy (thiếu `Page.enable`) và lệnh tới quá trễ khi trang đang chuyển hướng (Chromium giữ lệnh tới lúc trang mới mở xong). Sửa `google-signin.ts` thì chạy `scripts/e2e/dang-nhap-google.mjs`.

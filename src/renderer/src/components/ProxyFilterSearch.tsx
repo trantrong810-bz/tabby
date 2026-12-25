@@ -4,6 +4,7 @@ import type { ProxyServer } from '../../../shared/types'
 import { proxyAddress } from '../../../shared/proxies'
 import { normalizeText } from '../../../shared/text'
 import { CheckIcon, CloseIcon } from './icons'
+import { ProxyDot } from './ProxyDot'
 
 export interface ProxyFilterSearchProps {
   proxies: ProxyServer[]
@@ -98,7 +99,7 @@ export function ProxyFilterSearch({ proxies, selected, onToggle }: ProxyFilterSe
                     <span className="proxy-filter-check">
                       {selected.has(p.id) && <CheckIcon />}
                     </span>
-                    <span className={`proxy-dot ${p.status}`} aria-hidden="true" />
+                    <ProxyDot status={p.status} decorative />
                     {p.name}
                   </span>
                   <span className="proxy-filter-option-meta">
@@ -117,6 +118,7 @@ export function ProxyFilterSearch({ proxies, selected, onToggle }: ProxyFilterSe
         >
           {picked.map((p) => (
             <li key={p.id} className="chip">
+              <ProxyDot status={p.status} />
               {p.name}
               <button
                 type="button"

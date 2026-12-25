@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.64.0 — 2026-12-25
+
+- Mọi nơi hiện tên proxy đều có chấm trạng thái đứng trước: xanh là hoạt động, đỏ là không kết nối được, xám là chưa kiểm tra. Rê chuột vào chấm ở bảng tài khoản để xem chữ
+- Sửa lỗi đăng nhập Gmail báo "This browser or app may not be secure". Áp dụng cho mọi loại tài khoản đăng nhập bằng Google
+
 ## 0.63.1 — 2026-12-25
 
 - Sửa lỗi cột Video và Tác vụ của tài khoản Muse ghi "Không đọc được khung chat" và không hiện số

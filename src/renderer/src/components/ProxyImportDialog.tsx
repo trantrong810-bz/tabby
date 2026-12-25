@@ -5,12 +5,16 @@ import type {
   ProxyImportPreview,
   ProxyImportResult,
   ProxyImportRow,
+  ProxyServer,
 } from '../../../shared/types'
 import { Dialog } from './Dialog'
+import { ProxyDot } from './ProxyDot'
 
 export interface ProxyImportDialogProps {
   /** paste: dán nhiều dòng; file: chọn file .txt (hộp chọn file của Windows mở ngay). */
   mode: 'paste' | 'file'
+  /** Proxy đang có, để lấy trạng thái cho chấm màu ở dòng trùng. */
+  proxies: readonly ProxyServer[]
   onClose: () => void
 }
 
@@ -33,7 +37,7 @@ const MAX_INVALID_SHOWN = 20
  * đã che mật khẩu. Mỗi dòng trùng (cùng giao thức, host, cổng, tên đăng nhập) hỏi Ghi đè / Ghi đè
  * tất cả / Bỏ qua / Bỏ qua tất cả, xong thì hiện tổng kết (chủ dự án chốt 2026-12-21).
  */
-export function ProxyImportDialog({ mode, onClose }: ProxyImportDialogProps) {
+export function ProxyImportDialog({ mode, proxies, onClose }: ProxyImportDialogProps) {
   const { t } = useTranslation()
   const [step, setStep] = useState<Step>(mode === 'paste' ? { kind: 'paste' } : { kind: 'loading' })
   const [text, setText] = useState('')
@@ -173,6 +177,9 @@ export function ProxyImportDialog({ mode, onClose }: ProxyImportDialogProps) {
   if (step.kind === 'duplicate') {
     const dups = duplicates(step.preview)
     const row = dups[step.index]!
+    const existing = row.existing
+    const existingProxy =
+      existing && existing.id !== null ? proxies.find((p) => p.id === existing.id) : undefined
     return (
       <Dialog
         title={t('proxies.import.dupTitle', { current: step.index + 1, total: dups.length })}
@@ -204,9 +211,14 @@ export function ProxyImportDialog({ mode, onClose }: ProxyImportDialogProps) {
           <dd>{row.text}</dd>
           <dt>{t('proxies.import.dupExisting')}</dt>
           <dd>
-            {row.existing?.id === null
-              ? t('proxies.import.dupEarlierLine', { name: row.existing.name })
-              : (row.existing?.name ?? '')}
+            {existing?.id === null ? (
+              t('proxies.import.dupEarlierLine', { name: existing.name })
+            ) : (
+              <>
+                {existingProxy && <ProxyDot status={existingProxy.status} />}
+                {existing?.name ?? ''}
+              </>
+            )}
           </dd>
         </dl>
         <p className="field-hint">{t('proxies.import.dupHint')}</p>

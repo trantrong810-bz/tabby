@@ -457,6 +457,13 @@ describe('AccountsScreen', () => {
       expect(screen.getByRole('group', { name: 'Bộ lọc' })).toBeTruthy()
     })
 
+    it('shows the status dot right before each proxy name, in the table and the filter chip', async () => {
+      await setup({ proxies, accounts: proxied, initialProxyId: 2 })
+      const dots = screen.getAllByRole('img', { name: 'Không kết nối được' })
+      expect(dots).toHaveLength(2)
+      for (const dot of dots) expect(dot.nextSibling!.textContent).toBe('JP-01')
+    })
+
     it('opens pre-filtered by a proxy from the proxy screen, ignoring remembered filters', async () => {
       localStorage.setItem(ACCOUNTS_VIEW_KEY, JSON.stringify({ text: 'muse', typeIds: [2] }))
       await setup({ proxies, accounts: proxied, initialProxyId: 2 })

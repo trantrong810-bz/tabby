@@ -9,6 +9,7 @@ import { Dialog } from './Dialog'
 import { ProxyDialog } from './ProxyDialog'
 import { ProxyExportDialog } from './ProxyExportDialog'
 import { ProxyImportDialog } from './ProxyImportDialog'
+import { ProxyDot } from './ProxyDot'
 import { CheckIcon, ChevronDownIcon, CloseIcon } from './icons'
 import { MenuList } from './MenuList'
 import { ProxyRowMenu } from './ProxyRowMenu'
@@ -267,7 +268,12 @@ export function ProxiesScreen({
           </>
         )
       case 'name':
-        return p.name
+        return (
+          <span className="table-proxy">
+            <ProxyDot status={p.status} decorative />
+            <span className="table-proxy-name">{p.name}</span>
+          </span>
+        )
       case 'protocol':
         return PROTOCOL_LABEL[p.protocol]
       case 'address':
@@ -591,7 +597,7 @@ export function ProxiesScreen({
       )}
 
       {modal?.kind === 'import' && (
-        <ProxyImportDialog mode={modal.mode} onClose={() => setModal(null)} />
+        <ProxyImportDialog proxies={proxies} mode={modal.mode} onClose={() => setModal(null)} />
       )}
 
       {modal?.kind === 'export' && (

@@ -1,6 +1,11 @@
 // Partition, quyền và user agent cho trang web của tài khoản. CHỈ CLAUDE sửa file này.
 import type { Session, WebContents } from 'electron'
-import { firefoxIdentity, GOOGLE_SIGNIN_HOSTS, rewriteSignInHeaders } from './google-signin'
+import {
+  firefoxIdentity,
+  GOOGLE_SIGNIN_HOSTS,
+  rewriteSignInHeaders,
+  admitSignIn,
+} from './google-signin'
 
 /** Tên partition cố định theo uid của tài khoản (uid không bao giờ đổi). */
 export function partitionFor(uid: string): string {
@@ -68,7 +73,11 @@ export function setupAccountSession(
   ses.webRequest.onBeforeSendHeaders(
     { urls: [...GOOGLE_SIGNIN_HOSTS].map((host) => `https://${host}/*`) },
     (details, callback) => {
-      callback({ requestHeaders: rewriteSignInHeaders(details.requestHeaders, signInUserAgent) })
+      const send = (): void =>
+        callback({ requestHeaders: rewriteSignInHeaders(details.requestHeaders, signInUserAgent) })
+      if (details.resourceType === 'mainFrame') {
+        void admitSignIn(details).then((ok) => (ok ? send() : callback({ cancel: true })))
+      } else send()
     },
   )
 }

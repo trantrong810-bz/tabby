@@ -814,7 +814,7 @@
     "filterSearch": "Tìm proxy để lọc",
     "filterSearchPlaceholder": "Tìm proxy để thêm…",
     "pickedLabel": "Proxy đã chọn",
-    "chip": "Proxy: {{names}}",
+    "chip": "Proxy:",
     "removeChip": "Bỏ lọc theo proxy",
     "col": {
       "id": "ID",

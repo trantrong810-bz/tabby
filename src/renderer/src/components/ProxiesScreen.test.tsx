@@ -70,6 +70,7 @@ describe('ProxiesScreen', () => {
     expect(vn.getByText('85 ms')).toBeTruthy()
     expect(within(row('JP-01')).getByText('Không kết nối được')).toBeTruthy()
     expect(within(row('JP-01')).getByText('SOCKS5')).toBeTruthy()
+    expect(vn.getByText('VN-01').previousElementSibling!.className).toBe('proxy-dot ok')
   })
 
   it('the account count links back to the account manager filtered by that proxy', async () => {

@@ -19,6 +19,7 @@ import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { CellEditor } from './CellEditor'
 import { EmptyState } from './EmptyState'
 import { InfoTip } from './InfoTip'
+import { ProxyDot } from './ProxyDot'
 import { CheckIcon, CopyIcon } from './icons'
 import { cookieExportItems, type OnCookieExport } from '../cookie-export'
 import { MuseLoginMark, MuseQuotaCell, MuseTasksCell, MuseVideosCell } from './MuseCells'
@@ -260,12 +261,10 @@ export function AccountsTable({
         if (!proxy) return ''
         return (
           <span className="table-proxy">
+            <ProxyDot status={proxy.status} />
             <span className="table-proxy-name">{proxy.name}</span>
             {proxy.status === 'bad' && (
-              <span className="table-proxy-bad">
-                <span className="table-status-dot" aria-hidden="true" />
-                {t('accounts.proxyBad')}
-              </span>
+              <span className="table-proxy-bad">{t('accounts.proxyBad')}</span>
             )}
           </span>
         )
