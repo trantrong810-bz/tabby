@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.67.0 — 2026-12-26
+
+### Developer
+
+- Replace `build/icon.ico` (16–256 px) and `build/icon.png` (1024 px) with the new cat-tail icon; vector source in `docs/design/icon/icon.svg`
+
+### Commits
+
+#### Features
+
+- c3a559e feat(build): replace the app icon with the curled cat tail
+
 ## 0.66.0 — 2026-12-26
 
 ### Developer
