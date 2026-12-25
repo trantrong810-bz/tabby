@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatTokens, isOldChats, isOldUsage, museTone, shortDate, shortTime } from './muse-format'
+import {
+  formatTokens,
+  isOldChats,
+  isOldUsage,
+  museTone,
+  shortDate,
+  shortTime,
+  videoLength,
+} from './muse-format'
 import { museUsage } from './test-muse'
 
 const now = new Date(2026, 11, 25, 15, 0)
@@ -65,6 +73,26 @@ describe('shortTime, shortDate', () => {
     expect(shortTime(new Date(2026, 11, 23, 9, 5).toISOString(), now)).toBe('09:05 23/12')
   })
   it('writes a date as dd/mm', () => expect(shortDate('2026-12-31')).toBe('31/12'))
+})
+
+describe('videoLength', () => {
+  const length = (videosToday: number, videoSecondsToday: number, videosWithoutLength = 0) =>
+    videoLength(museUsage({ videosToday, videoSecondsToday, videosWithoutLength }))
+  it('is minutes:seconds, with hours only when there are any', () => {
+    expect([0, 6, 65, 725, 3600, 3725].map((s) => length(1, s))).toEqual([
+      '0:00',
+      '0:06',
+      '1:05',
+      '12:05',
+      '1:00:00',
+      '1:02:05',
+    ])
+    expect(length(0, 0)).toBe('0:00')
+  })
+  it('says when it is a part of the whole, or not known at all', () => {
+    expect(length(2, 12, 1)).toBe('0:12+')
+    expect(length(2, 0, 2)).toBe('?')
+  })
 })
 
 describe('isOldChats', () => {

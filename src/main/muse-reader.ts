@@ -30,6 +30,8 @@ const EMPTY_MS = 5_000
 const POLL_MS = 500
 /** Cuộn lên đầu mà trang không tải thêm tin cũ sau chừng này nhịp thì đã tới đầu chat. */
 const CLIMB_TRIES = 5
+/** Video vừa dựng có thể chưa ghi độ dài: chờ ngần này nhịp rồi mới nhận là chưa rõ. */
+const LENGTH_TRIES = 6
 export const MAX_CHATS = 30
 /** Danh sách chat trống, hoặc chỉ có Main chat, phải đứng yên ngần này nhịp mới tin. */
 const LIST_SETTLE = 4
@@ -77,25 +79,31 @@ export const CHAT_ROWS = ':is(button, [role=button])[data-testid*="thread"]'
 
 /** Một dòng trong khung chat: mốc giờ, hoặc tin nhắn. `folded`: tin ở xa, trang mới chỉ ghi chữ. */
 export type LogItem =
-  { mark: string } | { id: string; user: boolean; text: string; videos: number; folded: boolean }
+  | { mark: string }
+  | { id: string; user: boolean; text: string; videos: number; lengths?: string[]; folded: boolean }
 
-/** Các dòng của khung chat đang mở, cũ nhất trước; null = trang chưa có khung chat. */
+/**
+ * Các dòng của khung chat đang mở, cũ nhất trước; null = trang chưa có khung chat. Chữ của trang theo ngôn
+ * ngữ của tài khoản: tiếng Anh, hoặc tiếng Việt (thấy từ 2026-12-26).
+ */
 export const LOG_SCRIPT = `(() => {
   const log = document.querySelector('[role=log]');
   if (!log) return null;
   return [...log.children].map((el) => {
-    const text = String(el.innerText || el.textContent || '').trim();
+    const text = String(el.innerText || el.textContent || '').normalize('NFC').trim();
     const id = el.getAttribute('data-message-id');
     if (!id) return { mark: text.slice(0, 80) };
-    const role = /^(You|User message|Assistant message):\\s*/.exec(text);
+    const role = /^(You|Bạn|User message|Tin nhắn của người dùng|Assistant message|Tin nhắn của Assistant):\\s*/.exec(text);
     const buttons = [...el.querySelectorAll('button[aria-label]')]
       .filter((b) => /^Open (animated )?video /i.test(b.getAttribute('aria-label'))).length;
+    const durations = text.match(/(Video duration|Thời lượng video):/g) || [];
     return {
       id: id.slice(0, 100),
-      user: !!role && role[1] !== 'Assistant message',
+      user: !!role && !/Assistant/.test(role[1]),
       text: (role ? text.slice(role[0].length) : text).slice(0, 2000),
-      videos: Math.max(buttons, (text.match(/Video duration:/g) || []).length),
-      folded: !!role && role[1] !== 'You',
+      lengths: [...text.matchAll(/(?:Video duration|Thời lượng video):\\s*(\\d{1,3}(?::\\d{2}){1,2})/g)].map((m) => m[1]).slice(0, 20),
+      videos: Math.max(buttons, durations.length),
+      folded: !!role && !/^(You|Bạn)$/.test(role[1]),
     };
   });
 })()`
@@ -108,10 +116,11 @@ export const scrollScript = (index: number): string => `(() => {
   return !!el;
 })()`
 
-const SETTINGS = /^settings\b/i
+const SETTINGS = /^(settings|cài đặt)(?![\p{L}\p{N}])/iu
 const NEW_CHAT = /^new side chat$/i
-const CHAT_LIST = /\bopen chat and side chats$/i
-const SIGN_IN = /^(log ?in|sign ?in|sign ?up|continue with|create account)\b/i
+const CHAT_LIST = /(open chat and side chats|mở đoạn chat và các đoạn chat phụ)$/i
+const SIGN_IN =
+  /^(log ?in|sign ?in|sign ?up|continue with|create account)\b|^(đăng nhập|đăng ký|tiếp tục với|tạo tài khoản)/i
 const SIGN_IN_PATH = /\/(login|signin|sign-in|log-in|auth|oauth)(\/|$)/i
 
 export function isSignInUrl(url: string): boolean {
@@ -132,8 +141,8 @@ function lastIndex<T>(list: readonly T[], test: (item: T) => boolean): number {
   return -1
 }
 
-/** Mốc giờ luôn kết thúc bằng giờ: `5:18 PM`, `Dec 24, 8:12 PM`. */
-const TIME_MARK = /^.{0,40}\b\d{1,2}:\d{2}(\s*[ap]\.?m\.?)?$/i
+/** Mốc giờ có giờ ở cuối (`5:18 PM`, `Dec 24, 8:12 PM`), trang tiếng Việt thì ở đầu (`17:31 25 thg 12`). */
+const TIME_MARK = /^(.{0,40}\b\d{1,2}:\d{2}(\s*[ap]\.?m\.?)?|\d{1,2}:\d{2}\s.{1,30})$/i
 const isMark = (item: LogItem): item is { mark: string } => 'mark' in item
 
 /**
@@ -350,7 +359,13 @@ export class MuseReader {
 
     const byId = new Map(known.map((m) => [m.id, m]))
     const ids = new Set(byId.keys())
+    /** Đã biết từ lần đọc trước, không phải đọc lại. Video chưa rõ độ dài thì đọc lại. */
+    const settledBefore = (id: string): boolean => {
+      const message = byId.get(id)
+      return message !== undefined && hasLength(message)
+    }
     const found = new Map<string, MuseMessage>()
+    const waited = new Map<string, number>()
     const end = Math.min(until, this.now() + CHAT_MS)
     let tries = 0
     let count = 0
@@ -358,7 +373,14 @@ export class MuseReader {
       const items = (await readLog(page).catch(() => null)) ?? []
       const { from, complete } = todayItems(items, ids)
       const today = items.slice(from).filter((item): item is LogMessage => !isMark(item))
-      for (const m of today) if (!m.folded || m.user) found.set(m.id, understand(m))
+      for (const m of today) {
+        if (m.folded && !m.user) continue
+        const message = understand(m)
+        const waits = waited.get(m.id) ?? 0
+        if (hasLength(message) || waits >= LENGTH_TRIES) found.set(m.id, message)
+        else if (!settledBefore(m.id) || byId.get(m.id)?.videos !== message.videos)
+          waited.set(m.id, waits + 1)
+      }
       if (items.length > count) tries = 0
       count = items.length
       if (!complete && tries < CLIMB_TRIES) {
@@ -366,7 +388,10 @@ export class MuseReader {
         // Đang ở đầu sẵn thì trang không thấy cuộn: xen kẽ lùi xuống một chút rồi lên lại.
         await run(page, scrollScript(tries % 2 === 1 ? 0 : 3))
       } else {
-        const unread = today[lastIndex(today, (m) => !found.has(m.id) && !byId.has(m.id))]
+        const unread =
+          today[
+            lastIndex(today, (m) => !found.has(m.id) && (waited.has(m.id) || !settledBefore(m.id)))
+          ]
         if (!unread)
           return { messages: today.map((m) => found.get(m.id) ?? byId.get(m.id)!), shown }
         await run(page, scrollScript(items.indexOf(unread)))
@@ -389,7 +414,18 @@ export class MuseReader {
 }
 
 const isWeekly = (bar: UsageBar): boolean => /weekly/i.test(bar.text)
-const keyOf = (m: MuseMessage): string => `${m.id} ${m.kind} ${m.videos}`
+const keyOf = (m: MuseMessage): string => `${m.id} ${m.kind} ${m.videos} ${m.seconds ?? ''}`
+const hasLength = (m: MuseMessage): boolean => m.kind !== 'video' || m.seconds !== undefined
+
+/** Tổng giây của các độ dài `0:03`, `1:02:05`; null = thiếu hoặc không hiểu độ dài của video nào đó. */
+export function totalSeconds(lengths: readonly string[], videos: number): number | null {
+  if (lengths.length !== videos || !lengths.every((l) => /^(\d+:)?\d+:\d{2}$/.test(l))) return null
+  return lengths.reduce(
+    (sum, length) => sum + length.split(':').reduce((total, part) => total * 60 + Number(part), 0),
+    0,
+  )
+}
+
 const signature = (items: readonly LogItem[]): string =>
   items
     .map((item) => (isMark(item) ? '' : item.id))
@@ -403,7 +439,9 @@ const lastId = (items: readonly LogItem[]): string => {
 
 const understand = (m: LogMessage): MuseMessage => {
   const kind = classifyMessage(m.user ? 'user' : 'muse', m.text, m.videos)
-  return { id: m.id, kind, videos: kind === 'video' ? m.videos : 0 }
+  if (kind !== 'video') return { id: m.id, kind, videos: 0 }
+  const seconds = totalSeconds(m.lengths ?? [], m.videos)
+  return { id: m.id, kind, videos: m.videos, ...(seconds === null ? {} : { seconds }) }
 }
 
 /** false = không tới được trang (mất mạng, proxy hỏng). Trang tự chuyển hướng (ERR_ABORTED) thì không sao. */

@@ -7,6 +7,8 @@ export const museUsage = (patch: Partial<MuseUsage> = {}): MuseUsage => ({
   readAt: new Date(2026, 11, 25, 14, 20).toISOString(),
   error: null,
   videosToday: 12,
+  videoSecondsToday: 65,
+  videosWithoutLength: 0,
   requestsToday: 5,
   requestsWithVideo: 4,
   chatsReadAt: new Date(2026, 11, 25, 14, 30).toISOString(),

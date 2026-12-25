@@ -398,6 +398,8 @@ export const REQUIRED_COLUMNS: { table: string; column: string; definition: stri
   { table: 'accounts', column: 'created_at', definition: 'TEXT' },
   { table: 'accounts', column: 'edited_at', definition: 'TEXT' },
   { table: 'proxies', column: 'expires_on', definition: 'TEXT' },
+  // Tổng độ dài (giây) các video trong tin; NULL = chưa đọc được (2026-12-26).
+  { table: 'muse_messages', column: 'seconds', definition: 'INTEGER' },
 ]
 
 export function ensureColumns(db: DatabaseSync): void {
@@ -405,7 +407,8 @@ export function ensureColumns(db: DatabaseSync): void {
   db.exec(PROXIES_TABLE)
   for (const { table, column, definition } of REQUIRED_COLUMNS) {
     const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
-    if (!cols.some((c) => c.name === column)) {
+    // Bảng do migration sau tạo (vd muse_messages) thì chưa có lúc nâng cấp từ bản cũ: thêm ở lần gọi cuối.
+    if (cols.length > 0 && !cols.some((c) => c.name === column)) {
       db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
     }
   }

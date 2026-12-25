@@ -73,7 +73,8 @@ const [v1, v2, v3, spare, odd] = accounts
 
 /**
  * Trang muse.ai giả của từng tài khoản: `week`/`extra` là phần trăm đã dùng, `chats` là các khung chat,
- * Main chat đầu tiên. Mỗi dòng: chuỗi = mốc giờ; [id, 'you' | 'muse', chữ, tên video…] = tin nhắn.
+ * Main chat đầu tiên. `vi`: trang tiếng Việt. Mỗi dòng: chuỗi = mốc giờ; [id, 'you' | 'muse', chữ, tên video…] = tin nhắn. Video dài
+ * bằng số chữ của tên (6 giây), tên bắt đầu bằng `x` thì trang không ghi độ dài.
  */
 const install = (target, states) =>
   target.evaluate(({ session }, all) => {
@@ -86,10 +87,28 @@ const install = (target, states) =>
         globalThis.requests.push(`${uid} ${request.method} ${request.url}`)
         const url = new URL(request.url)
         if (url.pathname.includes('favicon')) return new Response('', { status: 404 })
-        const settings = `<button id="s" aria-haspopup="menu" style="position:fixed;left:14px;bottom:20px;width:44px;overflow:hidden">Settings</button><div id="m"></div><div id="d"></div>
+        // Chữ trên trang theo ngôn ngữ của tài khoản (chữ tiếng Việt chép từ trang thật, 2026-12-26).
+        const t = s.vi
+          ? {
+              settings: 'Cài đặt',
+              list: 'Đoạn chat Mở đoạn chat và các đoạn chat phụ',
+              you: 'Bạn',
+              user: 'Tin nhắn của người dùng',
+              muse: 'Tin nhắn của Assistant',
+              duration: 'Thời lượng video',
+            }
+          : {
+              settings: 'Settings',
+              list: 'Main chat Open chat and side chats',
+              you: 'You',
+              user: 'User message',
+              muse: 'Assistant message',
+              duration: 'Video duration',
+            }
+        const settings = `<button id="s" aria-haspopup="menu" style="position:fixed;left:14px;bottom:20px;width:44px;overflow:hidden">${t.settings}</button><div id="m"></div><div id="d"></div>
 <script>
 s.onclick = () => setTimeout(() => {
-  m.innerHTML = '<div role="menu"><div role="menuitem" tabindex="-1">Settings Ctrl+,</div><div role="menuitem" tabindex="-1">Log out</div></div>'
+  m.innerHTML = '<div role="menu"><div role="menuitem" tabindex="-1">${t.settings} Ctrl+,</div><div role="menuitem" tabindex="-1">Log out</div></div>'
   m.querySelectorAll('[role=menuitem]')[1].onclick = () => fetch('/logout', { method: 'POST' })
   m.querySelector('[role=menuitem]').onclick = () => { m.innerHTML = ''; setTimeout(() => { d.innerHTML = ${JSON.stringify(
     `<div role="dialog"><h2>Usage</h2><section><h3 id="a">Free plan</h3><p>${s.week}% used</p><div role="progressbar" aria-labelledby="a" aria-valuenow="${s.week}" aria-valuemax="100"></div><p>Weekly limit resets on ${s.reset}</p></section>
@@ -99,20 +118,21 @@ s.onclick = () => setTimeout(() => {
 </script>`
         // Khung chat như trang thật: chỉ tải 6 dòng cuối, cuộn lên đầu mới tải thêm; tin ngoài tầm nhìn bị
         // thu gọn (không còn nút video); danh sách chat mở bằng nút tròn, bấm một chat thì danh sách đóng.
-        const chat = `<div id="list"></div><button id="o" style="position:fixed;top:12px;right:12px">Main chat Open chat and side chats</button>
+        const chat = `<div id="list"></div><button id="o" style="position:fixed;top:12px;right:12px">${t.list}</button>
 <div id="box"></div><textarea aria-label="Message"></textarea><script>
 const chats = ${JSON.stringify(s.chats ?? null)}
+const T = ${JSON.stringify(t)}
 const show = (i) => {
   const items = chats[i].items
   let from = Math.max(0, items.length - 6)
   box.innerHTML = '<div role="log" style="height:260px;overflow:auto;padding-bottom:40px"></div>'
   const log = box.firstChild
   const full = (el, [id, who, text, ...videos]) => {
-    el.innerHTML = '<div style="min-height:90px">' + (who === 'you' ? 'You: ' : '') + text + videos.map((v) =>
-      '<div>Video duration: 0:01</div><button aria-label="Open animated video ' + v + '">play</button>').join('') + '</div>'
+    el.innerHTML = '<div style="min-height:90px">' + (who === 'you' ? T.you + ': ' : '') + text + videos.map((v) =>
+      (v.startsWith('x') ? '' : '<div>' + T.duration + ': 0:0' + v.length % 10 + '</div>') + '<button aria-label="Open animated video ' + v + '">play</button>').join('') + '</div>'
   }
   const fold = (el, [id, who, text]) => {
-    el.innerHTML = '<div style="min-height:90px">' + (who === 'you' ? 'User' : 'Assistant') + ' message: ' + text + '</div>'
+    el.innerHTML = '<div style="min-height:90px">' + (who === 'you' ? T.user : T.muse) + ': ' + text + '</div>'
   }
   const seen = new IntersectionObserver((list) => list.forEach((e) => {
     if (e.target.item) (e.isIntersecting ? full : fold)(e.target, e.target.item)
@@ -165,6 +185,7 @@ root.append(document.createRange().createContextualFragment(${JSON.stringify(bod
   }, states)
 
 const yesterday = `${new Date(Date.now() - 86_400_000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, 8:12 PM`
+const yesterdayVi = `17:31 ${new Date(Date.now() - 86_400_000).getDate()} thg ${new Date(Date.now() - 86_400_000).getMonth() + 1}`
 /** Một yêu cầu tạo video và câu trả lời của Muse. */
 const made = (id, ...videos) => [
   [`${id}-q`, 'you', 'Tạo video con mèo 1 giây'],
@@ -206,7 +227,18 @@ const states = {
     extra: 2,
     left: '1.9B',
     reset: 'Dec 31',
-    chats: [side('main', 'Main chat', '8:00 AM', ...made('b1', 'b1.mp4'), ...made('b2', 'b2.mp4'))],
+    vi: true,
+    chats: [
+      side(
+        'main',
+        'Main chat',
+        yesterdayVi,
+        ...old,
+        '08:00',
+        ...made('b1', 'b1.mp4'),
+        ...made('b2', 'xb2.mp4'),
+      ),
+    ],
   },
   [v3.uid]: {
     week: 100,
@@ -282,9 +314,10 @@ const readAgain = async (what, first, last) => {
   await page.getByRole('menuitem', { name: what }).click()
 }
 const QUOTA = /^Đọc lại hạn mức/
-const CHATS = /^Đọc lại “Video” và “Tác vụ”/
+const CHATS = /^Đọc lại “Video hôm nay” và “Tác vụ”/
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const counts = (x) => [x.videosToday, x.requestsToday, x.requestsWithVideo]
+const lengths = (x) => [x.videoSecondsToday, x.videosWithoutLength]
 
 await shot('chua-doc')
 await readAgain(QUOTA, 'Video 1', 'Trang lạ')
@@ -341,6 +374,12 @@ await setMuse(v2.uid, { out: true })
 await readAgain(CHATS, 'Video 1', 'Video 2')
 u = await settled()
 check(same(counts(u[v1.id]), [7, 6, 5]), 'đếm thêm tin mới', JSON.stringify(u[v1.id]))
+check(same(lengths(u[v1.id]), [42, 0]), 'tổng độ dài 7 video', JSON.stringify(u[v1.id]))
+check(
+  same(lengths(u[v2.id]), [6, 1]),
+  'trang tiếng Việt: có độ dài, biết video nào thiếu',
+  JSON.stringify(u[v2.id]),
+)
 check(
   u[v2.id].chatsError === 'signedOut' && same(counts(u[v2.id]), [2, 2, 2]),
   'hết đăng nhập giữ số cũ',
@@ -365,6 +404,8 @@ const listed = await call('get_muse_usage')
 check(
   !listed.text.includes('@example.com') &&
     /"videos_today": ?7/.test(listed.text) &&
+    /"video_seconds_today": ?42/.test(listed.text) &&
+    /"videos_without_length": ?1/.test(listed.text) &&
     /"video_requests_with_video": ?5/.test(listed.text),
   'AI xem số',
   listed.text,
@@ -412,6 +453,29 @@ const noCut = async (what) => {
   check(cut.length === 0, `không chữ nào bị cắt (${what})`, cut.join(' | '))
 }
 await noCut('vi')
+const videoCells = await page.locator('.muse-cell strong', { hasText: ' / ' }).allInnerTexts()
+check(same(videoCells, ['7 / 0:42', '2 / 0:06+', '0 / 0:00']), 'số / độ dài', videoCells.join())
+const videoHead = page.getByRole('columnheader', { name: /^Video hôm nay/ })
+await videoHead.hover()
+const tip = page.getByRole('tooltip')
+check(
+  (await tip.innerText()) === 'Số video hôm nay / Tổng độ dài các video',
+  'rê vào tiêu đề hiện chú thích',
+)
+const tipBox = await tip.boundingBox()
+check(tipBox.x >= 0 && tipBox.x + tipBox.width <= 1280, 'chú thích không tràn cửa sổ')
+await shot('re-chuot')
+await page.mouse.move(5, 700)
+const quotaTexts = await row('Video 1').locator('.muse-value').allInnerTexts()
+check(
+  same(quotaTexts, ['đã dùng 100%', 'còn 570,2 triệu token']),
+  'hạn mức ghi đã dùng, số token còn',
+  quotaTexts.join(),
+)
+await row('Video 1').locator('.muse-extra').hover()
+check((await tip.innerText()) === 'Đã dùng 43% (còn 570,2 triệu token)', 'rê vào Bổ sung hiện đủ')
+await shot('re-bo-sung')
+await page.mouse.move(5, 700)
 
 await row('Video 1').locator('.table-cookies button').first().click()
 await page.locator('.cookie-body').waitFor()
@@ -431,7 +495,7 @@ check(
       'Bật',
       'Đi tới',
       'Sửa',
-      'Đọc lại “Video” và “Tác vụ”',
+      'Đọc lại “Video hôm nay” và “Tác vụ”',
       'Đọc lại hạn mức',
       'Hiện thêm lựa chọn',
       'Xóa',

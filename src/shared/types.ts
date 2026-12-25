@@ -693,6 +693,9 @@ export interface MuseUsage {
   error: MuseReadError | null
   /** Video Muse gửi trong mọi khung chat từ 0 giờ hôm nay (giờ máy). */
   videosToday: number
+  /** Tổng độ dài (giây) của các video đó; không gồm `videosWithoutLength` video chưa đọc được độ dài. */
+  videoSecondsToday: number
+  videosWithoutLength: number
   /** Yêu cầu tạo video hôm nay, và số yêu cầu đã có video. */
   requestsToday: number
   requestsWithVideo: number

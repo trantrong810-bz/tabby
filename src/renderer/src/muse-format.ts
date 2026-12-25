@@ -72,3 +72,16 @@ export function shortTime(iso: string, now: Date): string {
 export function shortDate(date: string): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`
 }
+
+/** Tổng độ dài video hôm nay: m:ss, có giờ thì h:mm:ss; thiếu độ dài thì thêm +, hoặc ?. */
+export function videoLength(usage: MuseUsage): string {
+  const missing = usage.videosWithoutLength
+  if (missing > 0 && missing >= usage.videosToday) return '?'
+  const total = Math.max(0, Math.floor(usage.videoSecondsToday))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  const base =
+    hours > 0 ? `${hours}:${pad2(minutes)}:${pad2(seconds)}` : `${minutes}:${pad2(seconds)}`
+  return missing > 0 ? `${base}+` : base
+}

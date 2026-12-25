@@ -282,6 +282,8 @@ function museUsage(accountId: number): MuseUsage {
     readAt: '2026-12-21T09:58:00.000Z',
     error: null,
     videosToday: 3,
+    videoSecondsToday: 65,
+    videosWithoutLength: 0,
     requestsToday: 2,
     requestsWithVideo: 1,
     chatsReadAt: null,
@@ -1268,6 +1270,7 @@ describe('Muse usage tools', () => {
       additional_left_percent: 98,
       signed_in: true,
       videos_today: null,
+      video_seconds_today: null,
       video_requests_today: null,
       video_requests_with_video: null,
       chats_read_at: null,
@@ -1302,6 +1305,7 @@ describe('Muse usage tools', () => {
     const r = (await s.run('refresh_muse_usage', { account_id: s.m1.id })).json()
     expect(r).toMatchObject({
       videos_today: 3,
+      video_seconds_today: 65,
       video_requests_today: 2,
       video_requests_with_video: 1,
       chats_read_at: '2026-12-21T10:00:00.000Z',

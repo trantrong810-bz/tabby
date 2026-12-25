@@ -1,3 +1,4 @@
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { MuseUsage } from '../../../shared/types'
 import {
@@ -7,7 +8,9 @@ import {
   museTone,
   shortDate,
   shortTime,
+  videoLength,
 } from '../muse-format'
+import { ColumnTip } from './ColumnTip'
 
 export interface MuseCellProps {
   usage: MuseUsage
@@ -15,14 +18,17 @@ export interface MuseCellProps {
   now?: Date
 }
 
-function percentText(left: number, rounded: number): string {
-  if (left > 0 && left < 1) return '<1%'
-  return `${rounded}%`
+function percentText(used: number): string {
+  if (used > 0 && used < 1) return '<1%'
+  if (used < 100) return `${Math.min(99, Math.max(0, Math.round(used)))}%`
+  return '100%'
 }
 
 /** Cột Hạn mức: thanh Tuần, thanh Bổ sung, ngày đặt lại và giờ đọc. */
 export function MuseQuotaCell({ usage, now = new Date() }: MuseCellProps) {
   const { t, i18n } = useTranslation()
+  const tipId = useId()
+  const [extraTipOpen, setExtraTipOpen] = useState(false)
   const quota = usage.quota
   if (!quota) {
     let text = t('muse.never')
@@ -46,52 +52,44 @@ export function MuseQuotaCell({ usage, now = new Date() }: MuseCellProps) {
 
   const weekUsed = quota.weekUsed
   const weekOut = weekUsed !== null && weekUsed >= 100
-  const weekLeft = weekUsed === null ? 0 : Math.max(0, 100 - weekUsed)
-  const weekRounded = Math.round(weekLeft)
-  const weekPct = percentText(weekLeft, weekRounded)
+  const weekRounded = weekUsed === null ? 0 : Math.max(0, Math.min(100, Math.round(weekUsed)))
   let weekText: string
   if (weekUsed === null) weekText = t('muse.unknown')
-  else if (weekOut) weekText = t('muse.out')
-  else weekText = t('muse.left', { value: weekPct })
+  else weekText = t('muse.used', { value: percentText(weekUsed) })
   const weekTone = weekOut ? ' used-up' : tone === 'weekLow' ? ' week-low' : ''
   const weekValueClass = `muse-value${weekTone}`
   const weekBarClass = `muse-bar${weekTone}`
-  const weekAria = weekOut || weekUsed === null ? 0 : weekRounded
-  const weekWidth = weekOut ? '100%' : weekUsed === null ? '0%' : `${weekRounded}%`
+  const weekWidth = `${weekRounded}%`
 
-  const noExtra = quota.extraUsed === null && quota.extraLeft === null
+  const extraUsed = quota.extraUsed
+  const extraLeft = quota.extraLeft
+  const noExtra = extraUsed === null && extraLeft === null
   const extraOut =
-    !noExtra &&
-    ((quota.extraLeft !== null && quota.extraLeft <= 0) ||
-      (quota.extraUsed !== null && quota.extraUsed >= 100))
-  const extraLeftPct =
-    quota.extraUsed !== null
-      ? Math.max(0, 100 - quota.extraUsed)
-      : quota.extraLeft !== null && quota.extraLeft > 0
-        ? 100
-        : 0
-  const extraRounded = Math.round(extraLeftPct)
+    !noExtra && ((extraLeft !== null && extraLeft <= 0) || (extraUsed !== null && extraUsed >= 100))
   const extraTone = extraOut && allOut ? ' used-up' : ''
   const extraValueClass = `muse-value${extraTone}`
   const extraBarClass = extraTone ? `muse-bar${extraTone}` : 'muse-bar extra'
   let extraText: string
-  let extraWidth: string
-  let extraAria: number
-  if (noExtra) {
-    extraText = t('muse.noExtra')
-    extraWidth = '0%'
-    extraAria = 0
-  } else if (extraOut) {
-    extraText = t('muse.out')
-    extraWidth = '100%'
-    extraAria = 0
+  if (extraLeft !== null) {
+    extraText = t('muse.tokensLeft', { value: formatTokens(extraLeft, language) })
+  } else if (extraUsed !== null) {
+    extraText = t('muse.used', { value: percentText(extraUsed) })
   } else {
-    const pct = percentText(extraLeftPct, extraRounded)
-    const shown = quota.extraLeft !== null ? formatTokens(quota.extraLeft, language) : pct
-    extraText = t('muse.left', { value: shown })
-    extraWidth = `${extraRounded}%`
-    extraAria = extraRounded
+    extraText = t('muse.noExtra')
   }
+  const extraRounded = extraOut
+    ? 100
+    : extraUsed === null
+      ? 0
+      : Math.max(0, Math.min(100, Math.round(extraUsed)))
+  const extraWidth = `${extraRounded}%`
+  const extraDetail =
+    extraUsed !== null && extraLeft !== null
+      ? t('muse.extraDetail', {
+          used: percentText(extraUsed),
+          left: formatTokens(extraLeft, language),
+        })
+      : null
 
   let note: string | null = null
   if (usage.reading) {
@@ -121,24 +119,38 @@ export function MuseQuotaCell({ usage, now = new Date() }: MuseCellProps) {
         aria-label={t('muse.week')}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={weekAria}
+        aria-valuenow={weekRounded}
         className={weekBarClass}
       >
         <span style={{ width: weekWidth }} />
       </div>
-      <div className="muse-line">
-        <span>{t('muse.extra')}</span>
-        <span className={extraValueClass}>{extraText}</span>
-      </div>
       <div
-        role="meter"
-        aria-label={t('muse.extra')}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={extraAria}
-        className={extraBarClass}
+        className="muse-extra"
+        onMouseEnter={() => {
+          setExtraTipOpen(true)
+        }}
+        onMouseLeave={() => {
+          setExtraTipOpen(false)
+        }}
       >
-        <span style={{ width: extraWidth }} />
+        <div className="muse-line">
+          <span>{t('muse.extra')}</span>
+          <span className={extraValueClass}>{extraText}</span>
+        </div>
+        <div
+          role="meter"
+          aria-label={t('muse.extra')}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={extraRounded}
+          aria-valuetext={extraDetail ?? undefined}
+          className={extraBarClass}
+        >
+          <span style={{ width: extraWidth }} />
+        </div>
+        {extraDetail !== null && extraTipOpen && (
+          <ColumnTip id={tipId} text={extraDetail} onClose={() => setExtraTipOpen(false)} />
+        )}
       </div>
       {note !== null && <span className="muse-note">{note}</span>}
     </div>
@@ -157,7 +169,7 @@ function UnreadNote({ usage }: { usage: MuseUsage }) {
   return <span className="table-muted">{text}</span>
 }
 
-/** Cột Video: số video hôm nay và giờ đọc khung chat. */
+/** Cột Video: số video hôm nay, tổng độ dài, số video chưa rõ độ dài và giờ đọc khung chat. */
 export function MuseVideosCell({ usage, now = new Date() }: MuseCellProps) {
   const { t } = useTranslation()
   const old = isOldChats(usage, now)
@@ -185,7 +197,12 @@ export function MuseVideosCell({ usage, now = new Date() }: MuseCellProps) {
 
   return (
     <div className={className} title={title}>
-      <strong>{t('muse.videosToday', { count: usage.videosToday })}</strong>
+      <strong>{`${usage.videosToday} / ${videoLength(usage)}`}</strong>
+      {usage.videosWithoutLength > 0 && (
+        <span className="muse-note">
+          {t('muse.lengthMissing', { count: usage.videosWithoutLength })}
+        </span>
+      )}
       <span className="muse-note">{note}</span>
       {errorText !== null && <span className="muse-note muse-unread">{errorText}</span>}
     </div>

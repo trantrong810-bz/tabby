@@ -25,6 +25,7 @@ type MessageRow = {
   message_id: string
   kind: string
   videos: number
+  seconds: number | null
 }
 
 export class MuseStore {
@@ -45,11 +46,15 @@ export class MuseStore {
       .get(accountId) as unknown as ChatReadsRow | undefined
 
     let videosToday = 0
+    let videoSecondsToday = 0
+    let videosWithoutLength = 0
     let requestsToday = 0
     let requestsWithVideo = 0
     for (const messages of Object.values(this.chats(accountId))) {
       const count = countChat(messages)
       videosToday += count.videos
+      videoSecondsToday += count.seconds
+      videosWithoutLength += count.withoutLength
       requestsToday += count.requests
       requestsWithVideo += count.withVideo
     }
@@ -70,6 +75,8 @@ export class MuseStore {
       readAt: quota?.read_at ?? null,
       error: (quota?.error ?? null) as MuseReadError | null,
       videosToday,
+      videoSecondsToday,
+      videosWithoutLength,
       requestsToday,
       requestsWithVideo,
       chatsReadAt: chatReads?.read_at ?? null,
@@ -120,7 +127,7 @@ export class MuseStore {
   chats(accountId: number): Record<string, MuseMessage[]> {
     const rows = this.db
       .prepare(
-        `SELECT chat_id, message_id, kind, videos
+        `SELECT chat_id, message_id, kind, videos, seconds
            FROM muse_messages
           WHERE account_id = ? AND day = ?
           ORDER BY seq`,
@@ -129,8 +136,14 @@ export class MuseStore {
 
     const out: Record<string, MuseMessage[]> = {}
     for (const row of rows) {
+      const message: MuseMessage = {
+        id: row.message_id,
+        kind: row.kind as MuseMessageKind,
+        videos: row.videos,
+      }
+      if (row.seconds !== null) message.seconds = row.seconds
       const list = out[row.chat_id] ?? []
-      list.push({ id: row.message_id, kind: row.kind as MuseMessageKind, videos: row.videos })
+      list.push(message)
       out[row.chat_id] = list
     }
     return out
@@ -148,8 +161,8 @@ export class MuseStore {
       'DELETE FROM muse_messages WHERE account_id = ? AND chat_id = ? AND day = ?',
     )
     const insert = this.db.prepare(
-      `INSERT INTO muse_messages (account_id, chat_id, seq, message_id, day, kind, videos)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO muse_messages (account_id, chat_id, seq, message_id, day, kind, videos, seconds)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
 
     this.db.exec('BEGIN')
@@ -158,7 +171,16 @@ export class MuseStore {
       for (const chat of chats) {
         deleteChat.run(accountId, chat.id, day)
         chat.messages.forEach((message, seq) => {
-          insert.run(accountId, chat.id, seq, message.id, day, message.kind, message.videos)
+          insert.run(
+            accountId,
+            chat.id,
+            seq,
+            message.id,
+            day,
+            message.kind,
+            message.videos,
+            message.seconds ?? null,
+          )
         })
       }
       this.db.exec('COMMIT')

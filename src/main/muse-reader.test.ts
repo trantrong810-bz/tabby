@@ -9,6 +9,7 @@ import {
   MuseReader,
   READ_TIMEOUT_MS,
   todayItems,
+  totalSeconds,
   type LogItem,
   type MusePageTarget,
 } from './muse-reader'
@@ -32,6 +33,9 @@ interface Said {
   user?: boolean
   text?: string
   videos?: number
+  /** Độ dài các video trang ghi; hiện sau `slow` lần đọc kể từ lúc dựng đủ tin. */
+  lengths?: string[]
+  slow?: number
   /** Trang chỉ ghi chữ cho tới khi cuộn tới. */
   folded?: boolean
 }
@@ -64,6 +68,7 @@ function setup(opts: {
   let settings: 'closed' | 'menu' | 'open' = 'closed'
   const size = chats.map(() => opts.loaded ?? 1000)
   const open = new Set<string>()
+  const looks = new Map<string, number>()
   const lines = (): Line[] => chats[at]!.slice(-size[at]!)
   const page = {
     loadURL: vi.fn(opts.load ?? (() => Promise.resolve())),
@@ -79,11 +84,14 @@ function setup(opts: {
           lines().map((line): LogItem => {
             if (typeof line === 'string') return { mark: line }
             const folded = line.folded === true && !open.has(line.id)
+            const looked = looks.get(line.id) ?? 0
+            if (!folded) looks.set(line.id, looked + 1)
             return {
               id: line.id,
               user: line.user === true,
               text: line.text ?? '',
               videos: folded ? 0 : (line.videos ?? 0),
+              lengths: folded || looked < (line.slow ?? 0) ? [] : (line.lengths ?? []),
               folded,
             }
           }),
@@ -264,6 +272,48 @@ describe('MuseReader: chats', () => {
     expect((await read(known, ask(stored)))?.chats[0]!.messages).toHaveLength(2)
   })
 
+  const long = (id: string, lengths: string[], more: Partial<Said> = {}): Said => ({
+    ...clip(id),
+    videos: lengths.length,
+    lengths,
+    ...more,
+  })
+  const lengthsOf = async (lines: Line[], stored: MuseMessage[] = []) => {
+    const s = setup({ chats: [[...OLD, '9:00 AM', ...lines]], noSideChats: true })
+    const r = await read(s, ask({ main: stored }))
+    return r?.chats[0]!.messages.map((m) => m.seconds)
+  }
+
+  it('reads how long the videos are, waiting for a page that writes it late', async () => {
+    expect(
+      await lengthsOf([
+        you('q', 'tạo video'),
+        long('a', ['0:03', '1:02']),
+        long('b', ['0:05'], { folded: true, slow: 4 }),
+      ]),
+    ).toEqual([undefined, 65, 5])
+  })
+
+  it('does not wait forever for a length, and never guesses half of it', async () => {
+    expect(await lengthsOf([clip('a'), long('b', ['0:03'], { videos: 2 })])).toEqual([
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('goes back to a known video for a missing length, and keeps a known one', async () => {
+    const a = long('a', ['0:03'], { folded: true })
+    expect(await lengthsOf([a], [got('a', 'video', 1)])).toEqual([3])
+    expect(await lengthsOf([clip('a')], [{ ...got('a', 'video', 1), seconds: 3 }])).toEqual([3])
+    // Tin vừa có thêm video: đợi độ dài mới, không giữ số cũ.
+    expect(
+      await lengthsOf(
+        [long('a', ['0:03', '0:04'], { slow: 3 })],
+        [{ ...got('a', 'video', 1), seconds: 3 }],
+      ),
+    ).toEqual([7])
+  })
+
   it('climbs until it meets another day, or a message it already knows', async () => {
     const many = Array.from({ length: 12 }, (_, i) => clip(`v${i}`))
     const s = setup({ chats: [[...OLD, '9:00 AM', ...many]], loaded: 4 })
@@ -339,6 +389,19 @@ describe('MuseReader: chats', () => {
   })
 })
 
+describe('totalSeconds', () => {
+  it.each<[string[], number, number | null]>([
+    [['0:03'], 1, 3],
+    [['0:03', '12:05'], 2, 728],
+    [['1:02:05'], 1, 3725],
+    [['0:03'], 2, null],
+    [[], 1, null],
+    [['3 s'], 1, null],
+  ])('%j for %i videos: %s', (lengths, videos, seconds) =>
+    expect(totalSeconds(lengths, videos)).toBe(seconds),
+  )
+})
+
 describe('todayItems', () => {
   const m = (id: string): LogItem => ({ id, user: false, text: '', videos: 0, folded: false })
   const none = new Set<string>()
@@ -350,6 +413,10 @@ describe('todayItems', () => {
       from: 2,
       complete: true,
     })
+  })
+  it('knows the marks of a page in Vietnamese, with the time first', () => {
+    const items = [{ mark: '17:31 25 thg 12' }, m('a'), { mark: '08:02' }, m('b')]
+    expect(todayItems(items, none)).toEqual({ from: 2, complete: true })
   })
   it('ignores lines that are neither a time nor a message', () => {
     const items = [

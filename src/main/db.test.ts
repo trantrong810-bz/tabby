@@ -72,6 +72,20 @@ describe('openDatabase', () => {
 })
 
 describe('migrate', () => {
+  it('adds the length of the videos to a database that already has the chat messages', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'tabby-db-')), 'data.db')
+    const old = openDatabase(file)
+    old.exec('ALTER TABLE muse_messages DROP COLUMN seconds')
+    old.close()
+    const db = openDatabase(file)
+    try {
+      expect(columnNames(db, 'muse_messages')).toContain('seconds')
+    } finally {
+      db.close()
+      rmSync(join(file, '..'), { recursive: true, force: true })
+    }
+  })
+
   it('is idempotent: re-running does not error and keeps the version', () => {
     const db = openDatabase(':memory:')
     try {

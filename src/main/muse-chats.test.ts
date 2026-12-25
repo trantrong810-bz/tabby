@@ -59,6 +59,7 @@ describe('classifyMessage', () => {
   })
 })
 
+/** Tin có video ở đây không ghi độ dài. */
 const chat = (...kinds: (MuseMessageKind | number)[]): MuseMessage[] =>
   kinds.map((k, i) => ({
     id: String(i),
@@ -91,8 +92,26 @@ describe('countChat', () => {
       [2, 2, 2],
     ],
   ])('%s', (_name, kinds, [videos, requests, withVideo]) =>
-    expect(countChat(chat(...kinds))).toEqual({ videos, requests, withVideo }),
+    expect(countChat(chat(...kinds))).toMatchObject({ videos, requests, withVideo }),
   )
+
+  it('adds up the lengths, and counts the videos whose length is not known', () => {
+    const video = (id: string, videos: number, seconds?: number): MuseMessage => ({
+      id,
+      kind: 'video',
+      videos,
+      ...(seconds === undefined ? {} : { seconds }),
+    })
+    const count = (...m: MuseMessage[]) => {
+      const { videos, seconds, withoutLength } = countChat(m)
+      return [videos, seconds, withoutLength]
+    }
+    expect(count()).toEqual([0, 0, 0])
+    expect(count({ id: '0', kind: 'ask', videos: 0 }, video('1', 1, 3), video('2', 2, 62))).toEqual(
+      [3, 65, 0],
+    )
+    expect(count(video('1', 1, 3), video('2', 2), video('3', 1, 0))).toEqual([4, 3, 2])
+  })
 })
 
 describe('mergeChat', () => {

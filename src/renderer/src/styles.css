@@ -4528,6 +4528,12 @@ select.icon-select.icon-select,
   width: 200px;
 }
 
+/* Dòng và thanh Bổ sung: rê vào hiện chi tiết. */
+.muse-extra {
+  display: grid;
+  gap: 3px;
+}
+
 .muse-line {
   display: flex;
   justify-content: space-between;
