@@ -2579,6 +2579,20 @@ select.icon-select.icon-select,
   max-width: 320px;
 }
 
+.settings-other {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-other > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
 /* Tab và RAM */
 .tab-settings-form {
   display: flex;
@@ -5988,6 +6002,60 @@ dialog,
 .noti-icon-ai svg {
   width: 12px;
   height: 12px;
+}
+
+/* Cảnh báo "Cần xử lý" (docs/plans/canh-bao.md): đỏ là đang lỗi, vàng là sắp hết hạn. */
+.noti-row.noti-alert {
+  margin-bottom: 2px;
+  padding-right: 10px;
+  background: var(--color-danger-soft);
+  color: var(--card-text);
+}
+
+.noti-row.noti-alert:hover {
+  background: color-mix(in srgb, var(--color-danger-soft) 88%, var(--card-text));
+}
+
+.noti-alert .noti-icon {
+  background: var(--noti-badge);
+  color: var(--noti-badge-text);
+}
+
+.noti-row.noti-alert-warning {
+  background: var(--color-warning-soft);
+}
+
+.noti-row.noti-alert-warning:hover {
+  background: color-mix(in srgb, var(--color-warning-soft) 88%, var(--card-text));
+}
+
+.noti-alert-warning .noti-icon {
+  background: var(--color-warning);
+  color: var(--color-warning-soft);
+}
+
+.noti-alert-more {
+  width: 100%;
+}
+
+.proxy-expired {
+  color: var(--color-danger);
+  font-weight: var(--font-weight-semibold);
+}
+
+.proxy-expiring {
+  color: var(--color-warning);
+  font-weight: var(--font-weight-semibold);
+}
+
+.alert-toast-setting {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.alert-toast-setting .field-hint {
+  margin: 0;
+  padding-left: calc(16px + var(--space-2)); /* thẳng hàng với chữ của ô tick */
 }
 
 .noti-foot {

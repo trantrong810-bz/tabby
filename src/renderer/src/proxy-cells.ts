@@ -2,13 +2,15 @@ import type { ProxyInput, ProxyServer } from '../../shared/types'
 import { proxyAddress, validateProxyInput } from '../../shared/proxies'
 import { errorField } from './field-errors'
 
-const EDITABLE = ['name', 'protocol', 'address', 'username'] as const
+const EDITABLE = ['name', 'protocol', 'address', 'username', 'expiresOn'] as const
 export type EditableProxyColumn = (typeof EDITABLE)[number]
 export const isEditableProxyColumn = (key: string): key is EditableProxyColumn =>
   (EDITABLE as readonly string[]).includes(key)
 
 export function proxyCellText(p: ProxyServer, key: EditableProxyColumn): string {
-  return key === 'address' ? proxyAddress(p) : p[key]
+  if (key === 'address') return proxyAddress(p)
+  if (key === 'expiresOn') return p.expiresOn ?? ''
+  return p[key] ?? ''
 }
 
 /**
@@ -29,6 +31,7 @@ export function proxyInputWith(p: ProxyServer, key: EditableProxyColumn, text: s
     raw.host = m ? m[1] : text.trim()
     raw.port = m ? Number(m[2]) : NaN
   } else if (key === 'protocol') raw.protocol = text
+  else if (key === 'expiresOn') raw.expiresOn = text === '' ? null : text
   else raw[key] = text
   return validateProxyInput(raw)
 }
@@ -45,6 +48,7 @@ export function proxyCellError(
   } catch (err) {
     const field = errorField(err)
     if (key === 'address') return 'proxies.form.errors.address'
+    if (key === 'expiresOn') return 'proxies.form.errors.expiresOn'
     if (field === 'username') return 'proxies.form.errors.credentials'
     if (field === 'name') return 'proxies.form.errors.name'
     return 'form.errorGeneric'

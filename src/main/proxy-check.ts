@@ -22,8 +22,9 @@ export function createProxyChecker(options: ProxyCheckerOptions = {}) {
   const chains: Promise<unknown>[] = Array.from({ length: POOL }, () => Promise.resolve())
   let next = 0
 
-  const run = async (ses: Session, proxy: ProxyWithSecret): Promise<ProxyCheckResult> => {
-    await ses.setProxy(proxyConfig(proxy))
+  /** `proxy` null: đi thẳng bằng mạng của máy (theo cài đặt proxy của Windows nếu có). */
+  const run = async (ses: Session, proxy: ProxyWithSecret | null): Promise<ProxyCheckResult> => {
+    if (proxy) await ses.setProxy(proxyConfig(proxy))
     await ses.closeAllConnections()
     await ses.clearAuthCache()
     const started = Date.now()
@@ -49,7 +50,7 @@ export function createProxyChecker(options: ProxyCheckerOptions = {}) {
       let logins = 0
       request.on('login', (authInfo, callback) => {
         logins++
-        if (authInfo.isProxy && proxy.username && logins <= 1)
+        if (authInfo.isProxy && proxy?.username && logins <= 1)
           callback(proxy.username, proxy.password)
         else callback()
       })
@@ -91,7 +92,7 @@ export function createProxyChecker(options: ProxyCheckerOptions = {}) {
     })
   }
 
-  return (proxy: ProxyWithSecret): Promise<ProxyCheckResult> => {
+  const check = (proxy: ProxyWithSecret): Promise<ProxyCheckResult> => {
     const slot = next
     next = (next + 1) % POOL
     const ses = electronSession.fromPartition(`tabby-proxy-check-${slot}`, { cache: false })
@@ -104,4 +105,16 @@ export function createProxyChecker(options: ProxyCheckerOptions = {}) {
       error: err instanceof Error ? err.message.slice(0, 120) : 'error',
     }))
   }
+
+  /**
+   * Máy tới được chính dịch vụ trả IP không: phân biệt proxy lỗi với mất mạng hay dịch vụ hỏng. Yêu cầu
+   * trống, không cookie, không cho biết tài khoản hay proxy nào.
+   */
+  const direct = (): Promise<boolean> =>
+    run(electronSession.fromPartition('tabby-online-check', { cache: false }), null).then(
+      (result) => result.ok,
+      () => false,
+    )
+
+  return Object.assign(check, { direct })
 }

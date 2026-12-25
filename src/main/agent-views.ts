@@ -62,6 +62,7 @@ export interface AgentProxy {
   exit_ip: string | null
   latency_ms: number | null
   checked_at: string | null
+  expires_on: string | null
   account_count: number
 }
 
@@ -149,6 +150,7 @@ export function agentProxy(proxy: ProxyServer): AgentProxy {
     exit_ip: proxy.exitIp,
     latency_ms: proxy.latencyMs,
     checked_at: proxy.checkedAt,
+    expires_on: proxy.expiresOn,
     account_count: proxy.accountCount,
   }
 }

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActivityItem } from '../../../shared/activity'
+import type { AlertItem } from '../../../shared/alerts'
 import { activitySentence, activityTime } from '../activity-text'
+import { AlertGroup } from './AlertGroup'
 import { EmptyState } from './EmptyState'
 import { MenuList } from './MenuList'
 import { NotificationIcon } from './NotificationIcon'
@@ -11,6 +13,10 @@ import { MoreIcon } from './icons'
 export interface NotificationPanelProps {
   /** Mới nhất trước; null khi chưa tải xong. */
   items: ActivityItem[] | null
+  /** Cảnh báo "Cần xử lý", ghim đầu cả hai tab. */
+  alerts?: AlertItem[]
+  onOpenAlert?: (item: AlertItem) => void
+  onDismissAlert?: (item: AlertItem) => void
   /** Bấm một dòng: đánh dấu đã đọc và đi tới tài khoản, proxy đó (App đóng bảng). */
   onOpen: (item: ActivityItem) => void
   /** null = tất cả. */
@@ -28,12 +34,16 @@ interface ContextMenu {
   y: number
 }
 
+const NO_ALERTS: AlertItem[] = []
 const GROUP_NEW = 'noti-group-new'
 const GROUP_EARLIER = 'noti-group-earlier'
 
 /** Bảng thông báo thả xuống từ chuông. */
 export function NotificationPanel({
   items,
+  alerts = NO_ALERTS,
+  onOpenAlert,
+  onDismissAlert,
   onOpen,
   onSetRead,
   onRemove,
@@ -72,7 +82,8 @@ export function NotificationPanel({
   const locale = i18n.language
   const unreadItems = items ? items.filter((item) => !item.read) : []
   const readItems = items ? items.filter((item) => item.read) : []
-  const noRows = unreadItems.length === 0 && (tab === 'unread' || readItems.length === 0)
+  const noRows =
+    alerts.length === 0 && unreadItems.length === 0 && (tab === 'unread' || readItems.length === 0)
 
   const renderRow = (item: ActivityItem): ReactNode => {
     const unread = !item.read
@@ -173,6 +184,13 @@ export function NotificationPanel({
         id={`noti-panel-${tab}`}
         aria-labelledby={`noti-tab-${tab}`}
       >
+        <AlertGroup
+          items={alerts}
+          now={now}
+          onOpen={(item) => onOpenAlert?.(item)}
+          onDismiss={(item) => onDismissAlert?.(item)}
+          onMenuClosed={refocus}
+        />
         {items !== null && (
           <>
             {unreadItems.length > 0 && (

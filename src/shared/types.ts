@@ -478,12 +478,17 @@ export interface ProxyServer {
   exitIp: string | null
   latencyMs: number | null
   checkedAt: string | null
+  /** Ngày hết hạn `YYYY-MM-DD` do người dùng điền; null = không báo hết hạn. */
+  expiresOn: string | null
   /** Số tài khoản (chưa xóa) đang dùng proxy này. */
   accountCount: number
   updatedAt: string
 }
 
-/** Thêm/sửa một proxy. `password`: undefined = giữ nguyên (khi sửa), null hoặc '' = bỏ. */
+/**
+ * Thêm/sửa một proxy. `password`: undefined = giữ nguyên (khi sửa), null hoặc '' = bỏ. `expiresOn`
+ * (`YYYY-MM-DD`): undefined = giữ nguyên, null = bỏ.
+ */
 export interface ProxyInput {
   name: string
   protocol: ProxyProtocol
@@ -492,6 +497,7 @@ export interface ProxyInput {
   username: string
   password?: string | null
   notes: string
+  expiresOn?: string | null
 }
 
 export interface ProxyCheckResult {

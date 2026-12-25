@@ -39,6 +39,7 @@ export function makeProxy(id: number, patch: Partial<ProxyServer> = {}): ProxySe
     exitIp: null,
     latencyMs: null,
     checkedAt: null,
+    expiresOn: null,
     accountCount: 0,
     updatedAt: '2026-12-21T00:00:00.000Z',
     ...patch,

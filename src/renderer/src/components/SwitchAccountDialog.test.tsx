@@ -68,6 +68,7 @@ describe('switch warning setting', () => {
   })
 
   it('is a check box in general settings, saved with the Save button', async () => {
+    window.api = { getAlertToasts: () => Promise.resolve(true) } as unknown as typeof window.api
     saveSwitchWarning(localStorage, false)
     const i18n = await initI18n()
     render(

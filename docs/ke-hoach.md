@@ -128,7 +128,7 @@ App chỉ tách phiên đăng nhập, giống nhiều profile Chrome; không tha
 
 ## 7a. Chuông thông báo
 
-Một nơi xem mọi lần thêm, sửa, xóa tài khoản, proxy, cookie, ghi rõ người dùng hay AI làm, giữ 90 ngày (0.60.0, `docs/plans/chuong-thong-bao.md`). Báo lỗi cần xử lý và thông báo Windows làm ở đợt sau.
+Một nơi xem mọi lần thêm, sửa, xóa tài khoản, proxy, cookie, ghi rõ người dùng hay AI làm, giữ 90 ngày (0.60.0, `docs/plans/chuong-thong-bao.md`). Nhóm "Cần xử lý" ghim đầu bảng (0.61.0, `docs/plans/canh-bao.md`): proxy lỗi, proxy hết hạn, tài khoản bị đăng xuất, kèm thông báo Windows.
 
 ## 7b. MCP cho Claude và AI agent khác
 

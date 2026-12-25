@@ -10,6 +10,7 @@ import {
 } from '../shared/ipc-contract'
 import {
   validateActivityIds,
+  validateAlertKind,
   validateActivityQuery,
   validateBrowserIds,
   validateOffset,
@@ -60,6 +61,7 @@ import type {
   TabLifecycleSettings,
 } from '../shared/types'
 import type { ActivityPage, ActivityQuery } from '../shared/activity'
+import type { AlertKind, AlertsPage } from '../shared/alerts'
 import type { Security } from './security'
 import {
   parseCookieImport,
@@ -171,6 +173,15 @@ export interface ActivityController {
   asUser<T>(fn: () => T): T
   /** Vừa lưu mật khẩu hoặc khóa 2FA. */
   secretsChanged(accountId: number, patch: AccountSecretsPatch): void
+}
+
+/** Cảnh báo "Cần xử lý" (main/alerts.ts). */
+export interface AlertsController {
+  page(): AlertsPage
+  dismiss(kind: AlertKind, targetId: number): void
+  /** Có hiện thông báo Windows không. */
+  toasts(): boolean
+  setToasts(enabled: boolean): boolean
 }
 
 /** Đo RAM: lần đo mới nhất và xuất CSV (main tự mở hộp thoại lưu). */
@@ -395,6 +406,7 @@ export function registerIpc(
   theme: Pick<ThemeController, 'state' | 'set'>,
   pageKeys: PageKeysController,
   activity: ActivityController,
+  alerts: AlertsController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -476,6 +488,10 @@ export function registerIpc(
     activity.setRead(validateActivityIds(ids), validateBoolean(read)),
   )
   handle(IPC.activityRemove, (id) => activity.remove(validateId(id)))
+  handle(IPC.alertsList, () => alerts.page())
+  handle(IPC.alertsDismiss, (kind, id) => alerts.dismiss(validateAlertKind(kind), validateId(id)))
+  handle(IPC.alertsToastGet, () => alerts.toasts())
+  handle(IPC.alertsToastSet, (enabled) => alerts.setToasts(validateBoolean(enabled)))
   handle(IPC.museList, () => muse.list())
   handle(IPC.museRead, (ids) => muse.request(validateIdList(ids)))
   handle(IPC.accountsCopyCookies, (id, format) =>

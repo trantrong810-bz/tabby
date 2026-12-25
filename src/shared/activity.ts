@@ -23,6 +23,7 @@ export type ActivityField =
   | 'protocol'
   | 'host'
   | 'port'
+  | 'expiresOn'
 
 /** Một việc vừa làm. Làm hàng loạt là một việc với nhiều `targetIds`. */
 export interface ActivityEntry {

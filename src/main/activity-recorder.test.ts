@@ -218,6 +218,7 @@ describe('createActivityRecorder', () => {
       checkedAt: null,
       accountCount: 0,
       updatedAt: '2026-01-01',
+      expiresOn: null,
       ...input,
     })
     const input = (patch: Partial<ProxyInput>): ProxyInput => ({

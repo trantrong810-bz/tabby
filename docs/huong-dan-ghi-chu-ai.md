@@ -72,10 +72,11 @@ Từ 2026-12-24 AI làm được gần như mọi việc trong app (chủ dự �
 | Thùng rác | `list_trash`, `restore_from_trash`, `delete_forever` |
 | Proxy | `list_proxies`, `create_proxy`, `update_proxy`, `delete_proxies`, `check_proxies`, `set_proxy` |
 | Lịch sử thay đổi | `list_activity`: ai (anh hay AI) đã thêm, sửa, xóa tài khoản, proxy, cookie nào trong 90 ngày; chỉ có tên trường và số lượng |
+| Cảnh báo cần xử lý | `list_alerts`: proxy lỗi, proxy hết hạn hoặc sắp hết hạn, tài khoản bị đăng xuất; chỉ xem. Đặt ngày hết hạn proxy bằng `expires_on` ở `create_proxy`, `update_proxy` |
 | App | `control_download`, `get_tab_settings`, `update_tab_settings`, `get_app_theme`, `set_app_theme`, `get_app_info` |
 
 - **Hỏi anh trên app trước** (hết 60 giây thì từ chối): xóa vĩnh viễn, xóa proxy, xóa cookie, mở file chạy được, xóa loại có tài khoản đang ẩn với AI. Chuyển vào Thùng rác thì không hỏi.
-- **Mọi thay đổi AI làm hiện ở chuông thông báo** (số đỏ ở cột trái). AI không đánh dấu đã đọc và không gỡ được thông báo.
+- **Mọi thay đổi AI làm hiện ở chuông thông báo** (số đỏ ở cột trái). AI không đánh dấu đã đọc và không gỡ được thông báo hay cảnh báo.
 - **Tên đăng nhập bị che** thành `[hidden username]` trong mọi kết quả dạng chữ. Ảnh chụp trang thì không che được: trang hiện tên đăng nhập thì AI thấy trong ảnh.
 - **AI đọc được ghi chú và nhãn của tài khoản**: đừng ghi mật khẩu vào ghi chú.
 - **Không có trong MCP**: xuất/nhập CSV và file proxy, mã PIN và khóa app, cài đặt của chính MCP.

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { describe, expect, it, vi } from 'vitest'
+import type { AlertItem } from '../../../shared/alerts'
 import type { ActivityItem } from '../../../shared/activity'
 import { initI18n } from '../i18n'
 import { NotificationPanel } from './NotificationPanel'
@@ -21,10 +22,12 @@ const item = (id: number, patch: Partial<ActivityItem> = {}): ActivityItem => ({
   ...patch,
 })
 
-async function setup(items: ActivityItem[] | null) {
+async function setup(items: ActivityItem[] | null, alerts: AlertItem[] = []) {
   const i18n = await initI18n()
   const props = {
     onOpen: vi.fn(),
+    onOpenAlert: vi.fn(),
+    onDismissAlert: vi.fn(),
     onSetRead: vi.fn(),
     onRemove: vi.fn(),
     onSeeAll: vi.fn(),
@@ -34,7 +37,7 @@ async function setup(items: ActivityItem[] | null) {
   render(
     <I18nextProvider i18n={i18n}>
       <div onKeyDown={outside}>
-        <NotificationPanel items={items} {...props} />
+        <NotificationPanel items={items} alerts={alerts} {...props} />
       </div>
     </I18nextProvider>,
   )
@@ -57,6 +60,27 @@ describe('NotificationPanel', () => {
     expect(within(fresh).getAllByRole('button')[0]!.textContent).toContain('Vừa xong')
     expect(within(fresh).getAllByText('Chưa đọc')).toHaveLength(2)
     expect(within(old).queryByText('Chưa đọc')).toBeNull()
+  })
+
+  it('pins the alerts on top in both tabs, also without any activity', async () => {
+    const alert: AlertItem = {
+      kind: 'proxyDown',
+      targetId: 7,
+      name: 'HN-02',
+      typeName: null,
+      since: new Date().toISOString(),
+      accounts: 2,
+      expiresOn: null,
+    }
+    const { user, onOpenAlert, onDismissAlert, onClose } = await setup([], [alert])
+    expect(screen.getByRole('group', { name: 'Cần xử lý' })).toBeTruthy()
+    await user.click(screen.getByRole('tab', { name: 'Chưa đọc' }))
+    fireEvent.contextMenu(row(/HN-02\s*bị lỗi/))
+    await user.click(screen.getByRole('menuitem', { name: 'Gỡ cảnh báo này' }))
+    expect(onDismissAlert).toHaveBeenCalledWith(alert)
+    expect(onClose).not.toHaveBeenCalled()
+    await user.click(row(/HN-02\s*bị lỗi/))
+    expect(onOpenAlert).toHaveBeenCalledWith(alert)
   })
 
   it('leaves out a group without rows', async () => {

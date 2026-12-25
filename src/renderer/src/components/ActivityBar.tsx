@@ -30,7 +30,7 @@ export interface ActivityBarProps {
   activeDownloads: number
   /** false khi không dùng mã PIN: không có khóa app nên ẩn icon Khóa. Mặc định true. */
   showLock?: boolean
-  /** Số thông báo AI làm mà chưa mở chuông. Mặc định 0. */
+  /** Số cảnh báo mới và việc AI làm mà chưa mở chuông. Mặc định 0. */
   unseenNotifications?: number
   onSelect: (feature: Feature) => void
 }

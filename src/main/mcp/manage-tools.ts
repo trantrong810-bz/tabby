@@ -135,6 +135,12 @@ const proxyInput = {
   username: z.string().max(MAX_PROXY_USER).optional(),
   password: z.string().max(MAX_PROXY_PASSWORD).nullable().optional(),
   notes: z.string().max(MAX_PROXY_NOTES).optional(),
+  expires_on: z
+    .string()
+    .max(10)
+    .nullable()
+    .optional()
+    .describe('YYYY-MM-DD; the user is warned 3 days and 1 day before. null = no date'),
 }
 const protocol = z.enum(['http', 'https', 'socks5'])
 const port = z.number().int().min(1).max(65535)
@@ -500,11 +506,16 @@ const TRASH_TOOLS: ToolDef[] = [
   },
 ]
 
+/** Tên trường của tool (`expires_on`) sang tên trong app. */
+function proxyFields({ expires_on: expiresOn, ...rest }: Record<string, unknown>) {
+  return { ...rest, ...(expiresOn === undefined ? {} : { expiresOn }) }
+}
+
 const PROXY_TOOLS: ToolDef[] = [
   {
     name: 'list_proxies',
     description:
-      'List proxies with their last check result and how many accounts use each. Usernames and passwords are never returned.',
+      'List proxies with their last check result, expiry date and how many accounts use each. Usernames and passwords are never returned.',
     input: {},
     run: (_a, d) => d.manage.proxies.list().map(agentProxy),
   },
@@ -513,7 +524,7 @@ const PROXY_TOOLS: ToolDef[] = [
     description:
       'Add a proxy. username and password are write-only. Use check_proxies to test it, then set_proxy.',
     input: { protocol, host: z.string().max(255), port, ...proxyInput },
-    run: (a, d) => agentProxy(d.manage.proxies.create(validateProxyInput(a))),
+    run: (a, d) => agentProxy(d.manage.proxies.create(validateProxyInput(proxyFields(a)))),
   },
   {
     name: 'update_proxy',
@@ -536,7 +547,7 @@ const PROXY_TOOLS: ToolDef[] = [
         port: old.port,
         username: old.username,
         notes: old.notes,
-        ...given,
+        ...proxyFields(given),
       })
       // Không gửi đăng nhập đã lưu tới máy chủ khác, để AI không lấy được mật khẩu bằng cách đổi địa chỉ.
       if (next.protocol !== old.protocol || next.host !== old.host || next.port !== old.port) {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { ActivityItem } from '../../shared/activity'
+import type { AlertItem } from '../../shared/alerts'
 import type {
   BulkAccountPatch,
   CookieRecord,
@@ -187,8 +188,10 @@ function setup(answer: ApprovalResult = 'allowed') {
     list: vi.fn<ToolDeps['history']['list']>(() => ({ items: activityItems, unseen: 0 })),
     asAi: vi.fn((fn: () => unknown) => fn()) as ToolDeps['history']['asAi'],
   }
+  const alertItems: AlertItem[] = []
   const deps: ToolDeps = {
     activity,
+    alerts: () => alertItems,
     repo,
     tabs: {
       snapshot: () => ({
@@ -272,6 +275,7 @@ function setup(answer: ApprovalResult = 'allowed') {
     proxyRows,
     open,
     activityItems,
+    alertItems,
     history,
   }
 }
@@ -968,6 +972,45 @@ describe('MCP management tools', () => {
     expect(byAi).toHaveLength(1)
   })
 
+  it('list_alerts: proxies and visible accounts only', async () => {
+    const { run, fb, a1, m1, alertItems } = setup()
+    const since = '2026-12-24T10:00:00.000Z'
+    const base = { since, accounts: 1, expiresOn: null }
+    alertItems.push(
+      { ...base, kind: 'signedOut', targetId: a1.id, name: a1.nickname, typeName: fb.name },
+      { ...base, kind: 'signedOut', targetId: m1.id, name: 'giấu', typeName: 'Muse' },
+      { ...base, kind: 'proxyDown', targetId: 3, name: 'HN-02', typeName: null, accounts: 4 },
+      {
+        ...base,
+        kind: 'proxyExpiry',
+        targetId: 5,
+        name: 'SG-01',
+        typeName: null,
+        expiresOn: '2026-12-26',
+      },
+    )
+    const { json, text } = await run('list_alerts')
+    expect(json()).toEqual([
+      {
+        problem: 'signed_out',
+        account_id: a1.id,
+        type: fb.name,
+        name: a1.nickname,
+        since,
+      },
+      { problem: 'proxy_down', proxy_id: 3, account_count: 4, name: 'HN-02', since },
+      {
+        problem: 'proxy_expiry',
+        proxy_id: 5,
+        account_count: 1,
+        name: 'SG-01',
+        since,
+        expires_on: '2026-12-26',
+      },
+    ])
+    expect(text).not.toContain('giấu')
+  })
+
   it('runs every tool as AI, so its changes are recorded as AI', async () => {
     const { run, a1, history } = setup()
     await run('update_account', { account_id: a1.id, notes: 'x' })
@@ -1078,11 +1121,19 @@ describe('MCP management tools', () => {
     await run('update_proxy', { proxy_id: 3, notes: 'x' })
     expect(manage.proxies.update.mock.calls[0]![1]).toMatchObject({ username: 'proxyuser' })
     expect(manage.proxies.update.mock.calls[0]![1]).not.toHaveProperty('password')
+    expect(manage.proxies.update.mock.calls[0]![1]).not.toHaveProperty('expiresOn')
     // Đổi địa chỉ máy chủ thì bỏ đăng nhập cũ: không gửi mật khẩu đã lưu tới máy lạ.
     await run('update_proxy', { proxy_id: 3, host: 'evil.example' })
     expect(manage.proxies.update.mock.calls[1]![1]).toMatchObject({ username: '', password: null })
     await run('create_proxy', { protocol: 'socks5', host: 'p.vn', port: 1080, username: 'u' })
     expect(manage.proxies.create).toHaveBeenCalled()
+    await run('update_proxy', { proxy_id: 3, expires_on: '2027-01-31' })
+    expect(manage.proxies.update.mock.calls[2]![1]).toMatchObject({ expiresOn: '2027-01-31' })
+    await run('update_proxy', { proxy_id: 3, expires_on: null })
+    expect(manage.proxies.update.mock.calls[3]![1]).toMatchObject({ expiresOn: null })
+    expect((await run('update_proxy', { proxy_id: 3, expires_on: '31/01/2027' })).res.isError).toBe(
+      true,
+    )
     expect((await run('check_proxies')).json()).toHaveLength(1)
     expect((await run('set_proxy', { account_id: a1.id, proxy_id: 4 })).text).toMatch(/not found/)
     expect((await run('delete_proxies', { proxy_ids: [3] })).json()).toEqual({ deleted: 1 })

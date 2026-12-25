@@ -214,6 +214,12 @@ function setup() {
     secretsChanged: vi.fn(),
     asUser: vi.fn((fn: () => unknown) => fn()) as never,
   }
+  const alerts = {
+    page: vi.fn(() => ({ items: [], unseen: 0 })),
+    dismiss: vi.fn(),
+    toasts: vi.fn(() => true),
+    setToasts: vi.fn(() => false),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -239,11 +245,13 @@ function setup() {
     theme,
     pageKeys,
     activity,
+    alerts,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
   return {
     activity,
+    alerts,
     handlers,
     repo,
     tabs,
@@ -1112,5 +1120,18 @@ describe('page shortcuts and find in page', () => {
       call(IPC.activityList, 'https://evil.example', { limit: 5, accountId: null }),
     ).toThrow()
     expect(activity.asUser).toHaveBeenCalled()
+  })
+
+  it('alerts: checked kind and id, own app only', () => {
+    const { alerts, call } = setup()
+    call(IPC.alertsList, 'app://ok')
+    expect(alerts.page).toHaveBeenCalled()
+    call(IPC.alertsDismiss, 'app://ok', 'signedOut', 4)
+    expect(alerts.dismiss).toHaveBeenCalledWith('signedOut', 4)
+    expect(call(IPC.alertsToastSet, 'app://ok', false)).toBe(false)
+    expect(() => call(IPC.alertsDismiss, 'app://ok', 'other', 4)).toThrow()
+    expect(() => call(IPC.alertsDismiss, 'app://ok', 'signedOut', '4')).toThrow()
+    expect(() => call(IPC.alertsToastSet, 'app://ok', 'yes')).toThrow()
+    expect(() => call(IPC.alertsList, 'https://evil.example')).toThrow()
   })
 })

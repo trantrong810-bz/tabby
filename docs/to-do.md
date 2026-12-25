@@ -19,8 +19,8 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Để xem xét sau
 
-- [ ] **Chuông thông báo, đợt 3 và 4** (`docs/plans/chuong-thong-bao.md`): báo proxy lỗi hoặc hết hạn, tài khoản bị đăng xuất, nhóm "Cần xử lý" ghim đầu bảng; rồi thông báo Windows.
-- [ ] **Proxy, phần chưa làm** (proxy-dot-1): kiểm tra proxy tự động định kỳ; báo khi proxy chết lúc đang dùng (ngoài chấm "lỗi").
+- [ ] Chủ dự án thử **cảnh báo "Cần xử lý"** (0.61.0) trên Windows thật: thông báo Windows hiện và bấm vào mở đúng chỗ; đăng xuất Facebook, Gmail thì khoảng 15 giây sau có cảnh báo.
+- [ ] **Cảnh báo, phần chưa làm** (`docs/plans/canh-bao.md`): nhập ngày hết hạn từ file proxy; lịch sử cảnh báo đã xử lý; theo dõi đăng xuất cho loại khác ngoài Facebook, Gmail, YouTube.
 
 
 - [ ] **Thao tác trên trang, phần còn lại** (Muse đợt 1 chưa làm): thao tác trong iframe, kéo thả. (Dấu hiệu AI đang dùng tab: xong ở 0.55.0.)

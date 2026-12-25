@@ -10,7 +10,7 @@ import { useFloating } from '../floating'
 import { IconSelect, type IconOption } from './IconSelect'
 
 export interface CellEditorProps {
-  kind: 'text' | 'notes' | 'select'
+  kind: 'text' | 'notes' | 'select' | 'date'
   /** Tên ô cho trình đọc màn hình, ví dụ "Tên: #3 (Thư)". */
   label: string
   /** Giá trị đang lưu. */
@@ -65,7 +65,9 @@ export function CellEditor({
       } catch {
         // bỏ qua
       }
-    } else field?.select()
+    } else if (!(field instanceof HTMLInputElement) || field.type !== 'date') {
+      field?.select()
+    }
     return () => {
       alive.current = false
     }
@@ -180,11 +182,13 @@ export function CellEditor({
         <input
           {...common}
           className="input"
-          type="text"
+          type={kind === 'date' ? 'date' : 'text'}
+          min={kind === 'date' ? '2000-01-01' : undefined}
+          max={kind === 'date' ? '2100-12-31' : undefined}
           autoComplete="off"
           spellCheck={false}
           value={text}
-          maxLength={maxLength}
+          maxLength={kind === 'date' ? undefined : maxLength}
           onChange={(event) => change(event.target.value)}
         />
       )}

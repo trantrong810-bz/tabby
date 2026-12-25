@@ -26,7 +26,7 @@ const PROTOCOLS: { value: ProxyProtocol; label: string }[] = [
   { value: 'socks5', label: 'SOCKS5' },
 ]
 
-type Field = 'name' | 'host' | 'port' | 'username' | 'password' | 'notes'
+type Field = 'name' | 'host' | 'port' | 'username' | 'password' | 'notes' | 'expiresOn'
 type Problem = { field: Field | null; key: string }
 
 /** Lỗi từ main có dạng "...ValidationError: host: ...". */
@@ -35,7 +35,13 @@ function problemFrom(err: unknown): Problem {
   if (/already exists/.test(message)) return { field: 'host', key: 'proxies.form.duplicate' }
   const field =
     err instanceof ValidationError ? err.field : /ValidationError: (\w+):/.exec(message)?.[1]
-  if (field === 'host' || field === 'port' || field === 'name' || field === 'notes')
+  if (
+    field === 'host' ||
+    field === 'port' ||
+    field === 'name' ||
+    field === 'notes' ||
+    field === 'expiresOn'
+  )
     return { field, key: `proxies.form.errors.${field}` }
   if (field === 'username' || field === 'password')
     return { field, key: 'proxies.form.errors.credentials' }
@@ -56,6 +62,7 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
   const [username, setUsername] = useState(proxy?.username ?? '')
   const [password, setPassword] = useState<string | null>(proxy?.hasPassword ? null : '')
   const [notes, setNotes] = useState(proxy?.notes ?? '')
+  const [expiresOn, setExpiresOn] = useState(proxy?.expiresOn ?? '')
   const [problems, setProblems] = useState<Problem[]>([])
   const [busy, setBusy] = useState<'save' | 'test' | null>(null)
   const [check, setCheck] = useState<ProxyCheckResult | null>(null)
@@ -69,6 +76,7 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
       port: port.trim() === '' ? NaN : Number(port),
       username,
       notes,
+      expiresOn: expiresOn === '' ? null : expiresOn,
     }
     // null = chưa đụng tới mật khẩu đã lưu (bỏ khỏi dữ liệu); '' = bỏ mật khẩu.
     if (password !== null) raw.password = password === '' ? null : password
@@ -83,6 +91,7 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
         username: { username: '', password: null },
         password: { username: '', password: null },
         notes: { notes: '' },
+        expiresOn: { expiresOn: null },
       })
       setProblems(
         fields.length > 0
@@ -205,7 +214,32 @@ export function ProxyDialog({ proxy, onClose, onSaved }: ProxyDialogProps) {
             ))}
           </select>
         </div>
-        <div className="proxy-form-spacer" aria-hidden="true" />
+        <div className="field">
+          <label className="field-label" htmlFor="proxy-expiresOn">
+            {t('proxies.form.expiresOn')}{' '}
+            <span className="optional">{t('proxies.form.optional')}</span>
+          </label>
+          <input
+            id="proxy-expiresOn"
+            className="input"
+            type="date"
+            min="2000-01-01"
+            max="2100-12-31"
+            value={expiresOn}
+            {...invalid('expiresOn')}
+            aria-describedby={
+              problemFor('expiresOn') ? 'proxy-expiresOn-error' : 'proxy-expiresOn-hint'
+            }
+            onChange={(e) => setExpiresOn(e.target.value)}
+          />
+          <div className="field-extra">
+            {errorFor('expiresOn') ?? (
+              <p className="field-hint" id="proxy-expiresOn-hint">
+                {t('proxies.form.expiresHint')}
+              </p>
+            )}
+          </div>
+        </div>
         <div className="field">
           <label className="field-label" htmlFor="proxy-host">
             {t('proxies.form.host')}

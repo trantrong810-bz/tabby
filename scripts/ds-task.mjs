@@ -47,6 +47,8 @@ const PROTECTED = [
   'src/main/type-icons-setup.ts',
   'src/main/cookies.ts',
   'src/main/muse-reader.ts',
+  'src/main/sign-ins.ts',
+  'src/main/alerts.ts',
 ]
 
 /** File chỉ Claude được sửa (đường dẫn tương đối, dấu "/"). */

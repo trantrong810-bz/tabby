@@ -299,6 +299,24 @@ CREATE TABLE IF NOT EXISTS activity (
 CREATE INDEX IF NOT EXISTS activity_at ON activity (at);
 UPDATE accounts SET edited_at = updated_at WHERE edited_at IS NULL;
 `,
+  // 22 (2026-12-25): cảnh báo "Cần xử lý" và lần cuối thấy tài khoản đang đăng nhập (chỉ hạn của cookie,
+  // không có giá trị). Cột `proxies.expires_on` ở REQUIRED_COLUMNS.
+  `
+CREATE TABLE IF NOT EXISTS alerts (
+  kind      TEXT NOT NULL,
+  target_id INTEGER NOT NULL,
+  since     TEXT NOT NULL,
+  stage     INTEGER NOT NULL DEFAULT 1,
+  seen      INTEGER NOT NULL DEFAULT 0,
+  dismissed INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (kind, target_id)
+);
+CREATE TABLE IF NOT EXISTS sign_ins (
+  account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  site       TEXT NOT NULL,
+  expires_at TEXT
+);
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */
@@ -341,6 +359,7 @@ export const REQUIRED_COLUMNS: { table: string; column: string; definition: stri
   },
   { table: 'accounts', column: 'created_at', definition: 'TEXT' },
   { table: 'accounts', column: 'edited_at', definition: 'TEXT' },
+  { table: 'proxies', column: 'expires_on', definition: 'TEXT' },
 ]
 
 export function ensureColumns(db: DatabaseSync): void {

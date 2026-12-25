@@ -1,4 +1,5 @@
 // Kiểm tra dữ liệu từ renderer trước khi vào main. CHỈ CLAUDE sửa file này.
+import { ALERT_KINDS, type AlertKind } from './alerts'
 import { ACTIVITY_MAX_LIMIT, type ActivityQuery } from './activity'
 import type {
   AiOverlayPart,
@@ -415,6 +416,12 @@ export function validateActivityIds(v: unknown): number[] | null {
   if (!Array.isArray(v) || v.length === 0 || v.length > ACTIVITY_MAX_LIMIT)
     throw new ValidationError('ids', 'must be null or a list of ids')
   return v.map((id) => validateId(id))
+}
+
+export function validateAlertKind(v: unknown): AlertKind {
+  if (!(ALERT_KINDS as readonly unknown[]).includes(v))
+    throw new ValidationError('kind', 'is not an alert kind')
+  return v as AlertKind
 }
 
 export function validateTestTabCount(v: unknown): number {

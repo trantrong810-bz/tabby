@@ -1,5 +1,6 @@
 // Hợp đồng IPC giữa renderer và main. CHỈ CLAUDE sửa file này.
 import type { ActivityPage, ActivityQuery } from './activity'
+import type { AlertKind, AlertsPage } from './alerts'
 import type {
   AiActivitySnapshot,
   AiOverlayPart,
@@ -73,6 +74,10 @@ export const IPC = {
   activitySeen: 'activity:seen',
   activitySetRead: 'activity:setRead',
   activityRemove: 'activity:remove',
+  alertsList: 'alerts:list',
+  alertsDismiss: 'alerts:dismiss',
+  alertsToastGet: 'alerts:toastGet',
+  alertsToastSet: 'alerts:toastSet',
   /** Main tự chép cookie vào clipboard (không tự xóa). */
   accountsCopyCookies: 'accounts:copyCookies',
   /** Như trên, lưu ra file. */
@@ -265,6 +270,10 @@ export const IPC_EVENTS = {
   museChanged: 'muse:changed',
   /** Có thông báo mới hoặc vừa đổi đã đọc / chưa đọc: renderer tải lại. */
   activityChanged: 'activity:changed',
+  /** Cảnh báo "Cần xử lý" vừa thêm, mất hoặc đổi: renderer tải lại. */
+  alertsChanged: 'alerts:changed',
+  /** Bấm thông báo Windows: tới cảnh báo đó, hoặc null = mở bảng thông báo. */
+  alertsOpen: 'alerts:open',
   /** Danh sách proxy đổi (kiểm tra xong, tab báo proxy lỗi): renderer tải lại. */
   proxiesChanged: 'proxies:changed',
   /** AI bắt đầu, đổi việc, xong hoặc bị dừng ở một tab. */
@@ -382,6 +391,18 @@ export type AccApi = {
   setActivityRead: (ids: number[] | null, read: boolean) => Promise<void>
   removeActivity: (id: number) => Promise<void>
   onActivityChanged: (listener: () => void) => () => void
+  /** Cảnh báo "Cần xử lý" đang có. */
+  getAlerts: () => Promise<AlertsPage>
+  /** Gỡ một cảnh báo; chỉ hiện lại khi lỗi hết rồi bị lại, hoặc sang mức gấp hơn. */
+  dismissAlert: (kind: AlertKind, targetId: number) => Promise<void>
+  onAlertsChanged: (listener: () => void) => () => void
+  /** Người dùng bấm thông báo Windows; null = có nhiều cảnh báo. */
+  onOpenAlert: (
+    listener: (alert: { kind: AlertKind; targetId: number } | null) => void,
+  ) => () => void
+  /** Có hiện thông báo Windows cho cảnh báo không. */
+  getAlertToasts: () => Promise<boolean>
+  setAlertToasts: (enabled: boolean) => Promise<boolean>
   listMuseUsage: () => Promise<MuseUsage[]>
   /** Đọc lại hạn mức và video (lần lượt, chạy nền); kết quả tới qua `onMuseUsage`. */
   readMuseUsage: (accountIds: number[]) => Promise<void>
