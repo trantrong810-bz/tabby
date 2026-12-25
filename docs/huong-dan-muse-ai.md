@@ -44,7 +44,7 @@ Claude tìm nút/ô bằng `find_element` (hoặc đọc cả danh sách bằng 
 
 Màn **Quản lý tài khoản** có ba cột cho tài khoản Muse và một dòng ở cột Cookie:
 
-- **Hạn mức**: còn bao nhiêu phần trăm tuần, còn bao nhiêu token bổ sung, ngày đặt lại, giờ đọc. Vàng là hết tuần nhưng còn bổ sung; đỏ là hết cả hai.
+- **Hạn mức**: còn bao nhiêu phần trăm tuần, còn bao nhiêu token bổ sung, ngày đặt lại, giờ đọc. Thanh tuần vàng là còn dưới 20%, đỏ là đã hết tuần (dù còn bổ sung); thanh bổ sung cũng đỏ khi hết cả hai.
 - **Video**: số video Muse gửi trong mọi khung chat (Main chat và chat phụ) từ 0 giờ hôm nay, dù anh hay AI yêu cầu, kể cả video Muse tự gửi; kèm giờ cập nhật.
 - **Tác vụ**: số yêu cầu tạo video hôm nay và bao nhiêu yêu cầu đã có video. Muse hỏi lại rồi anh trả lời vẫn là một yêu cầu; Muse từ chối thì vẫn tính yêu cầu, không có video; gửi lại là yêu cầu mới. Tabby nhận ra yêu cầu qua chữ trong tin (tiếng Việt, tiếng Anh) hoặc vì Muse trả lời bằng video, nên có thể lệch ở tin viết khác thường.
 - **Cookie**: "Cookie tốt" hoặc "Hết đăng nhập". Bấm số cookie vẫn mở hộp Cookie.

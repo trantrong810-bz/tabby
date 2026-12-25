@@ -53,9 +53,9 @@ export function MuseQuotaCell({ usage, now = new Date() }: MuseCellProps) {
   if (weekUsed === null) weekText = t('muse.unknown')
   else if (weekOut) weekText = t('muse.out')
   else weekText = t('muse.left', { value: weekPct })
-  const weekTone = weekOut ? (allOut ? ' all-out' : ' week-out') : ''
+  const weekTone = weekOut ? ' used-up' : tone === 'weekLow' ? ' week-low' : ''
   const weekValueClass = `muse-value${weekTone}`
-  const weekBarClass = weekOut ? `muse-bar${weekTone}` : 'muse-bar'
+  const weekBarClass = `muse-bar${weekTone}`
   const weekAria = weekOut || weekUsed === null ? 0 : weekRounded
   const weekWidth = weekOut ? '100%' : weekUsed === null ? '0%' : `${weekRounded}%`
 
@@ -71,7 +71,7 @@ export function MuseQuotaCell({ usage, now = new Date() }: MuseCellProps) {
         ? 100
         : 0
   const extraRounded = Math.round(extraLeftPct)
-  const extraTone = extraOut && allOut ? ' all-out' : ''
+  const extraTone = extraOut && allOut ? ' used-up' : ''
   const extraValueClass = `muse-value${extraTone}`
   const extraBarClass = extraTone ? `muse-bar${extraTone}` : 'muse-bar extra'
   let extraText: string

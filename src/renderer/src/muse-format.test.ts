@@ -25,6 +25,10 @@ describe('museTone', () => {
     expect(museTone(museUsage({ quota: null }))).toBe('ok')
     expect(museTone(museUsage({ quota: { ...quota, weekUsed: null } }))).toBe('ok')
   })
+  it('is low below 20% of the week', () => {
+    const week = (weekUsed: number) => museTone(museUsage({ quota: { ...quota, weekUsed } }))
+    expect([80, 81, 99.5].map(week)).toEqual(['ok', 'weekLow', 'weekLow'])
+  })
   it('tells apart "week used up" and "all used up"', () => {
     expect(museTone(museUsage({ quota: { ...quota, weekUsed: 100 } }))).toBe('weekOut')
     const noExtra = { ...quota, weekUsed: 100, extraUsed: null, extraLeft: null }

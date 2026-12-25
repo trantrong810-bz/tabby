@@ -30,22 +30,26 @@ describe('MuseQuotaCell', () => {
     expect(root.querySelector('.muse-old')).toBeNull()
   })
 
-  it('week used up with additional tokens left: full bar in the week-out colour', async () => {
+  it('less than 20% of the week left: yellow', async () => {
+    await show(<MuseQuotaCell usage={museUsage({ quota: { ...quota, weekUsed: 85 } })} now={now} />)
+    expect(bar('Tuần').className).toBe('muse-bar week-low')
+  })
+  it('week used up with additional tokens left: full bar in red', async () => {
     const usage = museUsage({ quota: { ...quota, weekUsed: 100 } })
     const root = await show(<MuseQuotaCell usage={usage} now={now} />)
-    expect(bar('Tuần').className).toBe('muse-bar week-out')
+    expect(bar('Tuần').className).toBe('muse-bar used-up')
     expect(bar('Tuần').getAttribute('aria-valuenow')).toBe('0')
     expect(fill('Tuần')).toBe('100%')
-    expect(root.querySelector('.muse-value.week-out')?.textContent).toBe('Hết')
+    expect(root.querySelector('.muse-value.used-up')?.textContent).toBe('Hết')
     expect(bar('Bổ sung').className).toBe('muse-bar extra')
   })
 
   it('both used up: both red', async () => {
     const usage = museUsage({ quota: { ...quota, weekUsed: 100, extraUsed: 100, extraLeft: 0 } })
     const root = await show(<MuseQuotaCell usage={usage} now={now} />)
-    expect(bar('Tuần').className).toBe('muse-bar all-out')
-    expect(bar('Bổ sung').className).toBe('muse-bar all-out')
-    expect([...root.querySelectorAll('.muse-value.all-out')].map((e) => e.textContent)).toEqual([
+    expect(bar('Tuần').className).toBe('muse-bar used-up')
+    expect(bar('Bổ sung').className).toBe('muse-bar used-up')
+    expect([...root.querySelectorAll('.muse-value.used-up')].map((e) => e.textContent)).toEqual([
       'Hết',
       'Hết',
     ])

@@ -7,6 +7,7 @@ bump: minor
 - Cột Video và Tác vụ của tài khoản Muse đếm đúng theo khung chat, cả chat chính lẫn chat phụ, chỉ tính hôm nay
 - Cột Tác vụ cho biết bạn đã gửi bao nhiêu yêu cầu tạo video và bao nhiêu yêu cầu đã có video
 - Mở app là số liệu Muse tự cập nhật; tài khoản đang mở được cập nhật lại mỗi 5 phút, có ghi giờ cập nhật
+- Thanh hạn mức tuần chuyển vàng khi còn dưới 20%, đỏ khi hết tuần dù còn token bổ sung
 - Menu chuột phải ở Quản lý tài khoản gọn hơn: chia nhóm rõ ràng, mục ít dùng nằm trong "Hiện thêm lựa chọn"
 - Thêm "Đọc lại “Video” và “Tác vụ”" vào menu chuột phải, tách riêng với "Đọc lại hạn mức"
 

@@ -150,9 +150,9 @@
 
   /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
   --color-quota-week: #27529b;
-  --color-quota-week-out: #e3c000;
-  --color-quota-week-out-soft: #fff6bf;
-  --color-quota-week-out-ink: #6b5a00;
+  --color-quota-week-low: #e3c000;
+  --color-quota-week-low-soft: #fff6bf;
+  --color-quota-week-low-ink: #6b5a00;
   --color-quota-extra: #6aa3ee;
 
   /* Lớp phủ và bóng */
@@ -238,9 +238,9 @@
 
   /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
   --color-quota-week: #335ca0;
-  --color-quota-week-out: #e3c000;
-  --color-quota-week-out-soft: #fff6bf;
-  --color-quota-week-out-ink: #6b5a00;
+  --color-quota-week-low: #e3c000;
+  --color-quota-week-low-soft: #fff6bf;
+  --color-quota-week-low-ink: #6b5a00;
   --color-quota-extra: #6aa3ee;
 
   /* Lớp phủ và bóng */
@@ -326,9 +326,9 @@
 
   /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
   --color-quota-week: #729fe9;
-  --color-quota-week-out: #e3c000;
-  --color-quota-week-out-soft: #3a3408;
-  --color-quota-week-out-ink: #f3dc5e;
+  --color-quota-week-low: #e3c000;
+  --color-quota-week-low-soft: #3a3408;
+  --color-quota-week-low-ink: #f3dc5e;
   --color-quota-extra: #4a78c0;
 
   /* Lớp phủ và bóng */
@@ -4538,14 +4538,14 @@ select.icon-select.icon-select,
   font-weight: var(--font-weight-semibold);
 }
 
-.muse-value.week-out {
+.muse-value.week-low {
   padding: 0 5px;
   border-radius: var(--radius-sm);
-  background: var(--color-quota-week-out-soft);
-  color: var(--color-quota-week-out-ink);
+  background: var(--color-quota-week-low-soft);
+  color: var(--color-quota-week-low-ink);
 }
 
-.muse-value.all-out,
+.muse-value.used-up,
 .muse-signed-out {
   color: var(--color-danger);
 }
@@ -4575,11 +4575,11 @@ select.icon-select.icon-select,
   background: var(--color-quota-extra);
 }
 
-.muse-bar.week-out > span {
-  background: var(--color-quota-week-out);
+.muse-bar.week-low > span {
+  background: var(--color-quota-week-low);
 }
 
-.muse-bar.all-out > span {
+.muse-bar.used-up > span {
   background: var(--color-danger-strong);
 }
 
@@ -4596,7 +4596,7 @@ select.icon-select.icon-select,
   color: var(--color-text-muted);
 }
 
-.muse-old .muse-value.week-out {
+.muse-old .muse-value.week-low {
   background: none;
 }
 

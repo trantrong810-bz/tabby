@@ -360,9 +360,9 @@ check(
   listed.text,
 )
 check(!/con mèo|corgi|a1\.mp4/.test(listed.text), 'AI không thấy chữ trong chat', listed.text)
-await setMuse(v2.uid, { week: 40, out: false })
+await setMuse(v2.uid, { week: 85, out: false })
 const fresh = await call('refresh_muse_usage', { account_id: v2.id })
-check(/"week_left_percent": ?60/.test(fresh.text), 'AI đọc lại ngay', fresh.text)
+check(/"week_left_percent": ?15/.test(fresh.text), 'AI đọc lại ngay', fresh.text)
 await settled()
 await client.close()
 
