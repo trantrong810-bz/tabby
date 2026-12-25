@@ -631,6 +631,8 @@ describe('App', () => {
         </I18nextProvider>,
       )
       const address = await screen.findByLabelText('Địa chỉ trang')
+      // Ô địa chỉ hiện ra trước khi effect gắn lại onShortcut theo tab đang xem: chờ effect chạy xong.
+      await act(() => Promise.resolve())
       return {
         shortcut,
         address,

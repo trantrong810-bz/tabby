@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.62.1 — 2026-12-25
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.62.0 — 2026-12-25
 
 - Cài đặt không còn nút Lưu: bật tắt hay chọn là áp dụng ngay, ô nhập số thì lưu khi bấm Enter hoặc rời khỏi ô
