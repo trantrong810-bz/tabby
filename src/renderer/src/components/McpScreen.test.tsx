@@ -82,7 +82,6 @@ describe('McpScreen', () => {
     ).toBe('true')
     expect(screen.queryByText('Chưa có lệnh nào.')).toBeNull()
     await user.click(screen.getByRole('checkbox', { name: 'Bật MCP server' }))
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(window.api.setMcpEnabled).toHaveBeenCalledWith(true)
     await screen.findByText('Đang chạy ở http://127.0.0.1:47821/mcp')
   })

@@ -135,7 +135,6 @@ if (process.env.LANG_UI === 'en') {
   await btn('activity.settings').click()
   await wait(300)
   await page.selectOption('#language-select', 'en')
-  await btn('common.save').last().click()
   await wait(400)
   lang = 'en'
   await esc()

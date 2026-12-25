@@ -127,7 +127,6 @@ describe('App', () => {
     )
     await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
     await user.selectOptions(screen.getByLabelText('Ngôn ngữ'), 'en')
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByRole('heading', { name: 'Browsers' })).toBeTruthy()
   })
 

@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { VaultStatus } from '../../../shared/types'
 import { SecurityPinDialog, type PinDialogMode } from './SecurityPinDialog'
-import { SettingsFooter } from './SettingsFooter'
 
 export interface SecurityScreenProps {
   status: VaultStatus
@@ -12,12 +11,13 @@ export interface SecurityScreenProps {
 }
 
 /**
- * Màn "Bảo mật" (rà soát UI 2026-12-21, mục 3 và 11B).
+ * Màn "Bảo mật".
  * - Mục "Mã PIN": câu nói đang dùng hay không, và chỉ các nút cần thiết: "Đổi mã PIN" + "Tắt mã PIN"
  *   khi đang dùng (Tắt bị khóa khi Windows không giữ được khóa), "Bật mã PIN" khi không dùng.
  *   Mỗi nút mở hộp SecurityPinDialog để nhập PIN; trang không còn ô PIN nằm sẵn.
- * - Khi dùng PIN: ô "Tự khóa" và ô "Cho mở khóa tạm bằng 3 tên", lưu cùng lúc bằng một nút Lưu ở
- *   chân hộp Cài đặt (SettingsFooter), như các trang cài đặt khác.
+ * - Khi dùng PIN: ô "Tự khóa" lưu ngay khi rời ô hoặc bấm Enter (chỉ gọi khi hợp lệ và khác giá
+ *   trị đang lưu); ô "Cho mở khóa tạm bằng 3 tên" lưu ngay khi tick, lỗi thì trả ô về như cũ.
+ *   Không còn nút Lưu; mỗi lần lưu xong hiện "Đã lưu.".
  */
 export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
   const { t } = useTranslation()
@@ -27,10 +27,10 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
   const [usernameUnlock, setUsernameUnlock] = useState(status.usernameUnlock)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-  const [saving, setSaving] = useState(false)
+  /** Số phút tự khóa đang lưu ở main; để Enter rồi rời ô không lưu hai lần cùng giá trị. */
+  const autoLockRef = useRef(status.autoLockMinutes)
 
-  async function save() {
-    setSaved(false)
+  async function saveAutoLock(): Promise<void> {
     const trimmed = autoLock.trim()
     const minutes = trimmed === '' ? Number.NaN : Number(trimmed)
     if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) {
@@ -38,25 +38,40 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
       return
     }
     setError(null)
-    setSaving(true)
+    const previous = autoLockRef.current
+    if (minutes === previous) return
+    setSaved(false)
+    autoLockRef.current = minutes
     try {
-      let next = status
-      if (minutes !== status.autoLockMinutes) next = await window.api.setAutoLockMinutes(minutes)
-      if (usernameUnlock !== status.usernameUnlock) {
-        next = await window.api.setUsernameUnlock(usernameUnlock)
-      }
+      const next = await window.api.setAutoLockMinutes(minutes)
+      autoLockRef.current = next.autoLockMinutes
       onStatus(next)
       setSaved(true)
     } catch {
+      autoLockRef.current = previous
       setError(t('form.errorGeneric'))
-    } finally {
-      setSaving(false)
+    }
+  }
+
+  async function changeUsernameUnlock(value: boolean): Promise<void> {
+    const previous = usernameUnlock
+    setError(null)
+    setSaved(false)
+    setUsernameUnlock(value)
+    try {
+      const next = await window.api.setUsernameUnlock(value)
+      autoLockRef.current = next.autoLockMinutes
+      onStatus(next)
+      setSaved(true)
+    } catch {
+      setUsernameUnlock(previous)
+      setError(t('form.errorGeneric'))
     }
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    void save()
+    void saveAutoLock()
   }
 
   const open = (mode: PinDialogMode): void => {
@@ -130,16 +145,22 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
                   setSaved(false)
                   setAutoLock(event.target.value)
                 }}
+                onBlur={() => void saveAutoLock()}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+                  if (autoLock === String(status.autoLockMinutes)) return
+                  event.preventDefault()
+                  event.stopPropagation()
+                  setAutoLock(String(status.autoLockMinutes))
+                  setError(null)
+                }}
               />
             </div>
             <label className="inline">
               <input
                 type="checkbox"
                 checked={usernameUnlock}
-                onChange={(event) => {
-                  setSaved(false)
-                  setUsernameUnlock(event.target.checked)
-                }}
+                onChange={(event) => void changeUsernameUnlock(event.target.checked)}
               />
               {t('security.usernameUnlock')}
             </label>
@@ -155,17 +176,6 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
               </p>
             )}
           </form>
-          <SettingsFooter>
-            <button
-              type="submit"
-              form="security-form"
-              className="btn btn-primary"
-              disabled={saving}
-              aria-busy={saving || undefined}
-            >
-              {t('common.save')}
-            </button>
-          </SettingsFooter>
         </>
       )}
 
@@ -178,6 +188,7 @@ export function SecurityScreen({ status, onStatus }: SecurityScreenProps) {
             setDone(message)
             setAutoLock(String(next.autoLockMinutes))
             setUsernameUnlock(next.usernameUnlock)
+            autoLockRef.current = next.autoLockMinutes
             onStatus(next)
           }}
         />

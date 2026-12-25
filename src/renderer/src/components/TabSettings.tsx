@@ -1,8 +1,5 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useFocusInvalid } from '../hooks/useFocusInvalid'
-import { useSettingsDirty } from './SettingsDirty'
-import { SettingsFooter } from './SettingsFooter'
 import type { TabLifecycleSettings } from '../../../shared/types'
 import { formatMB } from '../format'
 
@@ -28,35 +25,30 @@ export interface TabSettingsProps {
 }
 
 /**
- * Mục Cài đặt "Tab và RAM" (GĐ 2 đợt 4): ngủ sau X phút, đóng sau Y phút (> X), trần RAM theo %
- * RAM máy, chu kỳ luân phiên. Kiểm tra ngay trên form (cùng giới hạn với main), lưu bằng
- * window.api.setTabLifecycle; mọi ô sai cùng báo lỗi (role="alert", aria-invalid). "Đã lưu" nằm cạnh nút
- * Lưu; rời mục khi chưa lưu thì hộp Cài đặt hỏi lại (sửa giao diện đợt 4, mục 9–10).
+ * Mục Cài đặt "Tab và RAM": ngủ sau X phút, đóng sau Y phút (> X), trần RAM theo % RAM máy,
+ * chu kỳ luân phiên. Kiểm tra ngay trên form (cùng giới hạn với main). Không còn nút Lưu: rời ô
+ * (onBlur) hoặc bấm Enter trong ô thì lưu ngay, chỉ gọi window.api.setTabLifecycle khi các giá
+ * trị hợp lệ và khác giá trị đang lưu. Ô sai báo lỗi (role="alert", aria-invalid); cặp ngủ/đóng
+ * sai thì cả hai giữ giá trị đang lưu. "Đã lưu" hiện ngay dưới ô vừa lưu, mất khi gõ tiếp.
  */
 export function TabSettings({ totalSystemKB }: TabSettingsProps) {
   const { t, i18n } = useTranslation()
   const baseId = useId()
   const [values, setValues] = useState<Record<Field, string> | null>(null)
-  /** Giá trị đang lưu, để biết form có thay đổi chưa lưu không. */
-  const [stored, setStored] = useState<Record<Field, string> | null>(null)
   const [badFields, setBadFields] = useState<ReadonlySet<Field>>(() => new Set())
   const [failed, setFailed] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const formRef = useRef<HTMLFormElement>(null)
-  const armFocusInvalid = useFocusInvalid(formRef)
-  useSettingsDirty(
-    values !== null && stored !== null && FIELDS.some(({ id }) => values[id] !== stored[id]),
-  )
+  const [savedField, setSavedField] = useState<Field | null>(null)
+  /** Giá trị đang lưu ở main; để trong ref cho hai lần lưu liền nhau so đúng. */
+  const storedRef = useRef<TabLifecycleSettings | null>(null)
 
   useEffect(() => {
     let cancelled = false
     void window.api
       .getTabLifecycle()
-      .then((s) => {
+      .then((settings) => {
         if (cancelled) return
-        setValues(toText(s))
-        setStored(toText(s))
+        storedRef.current = settings
+        setValues(toText(settings))
       })
       .catch(() => undefined)
     return () => {
@@ -72,37 +64,61 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
     )
   }
 
-  const submit = async (event: FormEvent): Promise<void> => {
-    event.preventDefault()
-    setSaved(false)
+  const commit = async (field: Field): Promise<void> => {
+    const stored = storedRef.current
+    if (!stored) return
     setFailed(false)
     const bad = new Set<Field>()
-    const parsed = {} as TabLifecycleSettings
+    const parsed: Partial<Record<Field, number>> = {}
     for (const { id } of FIELDS) {
       const text = values[id].trim()
       const n = text === '' ? Number.NaN : Number(text)
       const [min, max] = LIMITS[id]
-      if (!Number.isInteger(n) || n < min || n > max) bad.add(id)
-      else parsed[id] = n
+      if (Number.isInteger(n) && n >= min && n <= max) parsed[id] = n
+      else bad.add(id)
     }
-    // Ô kia đã sai thì phép so sánh không có nghĩa (undefined): chỉ báo ô đó.
-    if (parsed.closeAfterMinutes <= parsed.sleepAfterMinutes) bad.add('closeAfterMinutes')
+    const next: TabLifecycleSettings = { ...stored }
+    for (const { id } of FIELDS) {
+      const n = parsed[id]
+      if (n !== undefined) next[id] = n
+    }
+    const sleep = parsed.sleepAfterMinutes
+    const close = parsed.closeAfterMinutes
+    if (sleep !== undefined && close !== undefined && close <= sleep) {
+      bad.add('closeAfterMinutes')
+    }
+    // Cặp ngủ/đóng sai (hoặc thiếu): cả hai giữ nguyên giá trị đang lưu.
+    if (bad.has('sleepAfterMinutes') || bad.has('closeAfterMinutes')) {
+      next.sleepAfterMinutes = stored.sleepAfterMinutes
+      next.closeAfterMinutes = stored.closeAfterMinutes
+    }
     setBadFields(bad)
-    if (bad.size > 0) {
-      armFocusInvalid()
-      return
-    }
-    setSaving(true)
+    if (!FIELDS.some(({ id }) => next[id] !== stored[id])) return
+    storedRef.current = next
     try {
-      const next = toText(await window.api.setTabLifecycle(parsed))
-      setValues(next)
-      setStored(next)
-      setSaved(true)
+      storedRef.current = await window.api.setTabLifecycle(next)
+      setSavedField(field)
     } catch {
+      if (storedRef.current === next) storedRef.current = stored
       setFailed(true)
-    } finally {
-      setSaving(false)
     }
+  }
+
+  const revertOnEscape = (id: Field, event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+    const stored = storedRef.current
+    if (!stored || values[id] === String(stored[id])) return
+    event.preventDefault()
+    event.stopPropagation()
+    setValues((prev) => (prev ? { ...prev, [id]: String(stored[id]) } : prev))
+    setBadFields((prev) => {
+      const next = new Set(prev)
+      next.delete(id)
+      if (id === 'sleepAfterMinutes' || id === 'closeAfterMinutes') {
+        next.delete('closeAfterMinutes')
+      }
+      return next
+    })
   }
 
   const capMB =
@@ -114,13 +130,7 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
     <section className="tab-settings" aria-labelledby={`${baseId}-title`}>
       <h2 id={`${baseId}-title`}>{t('tabSettings.title')}</h2>
       <p className="field-hint">{t('tabSettings.intro')}</p>
-      <form
-        ref={formRef}
-        id={`${baseId}-form`}
-        className="tab-settings-form"
-        onSubmit={(e) => void submit(e)}
-        noValidate
-      >
+      <div className="tab-settings-form">
         {FIELDS.map(({ id, label, hint }) => {
           const inputId = `${baseId}-${id}`
           const invalid = badFields.has(id)
@@ -142,9 +152,19 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
                 aria-describedby={`${inputId}-hint${invalid ? ` ${inputId}-error` : ''}`}
                 onChange={(e) => {
                   setValues({ ...values, [id]: e.target.value })
-                  setSaved(false)
+                  setSavedField(null)
+                }}
+                onBlur={() => void commit(id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') void commit(id)
+                  else revertOnEscape(id, event)
                 }}
               />
+              {savedField === id && (
+                <span className="settings-saved" role="status">
+                  {t('tabSettings.saved')}
+                </span>
+              )}
               <p className="field-hint" id={`${inputId}-hint`}>
                 {t(hint, { mb: capMB })}
               </p>
@@ -161,20 +181,7 @@ export function TabSettings({ totalSystemKB }: TabSettingsProps) {
             {t('tabSettings.errors.generic')}
           </p>
         )}
-        <SettingsFooter>
-          <span className="settings-saved" role="status">
-            {saved && t('tabSettings.saved')}
-          </span>
-          <button
-            type="submit"
-            form={`${baseId}-form`}
-            className="btn btn-primary"
-            aria-busy={saving || undefined}
-          >
-            {t('tabSettings.save')}
-          </button>
-        </SettingsFooter>
-      </form>
+      </div>
     </section>
   )
 }

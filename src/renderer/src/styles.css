@@ -2529,17 +2529,6 @@ select.icon-select.icon-select,
 }
 
 /* Footer cố định dưới phần nội dung; mục không có nút lưu thì footer trống và ẩn. */
-.settings-footer {
-  flex: none;
-  margin-top: 0;
-  padding: var(--space-3) var(--space-6);
-  border-top: var(--border-width) solid var(--color-border-subtle);
-}
-
-.settings-footer:empty {
-  display: none;
-}
-
 .settings-content {
   flex: 1;
   min-width: 0;
@@ -2602,8 +2591,24 @@ select.icon-select.icon-select,
   margin-top: var(--space-4);
 }
 
-.tab-settings-form .input {
-  max-width: 160px;
+/* "Đã lưu" đứng cạnh ô, không đẩy phần dưới. */
+.tab-settings-form .field {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  column-gap: var(--space-3);
+}
+
+.tab-settings-form .field > * {
+  grid-column: 1 / -1;
+}
+
+.tab-settings-form .field > .input {
+  grid-column: 1;
+}
+
+.tab-settings-form .field > .settings-saved {
+  grid-column: 2;
+  align-self: center;
 }
 
 /* Bảo mật */

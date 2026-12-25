@@ -105,38 +105,48 @@ describe('SecurityScreen', () => {
     expect(onStatus).not.toHaveBeenCalled()
   })
 
-  it('saves auto-lock and the 3-username unlock together with one Save button', async () => {
+  it('saves auto-lock when leaving the field and the 3-username unlock at once', async () => {
     const off = vaultStatus({ usernameUnlock: false, autoLockMinutes: 5 })
     window.api = createMockApi({
       setAutoLockMinutes: vi.fn().mockResolvedValue({ ...status, autoLockMinutes: 5 }),
       setUsernameUnlock: vi.fn().mockResolvedValue(off),
     })
     const { user, onStatus } = await setup()
-    expect(screen.getAllByRole('button', { name: 'Lưu' })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull()
     const input = screen.getByLabelText<HTMLInputElement>(
       'Tự khóa khi máy không dùng (phút, 0 = tắt)',
     )
     expect(input.value).toBe('15')
     await user.clear(input)
     await user.type(input, '2000')
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.tab()
     expect(screen.getByText('Nhập số phút từ 0 đến 1440.')).toBeTruthy()
     expect(window.api.setAutoLockMinutes).not.toHaveBeenCalled()
     await user.clear(input)
-    await user.type(input, '5')
+    await user.type(input, '5{Enter}')
+    await user.tab()
+    expect(window.api.setAutoLockMinutes).toHaveBeenCalledTimes(1)
+    expect(window.api.setUsernameUnlock).not.toHaveBeenCalled()
     const box = screen.getByLabelText<HTMLInputElement>(
       'Cho mở khóa tạm bằng 3 tên đăng nhập đã lưu',
     )
     expect(box.checked).toBe(true)
     expect(screen.getByText(/Tắt nếu máy dùng chung/)).toBeTruthy()
     await user.click(box)
-    // Chưa bấm Lưu thì chưa đổi gì.
-    expect(window.api.setUsernameUnlock).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(window.api.setAutoLockMinutes).toHaveBeenCalledWith(5)
     expect(window.api.setUsernameUnlock).toHaveBeenCalledWith(false)
     await waitFor(() => expect(onStatus).toHaveBeenCalledWith(off))
     expect(await screen.findByText('Đã lưu.')).toBeTruthy()
+  })
+
+  it('puts the 3-username box back when saving fails', async () => {
+    window.api = createMockApi({ setUsernameUnlock: vi.fn().mockRejectedValue(new Error('x')) })
+    const { user, onStatus } = await setup()
+    const box = screen.getByRole<HTMLInputElement>('checkbox', { name: /3 tên đăng nhập/ })
+    await user.click(box)
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(box.checked).toBe(true)
+    expect(onStatus).not.toHaveBeenCalled()
   })
 
   it('turns the PIN off in a dialog with the right PIN', async () => {
@@ -198,5 +208,18 @@ describe('SecurityScreen', () => {
       true,
     )
     expect(screen.getByText(/không cho Windows giữ khóa/)).toBeTruthy()
+  })
+
+  it('Escape puts the saved auto-lock minutes back', async () => {
+    const { user } = await setup()
+    const input = screen.getByLabelText<HTMLInputElement>(/^Tự khóa/)
+    await user.clear(input)
+    await user.type(input, '2000{Enter}')
+    expect(screen.getByRole('alert')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(input.value).toBe('15')
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.tab()
+    expect(window.api.setAutoLockMinutes).not.toHaveBeenCalled()
   })
 })

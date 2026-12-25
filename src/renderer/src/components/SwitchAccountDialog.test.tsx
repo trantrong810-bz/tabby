@@ -67,7 +67,7 @@ describe('switch warning setting', () => {
     expect(() => saveSwitchWarning(broken, false)).not.toThrow()
   })
 
-  it('is a check box in general settings, saved with the Save button', async () => {
+  it('is a check box in general settings, saved at once', async () => {
     window.api = { getAlertToasts: () => Promise.resolve(true) } as unknown as typeof window.api
     saveSwitchWarning(localStorage, false)
     const i18n = await initI18n()
@@ -82,8 +82,6 @@ describe('switch warning setting', () => {
     })
     expect(box.checked).toBe(false)
     await user.click(box)
-    expect(loadSwitchWarning(localStorage)).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(loadSwitchWarning(localStorage)).toBe(true)
   })
 })

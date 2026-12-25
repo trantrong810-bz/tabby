@@ -38,6 +38,13 @@ function AiNotesField({ type, onSave }: { type: AccountType; onSave: (notes: str
         onBlur={() => {
           if (text.trim() !== type.aiNotes) onSave(text)
         }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+          if (text === type.aiNotes) return
+          event.preventDefault()
+          event.stopPropagation()
+          setText(type.aiNotes)
+        }}
       />
       <p id={`${id}-hint`} className="field-hint">
         {t('mcp.aiNotesHint')}
