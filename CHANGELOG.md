@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.63.0 — 2026-12-25
+
+### Developer
+
+- Count videos and video requests of today from the Muse chats (`muse-chats.ts`, `muse_messages` and `muse_chat_reads`, migration 24) instead of Library and Activity; no message text is stored
+- New read schedule in `MuseWatcher`: all accounts at start, chats of viewed and running accounts every 5 minutes, at most 3 hidden pages
+- MCP: `refresh_muse_usage` takes `part`; `get_muse_usage` returns `video_requests_today`, `video_requests_with_video`, `chats_read_at`, `chats_read_error`; remove `report_muse_result` (65 tools)
+- `MenuList` supports a one-level side submenu (`children`)
+
+### Commits
+
+#### Features
+
+- 6372860 feat(ui): group the account menu and add a side submenu
+- 6e71169 feat(metrics): count muse videos and requests from the chats
+- 1cc2979 feat(ui): show a low muse week in yellow and a used-up one in red
+
 ## 0.62.2 — 2026-12-25
 
 Release: urgent

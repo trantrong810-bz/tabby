@@ -1,5 +1,14 @@
 # Ghi chú phát hành
 
+## 0.63.0 — 2026-12-25
+
+- Cột Video và Tác vụ của tài khoản Muse đếm đúng theo khung chat, cả chat chính lẫn chat phụ, chỉ tính hôm nay
+- Cột Tác vụ cho biết bạn đã gửi bao nhiêu yêu cầu tạo video và bao nhiêu yêu cầu đã có video
+- Mở app là số liệu Muse tự cập nhật; tài khoản đang mở được cập nhật lại mỗi 5 phút, có ghi giờ cập nhật
+- Thanh hạn mức tuần chuyển vàng khi còn dưới 20%, đỏ khi hết tuần dù còn token bổ sung
+- Menu chuột phải ở Quản lý tài khoản gọn hơn: chia nhóm rõ ràng, mục ít dùng nằm trong "Hiện thêm lựa chọn"
+- Thêm "Đọc lại “Video” và “Tác vụ”" vào menu chuột phải, tách riêng với "Đọc lại hạn mức"
+
 ## 0.62.2 — 2026-12-25
 
 - Sửa lỗi cột Video và Tác vụ của tài khoản Muse không cập nhật: có video hay việc mới trên trang Muse đang mở thì Tabby tự đọc lại sau ít phút, không chờ 30 phút
