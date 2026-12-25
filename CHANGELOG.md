@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.64.0 — 2026-12-25
+
+### Developer
+
+- Add shared `ProxyDot` component and `PROXY_STATUS_KEYS`; use it in the accounts and proxies tables, filter chips, import duplicates, picker and select options
+- `ui-patterns.test.ts` rejects hand-written `proxy-dot` spans outside `ProxyDot`
+- Fix the Google sign-in override: enable the Page domain so `navigator.userAgentData` is really hidden, follow server redirects, and hold the sign-in request until the override applies (`admitSignIn`)
+- Add `scripts/e2e/dang-nhap-google.mjs` with a fake google.com for every account type
+
+### Commits
+
+#### Features
+
+- 54eeaa1 feat(proxy): show the status dot before every proxy name
+
+#### Fixes
+
+- cae0623 fix(partition): present as Firefox on every way into the Google sign-in page
+
 ## 0.63.1 — 2026-12-25
 
 Release: urgent
