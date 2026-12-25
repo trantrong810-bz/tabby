@@ -1,3 +1,4 @@
+import { proxyOptions, typeOptions } from './icon-options'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountColumnKey, AccountType, ProxyServer } from '../../../shared/types'
@@ -432,14 +433,7 @@ export function AccountsTable({
         onDraft={(value) => {
           table.draft.current = value
         }}
-        options={
-          key === 'type'
-            ? types.map((type) => ({ value: String(type.id), label: type.name }))
-            : [
-                { value: '', label: t('proxies.none') },
-                ...proxies.map((p) => ({ value: String(p.id), label: p.name })),
-              ]
-        }
+        options={key === 'type' ? typeOptions(types) : proxyOptions(proxies, t)}
         validate={(value) => (checkAccountCell(key, value) ? null : t(`form.errors.${key}`))}
         onSave={(value) => onSaveCell(account, key, value)}
         errorText={() => t('accounts.saveCellFailed')}

@@ -113,7 +113,7 @@ const Row = memo(function Row({ row, result, onOpenAccount, onViewCookies, types
         )}
       </td>
       <td className="account-import-cut" title={row.nickname}>
-        {row.nickname}
+        {row.nickname || <span className="table-muted">{t('accountImport.autoNickname')}</span>}
       </td>
       <td>
         <ImportTypeCell typeId={row.typeId} typeName={row.typeName} types={types} />

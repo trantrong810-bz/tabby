@@ -6,6 +6,8 @@ interface FieldProps {
   label: string
   /** Thêm "(không bắt buộc)" chữ thường, màu nhạt sau nhãn. */
   optional?: boolean
+  /** Chữ nhạt sau nhãn thay cho "(không bắt buộc)". */
+  note?: string
   hint?: ReactNode
   /** Câu lỗi đã dịch; có thì ô được đánh dấu aria-invalid. */
   error?: string | null
@@ -19,7 +21,7 @@ interface FieldProps {
  * Không viết `<label>chữ<input/></label>` kiểu cũ: nhãn đậm làm chữ trong ô đậm theo, ô chọn mất mũi
  * tên chung (test `scripts/checks/ui-patterns.test.ts` chặn).
  */
-export function Field({ id, label, optional, hint, error, className, children }: FieldProps) {
+export function Field({ id, label, optional, note, hint, error, className, children }: FieldProps) {
   const { t } = useTranslation()
   const hintId = hint ? `${id}-hint` : undefined
   const errorId = error ? `${id}-error` : undefined
@@ -29,10 +31,10 @@ export function Field({ id, label, optional, hint, error, className, children }:
     <div className={`field${className ? ` ${className}` : ''}`}>
       <label className="field-label" htmlFor={id}>
         {label}
-        {optional && (
+        {(optional || note) && (
           <>
             {' '}
-            <span className="optional">{t('common.optional')}</span>
+            <span className="optional">{note ?? t('common.optional')}</span>
           </>
         )}
       </label>

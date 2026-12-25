@@ -125,10 +125,10 @@ describe('account forms', () => {
     await openEditForm(user, 10)
     const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
     expect(within(dialog).queryByLabelText('Loại')).toBeNull()
-    const label = within(dialog).getByLabelText('Tên gợi nhớ (không bắt buộc)')
+    const label = within(dialog).getByLabelText(/^Tên gợi nhớ/)
     await user.clear(label)
     await user.type(label, 'Tài khoản chính')
-    await user.type(within(dialog).getByLabelText('Tên đăng nhập (không bắt buộc)'), 'me@x.vn')
+    await user.type(within(dialog).getByLabelText('Tên đăng nhập'), 'me@x.vn')
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
     expect(window.api.updateAccount).toHaveBeenCalledWith(10, {
       nickname: 'Tài khoản chính',
@@ -145,8 +145,8 @@ describe('account forms', () => {
     await renderApp()
     await openAddForm(user)
     const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
-    expect(d.getByLabelText('Tên gợi nhớ (không bắt buộc)').hasAttribute('required')).toBe(false)
-    await user.type(d.getByLabelText('Tên đăng nhập (không bắt buộc)'), 'a@x.vn')
+    expect(d.getByLabelText(/^Tên gợi nhớ/).hasAttribute('required')).toBe(false)
+    await user.type(d.getByLabelText('Tên đăng nhập'), 'a@x.vn')
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect(window.api.createAccount).toHaveBeenCalledWith({
       typeId: 1,
@@ -164,13 +164,13 @@ describe('account forms', () => {
     await openAddForm(user)
     const dialog = screen.getByRole('dialog', { name: 'Thêm tài khoản' })
     const d = within(dialog)
-    await user.type(d.getByLabelText('Tên gợi nhớ (không bắt buộc)'), 'FB mới')
+    await user.type(d.getByLabelText(/^Tên gợi nhớ/), 'FB mới')
     await user.type(d.getByLabelText('Ghi chú'), 'mua tháng 12')
     await user.type(d.getByLabelText('Nhãn (cách nhau bằng dấu phẩy)'), 'vip, shop ,, ')
-    const pw = d.getByLabelText('Mật khẩu (không bắt buộc)')
+    const pw = d.getByLabelText('Mật khẩu')
     expect(pw.getAttribute('type')).toBe('password')
     await user.type(pw, 'p@ss')
-    await user.type(d.getByLabelText('Khóa 2FA (không bắt buộc)'), 'jbsw y3dp ehpk 3pxp')
+    await user.type(d.getByLabelText('Khóa 2FA'), 'jbsw y3dp ehpk 3pxp')
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect(window.api.createAccount).toHaveBeenCalledWith({
       typeId: 1,
@@ -191,14 +191,14 @@ describe('account forms', () => {
     await renderApp()
     await openAddForm(user)
     const d = within(screen.getByRole('dialog', { name: 'Thêm tài khoản' }))
-    await user.type(d.getByLabelText('Tên gợi nhớ (không bắt buộc)'), 'FB mới')
-    await user.type(d.getByLabelText('Khóa 2FA (không bắt buộc)'), '123')
+    await user.type(d.getByLabelText(/^Tên gợi nhớ/), 'FB mới')
+    await user.type(d.getByLabelText('Khóa 2FA'), '123')
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect((await d.findByRole('alert')).textContent).toMatch(/^Khóa 2FA phải là chuỗi base32/)
     expect(window.api.createAccount).not.toHaveBeenCalled()
   })
 
-  it('keeps saved secrets unless the user types a new one or ticks remove', async () => {
+  it('keeps saved secrets unless the user changes them', async () => {
     window.api = createMockApi({
       ...window.api,
       listAccounts: vi
@@ -210,9 +210,8 @@ describe('account forms', () => {
     await renderApp()
     await openEditForm(user, 10)
     const d = within(screen.getByRole('dialog', { name: 'Sửa tài khoản' }))
-    expect(d.getByText('Đã lưu mật khẩu. Để trống để giữ nguyên.')).toBeTruthy()
     expect(d.getByText('Đã lưu khóa 2FA. Để trống để giữ nguyên.')).toBeTruthy()
-    await user.click(d.getByLabelText('Xóa mật khẩu đã lưu'))
+    await user.clear(d.getByLabelText('Mật khẩu'))
     await user.click(d.getByRole('button', { name: 'Lưu' }))
     expect(window.api.setAccountSecrets).toHaveBeenCalledWith(10, { password: null })
   })
@@ -294,7 +293,7 @@ describe('account forms', () => {
     const dialog = screen.getByRole('dialog', { name: 'Sửa tài khoản' })
     const proxy = within(dialog).getByRole('combobox', { name: 'Proxy' })
     await within(dialog).findByRole('option', { name: 'VN-01' })
-    await user.selectOptions(proxy, 'VN-01')
+    await user.selectOptions(proxy, within(proxy).getByRole('option', { name: 'VN-01' }))
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
     expect(window.api.updateAccounts).toHaveBeenCalledWith([10], { proxyId: 3 })
   })

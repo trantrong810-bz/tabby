@@ -206,3 +206,19 @@ export const RobotIcon = () => (
     <circle cx="8" cy="2.4" r=".6" />
   </Icon>
 )
+
+export const EyeIcon = () => (
+  <Icon>
+    <path d="M1.5 8S3.8 3.5 8 3.5 14.5 8 14.5 8 12.2 12.5 8 12.5 1.5 8 1.5 8Z" />
+    <circle cx="8" cy="8" r="2" />
+  </Icon>
+)
+
+/** Mắt gạch chéo: mật khẩu đang hiện, bấm để ẩn. */
+export const EyeOffIcon = () => (
+  <Icon>
+    <path d="M1.5 8S3.8 3.5 8 3.5 14.5 8 14.5 8 12.2 12.5 8 12.5 1.5 8 1.5 8Z" />
+    <circle cx="8" cy="8" r="2" />
+    <path d="M2.5 13.5l11-11" />
+  </Icon>
+)

@@ -108,13 +108,12 @@
       "totpSecret": "Khóa 2FA phải là chuỗi base32 (A–Z, 2–7) từ 16 ký tự, hoặc link otpauth://totp.",
       "sleepAfterMinutes": "Số phút ngủ phải là số nguyên từ 1 đến 129600 (3 tháng).",
       "closeAfterMinutes": "Số phút đóng phải lớn hơn số phút ngủ, tối đa 129600 (3 tháng).",
-      "identityCookie": "Cookie nhận dạng chỉ gồm chữ, số và các dấu như _ - . (không khoảng trắng, không ; , =)."
+      "identityCookie": "Cookie nhận dạng chỉ gồm chữ, số và các dấu như _ - . (không khoảng trắng, không ; , =).",
+      "cookies": "Đã tạo tài khoản nhưng có cookie không nhập được. Xem lại cookie rồi bấm Lưu, hoặc bấm Hủy để giữ tài khoản như hiện tại."
     },
     "notes": "Ghi chú",
     "tags": "Nhãn (cách nhau bằng dấu phẩy)",
     "password": "Mật khẩu",
-    "passwordSaved": "Đã lưu mật khẩu. Để trống để giữ nguyên.",
-    "clearPassword": "Xóa mật khẩu đã lưu",
     "totpSecret": "Khóa 2FA",
     "totpSaved": "Đã lưu khóa 2FA. Để trống để giữ nguyên.",
     "clearTotp": "Xóa khóa 2FA đã lưu",
@@ -126,7 +125,15 @@
     "proxy": "Proxy",
     "proxyHint": "Chọn proxy ở danh sách dùng chung (màn Quản lý proxy). Proxy không kết nối được thì tab không tải, không bao giờ dùng IP thật.",
     "advanced": "Nâng cao: ghi chú, nhãn, proxy, tab",
-    "totpPlaceholder": "Mã base32 hoặc link otpauth://"
+    "totpPlaceholder": "Mã base32 hoặc link otpauth://",
+    "nicknameNote": "(Để trống thì hệ thống tự động điền)",
+    "loginGroup": "Thông tin đăng nhập",
+    "cookies": "Cookie",
+    "cookiesButton": "Nhập cookie…",
+    "cookiesCount_zero": "Chưa có cookie",
+    "cookiesCount_one": "Đã có 1 cookie",
+    "cookiesCount_other": "Đã có {{count}} cookie",
+    "newCookiesTitle": "Cookie của tài khoản mới"
   },
   "confirm": {
     "deleteTypeTitle": "Xóa loại tài khoản",
@@ -642,7 +649,8 @@
     "mcpOff": "Không cho AI sử dụng",
     "mcpFailed": "Không đổi được. Thử lại.",
     "mcpInfoLabel": "Về cột Cho AI sử dụng (MCP)",
-    "mcpInfo": "AI không bao giờ đọc được thông tin đăng nhập đã lưu (tên đăng nhập, mật khẩu, 2FA, cookie). AI chỉ được điều khiển tài khoản theo chỉ định của bạn."
+    "mcpInfo": "AI không bao giờ đọc được thông tin đăng nhập đã lưu (tên đăng nhập, mật khẩu, 2FA, cookie). AI chỉ được điều khiển tài khoản theo chỉ định của bạn.",
+    "importExport": "Nhập/Xuất"
   },
   "activity": {
     "label": "Tính năng",
@@ -827,8 +835,6 @@
       "port": "Cổng",
       "username": "Tên đăng nhập",
       "password": "Mật khẩu",
-      "passwordKeep": "Để trống = giữ mật khẩu cũ",
-      "clearPassword": "Xóa mật khẩu đã lưu",
       "notes": "Ghi chú",
       "usedBy_one": "1 tài khoản đang dùng proxy này.",
       "usedBy_other": "{{count}} tài khoản đang dùng proxy này.",
@@ -1015,7 +1021,8 @@
     "noMatch": "Không có dòng nào khớp bộ lọc.",
     "cookiesNoteBad": "Dòng này có {{count}} cookie lỗi nên chưa nhập được. Sửa hoặc xóa cookie lỗi, dòng sẽ được kiểm tra lại. File CSV không đổi.",
     "cookiesNoteStatus": "Trạng thái của dòng: {{status}}. File CSV không đổi khi sửa cookie ở đây.",
-    "cookiesNoteReadOnly": "Dòng này không sửa được nữa, chỉ xem và xuất cookie."
+    "cookiesNoteReadOnly": "Dòng này không sửa được nữa, chỉ xem và xuất cookie.",
+    "autoNickname": "tự động điền"
   },
   "accountExport": {
     "button": "Xuất tài khoản",
@@ -1166,5 +1173,10 @@
     "tasksHint": "Chỉ tính lần AI tạo qua Tabby và có báo kết quả",
     "signedIn": "Cookie tốt",
     "signedOut": "Hết đăng nhập"
+  },
+  "password": {
+    "show": "Hiện mật khẩu",
+    "hide": "Ẩn mật khẩu",
+    "failed": "Không lấy được mật khẩu đã lưu. Vui lòng thử lại."
   }
 }

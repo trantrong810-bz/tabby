@@ -128,10 +128,25 @@ describe('ProxiesScreen', () => {
     const dialog = screen.getByRole('dialog', { name: 'Sửa proxy “VN-01”' })
     expect(within(dialog).getByLabelText<HTMLInputElement>('Host').value).toBe('vn1.proxy.test')
     expect(within(dialog).getByLabelText<HTMLTextAreaElement>(/Ghi chú/).rows).toBe(4)
-    // Mật khẩu không bao giờ sang giao diện: ô trống, gợi ý giữ mật khẩu cũ.
-    const password = within(dialog).getByLabelText<HTMLInputElement>(/Mật khẩu/)
-    expect(password.value).toBe('')
-    expect(password.placeholder).toBe('Để trống = giữ mật khẩu cũ')
+    // Mật khẩu đã lưu chỉ sang giao diện khi bấm nút mắt.
+    const password = within(dialog).getByLabelText<HTMLInputElement>(/^Mật khẩu/)
+    expect(password.type).toBe('password')
+    expect(password.value).toBe('••••••••')
+    expect(window.api.revealProxyPassword).not.toHaveBeenCalled()
+    vi.mocked(window.api.revealProxyPassword).mockResolvedValue('bí mật')
+    await user.click(within(dialog).getByRole('button', { name: 'Hiện mật khẩu' }))
+    await waitFor(() => expect(password.value).toBe('bí mật'))
+    expect(window.api.revealProxyPassword).toHaveBeenCalledWith(1)
+  })
+
+  it('clearing the password field removes the saved proxy password', async () => {
+    const updateProxy = vi.fn().mockResolvedValue(proxies[0])
+    const { user } = await setup({ api: { updateProxy } })
+    await openEdit(user)
+    const dialog = screen.getByRole('dialog', { name: 'Sửa proxy “VN-01”' })
+    await user.clear(within(dialog).getByLabelText(/^Mật khẩu/))
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+    expect(updateProxy).toHaveBeenCalledWith(1, expect.objectContaining({ password: null }))
   })
 
   it('saves an edit without sending a password when the field is left empty', async () => {

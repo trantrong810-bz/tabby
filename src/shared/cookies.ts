@@ -368,6 +368,13 @@ export function validateCookieIds(v: unknown): number[] {
   })
 }
 
+/** Cookie nháp giao diện gửi để lưu ra file (hộp Thêm tài khoản). */
+export function validateCookieRecords(v: unknown): CookieRecord[] {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_IMPORT_COOKIES)
+    throw new ValidationError('records', 'must be a list of cookies')
+  return v.map(validateCookieRecord)
+}
+
 /** Viết cookie theo dạng xuất; dùng chung cho mọi nút chép và lưu file. */
 export function formatCookies(cookies: CookieLike[], format: CookieExportFormat): string {
   if (format === 'json') return toCookieJson(cookies)

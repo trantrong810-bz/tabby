@@ -1,5 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+} from 'react'
 import { useFloating } from '../floating'
+import { IconSelect, type IconOption } from './IconSelect'
 
 export interface CellEditorProps {
   kind: 'text' | 'notes' | 'select'
@@ -10,7 +18,7 @@ export interface CellEditorProps {
   /** Chữ gõ dở (nếu ô vừa bị gỡ khỏi DOM khi cuộn). */
   draft?: string | null
   onDraft?: (value: string) => void
-  options?: { value: string; label: string }[]
+  options?: IconOption[]
   maxLength?: number
   /** Câu lỗi nếu giá trị sai, null nếu đúng. */
   validate?: (value: string) => string | null
@@ -96,6 +104,11 @@ export function CellEditor({
     onDraft?.(next)
   }
 
+  const pick = (next: string): void => {
+    change(next)
+    void commit(next, 0, true)
+  }
+
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.nativeEvent.isComposing) return
     if (event.key === 'Tab') {
@@ -112,12 +125,18 @@ export function CellEditor({
     'aria-invalid': error !== null || undefined,
     'aria-busy': saving || undefined,
     onKeyDown,
-    onBlur: () => void commit(text, 0, false),
+    onBlur: (event: FocusEvent) => {
+      // Danh sách của IconSelect nằm trong ô: con trỏ sang một lựa chọn thì chưa phải rời ô.
+      if (event.currentTarget.contains(event.relatedTarget)) return
+      void commit(text, 0, false)
+    },
   }
 
   useEffect(() => {
     if (error !== null) boxRef.current?.querySelector<HTMLElement>('.input')?.focus()
   }, [error])
+
+  const hasIcons = options.some((o) => Boolean(o.icon))
 
   return (
     <div
@@ -126,21 +145,28 @@ export function CellEditor({
       onDoubleClick={(event) => event.stopPropagation()}
     >
       {kind === 'select' ? (
-        <select
-          {...common}
-          className="input"
-          value={text}
-          onChange={(event) => {
-            change(event.target.value)
-            void commit(event.target.value, 0, true)
-          }}
-        >
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        hasIcons ? (
+          <IconSelect
+            {...common}
+            className="input"
+            value={text}
+            options={options}
+            onChange={(event) => pick(event.target.value)}
+          />
+        ) : (
+          <select
+            {...common}
+            className="input"
+            value={text}
+            onChange={(event) => pick(event.target.value)}
+          >
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        )
       ) : kind === 'notes' ? (
         <textarea
           {...common}

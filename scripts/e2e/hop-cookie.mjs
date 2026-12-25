@@ -300,7 +300,8 @@ const json = JSON.stringify([
   { ...good, name: 'xs', value: '2', path: 'sai' },
 ]).replace(/"/g, '""')
 await step('dòng sắp nhập: xóa cookie sai thì dòng hợp lệ', async () => {
-  await btn(T('accountImport.button')).click()
+  await btn(T('accounts.importExport')).click()
+  await page.getByRole('menuitem', { name: T('accountImport.button') }).click()
   await wait(300)
   await page
     .getByLabel(T('accountImport.pasteLabel'))

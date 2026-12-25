@@ -1,5 +1,6 @@
 // Mật khẩu và khóa 2FA của tài khoản: mã hóa bằng Vault trước khi ghi vào SQLite. CHỈ CLAUDE sửa file này.
-// Giao diện không bao giờ nhận lại mật khẩu hay khóa 2FA: chỉ nhận cờ hasPassword/hasTotp và mã 2FA hiện tại.
+// Giao diện chỉ nhận cờ hasPassword/hasTotp và mã 2FA hiện tại; mật khẩu chỉ sang khi người dùng bấm nút
+// mắt (chủ dự án chọn 1A, 2026-12-25), khóa 2FA thì không bao giờ.
 import type { DatabaseSync } from 'node:sqlite'
 import { NotFoundError } from '../shared/ipc-contract'
 import type { AccountSecretsPatch, TotpCode } from '../shared/types'
@@ -43,7 +44,7 @@ export class AccountSecrets {
     }
   }
 
-  /** Giá trị đã giải mã, null nếu chưa lưu. Chỉ dùng trong main (sao chép, mã 2FA). */
+  /** Giá trị đã giải mã, null nếu chưa lưu. Dùng trong main (sao chép, mã 2FA) và nút mắt. */
   reveal(accountId: number, kind: SecretKind): string | null {
     const uid = this.uidOf(accountId)
     const row = this.db

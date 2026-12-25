@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.59.0 — 2026-12-25
+
+### Developer
+
+- Add `PasswordInput` and `IconSelect` (customizable select) and use them in every password, account type and proxy field.
+- Fill blank nicknames in `createRepository` from a fixed animal list; names are kept in `used_nicknames` (migration 20) and never reused.
+- Add IPC to reveal a saved account or proxy password on demand, and to read and write draft cookie files.
+- MCP: `create_account` and `update_account` describe the automatic nickname; passwords stay write-only.
+
+### Commits
+
+#### Features
+
+- ec7efe2 feat(accounts): redesign account form and fill blank nicknames
+
 ## 0.58.0 — 2026-12-25
 
 ### Developer

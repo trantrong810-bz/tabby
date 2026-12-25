@@ -187,7 +187,8 @@ const csv = [
 ].join('\n')
 
 await step('hộp nhập: dán', async () => {
-  await btn(T('accountImport.button')).click()
+  await btn(T('accounts.importExport')).click()
+  await page.getByRole('menuitem', { name: T('accountImport.button') }).click()
   await wait(400)
   await shot('04-nhap-dan')
   await page.getByLabel(T('accountImport.pasteLabel')).fill(csv)

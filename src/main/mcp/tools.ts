@@ -295,7 +295,7 @@ const CORE_TOOLS: ToolDef[] = [
   {
     name: 'create_account',
     description:
-      'Create an account in a visible type. username, password and totp_secret are write-only: no tool returns them.',
+      'Create an account in a visible type. Without a nickname the app fills in an animal name that was never used before; the result returns it. username, password and totp_secret are write-only: no tool returns them.',
     input: {
       type_id: id,
       nickname: z.string().max(100).optional(),
@@ -323,7 +323,7 @@ const CORE_TOOLS: ToolDef[] = [
   {
     name: 'update_account',
     description:
-      'Change the nickname, username (write-only), notes or tags of a visible account. For type, proxy or always-on use update_accounts.',
+      'Change the nickname, username (write-only), notes or tags of a visible account. An empty nickname is replaced with a new animal name. For type, proxy or always-on use update_accounts.',
     input: {
       account_id: id,
       nickname: z.string().max(100).optional(),

@@ -51,6 +51,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-25: **theo dõi tài khoản Muse** (0.56.0, `docs/plans/theo-doi-muse.md`): cột Hạn mức, Video, Tác vụ ở Quản lý tài khoản; đọc ở trang ẩn (`src/main/muse-reader.ts`), 3 tool MCP ở `src/main/mcp/muse-tools.ts` (tổng 61).
 - 2026-12-25: **theme Sáng, Tối, Hiện đại** (0.57.0, `docs/plans/theme.md`): chọn ở Cài đặt › Chung, mặc định Hiện đại, thay hẳn "Than chì"; `src/main/theme.ts` giữ theme, màu ở bốn khối token đầu `styles.css`; 2 tool MCP (tổng 63).
 - 2026-12-25: **phím tắt như Chrome** (`docs/plans/phim-tat-chrome.md`): Ctrl+F (thanh tìm `FindBar`, `src/main/page-find.ts`), Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+T (`src/main/closed-pages.ts`); phím tab trang bắt trước trang, Ctrl+F qua mục menu ẩn để Google Sheets, Docs được dùng trước; tool `reopen_closed_page` (tổng 64).
+- 2026-12-25: **hộp Thêm tài khoản mới, nút mắt ở ô mật khẩu, tên gợi nhớ tự điền** (0.59.0, `docs/plans/hop-them-tai-khoan.md`): `PasswordInput` cho mọi ô mật khẩu, `IconSelect` cho mọi ô chọn loại và proxy; tên con vật ở `src/main/animal-names.ts`, tên đã điền ở bảng `used_nicknames` (migration 20), không dùng lại.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn

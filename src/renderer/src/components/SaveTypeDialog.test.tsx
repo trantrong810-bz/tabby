@@ -47,11 +47,9 @@ describe('SaveTypeDialog', () => {
     expect(
       screen.getByRole('dialog', { name: 'Lưu thành tài khoản của loại nào?' }).textContent,
     ).toContain('Chưa có loại tài khoản nào cho mail.test.')
-    expect([...select().querySelectorAll('option')].map((o) => o.textContent)).toEqual([
-      'Tạo loại mới',
-      'Facebook',
-      'Muse',
-    ])
+    expect(
+      [...select().querySelectorAll('option')].map((o) => o.lastElementChild?.textContent),
+    ).toEqual(['Tạo loại mới', 'Facebook', 'Muse'])
     expect(nameBox()?.value).toBe('mail.test')
     await user.click(save())
     // Trang chủ của loại mới là gốc trang web, không mang theo đường dẫn hay tham số.
@@ -63,7 +61,7 @@ describe('SaveTypeDialog', () => {
 
   it('saves to an existing type without asking for a name', async () => {
     const { user, onSave } = await setup()
-    await user.selectOptions(select(), 'Muse')
+    await user.selectOptions(select(), screen.getByRole('option', { name: 'Muse' }))
     expect(nameBox()).toBeNull()
     await user.click(save())
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ typeId: 2 })

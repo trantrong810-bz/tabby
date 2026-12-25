@@ -115,12 +115,18 @@ const shownIds = (): string[] =>
     .slice(1)
     .map((r) => within(r).getAllByRole('cell')[0]!.textContent ?? '')
 
+/** Nút Nhập/Xuất mở menu (gộp hai nút, 2026-12-25). */
+const openImportDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: 'Nhập/Xuất' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Nhập tài khoản' }))
+}
+
 describe('AccountsScreen: account import and cookie column', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('opens the import dialog from the toolbar and closes it', async () => {
     const user = await setup()
-    await user.click(screen.getByRole('button', { name: 'Nhập tài khoản' }))
+    await openImportDialog(user)
     expect(screen.getByRole('dialog', { name: 'Nhập tài khoản' })).toBeTruthy()
     const before = vi.mocked(window.api.getCookieCounts).mock.calls.length
     await user.click(screen.getByRole('button', { name: 'fake-close' }))
@@ -133,7 +139,7 @@ describe('AccountsScreen: account import and cookie column', () => {
 
   it('"Xem tài khoản vừa nhập" shows only those accounts until the chip is cleared', async () => {
     const user = await setup()
-    await user.click(screen.getByRole('button', { name: 'Nhập tài khoản' }))
+    await openImportDialog(user)
     await user.click(screen.getByRole('button', { name: 'fake-view' }))
     expect(screen.queryByRole('dialog', { name: 'Nhập tài khoản' })).toBeNull()
     expect(shownIds()).toEqual(['#1', '#3'])
@@ -144,7 +150,7 @@ describe('AccountsScreen: account import and cookie column', () => {
 
   it('clicking an imported ID closes the dialog and selects that account', async () => {
     const user = await setup()
-    await user.click(screen.getByRole('button', { name: 'Nhập tài khoản' }))
+    await openImportDialog(user)
     await user.click(screen.getByRole('button', { name: 'fake-open' }))
     expect(screen.queryByRole('dialog', { name: 'Nhập tài khoản' })).toBeNull()
     expect(screen.getByText('#2').closest('tr')!.getAttribute('aria-selected')).toBe('true')

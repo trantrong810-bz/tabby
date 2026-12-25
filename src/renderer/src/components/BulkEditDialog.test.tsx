@@ -92,7 +92,7 @@ describe('BulkEditDialog', () => {
     expect(
       within(select)
         .getAllByRole('option')
-        .map((o) => o.textContent),
+        .map((o) => o.lastElementChild?.textContent),
     ).toEqual(['Muse'])
     await user.click(save())
     expect(onSubmit).toHaveBeenCalledWith({ typeId: 2 })
@@ -110,7 +110,7 @@ describe('BulkEditDialog', () => {
     const { user, onSubmit } = await setup()
     await user.click(within(group('Proxy')).getByRole('checkbox'))
     const select = within(group('Proxy')).getByRole('combobox', { name: 'Proxy' })
-    await user.selectOptions(select, 'VN-01')
+    await user.selectOptions(select, within(select).getByRole('option', { name: 'VN-01' }))
     await user.click(save())
     expect(onSubmit).toHaveBeenCalledWith({ proxyId: 4 })
   })

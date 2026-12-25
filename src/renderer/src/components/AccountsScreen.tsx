@@ -55,7 +55,8 @@ import { ColumnPicker, withFixedColumn } from './ColumnPicker'
 import { FilterPanel } from './FilterPanel'
 import { TypeIcon } from './TypeIcon'
 import { ProxyFilterSearch } from './ProxyFilterSearch'
-import { CloseIcon, FilterIcon, ReloadIcon } from './icons'
+import { ChevronDownIcon, CloseIcon, FilterIcon, ReloadIcon } from './icons'
+import { MenuList } from './MenuList'
 
 export interface AccountsScreenProps {
   types: AccountType[]
@@ -182,7 +183,7 @@ export function AccountsScreen({
     const kept = readSessionSelection()
     return { ids: new Set(kept.ids), anchor: kept.anchor, cursor: null }
   })
-  const [menu, setMenu] = useState<'filter' | 'columns' | null>(null)
+  const [menu, setMenu] = useState<'filter' | 'columns' | 'io' | null>(null)
   const [pending, setPending] = useState<Pending>(null)
   const rootRef = useRef<HTMLElement>(null)
   const [cookieCounts, setCookieCounts] = useState<Record<number, number>>({})
@@ -679,17 +680,32 @@ export function AccountsScreen({
         <button type="button" className="btn accounts-columns" onClick={onManageTypes}>
           {t('accountTypes.title')}
         </button>
-        <button type="button" className="btn accounts-columns" onClick={() => setImportOpen(true)}>
-          {t('accountImport.button')}
-        </button>
-        <button
-          type="button"
-          className="btn accounts-columns"
-          disabled={rows.length === 0}
-          onClick={openExport}
-        >
-          {t('accountExport.button')}
-        </button>
+        <div className="accounts-popover accounts-columns io-popover">
+          <button
+            type="button"
+            className="btn"
+            aria-haspopup="menu"
+            aria-expanded={menu === 'io'}
+            onClick={() => setMenu(menu === 'io' ? null : 'io')}
+          >
+            {t('accounts.importExport')}
+            <ChevronDownIcon />
+          </button>
+          {menu === 'io' && (
+            <MenuList
+              className="menu io-menu"
+              onClose={() => setMenu(null)}
+              items={[
+                { label: t('accountImport.button'), onSelect: () => setImportOpen(true) },
+                {
+                  label: t('accountExport.button'),
+                  onSelect: openExport,
+                  disabled: rows.length === 0,
+                },
+              ]}
+            />
+          )}
+        </div>
         <div className="accounts-popover accounts-columns">
           <button
             type="button"
