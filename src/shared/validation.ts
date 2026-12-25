@@ -2,6 +2,7 @@
 import { ALERT_KINDS, type AlertKind } from './alerts'
 import { ACTIVITY_MAX_LIMIT, type ActivityQuery } from './activity'
 import type {
+  MusePart,
   AiOverlayPart,
   AccountLifecyclePatch,
   AccountPatch,
@@ -470,6 +471,12 @@ export function validateIdList(v: unknown, field = 'ids'): number[] {
   const ids = v.map((item) => validateId(item, field))
   if (new Set(ids).size !== ids.length) throw new ValidationError(field, 'must not repeat ids')
   return ids
+}
+
+/** Phần cần đọc lại của tài khoản Muse. */
+export function validateMusePart(v: unknown): MusePart {
+  if (v !== 'quota' && v !== 'chats') throw new ValidationError('part', 'must be quota or chats')
+  return v
 }
 
 /** Các trình duyệt cần dừng/cho AI tiếp tục; null = mọi tab. */

@@ -1,9 +1,9 @@
-// Đọc hạn mức và danh sách video của tài khoản Muse ở một trang ẩn, dùng phiên đăng nhập và proxy của
+// Đọc hạn mức và các khung chat của tài khoản Muse ở một trang ẩn, dùng phiên đăng nhập và proxy của
 // chính tài khoản. CHỈ CLAUDE sửa file này.
 //
-// Chỉ xem: chỉ bấm vào nút tên "Settings" và mục "Settings" trong menu của nó, nút mở và đóng khung
-// Activity, mở Library và mở xem video đầu tiên. Không
-// nhận ra trang thì trả 'unreadable', không đoán. Không trả tên đăng nhập, cookie hay nội dung khác.
+// Chỉ xem: chỉ bấm vào nút tên "Settings" và mục "Settings" trong menu của nó, nút mở danh sách chat và
+// tên chat trong danh sách; cuộn khung chat. Không nhận ra trang thì trả 'unreadable', không đoán. Chữ
+// của tin nhắn chỉ dùng để biết loại tin (muse-chats.ts), không lưu, không trả ra ngoài.
 import type { DebuggerLike } from './debugger-lease'
 import { isMuseUrl, MUSE_HOME } from '../shared/muse'
 import {
@@ -13,23 +13,30 @@ import {
   type PageElement,
   type PageTarget,
 } from './page-control'
-import {
-  parseActivity,
-  TASK_SETTLE_MS,
-  type ActivityItem,
-  type MuseTask,
-  type UsageBar,
-} from './muse-parse'
-import type { MuseReading } from './muse-watcher'
+import { classifyMessage, isTodayMark, type MuseMessage } from './muse-chats'
+import type { UsageBar } from './muse-parse'
+import type { MuseAsk, MuseChatsReading, MuseReading } from './muse-watcher'
 
-export const MUSE_LIBRARY = `${MUSE_HOME}library/media?view=video`
 /** Cả lần đọc; quá thì đóng trang ẩn và ghi "Không đọc được". */
 export const READ_TIMEOUT_MS = 90_000
+/** Có đọc khung chat thì được thêm chừng này; phần đọc chat tự dừng trước đó và giữ những gì đã đọc. */
+export const CHATS_TIMEOUT_MS = 180_000
+const CHATS_BUDGET_MS = 150_000
+const CHAT_MS = 45_000
 const APPEAR_MS = 20_000
 const MENU_MS = 5_000
-const PANEL_MS = 8_000
-const PEEK_MS = 5_000
+/** Khung chat không có tin nào suốt chừng này thì coi là chat trống. */
+const EMPTY_MS = 5_000
 const POLL_MS = 500
+/** Cuộn lên đầu mà trang không tải thêm tin cũ sau chừng này nhịp thì đã tới đầu chat. */
+const CLIMB_TRIES = 5
+export const MAX_CHATS = 30
+/** Đọc nhanh: dừng sau ngần này chat phụ liền nhau không có gì mới. */
+export const QUICK_STOP = 2
+/** Đọc kỹ: dừng sau ngần này chat phụ liền nhau không có tin hôm nay. */
+export const FULL_STOP = 3
+/** Mã của Main chat; chat phụ dùng mã trong địa chỉ `/thread/<mã>`. */
+export const MAIN_CHAT = 'main'
 
 export interface MusePageTarget extends PageTarget {
   debugger: DebuggerLike
@@ -63,69 +70,89 @@ export const BARS_SCRIPT = `(() => {
   });
 })()`
 
-/** Ô video trong lưới Library: có ảnh rồi mới là video thật, ô xám là đang tải. */
-export const TILE_SELECTOR = 'button[data-testid*="media"]:has(img)'
+/** Mỗi chat trong danh sách, Main chat đứng đầu. */
+export const CHAT_ROWS = 'button[data-testid*="thread"]'
 
-/**
- * Tên file các video, mới nhất trước, ở dải xem của Library (nút "View <tên>.mp4"). Lưới không có tên
- * hay ngày tạo; dải chỉ hiện sau khi mở một video. `empty`: trang nói rõ chưa có video nào.
- */
-export const VIDEOS_SCRIPT = `(() => {
-  const names = [...document.querySelectorAll('button[aria-label^="View "]')]
-    .map((el) => /^View (.+\\.(?:mp4|webm|mov|m4v))$/i.exec(el.getAttribute('aria-label')))
-    .filter(Boolean).map((m) => m[1]);
-  const root = document.querySelector('main') || document.body;
-  const empty = names.length === 0 && /\\b(no (videos|media|results|items)|nothing here|library is empty)\\b/i.test(root.innerText);
-  return { videos: names.slice(0, 200), empty };
+/** Một dòng trong khung chat: mốc giờ, hoặc tin nhắn. `folded`: tin ở xa, trang mới chỉ ghi chữ. */
+export type LogItem =
+  { mark: string } | { id: string; user: boolean; text: string; videos: number; folded: boolean }
+
+/** Các dòng của khung chat đang mở, cũ nhất trước; null = trang chưa có khung chat. */
+export const LOG_SCRIPT = `(() => {
+  const log = document.querySelector('[role=log]');
+  if (!log) return null;
+  return [...log.children].map((el) => {
+    const text = String(el.innerText || el.textContent || '').trim();
+    const id = el.getAttribute('data-message-id');
+    if (!id) return { mark: text.slice(0, 80) };
+    const role = /^(You|User message|Assistant message):\\s*/.exec(text);
+    const buttons = [...el.querySelectorAll('button[aria-label]')]
+      .filter((b) => /^Open (animated )?video /i.test(b.getAttribute('aria-label'))).length;
+    return {
+      id: id.slice(0, 100),
+      user: !!role && role[1] !== 'Assistant message',
+      text: (role ? text.slice(role[0].length) : text).slice(0, 2000),
+      videos: Math.max(buttons, (text.match(/Video duration:/g) || []).length),
+      folded: !!role && role[1] !== 'You',
+    };
+  });
 })()`
 
-/**
- * Khung bên phải của trang chủ (tab Activity) và video trong khung chat. Mỗi việc là một nút có dòng cuối
- * là giờ, đứng dưới nút ngày. `panel`: khung đang mở. Khung đóng thì `opener` là số ref của nút tròn hình
- * nhân vật ở giữa phía trên khung chat: tên nút là tên nhân vật người dùng đặt, nên tìm theo chỗ đứng.
- */
-export const ACTIVITY_SCRIPT = `(() => {
-  const DAY = /^(today|yesterday|[a-z]{3,9} \\d{1,2}(,? \\d{4})?)$/i;
-  const TIME = /^\\d{1,2}:\\d{2}(\\s*[ap]m)?$/i;
-  const buttons = [...document.querySelectorAll('button,[role=button],[role=tab]')];
-  const nameOf = (el) => String(el.getAttribute('aria-label') || el.innerText || '').trim();
-  const named = (re) => buttons.find((el) => re.test(nameOf(el)));
-  const panel = !!named(/^activity$/i) && !!named(/^close panel$/i);
-  const items = [];
-  let day = '';
-  for (const el of panel ? buttons : []) {
-    const lines = String(el.innerText || '').split('\\n').map((s) => s.trim()).filter(Boolean);
-    if (lines.length === 1 && DAY.test(lines[0])) day = lines[0];
-    else if (day && lines.length > 1 && TIME.test(lines[lines.length - 1]))
-      items.push({ day, time: lines[lines.length - 1], title: lines[0].slice(0, 200),
-        summary: lines.slice(1, -1).join(' ').slice(0, 400) });
-  }
-  const videos = buttons.map((el) => /^Open (?:animated )?video (.+)$/i.exec(el.getAttribute('aria-label') || ''))
-    .filter(Boolean).map((m) => m[1].slice(0, 200));
-  let opener = null;
-  const settings = named(/^settings\\b/i);
-  if (!panel && settings) {
-    const s = settings.getBoundingClientRect();
-    const middle = (s.left + s.right + innerWidth) / 2;
-    const found = buttons.find((el) => {
-      const r = el.getBoundingClientRect();
-      const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
-      return r.width > 24 && r.width < 120 && r.top >= 0 && y < 90 && Math.abs(x - middle) < 12 &&
-        el.contains(document.elementFromPoint(x, y));
-    });
-    const at = found ? (window.__tabbyRefs || []).indexOf(found) : -1;
-    if (at >= 0) opener = at;
-  }
-  return { panel, items: items.slice(0, 200), videos: videos.slice(-100), opener };
+/** Cuộn khung chat tới dòng thứ `index` (trang chỉ dựng đủ tin ở gần chỗ đang xem). */
+export const scrollScript = (index: number): string => `(() => {
+  const log = document.querySelector('[role=log]');
+  const el = log && log.children[${Math.trunc(index)}];
+  if (el) el.scrollIntoView({ block: 'center' });
+  return !!el;
 })()`
 
 const SETTINGS = /^settings\b/i
+const CHAT_LIST = /\bopen chat and side chats$/i
 const SIGN_IN = /^(log ?in|sign ?in|sign ?up|continue with|create account)\b/i
 const SIGN_IN_PATH = /\/(login|signin|sign-in|log-in|auth|oauth)(\/|$)/i
 
 export function isSignInUrl(url: string): boolean {
   if (!isMuseUrl(url)) return true
   return SIGN_IN_PATH.test(new URL(url).pathname)
+}
+
+/** Mã chat phụ trong địa chỉ; null = không phải trang một chat phụ. */
+export function chatIdOf(url: string): string | null {
+  if (!isMuseUrl(url)) return null
+  return /^\/thread\/([\w-]{1,100})\/?$/.exec(new URL(url).pathname)?.[1] ?? null
+}
+
+type LogMessage = Exclude<LogItem, { mark: string }>
+/** Chỗ của phần tử cuối cùng khớp; -1 = không có. */
+function lastIndex<T>(list: readonly T[], test: (item: T) => boolean): number {
+  for (let i = list.length - 1; i >= 0; i--) if (test(list[i]!)) return i
+  return -1
+}
+
+/** Mốc giờ luôn kết thúc bằng giờ: `5:18 PM`, `Dec 24, 8:12 PM`. */
+const TIME_MARK = /^.{0,40}\b\d{1,2}:\d{2}(\s*[ap]\.?m\.?)?$/i
+const isMark = (item: LogItem): item is { mark: string } => 'mark' in item
+
+/**
+ * Tin của hôm nay trong các dòng đang có. `complete` = chắc không còn tin hôm nay ở phía trên chưa tải:
+ * đã thấy mốc giờ của ngày khác, hoặc tin đầu tiên là tin hôm nay đã biết từ lần đọc trước.
+ */
+export function todayItems(
+  items: readonly LogItem[],
+  known: ReadonlySet<string>,
+): { from: number; complete: boolean } {
+  // Dòng không có mã tin mà cũng không phải giờ (vd "đang trả lời…") thì bỏ qua.
+  const older = lastIndex(
+    items,
+    (item) => isMark(item) && TIME_MARK.test(item.mark) && !isTodayMark(item.mark),
+  )
+  const firstMark = items.findIndex(
+    (item, i) => i > older && isMark(item) && isTodayMark(item.mark),
+  )
+  if (older >= 0) return { from: firstMark < 0 ? items.length : firstMark, complete: true }
+  const first = items.find((item): item is LogMessage => !isMark(item))
+  if (first && known.has(first.id)) return { from: 0, complete: true }
+  return { from: firstMark < 0 ? items.length : firstMark, complete: false }
 }
 
 export class MuseReader {
@@ -137,15 +164,16 @@ export class MuseReader {
     this.now = deps.now ?? (() => Date.now())
   }
 
-  async read(accountId: number): Promise<MuseReading> {
+  async read(accountId: number, ask: MuseAsk): Promise<MuseReading> {
     let opened: Awaited<ReturnType<MuseReaderDeps['open']>>
     try {
       opened = await this.deps.open(accountId)
     } catch {
       return { error: 'offline' }
     }
+    const limit = READ_TIMEOUT_MS + (ask.chats ? CHATS_TIMEOUT_MS : 0)
     try {
-      return await withTimeout(this.readPage(accountId, opened.page), READ_TIMEOUT_MS, 'timeout')
+      return await withTimeout(this.readPage(accountId, opened.page, ask), limit, 'timeout')
     } catch {
       return { error: 'unreadable' }
     } finally {
@@ -153,7 +181,11 @@ export class MuseReader {
     }
   }
 
-  private async readPage(accountId: number, page: MusePageTarget): Promise<MuseReading> {
+  private async readPage(
+    accountId: number,
+    page: MusePageTarget,
+    ask: MuseAsk,
+  ): Promise<MuseReading> {
     if (!(await load(page, MUSE_HOME))) return { error: 'offline' }
     const control = new PageControl({
       target: () => page,
@@ -180,9 +212,24 @@ export class MuseReader {
     if (start === 'signedOut') return { error: 'signedOut' }
     if (start === null) return { error: 'unreadable' }
 
-    const activity = await this.readActivity(accountId, page, control)
+    const chats = ask.chats
+      ? await this.readChats(accountId, page, control, ask.chats).catch(() => null)
+      : null
+    const bars = ask.quota
+      ? await this.readQuota(accountId, page, control, start).catch(() => null)
+      : null
+    return { bars, chats }
+  }
 
-    // Khung bên phải mở ra hoặc đóng lại thì số ref cũ không còn đúng: tìm lại nút.
+  private async readQuota(
+    accountId: number,
+    page: MusePageTarget,
+    control: PageControl,
+    start: PageElement,
+  ): Promise<UsageBar[] | null> {
+    const elements = async (): Promise<PageElement[]> =>
+      (await control.snapshot(accountId)).elements
+    // Đã xem các chat thì số ref cũ không còn đúng: tìm lại nút.
     const settings = (await elements()).find((e) => SETTINGS.test(e.name)) ?? start
     await control.click(accountId, settings.ref)
     // Bấm "Settings" ra menu có mục "Settings Ctrl+,", hoặc ra thẳng hộp Settings.
@@ -192,99 +239,136 @@ export class MuseReader {
       const items = (await elements()).filter((e) => SETTINGS.test(e.name))
       return items.find((e) => e.role === 'menuitem' || e.name !== start.name) ?? null
     })
-    let bars: UsageBar[] | null = null
-    if (Array.isArray(next)) bars = next
-    else if (next !== null) {
-      await control.click(accountId, next.ref)
-      bars = await this.poll(APPEAR_MS, async () => {
-        const list = await readBars(page)
-        return list.some(isWeekly) ? list : null
-      })
-    }
-    if (!bars) return { error: 'unreadable' }
-    return { bars, videos: await this.readVideos(accountId, page, control), ...activity }
-  }
-
-  /** Đọc Activity ở trang chủ; khung đang đóng thì mở ra, đọc xong đóng lại như cũ. */
-  private async readActivity(
-    accountId: number,
-    page: MusePageTarget,
-    control: PageControl,
-  ): Promise<{ tasks: MuseTask[] | null; pending: boolean }> {
-    const none = { tasks: null, pending: false }
-    try {
-      let last = ''
-      const panel = await this.poll(PANEL_MS, async () => {
-        // Đánh số lại các nút: `opener` là số trong lần liệt kê gần nhất.
-        await control.snapshot(accountId)
-        const now = await readActivityPanel(page)
-        if (now.panel) return 'open'
-        // Nút phải đứng yên qua một nhịp: trang còn đang dựng thì chưa bấm.
-        const seen = String(now.opener)
-        const settled = now.opener !== null && seen === last
-        last = seen
-        return settled ? now.opener : null
-      })
-      if (panel === null) return none
-      if (panel !== 'open') await control.click(accountId, panel)
-      let items: ActivityItem[] = []
-      let shown = false
-      last = ''
-      await this.poll(PANEL_MS, async () => {
-        const now = await readActivityPanel(page)
-        if (!now.panel) return null
-        shown = true
-        items = now.items
-        // Chờ danh sách đứng yên một nhịp. Trống thì chờ hết giờ: danh sách có thể chưa tải xong.
-        const seen = JSON.stringify(now.items)
-        const settled = now.items.length > 0 && seen === last
-        last = seen
-        return settled ? true : null
-      })
-      if (panel !== 'open' && shown) {
-        const list = (await control.snapshot(accountId)).elements
-        const close = list.find((e) => /^close panel$/i.test(e.name))
-        if (close) await control.click(accountId, close.ref)
-      }
-      if (!shown) return none
-      const at = this.now()
-      const tasks = parseActivity(items, new Date(at))
-      const all = parseActivity(items, new Date(at + 2 * TASK_SETTLE_MS))
-      return { tasks, pending: all.length > tasks.length }
-    } catch {
-      return none
-    }
-  }
-
-  /** null = không đọc được Library (số video giữ nguyên, hạn mức vẫn lưu). */
-  private async readVideos(
-    accountId: number,
-    page: MusePageTarget,
-    control: PageControl,
-  ): Promise<string[] | null> {
-    if (!(await load(page, MUSE_LIBRARY))) return null
-    let wasEmpty = false
-    const tile = await this.poll(APPEAR_MS, async () => {
-      const found = (await control.find(accountId, { selector: TILE_SELECTOR }, 1)).elements[0]
-      if (found) return found
-      const { empty } = await readNames(page)
-      const settled = empty && wasEmpty
-      wasEmpty = empty
-      return settled ? 'empty' : null
-    })
-    if (tile === null) return null
-    if (tile === 'empty') return []
-    // Mở xem video đầu tiên thì dải tên file mới hiện; không bấm gì khác.
-    await control.click(accountId, tile.ref)
-    let last = ''
+    if (next === null || Array.isArray(next)) return next
+    await control.click(accountId, next.ref)
     return this.poll(APPEAR_MS, async () => {
-      const { videos } = await readNames(page)
-      // Chờ danh sách đứng yên một nhịp: trang còn đang chèn mục mới thì chưa tính.
-      const seen = videos.join('\n')
-      const settled = videos.length > 0 && seen === last
-      last = seen
-      return settled ? videos : null
+      const list = await readBars(page)
+      return list.some(isWeekly) ? list : null
     })
+  }
+
+  /**
+   * Main chat trước, rồi chat phụ từ trên xuống (Muse xếp chat mới lên trên, danh sách không ghi giờ).
+   * Dừng khi gặp vài chat liền nhau không có gì mới. null = không đọc được cả Main chat.
+   */
+  private async readChats(
+    accountId: number,
+    page: MusePageTarget,
+    control: PageControl,
+    ask: NonNullable<MuseAsk['chats']>,
+  ): Promise<MuseChatsReading | null> {
+    const until = this.now() + CHATS_BUDGET_MS
+    const main = await this.readChat(page, ask.known[MAIN_CHAT] ?? [], null, until)
+    if (!main) return null
+    const chats = [{ id: MAIN_CHAT, messages: main.messages }]
+    let shown = main.shown
+    let quiet = 0
+    for (let row = 1; row < MAX_CHATS; row++) {
+      if (this.now() >= until) return { chats, incomplete: true }
+      const rows = await this.chatRows(accountId, control)
+      if (rows === null) return { chats, incomplete: true }
+      const target = rows[row]
+      if (!target) break
+      const from = page.getURL()
+      await control.click(accountId, target.ref)
+      const id = await this.poll(APPEAR_MS, () => {
+        const url = page.getURL()
+        return Promise.resolve(url === from ? null : chatIdOf(url))
+      })
+      // Bấm mà không ra trang một chat: trang đã đổi, không bấm tiếp.
+      if (id === null) return { chats, incomplete: true }
+      const known = ask.known[id] ?? []
+      const chat = await this.readChat(page, known, shown, until)
+      if (!chat) return { chats, incomplete: true }
+      shown = chat.shown
+      if (!chats.some((c) => c.id === id)) chats.push({ id, messages: chat.messages })
+      const seen = new Set(known.map(keyOf))
+      const news = ask.full
+        ? chat.messages.length > 0
+        : chat.messages.some((m) => !seen.has(keyOf(m)))
+      quiet = news ? 0 : quiet + 1
+      if (quiet >= (ask.full ? FULL_STOP : QUICK_STOP)) break
+    }
+    return { chats, incomplete: false }
+  }
+
+  /** Các chat trong danh sách; danh sách đang đóng thì mở ra. */
+  private async chatRows(accountId: number, control: PageControl): Promise<PageElement[] | null> {
+    const rows = async (): Promise<PageElement[] | null> => {
+      const { elements } = await control.find(accountId, { selector: CHAT_ROWS }, MAX_CHATS)
+      return elements.length > 0 ? elements : null
+    }
+    const open = await rows()
+    if (open) return open
+    const button = await this.poll(MENU_MS, async () => {
+      const { elements } = await control.snapshot(accountId)
+      return elements.find((e) => CHAT_LIST.test(e.name)) ?? null
+    })
+    if (!button) return null
+    await control.click(accountId, button.ref)
+    let last = -1
+    return this.poll(MENU_MS, async () => {
+      const list = await rows()
+      const settled = list !== null && list.length === last
+      last = list?.length ?? -1
+      return settled ? list : null
+    })
+  }
+
+  /**
+   * Tin hôm nay của khung chat đang mở. `before` = tin cuối của chat vừa xem (để chờ trang đổi hẳn sang chat
+   * mới). Tin bị thu gọn mà chưa biết loại thì cuộn tới cho trang dựng đủ.
+   */
+  private async readChat(
+    page: MusePageTarget,
+    known: readonly MuseMessage[],
+    before: string | null,
+    until: number,
+  ): Promise<{ messages: MuseMessage[]; shown: string } | null> {
+    let last: string | null = null
+    let emptySince: number | null = null
+    const shown = await this.poll(APPEAR_MS, async () => {
+      const items = await readLog(page)
+      if (items === null) return null
+      const seen = signature(items)
+      if (seen === '') {
+        emptySince ??= this.now()
+        return this.now() - emptySince >= EMPTY_MS ? seen : null
+      }
+      emptySince = null
+      const settled = seen === last && lastId(items) !== before
+      last = seen
+      return settled ? lastId(items) : null
+    })
+    if (shown === null) return null
+    if (shown === '') return { messages: [], shown }
+
+    const byId = new Map(known.map((m) => [m.id, m]))
+    const ids = new Set(byId.keys())
+    const found = new Map<string, MuseMessage>()
+    const end = Math.min(until, this.now() + CHAT_MS)
+    let tries = 0
+    let count = 0
+    while (this.now() < end) {
+      const items = (await readLog(page).catch(() => null)) ?? []
+      const { from, complete } = todayItems(items, ids)
+      const today = items.slice(from).filter((item): item is LogMessage => !isMark(item))
+      for (const m of today) if (!m.folded || m.user) found.set(m.id, understand(m))
+      if (items.length > count) tries = 0
+      count = items.length
+      if (!complete && tries < CLIMB_TRIES) {
+        tries += 1
+        // Đang ở đầu sẵn thì trang không thấy cuộn: xen kẽ lùi xuống một chút rồi lên lại.
+        await run(page, scrollScript(tries % 2 === 1 ? 0 : 3))
+      } else {
+        const unread = today[lastIndex(today, (m) => !found.has(m.id) && !byId.has(m.id))]
+        if (!unread)
+          return { messages: today.map((m) => found.get(m.id) ?? byId.get(m.id)!), shown }
+        await run(page, scrollScript(items.indexOf(unread)))
+      }
+      await this.sleep(POLL_MS)
+    }
+    return null
   }
 
   private async poll<T>(timeoutMs: number, probe: () => Promise<T | null>): Promise<T | null> {
@@ -300,6 +384,22 @@ export class MuseReader {
 }
 
 const isWeekly = (bar: UsageBar): boolean => /weekly/i.test(bar.text)
+const keyOf = (m: MuseMessage): string => `${m.id} ${m.kind} ${m.videos}`
+const signature = (items: readonly LogItem[]): string =>
+  items
+    .map((item) => (isMark(item) ? '' : item.id))
+    .join(' ')
+    .trim()
+
+const lastId = (items: readonly LogItem[]): string => {
+  const last = items[lastIndex(items, (item) => !isMark(item))]
+  return last === undefined || isMark(last) ? '' : last.id
+}
+
+const understand = (m: LogMessage): MuseMessage => {
+  const kind = classifyMessage(m.user ? 'user' : 'muse', m.text, m.videos)
+  return { id: m.id, kind, videos: kind === 'video' ? m.videos : 0 }
+}
 
 /** false = không tới được trang (mất mạng, proxy hỏng). Trang tự chuyển hướng (ERR_ABORTED) thì không sao. */
 async function load(page: MusePageTarget, url: string): Promise<boolean> {
@@ -320,55 +420,7 @@ async function readBars(page: MusePageTarget): Promise<UsageBar[]> {
   return Array.isArray(r) ? (r as UsageBar[]) : []
 }
 
-async function readNames(page: MusePageTarget): Promise<{ videos: string[]; empty: boolean }> {
-  const r = (await run(page, VIDEOS_SCRIPT)) as { videos?: unknown; empty?: unknown } | null
-  return {
-    videos: Array.isArray(r?.videos) ? r.videos.map(String) : [],
-    empty: r?.empty === true,
-  }
-}
-
-interface ActivityPanel {
-  panel: boolean
-  items: ActivityItem[]
-  videos: string[]
-  opener: number | null
-}
-
-async function readActivityPanel(page: Pick<MusePageTarget, 'executeJavaScriptInIsolatedWorld'>) {
-  const r = (await page.executeJavaScriptInIsolatedWorld(PAGE_WORLD, [
-    { code: ACTIVITY_SCRIPT },
-  ])) as Partial<ActivityPanel> | null
-  const out: ActivityPanel = {
-    panel: r?.panel === true,
-    items: Array.isArray(r?.items) ? r.items : [],
-    videos: Array.isArray(r?.videos) ? r.videos.map(String) : [],
-    opener: typeof r?.opener === 'number' ? r.opener : null,
-  }
-  return out
-}
-
-/**
- * Ngó các trang Muse người dùng đang mở để biết có việc hay video mới: chỉ đọc chữ, không bấm, không mở
- * trang. null = không trang nào cho biết gì (trang trống, đang ở Library…).
- */
-export async function peekMuse(
-  pages: readonly Pick<MusePageTarget, 'executeJavaScriptInIsolatedWorld'>[],
-  now: Date = new Date(),
-): Promise<string[] | null> {
-  const lists = await Promise.all(
-    pages.map(async (page) => {
-      try {
-        const { items, videos } = await withTimeout(readActivityPanel(page), PEEK_MS, 'timeout')
-        return [
-          ...parseActivity(items, now).map((task) => `task ${task.key}`),
-          ...videos.map((name) => `video ${name}`),
-        ]
-      } catch {
-        return []
-      }
-    }),
-  )
-  const keys = lists.flat()
-  return keys.length > 0 ? keys : null
+async function readLog(page: MusePageTarget): Promise<LogItem[] | null> {
+  const r = await run(page, LOG_SCRIPT)
+  return Array.isArray(r) ? (r as LogItem[]) : null
 }

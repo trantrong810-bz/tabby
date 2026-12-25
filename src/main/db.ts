@@ -336,6 +336,25 @@ CREATE TABLE IF NOT EXISTS muse_reads (
   base_failed   INTEGER NOT NULL DEFAULT 0
 );
 `,
+  // 24 (2026-12-25): tin hôm nay trong các khung chat Muse, để đếm video và yêu cầu. Chỉ giữ mã tin và
+  // loại tin, không giữ chữ. Thay cách đếm cũ (muse_videos, muse_tasks, muse_activity, muse_reads).
+  `
+CREATE TABLE IF NOT EXISTS muse_messages (
+  account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  chat_id    TEXT NOT NULL,
+  seq        INTEGER NOT NULL,
+  message_id TEXT NOT NULL,
+  day        TEXT NOT NULL,
+  kind       TEXT NOT NULL,
+  videos     INTEGER NOT NULL,
+  PRIMARY KEY (account_id, chat_id, seq)
+);
+CREATE TABLE IF NOT EXISTS muse_chat_reads (
+  account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  read_at    TEXT,
+  error      TEXT
+);
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */

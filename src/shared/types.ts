@@ -676,6 +676,9 @@ export interface MuseQuota {
 /** Vì sao lần đọc cuối không ra số: chưa đăng nhập, trang không tải được, hoặc Muse đổi giao diện. */
 export type MuseReadError = 'signedOut' | 'offline' | 'unreadable'
 
+/** Hai phần đọc riêng được: hạn mức, và các khung chat (video, yêu cầu). */
+export type MusePart = 'quota' | 'chats'
+
 /** Theo dõi một tài khoản Muse (bảng Quản lý tài khoản, MCP). */
 export interface MuseUsage {
   accountId: number
@@ -685,20 +688,17 @@ export interface MuseUsage {
   readAt: string | null
   /** Lỗi của lần đọc cuối; null = lần cuối đọc được, hoặc chưa đọc. */
   error: MuseReadError | null
-  /** Video Tabby thấy mới trong Library từ 0 giờ hôm nay, và trong 24 giờ qua. */
+  /** Video Muse gửi trong mọi khung chat từ 0 giờ hôm nay (giờ máy). */
   videosToday: number
-  videosDay: number
-  /** Tabby bắt đầu đếm video từ lúc này (ISO); null = chưa đọc được Library lần nào. */
-  countingSince: string | null
-  /** Lần đọc cuối không đọc được Library: số video là số cũ. */
-  videosUnread: boolean
-  /** Việc trong Activity của Muse từ `tasksSince` (tự làm lẫn AI làm), gộp với số AI báo, không trùng. */
-  tasksDone: number
-  tasksFailed: number
-  /** Tabby bắt đầu đếm việc từ lúc này (ISO); null = chưa đọc được Activity lần nào. */
-  tasksSince: string | null
-  /** Lần đọc cuối không đọc được Activity: số việc là số cũ. */
-  tasksUnread: boolean
-  /** Đang đọc hoặc đang chờ tới lượt. */
+  /** Yêu cầu tạo video hôm nay, và số yêu cầu đã có video. */
+  requestsToday: number
+  requestsWithVideo: number
+  /** Lần đọc đủ các khung chat gần nhất (ISO); null = chưa đọc được lần nào. */
+  chatsReadAt: string | null
+  /** Lỗi của lần đọc khung chat cuối: số trên là số cũ hoặc thiếu. */
+  chatsError: MuseReadError | null
+  /** Hạn mức đang đọc hoặc đang chờ tới lượt. */
   reading: boolean
+  /** Khung chat đang đọc hoặc đang chờ tới lượt. */
+  chatsReading: boolean
 }

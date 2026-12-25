@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatTokens, isOldUsage, museTone, shortDate, shortTime } from './muse-format'
+import { formatTokens, isOldChats, isOldUsage, museTone, shortDate, shortTime } from './muse-format'
 import { museUsage } from './test-muse'
 
 const now = new Date(2026, 11, 25, 15, 0)
@@ -61,4 +61,14 @@ describe('shortTime, shortDate', () => {
     expect(shortTime(new Date(2026, 11, 23, 9, 5).toISOString(), now)).toBe('09:05 23/12')
   })
   it('writes a date as dd/mm', () => expect(shortDate('2026-12-31')).toBe('31/12'))
+})
+
+describe('isOldChats', () => {
+  it('is old after a failed read, or when the last read was not today', () => {
+    expect(isOldChats(museUsage(), now)).toBe(false)
+    expect(isOldChats(museUsage({ error: 'offline' }), now)).toBe(false)
+    expect(isOldChats(museUsage({ chatsError: 'unreadable' }), now)).toBe(true)
+    expect(isOldChats(museUsage(), new Date(2026, 11, 26, 0, 5))).toBe(true)
+    expect(isOldChats(museUsage({ chatsReadAt: null }), now)).toBe(false)
+  })
 })

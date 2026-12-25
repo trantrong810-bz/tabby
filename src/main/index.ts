@@ -67,9 +67,9 @@ import { ClipboardGuard } from './clipboard'
 import { AccountSecrets, clearAllSecrets } from './secrets'
 import { Security } from './security'
 import { Vault } from './vault'
-import { MuseReader, peekMuse } from './muse-reader'
+import { MuseReader } from './muse-reader'
 import { MuseStore } from './muse-store'
-import { MuseWatcher } from './muse-watcher'
+import { MuseWatcher, type MuseAccountState } from './muse-watcher'
 import { secureWebContents, TabManager } from './tabs'
 import { isMuseUrl } from '../shared/muse'
 import { createFreezer } from './freeze'
@@ -122,6 +122,8 @@ import { proxyErrorPage } from './proxy-error-page'
 
 /** Nhịp xem có tài khoản Muse nào tới lúc đọc lại (main/muse-watcher.ts). */
 const MUSE_TICK_MS = 30_000
+/** Mở app chừng này thì bắt đầu đọc (để cửa sổ và các tab dựng trước). */
+const MUSE_FIRST_MS = 5_000
 /** Tính lại cảnh báo; proxy nào tới hạn 15 phút thì kiểm tra. */
 const ALERT_TICK_MS = 60_000
 /** Trang ẩn chỉ cần đủ vẽ để trang tự dựng: ít khung hình cho nhẹ máy. */
@@ -1099,23 +1101,24 @@ void app.whenReady().then(() => {
   }
   // Theo dõi tài khoản Muse (docs/plans/theo-doi-muse.md): đọc ở một cửa sổ không hiện.
   const museOpen = new Set<() => void>()
-  const museAccounts = (): { id: number; open: boolean }[] => {
+  const museAccounts = (): { id: number; state: MuseAccountState }[] => {
     const muse = new Set(
       repo
         .listAccountTypes()
         .filter((t) => isMuseUrl(t.homeUrl))
         .map((t) => t.id),
     )
-    const running = new Set(
-      tabs
-        .snapshot()
-        .tabs.filter((t) => t.status !== 'unloaded')
-        .map((t) => t.id),
-    )
+    const states = new Map(tabs.snapshot().tabs.map((t) => [t.id, t.status]))
+    const names = { active: 'viewing', running: 'running', sleeping: 'sleeping' } as const
     return repo
       .listAccounts()
       .filter((a) => muse.has(a.typeId))
-      .map((a) => ({ id: a.id, open: running.has(blanks.locate(a.id)?.browserId ?? a.id) }))
+      .map((a) => {
+        const status = states.get(blanks.locate(a.id)?.browserId ?? a.id)
+        // Chưa mở, hoặc tab đã đóng để trả RAM.
+        const closed = status === undefined || status === 'unloaded'
+        return { id: a.id, state: closed ? 'closed' : names[status] }
+      })
   }
   const museReader = new MuseReader({
     open: async (accountId) => {
@@ -1154,16 +1157,7 @@ void app.whenReady().then(() => {
     store: new MuseStore(db),
     accounts: museAccounts,
     locked: () => !security.isUnlocked(),
-    read: (accountId) => museReader.read(accountId),
-    minGapMs: e2e('TABBY_E2E_MUSE_GAP_MS'),
-    peek: (accountId) => {
-      const browserId = blanks.locate(accountId)?.browserId ?? accountId
-      const tab = tabs.snapshot().tabs.find((t) => t.id === browserId)
-      // Tab ngủ bị đóng băng, không trả lời.
-      if (!tab || tab.status === 'sleeping' || tab.status === 'unloaded')
-        return Promise.resolve(null)
-      return peekMuse(tabs.allWebContents(browserId).filter((wc) => isMuseUrl(wc.getURL())))
-    },
+    read: (accountId, ask) => museReader.read(accountId, ask),
     publish: (usage) => {
       if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.museChanged, usage)
     },
@@ -1522,7 +1516,9 @@ void app.whenReady().then(() => {
   void security.boot().catch((error: unknown) => console.error('[security] boot failed', error))
   win.webContents.once('did-finish-load', () => recorder.start())
   lifecycle.start()
-  const museTimer = setInterval(() => muse.tick(), e2e('TABBY_E2E_MUSE_TICK_MS') ?? MUSE_TICK_MS)
+  const museTick = e2e('TABBY_E2E_MUSE_TICK_MS')
+  const museFirst = setTimeout(() => muse.tick(), museTick ?? MUSE_FIRST_MS)
+  const museTimer = setInterval(() => muse.tick(), museTick ?? MUSE_TICK_MS)
   const alertTimer = setInterval(
     () => checkAlerts?.(),
     e2e('TABBY_E2E_ALERT_TICK_MS') ?? ALERT_TICK_MS,
@@ -1532,6 +1528,7 @@ void app.whenReady().then(() => {
   win.on('close', () => {
     recorder.stop()
     lifecycle.stop()
+    clearTimeout(museFirst)
     clearInterval(museTimer)
     clearInterval(alertTimer)
     monitor.stop()

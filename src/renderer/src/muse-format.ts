@@ -53,6 +53,14 @@ export function isOldUsage(usage: MuseUsage, now: Date): boolean {
   return dayString(now) >= resetsOn && dayString(read) < resetsOn
 }
 
+/** Số video, yêu cầu là số cũ: lần đọc cuối lỗi, hoặc chưa đọc lại trong hôm nay. */
+export function isOldChats(usage: MuseUsage, now: Date): boolean {
+  const readAt = usage.chatsReadAt
+  if (readAt === null) return false
+  if (usage.chatsError !== null) return true
+  return dayString(new Date(readAt)) !== dayString(now)
+}
+
 export function shortTime(iso: string, now: Date): string {
   const date = new Date(iso)
   const time = `${pad2(date.getHours())}:${pad2(date.getMinutes())}`

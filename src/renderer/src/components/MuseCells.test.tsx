@@ -96,63 +96,68 @@ describe('MuseQuotaCell', () => {
   })
 })
 
+const never = { chatsReadAt: null, videosToday: 0, requestsToday: 0, requestsWithVideo: 0 }
+
+describe.each([
+  ['MuseVideosCell', MuseVideosCell],
+  ['MuseTasksCell', MuseTasksCell],
+])('%s before the first read', (_name, Cell) => {
+  it.each([
+    [{}, 'Chưa đọc'],
+    [{ chatsReading: true }, 'Đang đọc…'],
+    [{ chatsError: 'signedOut' }, 'Chưa đăng nhập'],
+    [{ chatsError: 'offline' }, 'Không tải được trang Muse'],
+    [{ chatsError: 'unreadable' }, 'Không đọc được khung chat'],
+  ] as const)('%o', async (patch, text) => {
+    const root = await show(<Cell usage={museUsage({ ...never, ...patch })} now={now} />)
+    expect(root.textContent).toBe(text)
+    expect(root.querySelector('.table-muted')).not.toBeNull()
+  })
+
+  it('is faded with old numbers only', async () => {
+    const root = await show(<Cell usage={museUsage()} now={now} />)
+    expect(root.querySelector('.muse-old')).toBeNull()
+    const old = await show(<Cell usage={museUsage({ chatsError: 'offline' })} now={now} />)
+    expect(old.querySelector('.muse-cell.muse-old')).not.toBeNull()
+  })
+})
+
 describe('MuseVideosCell', () => {
-  it('shows videos of today and of the last 24 hours, and since when Tabby counts', async () => {
+  it('shows the videos of today and when they were counted', async () => {
     const root = await show(<MuseVideosCell usage={museUsage()} now={now} />)
-    expect(root.textContent).toContain('12 video hôm nay')
-    expect(root.textContent).toContain('24 giờ qua: 17 video')
-    expect(root.firstElementChild!.getAttribute('title')).toContain('Tabby đếm từ 08:00 24/12')
+    expect(root.querySelector('strong')?.textContent).toBe('12 video hôm nay')
+    expect([...root.querySelectorAll('.muse-note')].map((e) => e.textContent)).toEqual([
+      'cập nhật 14:30',
+    ])
+    expect(root.firstElementChild!.getAttribute('title')).toContain('khung chat')
   })
-  it('shows "not read yet" before the library was read', async () => {
-    const root = await show(<MuseVideosCell usage={museUsage({ countingSince: null })} now={now} />)
-    expect(root.textContent).toBe('Chưa đọc')
+  it('says it is reading, keeping the count', async () => {
+    const usage = museUsage({ chatsReading: true, chatsError: 'offline' })
+    const root = await show(<MuseVideosCell usage={usage} now={now} />)
+    expect(root.textContent).toBe('12 video hôm nayĐang đọc…')
   })
-  it('says when the library could not be read, keeping the count', async () => {
-    const root = await show(<MuseVideosCell usage={museUsage({ videosUnread: true })} now={now} />)
+  it('says why the last read failed, keeping the count and its time', async () => {
+    const usage = museUsage({ chatsError: 'unreadable' })
+    const root = await show(<MuseVideosCell usage={usage} now={now} />)
     expect(root.textContent).toContain('12 video hôm nay')
-    expect(root.querySelector('.muse-note.muse-unread')?.textContent).toBe('Không đọc được Library')
-    const never = museUsage({ countingSince: null, videosUnread: true })
-    expect((await show(<MuseVideosCell usage={never} now={now} />)).textContent).toBe(
-      'Không đọc được Library',
+    expect(root.textContent).toContain('cập nhật 14:30')
+    expect(root.querySelector('.muse-note.muse-unread')?.textContent).toBe(
+      'Không đọc được khung chat',
     )
-  })
-  it('is faded with old numbers', async () => {
-    const root = await show(<MuseVideosCell usage={museUsage({ error: 'offline' })} now={now} />)
-    expect(root.querySelector('.muse-old')).not.toBeNull()
   })
 })
 
 describe('MuseTasksCell', () => {
-  it('shows done and failed, readable without colours', async () => {
+  it('shows requests and how many have a video', async () => {
     const root = await show(<MuseTasksCell usage={museUsage()} now={now} />)
-    expect(screen.getByLabelText('286 việc xong').textContent).toContain('286')
-    expect(screen.getByLabelText('10 việc lỗi').textContent).toContain('10')
-    expect(root.querySelectorAll('svg')).toHaveLength(2)
-    expect(root.firstElementChild!.getAttribute('title')).toContain('Đếm từ 08:00 24/12')
-    expect(root.querySelector('.muse-unread, .muse-old')).toBeNull()
+    expect(root.querySelector('strong')?.textContent).toBe('5 yêu cầu')
+    expect(root.querySelector('.muse-note')?.textContent).toBe('4 có video')
+    expect(root.querySelector('svg')).toBeNull()
+    expect(root.firstElementChild!.getAttribute('title')).toContain('yêu cầu')
   })
-  it('says "not read yet" instead of 0 before the first read', async () => {
-    const none = { tasksSince: null, tasksDone: 0, tasksFailed: 0 }
-    expect((await show(<MuseTasksCell usage={museUsage(none)} now={now} />)).textContent).toBe(
-      'Chưa đọc',
-    )
-    const unread = museUsage({ ...none, tasksUnread: true })
-    expect((await show(<MuseTasksCell usage={unread} now={now} />)).textContent).toBe(
-      'Không đọc được Activity',
-    )
-  })
-  it('shows results reported by the AI before Activity was read', async () => {
-    const root = await show(<MuseTasksCell usage={museUsage({ tasksSince: null })} now={now} />)
-    expect(root.textContent).toContain('286')
-    expect(root.firstElementChild!.getAttribute('title')).toContain('Số AI đã báo')
-  })
-  it('says when Activity could not be read, and fades old numbers', async () => {
-    const root = await show(<MuseTasksCell usage={museUsage({ tasksUnread: true })} now={now} />)
-    expect(root.querySelector('.muse-note.muse-unread')?.textContent).toBe(
-      'Không đọc được Activity',
-    )
-    const old = await show(<MuseTasksCell usage={museUsage({ error: 'offline' })} now={now} />)
-    expect(old.querySelector('.muse-old')).not.toBeNull()
+  it('no requests today: just says so', async () => {
+    const usage = museUsage({ requestsToday: 0, requestsWithVideo: 0 })
+    expect((await show(<MuseTasksCell usage={usage} now={now} />)).textContent).toBe('0 yêu cầu')
   })
 })
 
