@@ -9,7 +9,8 @@ Chủ dự án, 2026-12-25: "Màn cài đặt, bỏ hết các nút lưu đi. S�
 - **Ô số** (phút ngủ, phút đóng, trần RAM, luân phiên, tự khóa, cổng MCP): lưu khi rời ô hoặc bấm Enter, không lưu từng chữ số (gõ "20" không được lưu thành "2"). Có chữ "Đã lưu" cạnh ô.
 - **Giá trị sai không được lưu**: ô đỏ kèm lý do, giá trị cũ vẫn dùng. Ô khác đúng thì vẫn lưu. Phút đóng ≤ phút ngủ thì cả hai ô này giữ giá trị cũ.
 - **Esc khi đang ở ô nhập** (chủ dự án: "esc tương đương với trả lại giá trị cũ"): ô đã sửa thì về giá trị đang lưu, không lưu, không đóng hộp; ô chưa sửa thì Esc đóng hộp như thường.
-- Đóng hộp Cài đặt (X, bấm ra ngoài) khi con trỏ còn trong ô số: lưu trước rồi đóng. Bỏ hộp hỏi "Có thay đổi chưa lưu".
+- **Chỉ nút X và Esc đóng được hộp Cài đặt**, bấm ra ngoài không đóng (chủ dự án: "Ấn ra ngoài không được đóng").
+- Bấm X khi con trỏ còn trong ô số: lưu trước rồi đóng. Bỏ hộp hỏi "Có thay đổi chưa lưu".
 - Đổi, bật, tắt mã PIN vẫn qua hộp thoại nhập PIN như cũ.
 
 ## Ảnh hưởng MCP

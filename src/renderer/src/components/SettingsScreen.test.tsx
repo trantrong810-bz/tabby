@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -68,6 +68,15 @@ describe('Cài đặt: sửa là lưu luôn', () => {
     await user.type(sleep, '10')
     await user.click(screen.getByRole('button', { name: 'Đóng cài đặt' }))
     expect(window.api.setTabLifecycle).toHaveBeenCalledOnce()
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('bấm ra ngoài hộp không đóng, Esc thì đóng', async () => {
+    const { user, onClose } = await setup()
+    const dialog = screen.getByRole('dialog')
+    await user.click(dialog)
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
     expect(onClose).toHaveBeenCalledOnce()
   })
 })

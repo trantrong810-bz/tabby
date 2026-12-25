@@ -8,7 +8,7 @@ export type SettingsSection = 'general' | 'tabs' | 'security' | 'mcp' | 'metrics
 
 export interface SettingsScreenProps {
   section: SettingsSection
-  /** Đóng hộp Cài đặt (nút X, Esc, bấm ra ngoài). */
+  /** Đóng hộp Cài đặt (nút X hoặc Esc). */
   onClose: () => void
   onSection: (section: SettingsSection) => void
   /** Nội dung từng mục (trừ "Chung" do màn này tự vẽ). */
@@ -22,7 +22,7 @@ export interface SettingsScreenProps {
 /**
  * Hộp Cài đặt (UI-5, modal `<dialog class="settings-dialog">`): menu mục bên trái, nội dung bên phải.
  * Mục: Chung (giao diện, ngôn ngữ, thông báo Windows), Tab và RAM, Bảo mật, MCP cho AI, Đo RAM, Cập nhật. Mục đang xem có `aria-current="page"`.
- * Đóng bằng nút X, Esc hoặc bấm vào nền mờ bên ngoài hộp.
+ * Chỉ đóng bằng nút X hoặc Esc; bấm ra ngoài không đóng (chủ dự án, 2026-12-25).
  * Không có nút Lưu (chủ dự án, 2026-12-25): ô tick, ô chọn áp ngay; ô nhập lưu khi rời ô hoặc Enter, Esc trả lại
  * giá trị đang lưu rồi mới tới lượt đóng hộp.
  */
@@ -65,10 +65,6 @@ export function SettingsScreen({
       onCancel={(event) => {
         event.preventDefault()
         onClose()
-      }}
-      onClick={(event) => {
-        // Bấm vào nền mờ (chính phần tử dialog, ngoài khung) thì đóng.
-        if (event.target === event.currentTarget) onClose()
       }}
     >
       <div className="settings-header">
