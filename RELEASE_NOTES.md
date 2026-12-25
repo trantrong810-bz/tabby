@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.60.0 — 2026-12-25
+
+- Thêm chuông thông báo ở cột trái: xem ngay ai (bạn hay AI) đã thêm, sửa, xóa tài khoản, proxy, cookie nào, số đỏ cho biết AI vừa làm bao nhiêu việc mới
+- Bấm một thông báo để tới đúng tài khoản hoặc proxy đó; bấm “Xem tất cả thông báo” để tìm và lọc trong 90 ngày gần nhất
+- Quản lý tài khoản có thêm cột Ngày thêm, và chuột phải › Xem lịch sử để xem mọi thay đổi của một tài khoản (tài khoản thêm trước bản này ghi “Không rõ”)
+- Cột Sửa lần cuối giờ chỉ đổi khi thông tin tài khoản thật sự thay đổi, kể cả mật khẩu và cookie sửa trong app
+
 ## 0.59.0 — 2026-12-25
 
 - Hộp Thêm tài khoản gọn hơn: chọn loại trước, có thể nhập cookie ngay lúc tạo, tên đăng nhập và mật khẩu nằm cùng một hàng.
