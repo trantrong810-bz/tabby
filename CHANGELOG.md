@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.63.1 — 2026-12-25
+
+Release: urgent
+
+### Developer
+
+- Find side chat rows by role (`div role=button`), wait for the docked list to load, and treat a list without side chats as complete
+- New read error `partial`: the main chat was read but some side chats were not; the count and its time are kept
+
+### Commits
+
+#### Fixes
+
+- f2b9886 fix(metrics): read the side chat list of the real muse page
+
 ## 0.63.0 — 2026-12-25
 
 ### Developer
