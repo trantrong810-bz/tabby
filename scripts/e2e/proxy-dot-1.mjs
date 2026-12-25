@@ -229,6 +229,7 @@ await page.getByRole('button', { name: 'Bỏ lọc theo proxy' }).click()
 // Chuột phải › Mở proxy (đợt 4, trước đây bấm tên proxy): sang màn Quản lý proxy, chọn sẵn dòng đó
 // (không mở hộp sửa từ 2026-12-24); hộp sửa đầy đủ chỉ mở từ chuột phải › Sửa.
 await page.locator('.accounts-table').getByText('US-gate-03').first().click({ button: 'right' })
+await page.getByRole('menuitem', { name: 'Hiện thêm lựa chọn' }).click()
 await page.getByRole('menuitem', { name: 'Mở proxy' }).click()
 const usRow = page.locator('.proxies-table tbody tr.selected', { hasText: 'US-gate-03' })
 await usRow.waitFor()

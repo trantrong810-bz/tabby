@@ -275,6 +275,7 @@ await page
   .filter({ hasText: 'Shop giày' })
   .click({ button: 'right' })
 await shot('xem-lich-su-menu-1280')
+await page.getByRole('menuitem', { name: /Hiện thêm lựa chọn|Show more options/ }).click()
 await page.getByRole('menuitem', { name: L.history }).click()
 await screen.waitFor()
 await sleep(300)

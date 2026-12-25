@@ -472,6 +472,7 @@ describe('AccountsScreen', () => {
       const { user, onOpenProxy } = await setup({ proxies, accounts: proxied })
       await screen.findByText('VN-01')
       await rightClick(user, 1)
+      await user.click(screen.getByRole('menuitem', { name: 'Hiện thêm lựa chọn' }))
       await user.click(screen.getByRole('menuitem', { name: 'Mở proxy' }))
       expect(onOpenProxy).toHaveBeenCalledWith(1)
       expect(screen.getByText('lỗi')).toBeTruthy()

@@ -227,8 +227,10 @@ if (group === 'tables') {
   await wait(600)
   await step('chuot phai', async () => {
     await cell(1, 'label').click({ button: 'right' })
+    await item(T('accounts.menu.more')).hover()
     await item(T('accounts.menu.openProxy')).waitFor()
     await shot('02-chuot-phai')
+    await page.keyboard.press('Escape')
     await page.keyboard.press('Escape')
   })
   await step('sua trong o', async () => {

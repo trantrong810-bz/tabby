@@ -625,8 +625,11 @@
       "export_other": "Xuất {{count}} tài khoản ra CSV",
       "delete": "Xóa {{count}} tài khoản",
       "readMuse": "Đọc lại hạn mức",
-      "readMuseMany": "Đọc lại hạn mức của {{count}} tài khoản",
-      "history": "Xem lịch sử"
+      "readMuseMany": "Đọc lại hạn mức ({{count}})",
+      "history": "Xem lịch sử",
+      "more": "Hiện thêm lựa chọn",
+      "readChats": "Đọc lại “Video” và “Tác vụ”",
+      "readChatsMany": "Đọc lại “Video” và “Tác vụ” ({{count}})"
     },
     "saveCellFailed": "Không lưu được. Thử lại.",
     "rowCount_one": "1 tài khoản",
@@ -1172,16 +1175,15 @@
     "unreadable": "Không đọc được trang Muse",
     "videosToday_one": "{{count}} video hôm nay",
     "videosToday_other": "{{count}} video hôm nay",
-    "videosDay": "24 giờ qua: {{count}} video",
-    "countingSince": "Tabby đếm từ {{time}}. Giờ tính là lúc Tabby thấy video, có thể trễ hơn lúc tạo.",
-    "tasksDone": "{{count}} việc xong",
-    "tasksFailed": "{{count}} việc lỗi",
-    "tasksSince": "Đếm từ {{time}} theo mục Activity của Muse, cả việc bạn tự làm lẫn AI làm. Muse không đánh dấu việc lỗi, Tabby nhận ra qua chữ nên có thể thiếu.",
-    "tasksReported": "Số AI đã báo. Tabby chưa đọc được mục Activity của Muse.",
-    "tasksUnread": "Không đọc được Activity",
-    "videosUnread": "Không đọc được Library",
     "signedIn": "Cookie tốt",
-    "signedOut": "Hết đăng nhập"
+    "signedOut": "Hết đăng nhập",
+    "updated": "cập nhật {{time}}",
+    "chatsUnread": "Không đọc được khung chat",
+    "videosHint": "Video Muse gửi trong mọi khung chat từ 0 giờ hôm nay, kể cả video Muse tự gửi.",
+    "requests_one": "{{count}} yêu cầu",
+    "requests_other": "{{count}} yêu cầu",
+    "requestsWithVideo": "{{count}} có video",
+    "requestsHint": "Số yêu cầu tạo video hôm nay trong mọi khung chat, và số yêu cầu đã có video. Muse hỏi lại rồi bạn trả lời vẫn là một yêu cầu."
   },
   "password": {
     "show": "Hiện mật khẩu",

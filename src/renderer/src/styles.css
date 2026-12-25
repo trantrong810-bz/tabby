@@ -722,6 +722,23 @@ select.input {
   color: var(--color-danger);
 }
 
+/* Mục mở bảng con bên cạnh. */
+.menu-item[aria-expanded='true'] {
+  background: var(--color-surface-hover);
+}
+
+.menu-item-more {
+  display: inline-flex;
+  margin-left: auto;
+  padding-left: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.submenu {
+  position: fixed;
+  z-index: 1;
+}
+
 .menu-separator {
   height: 1px;
   margin: var(--space-1) 0;
@@ -4529,12 +4546,10 @@ select.icon-select.icon-select,
 }
 
 .muse-value.all-out,
-.muse-failed,
 .muse-signed-out {
   color: var(--color-danger);
 }
 
-.muse-done,
 .muse-signed-in {
   color: var(--color-success);
 }
@@ -4587,19 +4602,6 @@ select.icon-select.icon-select,
 
 .muse-old .muse-bar {
   opacity: 0.5;
-}
-
-.muse-done,
-.muse-failed {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.muse-done > svg,
-.muse-failed > svg {
-  width: 12px;
-  height: 12px;
 }
 
 .accounts-notice {

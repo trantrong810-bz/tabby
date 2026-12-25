@@ -122,6 +122,7 @@ if (!before) {
   await name('Shop giày').click({ button: 'right' })
   await page.waitForTimeout(200)
   await shot('chuot-phai')
+  await page.getByRole('menuitem', { name: 'Hiện thêm lựa chọn' }).click()
   await page.getByRole('menuitem', { name: 'Không cho AI sử dụng' }).click()
   await page.waitForTimeout(400)
   check((await accounts()).filter((a) => !a.mcpEnabled).length === 3, 'chuột phải đổi cả nhóm')
