@@ -126,6 +126,10 @@ Mọi dữ liệu nằm trên máy, không gửi lên máy chủ nào, và khóa
 
 App chỉ tách phiên đăng nhập, giống nhiều profile Chrome; không thay đổi việc nền tảng cho phép hay không. Facebook chỉ cho mỗi người một tài khoản cá nhân và có thể khóa khi thấy nhiều tài khoản cùng máy, cùng IP. Với trang/tài khoản quảng cáo doanh nghiệp, cách chính thức là Meta Business Suite. Muse và dịch vụ khác cần xem điều khoản riêng trước khi chạy 100 tài khoản.
 
+## 7a. Chuông thông báo
+
+Một nơi xem mọi lần thêm, sửa, xóa tài khoản, proxy, cookie, ghi rõ người dùng hay AI làm, giữ 90 ngày (0.60.0, `docs/plans/chuong-thong-bao.md`). Báo lỗi cần xử lý và thông báo Windows làm ở đợt sau.
+
 ## 7b. MCP cho Claude và AI agent khác
 
 App chạy kèm MCP server trên máy (chỉ 127.0.0.1, cần token) để Claude Desktop, Claude Code và agent khác quản lý tài khoản, mở/đóng tab và đọc trang. Bật sẵn từ 0.37.0 (máy đã tự tắt thì giữ tắt), tắt được theo loại/tài khoản; từ 2026-12-24 AI làm được gần như mọi việc trong app (`docs/plans/mcp-toan-quyen.md`), trừ đọc cookie, tên đăng nhập, mật khẩu; việc không hoàn tác được phải được duyệt trên app; mọi lệnh ghi nhật ký (giữ 90 ngày, từ 2026-12-19); khóa theo PIN từ giai đoạn 2. Thao tác trên trang (bấm, gõ, cuộn, chờ, tải file lên, chờ tải về) có từ 0.32.0, theo công tắc "Cho AI thao tác trên trang" của từng loại (bật sẵn mọi loại từ 2026-12-24), dùng trước cho muse.ai (`docs/huong-dan-muse-ai.md`, quyết định 2026-12-21). Từ 0.33.0 học theo Claude in Chrome, dùng chung cho mọi trang: chụp tab ẩn, ảnh nhỏ sau mỗi thao tác, tìm/chờ phần tử, gộp bước, mở tab ở nền, "Ghi chú cho AI" theo loại (`docs/huong-dan-ghi-chu-ai.md`). Chi tiết trong `giai-doan-1.md` mục 7.
