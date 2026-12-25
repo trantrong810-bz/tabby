@@ -673,8 +673,11 @@ export interface MuseQuota {
   extraLeft: number | null
 }
 
-/** Vì sao lần đọc cuối không ra số: chưa đăng nhập, trang không tải được, hoặc Muse đổi giao diện. */
-export type MuseReadError = 'signedOut' | 'offline' | 'unreadable'
+/**
+ * Vì sao lần đọc cuối không ra số: chưa đăng nhập, trang không tải được, hoặc Muse đổi giao diện.
+ * 'partial' (chỉ khung chat): đọc được Main chat nhưng thiếu chat phụ, số vẫn là số mới.
+ */
+export type MuseReadError = 'signedOut' | 'offline' | 'unreadable' | 'partial'
 
 /** Hai phần đọc riêng được: hạn mức, và các khung chat (video, yêu cầu). */
 export type MusePart = 'quota' | 'chats'

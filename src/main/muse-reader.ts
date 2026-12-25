@@ -31,6 +31,8 @@ const POLL_MS = 500
 /** Cuộn lên đầu mà trang không tải thêm tin cũ sau chừng này nhịp thì đã tới đầu chat. */
 const CLIMB_TRIES = 5
 export const MAX_CHATS = 30
+/** Danh sách chat trống, hoặc chỉ có Main chat, phải đứng yên ngần này nhịp mới tin. */
+const LIST_SETTLE = 4
 /** Đọc nhanh: dừng sau ngần này chat phụ liền nhau không có gì mới. */
 export const QUICK_STOP = 2
 /** Đọc kỹ: dừng sau ngần này chat phụ liền nhau không có tin hôm nay. */
@@ -70,8 +72,8 @@ export const BARS_SCRIPT = `(() => {
   });
 })()`
 
-/** Mỗi chat trong danh sách, Main chat đứng đầu. */
-export const CHAT_ROWS = 'button[data-testid*="thread"]'
+/** Mỗi chat trong danh sách, Main chat đứng đầu. Trang thật (2026-12-25) dùng `div role=button`. */
+export const CHAT_ROWS = ':is(button, [role=button])[data-testid*="thread"]'
 
 /** Một dòng trong khung chat: mốc giờ, hoặc tin nhắn. `folded`: tin ở xa, trang mới chỉ ghi chữ. */
 export type LogItem =
@@ -107,6 +109,7 @@ export const scrollScript = (index: number): string => `(() => {
 })()`
 
 const SETTINGS = /^settings\b/i
+const NEW_CHAT = /^new side chat$/i
 const CHAT_LIST = /\bopen chat and side chats$/i
 const SIGN_IN = /^(log ?in|sign ?in|sign ?up|continue with|create account)\b/i
 const SIGN_IN_PATH = /\/(login|signin|sign-in|log-in|auth|oauth)(\/|$)/i
@@ -292,26 +295,28 @@ export class MuseReader {
     return { chats, incomplete: false }
   }
 
-  /** Các chat trong danh sách; danh sách đang đóng thì mở ra. */
+  /**
+   * Các chat trong danh sách. Trang rộng ghim sẵn danh sách (lúc đầu là khung xám, chưa có dòng nào), trang
+   * khác phải bấm nút mới mở. Mảng rỗng = tài khoản chưa có chat phụ; null = không thấy danh sách.
+   */
   private async chatRows(accountId: number, control: PageControl): Promise<PageElement[] | null> {
-    const rows = async (): Promise<PageElement[] | null> => {
-      const { elements } = await control.find(accountId, { selector: CHAT_ROWS }, MAX_CHATS)
-      return elements.length > 0 ? elements : null
-    }
-    const open = await rows()
-    if (open) return open
-    const button = await this.poll(MENU_MS, async () => {
-      const { elements } = await control.snapshot(accountId)
-      return elements.find((e) => CHAT_LIST.test(e.name)) ?? null
-    })
-    if (!button) return null
-    await control.click(accountId, button.ref)
     let last = -1
-    return this.poll(MENU_MS, async () => {
-      const list = await rows()
-      const settled = list !== null && list.length === last
-      last = list?.length ?? -1
-      return settled ? list : null
+    let same = 0
+    let opened = false
+    return this.poll(APPEAR_MS, async () => {
+      const { elements: rows } = await control.find(accountId, { selector: CHAT_ROWS }, MAX_CHATS)
+      same = rows.length === last ? same + 1 : 0
+      last = rows.length
+      // Mới thấy mỗi Main chat thì chờ thêm: chat phụ có thể hiện sau.
+      if (rows.length > 0) return same >= (rows.length === 1 ? LIST_SETTLE : 1) ? rows : null
+      const { elements } = await control.snapshot(accountId)
+      if (elements.some((e) => NEW_CHAT.test(e.name))) return same >= LIST_SETTLE ? [] : null
+      const button = elements.find((e) => CHAT_LIST.test(e.name))
+      if (button && !opened) {
+        opened = true
+        await control.click(accountId, button.ref)
+      }
+      return null
     })
   }
 

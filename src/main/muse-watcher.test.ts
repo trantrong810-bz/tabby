@@ -224,7 +224,11 @@ describe('MuseWatcher when a part fails', () => {
   it('keeps what it could read when some chats could not be read', async () => {
     watcher.request([ids[0]!], ['chats'])
     await end(ids[0]!, { bars: null, chats: { ...chats(video('1')), incomplete: true } })
-    expect(watcher.usage(ids[0]!)).toMatchObject({ videosToday: 1, chatsError: 'unreadable' })
+    expect(watcher.usage(ids[0]!)).toMatchObject({
+      videosToday: 1,
+      chatsError: 'partial',
+      chatsReadAt: new Date(clock).toISOString(),
+    })
   })
 
   it('does not hurry for a signed-out account, and notices when it is signed in again', async () => {

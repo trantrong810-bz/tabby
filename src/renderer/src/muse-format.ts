@@ -58,7 +58,7 @@ export function isOldUsage(usage: MuseUsage, now: Date): boolean {
 export function isOldChats(usage: MuseUsage, now: Date): boolean {
   const readAt = usage.chatsReadAt
   if (readAt === null) return false
-  if (usage.chatsError !== null) return true
+  if (usage.chatsError !== null && usage.chatsError !== 'partial') return true
   return dayString(new Date(readAt)) !== dayString(now)
 }
 

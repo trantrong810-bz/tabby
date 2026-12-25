@@ -321,7 +321,7 @@ export class MuseWatcher {
         }))
         store.saveChats(id, chats)
         const incomplete = reading.chats.incomplete
-        store.saveChatsRead(id, incomplete ? 'unreadable' : null)
+        store.saveChatsRead(id, incomplete ? 'partial' : null)
         if (incomplete) {
           track.chatsFailures += 1
           track.chatsGood = false

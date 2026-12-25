@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.63.1 — 2026-12-25
+
+- Sửa lỗi cột Video và Tác vụ của tài khoản Muse ghi "Không đọc được khung chat" và không hiện số
+- Khi thiếu vài chat phụ, hai cột vẫn hiện số đọc được và ghi "Chưa đủ chat phụ"
+
 ## 0.63.0 — 2026-12-25
 
 - Cột Video và Tác vụ của tài khoản Muse đếm đúng theo khung chat, cả chat chính lẫn chat phụ, chỉ tính hôm nay

@@ -132,14 +132,19 @@ const show = (i) => {
     setTimeout(() => log.prepend(...more.map(make)), 300)
   }
 }
-o.onclick = () => {
-  list.innerHTML = chats.map((c, i) => '<button data-testid="' + (i ? 'side-thread-' + i : 'main-thread') + '">' + c.name + '</button>').join('')
-  ;[...list.children].forEach((b, i) => (b.onclick = () => {
-    list.innerHTML = ''
+// Dòng chat là div role=button. docked: danh sách ghim sẵn, không có nút mở, dòng chat hiện sau; tài khoản
+// chưa có chat phụ thì chỉ có nút New side chat, không có cả dòng Main chat.
+const docked = ${JSON.stringify(s.docked === true)}
+const fill = () => {
+  list.innerHTML = (chats.length > 1 ? chats.map((c, i) => '<div role="button" tabindex="0" data-testid="' + (i ? 'side-thread-' + i : 'main-thread') + '">' + c.name + '</div>').join('') : '<h4>Start a side chat</h4>') + '<button>New side chat</button>'
+  ;[...list.querySelectorAll('[data-testid]')].forEach((b, i) => (b.onclick = () => {
+    if (!docked) list.innerHTML = ''
     history.pushState(null, '', i ? '/thread/' + chats[i].id : '/')
     setTimeout(() => show(i), 300)
   }))
 }
+if (docked) { o.remove(); setTimeout(fill, 7000) }
+else o.onclick = () => setTimeout(fill, 300)
 if (chats) setTimeout(() => show(0), 400)
 </script>`
         const body = s.out
@@ -189,6 +194,7 @@ const states = {
     extra: 43,
     left: '570.2M',
     reset: 'Dec 31',
+    docked: true,
     chats: [
       side('main', 'Main chat', ...v1Main),
       side('5f1c-01', 'Ideas', yesterday, ...old, '11:00 AM', ...made('s1', 's1.mp4')),
@@ -307,7 +313,11 @@ check(
   'đếm hôm nay ở Main chat và chat phụ, không tính hôm qua',
   JSON.stringify(u[v1.id]),
 )
-check(same(counts(u[v2.id]), [2, 2, 2]), 'chỉ có Main chat', JSON.stringify(u[v2.id]))
+check(
+  same(counts(u[v2.id]), [2, 2, 2]) && u[v2.id].chatsError === null,
+  'chưa có chat phụ: đọc đủ, không phải lỗi',
+  JSON.stringify(u[v2.id]),
+)
 check(
   same(counts(u[v3.id]), [0, 0, 0]) && u[v3.id].chatsReadAt !== null,
   'chat trống là 0, không phải lỗi',

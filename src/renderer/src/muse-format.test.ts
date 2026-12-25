@@ -72,6 +72,7 @@ describe('isOldChats', () => {
     expect(isOldChats(museUsage(), now)).toBe(false)
     expect(isOldChats(museUsage({ error: 'offline' }), now)).toBe(false)
     expect(isOldChats(museUsage({ chatsError: 'unreadable' }), now)).toBe(true)
+    expect(isOldChats(museUsage({ chatsError: 'partial' }), now)).toBe(false)
     expect(isOldChats(museUsage(), new Date(2026, 11, 26, 0, 5))).toBe(true)
     expect(isOldChats(museUsage({ chatsReadAt: null }), now)).toBe(false)
   })
