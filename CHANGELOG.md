@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.66.0 — 2026-12-26
+
+### Developer
+
+- Extend `pageShortcut` and `TabManager.runPageShortcut` with back, forward, home, reload, hard reload and tab 1–8/last; Electron's default Ctrl+R menu role no longer reloads the app shell
+- MCP: `reload_tab` takes `ignore_cache`
+
+### Commits
+
+#### Features
+
+- dcd92a4 feat(tabs): add back, forward, home, reload and tab number shortcuts
+
 ## 0.65.0 — 2026-12-26
 
 ### Developer
