@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.62.1 — 2026-12-25
+
+### Developer
+
+- Wait for the shortcut listener before the Chrome shortcut tests press a key, so they no longer fail at random on CI
+
 ## 0.62.0 — 2026-12-25
 
 ### Developer
