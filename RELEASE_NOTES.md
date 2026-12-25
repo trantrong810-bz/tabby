@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.67.0 — 2026-12-26
+
+- Tabby có biểu tượng mới: đuôi mèo trắng cuộn trong hình tròn xanh, cùng tông màu với giao diện
+- Biểu tượng mới hiện ở file cài đặt, lối tắt, menu Start và thanh tác vụ Windows
+
 ## 0.66.0 — 2026-12-26
 
 - Thêm phím tắt như Chrome: Alt + ← và Alt + → để lùi, tiến; F5 hoặc Ctrl+R để tải lại trang; Ctrl+Shift+R để tải lại từ đầu, không dùng bản đã lưu; Alt+Home về trang chủ; Ctrl+1 đến Ctrl+8 chuyển tới tab theo thứ tự, Ctrl+9 tới tab cuối
