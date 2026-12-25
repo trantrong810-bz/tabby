@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActivityItem } from '../../shared/activity'
+import type { AlertItem } from '../../shared/alerts'
 import { activityDestination } from './activity-text'
+import { useAlerts } from './hooks/useAlerts'
 import { useActivity } from './hooks/useActivity'
 import { NotificationPanel } from './components/NotificationPanel'
 import { NotificationsScreen } from './components/NotificationsScreen'
@@ -162,8 +164,11 @@ function UnlockedApp({
     accountId: number | null
   } | null>(null)
   const activityPage = useActivity(PANEL_ITEMS)
+  const alertsPage = useAlerts()
+  /** Số trên chuông: cảnh báo mới và việc AI làm từ lần mở bảng trước. */
+  const unseenNotifications = (activityPage?.unseen ?? 0) + (alertsPage?.unseen ?? 0)
   // Đang mở bảng mà có việc mới thì cũng là đã thấy.
-  const newWhileOpen = notificationsOpen && (activityPage?.unseen ?? 0) > 0
+  const newWhileOpen = notificationsOpen && unseenNotifications > 0
   useEffect(() => {
     if (newWhileOpen) void window.api.markActivitySeen().catch(() => undefined)
   }, [newWhileOpen])
@@ -399,6 +404,30 @@ function UnlockedApp({
     else if (to?.kind === 'proxies') openProxyScreen(to.id)
     else if (to?.kind === 'trash') setTrashOpen(true)
   }
+  /** Tới proxy có cảnh báo, hoặc mở tài khoản bị đăng xuất để đăng nhập lại. */
+  const openAlert = ({ kind, targetId }: Pick<AlertItem, 'kind' | 'targetId'>): void => {
+    setNotificationsOpen(false)
+    if (kind !== 'signedOut') return openProxyScreen(targetId)
+    closeScreens()
+    void window.api.openTab(targetId).catch(() => undefined)
+  }
+  // Bấm thông báo Windows: đóng hộp thoại đang mở rồi tới đúng chỗ.
+  const openAlertRef = useRef(openAlert)
+  useEffect(() => {
+    openAlertRef.current = openAlert
+  })
+  useEffect(
+    () =>
+      window.api.onOpenAlert((alert) => {
+        setSettingsOpen(false)
+        setDownloadsOpen(false)
+        setTrashOpen(false)
+        if (alert) return openAlertRef.current(alert)
+        void window.api.markActivitySeen().catch(() => undefined)
+        setNotificationsOpen(true)
+      }),
+    [],
+  )
   const showNotifications = (accountId: number | null): void => {
     setNotificationsOpen(false)
     closeScreens()
@@ -563,7 +592,7 @@ function UnlockedApp({
         active={activeFeature}
         activeDownloads={activeDownloads}
         showLock={vault.pinEnabled}
-        unseenNotifications={notificationsOpen ? 0 : (activityPage?.unseen ?? 0)}
+        unseenNotifications={notificationsOpen ? 0 : unseenNotifications}
         onSelect={selectFeature}
       />
       <aside className="sidebar theme-sidebar">
@@ -840,6 +869,11 @@ function UnlockedApp({
       {notificationsOpen && (
         <NotificationPanel
           items={activityPage?.items ?? null}
+          alerts={alertsPage?.items}
+          onOpenAlert={openAlert}
+          onDismissAlert={(item) => {
+            void window.api.dismissAlert(item.kind, item.targetId).catch(() => undefined)
+          }}
           onOpen={openActivity}
           onSetRead={setActivityRead}
           onRemove={removeActivity}

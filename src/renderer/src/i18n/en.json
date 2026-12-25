@@ -828,7 +828,8 @@
       "status": "Status",
       "exitIp": "Outgoing IP",
       "latency": "Latency",
-      "checkedAt": "Checked at"
+      "checkedAt": "Checked at",
+      "expiresOn": "Expires"
     },
     "form": {
       "addTitle": "Add proxy",
@@ -852,8 +853,11 @@
         "name": "The name can be at most 100 characters.",
         "notes": "The notes are too long.",
         "credentials": "The username or password is too long or contains a line break.",
-        "address": "Use host:port, for example proxy.example:8080 or 203.0.113.5:1080."
-      }
+        "address": "Use host:port, for example proxy.example:8080 or 203.0.113.5:1080.",
+        "expiresOn": "Pick a real date between 2000 and 2100."
+      },
+      "expiresOn": "Expiry date",
+      "expiresHint": "Tabby reminds you 3 days and 1 day before. Leave empty for no reminder."
     },
     "delete": {
       "titleOne": "Delete proxy “{{name}}”?",
@@ -1262,7 +1266,8 @@
       "name": "Name",
       "protocol": "Protocol",
       "host": "Host",
-      "port": "Port"
+      "port": "Port",
+      "expiresOn": "Expiry date"
     },
     "action": {
       "account": {
@@ -1326,6 +1331,26 @@
       "today": "Today at {{time}}",
       "yesterday": "Yesterday at {{time}}",
       "date": "{{date}} at {{time}}"
+    },
+    "alerts": {
+      "title": "Needs attention",
+      "dismiss": "Remove this alert",
+      "more_one": "Show 1 more alert",
+      "more_other": "Show {{count}} more alerts",
+      "proxyDown": "Proxy {{target}} is down",
+      "proxyDownBlocked_one": "Proxy {{target}} is down, 1 account is blocked",
+      "proxyDownBlocked_other": "Proxy {{target}} is down, {{count}} accounts are blocked",
+      "expiresIn_one": "Proxy {{target}} expires in 1 day",
+      "expiresIn_other": "Proxy {{target}} expires in {{count}} days",
+      "expiresTomorrow": "Proxy {{target}} expires tomorrow",
+      "expiresToday": "Proxy {{target}} expires today",
+      "expired": "Proxy {{target}} has expired",
+      "signedOut": "{{target}} was signed out"
     }
+  },
+  "alertToast": {
+    "label": "Show Windows notifications",
+    "hint": "When a proxy is down or about to expire, and when a Facebook, Gmail or YouTube account is signed out.",
+    "error": "Could not save the notification setting. Try again."
   }
 }

@@ -132,6 +132,7 @@ describe('what an AI agent sees', () => {
       exitIp: '1.2.3.4',
       latencyMs: 80,
       checkedAt: '2026-12-24T00:00:00Z',
+      expiresOn: null,
       accountCount: 2,
       updatedAt: '2026-12-24T00:00:00Z',
     }
@@ -148,6 +149,7 @@ describe('what an AI agent sees', () => {
       exit_ip: '1.2.3.4',
       latency_ms: 80,
       checked_at: '2026-12-24T00:00:00Z',
+      expires_on: null,
       account_count: 2,
     })
     expect(agentProxy({ ...proxy, username: '' }).has_login).toBe(false)

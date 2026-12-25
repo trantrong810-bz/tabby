@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, ProxyServer, TabState } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
+import { expiryStage } from '../../../shared/alerts'
 import { proxyAddress } from '../../../shared/proxies'
 import { normalizeText } from '../../../shared/text'
 import { Dialog } from './Dialog'
@@ -51,6 +52,7 @@ type SortKey =
   | 'exitIp'
   | 'latency'
   | 'checkedAt'
+  | 'expiresOn'
 type Sort = { key: SortKey; dir: 'asc' | 'desc' } | null
 
 const COLUMNS: { key: SortKey; numeric?: boolean }[] = [
@@ -61,6 +63,7 @@ const COLUMNS: { key: SortKey; numeric?: boolean }[] = [
   { key: 'username' },
   { key: 'accounts', numeric: true },
   { key: 'status' },
+  { key: 'expiresOn' },
   { key: 'exitIp' },
   { key: 'latency', numeric: true },
   { key: 'checkedAt' },
@@ -90,6 +93,8 @@ function sortValue(p: ProxyServer, key: SortKey): string | number | null {
       return p.latencyMs
     case 'checkedAt':
       return p.checkedAt
+    case 'expiresOn':
+      return p.expiresOn
   }
 }
 
@@ -228,7 +233,7 @@ export function ProxiesScreen({
 
   const editor = (p: ProxyServer, key: EditableProxyColumn) => (
     <CellEditor
-      kind={key === 'protocol' ? 'select' : 'text'}
+      kind={key === 'protocol' ? 'select' : key === 'expiresOn' ? 'date' : 'text'}
       label={`${t(`proxies.col.${key}`)}: ${p.name}`}
       value={proxyCellText(p, key)}
       draft={table.draft.current}
@@ -290,6 +295,8 @@ export function ProxiesScreen({
         return p.latencyMs === null ? '' : t('proxies.ms', { ms: p.latencyMs })
       case 'checkedAt':
         return time(p.checkedAt)
+      case 'expiresOn':
+        return expiry(p.expiresOn)
     }
   }
 
@@ -323,6 +330,19 @@ export function ProxiesScreen({
       hour: '2-digit',
       minute: '2-digit',
     })
+  }
+
+  /** Cam khi còn từ 3 ngày trở xuống, đỏ khi đã hết hạn (cùng mức với cảnh báo ở chuông). */
+  const expiry = (date: string | null) => {
+    if (date === null) return ''
+    const stage = expiryStage(date, new Date())
+    const text = new Date(`${date}T00:00:00`).toLocaleDateString(i18n.language, {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    })
+    if (stage === 0) return text
+    return <span className={stage === 3 ? 'proxy-expired' : 'proxy-expiring'}>{text}</span>
   }
 
   const status = (p: ProxyServer) => {

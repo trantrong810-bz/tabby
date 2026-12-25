@@ -164,6 +164,7 @@ describe('ProxiesScreen', () => {
       port: 8080,
       username: 'u1',
       notes: '',
+      expiresOn: null,
     })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.getByRole('status').textContent).toBe('Đã lưu proxy “VN-01”.')

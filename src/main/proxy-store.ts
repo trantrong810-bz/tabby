@@ -43,7 +43,7 @@ export interface ProxyWithSecret {
 }
 
 const COLUMNS = `p.id, p.name, p.protocol, p.host, p.port, p.username, p.password_enc IS NOT NULL AS has_password,
-  p.notes, p.status, p.exit_ip, p.latency_ms, p.checked_at, p.updated_at,
+  p.notes, p.status, p.exit_ip, p.latency_ms, p.checked_at, p.updated_at, p.expires_on,
   (SELECT COUNT(*) FROM accounts a WHERE a.proxy_id = p.id AND a.deleted_at IS NULL) AS account_count`
 
 function mapProxy(row: Record<string, unknown>): ProxyServer {
@@ -61,6 +61,7 @@ function mapProxy(row: Record<string, unknown>): ProxyServer {
     exitIp: (row.exit_ip as string | null) ?? null,
     latencyMs: row.latency_ms === null ? null : Number(row.latency_ms),
     checkedAt: (row.checked_at as string | null) ?? null,
+    expiresOn: (row.expires_on as string | null) ?? null,
     accountCount: Number(row.account_count ?? 0),
     updatedAt: String(row.updated_at),
   }
@@ -122,8 +123,8 @@ export class ProxyStore {
       throw new ValidationError('host', 'a proxy with the same address and username already exists')
     const result = this.db
       .prepare(
-        `INSERT INTO proxies (name, protocol, host, port, username, notes, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO proxies (name, protocol, host, port, username, notes, expires_on, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.name,
@@ -132,6 +133,7 @@ export class ProxyStore {
         input.port,
         input.username,
         input.notes,
+        input.expiresOn ?? null,
         this.stamp(),
       )
     const id = Number(result.lastInsertRowid)
@@ -153,7 +155,7 @@ export class ProxyStore {
     this.db
       .prepare(
         `UPDATE proxies SET name = ?, protocol = ?, host = ?, port = ?, username = ?, notes = ?,
-         updated_at = ?${moved ? ", status = 'unknown', exit_ip = NULL, latency_ms = NULL, checked_at = NULL" : ''}
+         expires_on = ?, updated_at = ?${moved ? ", status = 'unknown', exit_ip = NULL, latency_ms = NULL, checked_at = NULL" : ''}
          WHERE id = ?`,
       )
       .run(
@@ -163,6 +165,7 @@ export class ProxyStore {
         input.port,
         input.username,
         input.notes,
+        input.expiresOn === undefined ? before.expiresOn : input.expiresOn,
         this.stamp(),
         id,
       )

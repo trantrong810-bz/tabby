@@ -25,6 +25,7 @@ export const MCP_INSTRUCTIONS = `Tabby runs many web accounts side by side, one 
 - To wait for a result, wait for the result itself with wait_for_element (e.g. selector "video" for a generated video, the reply, a new message) or wait_for_text, never for status words such as "idle". Short timeouts, call again if needed.
 - Chain known steps (type, press, click, wait) in one run_actions call.
 - list_activity shows who (the user or AI) added, changed or deleted accounts, proxies and cookies in the last 90 days. The user is notified about everything you change.
+- list_alerts shows what needs fixing now: proxies that are down or about to expire, and Facebook, Gmail or YouTube accounts that were signed out. Check it when pages of an account do not load or ask to sign in.
 - muse.ai accounts: get_muse_usage shows what is left of each limit; after every generation attempt call report_muse_result (done or failed).
 - Downloads: list_downloads / wait_for_download; uploads only from Downloads\\Tabby.
 - The user sees which tabs you use and can stop AI in any of them. If a command is denied because the user stopped AI, stop working on that tab and tell the user: you cannot turn it back on.

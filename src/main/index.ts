@@ -7,6 +7,8 @@ import {
   Menu,
   MenuItem,
   nativeTheme,
+  net,
+  Notification,
   powerMonitor,
   safeStorage,
   session,
@@ -107,6 +109,11 @@ import { LockOverlay } from './lock-overlay'
 import { BLUR_BEHIND_LOCK } from '../shared/lock-options'
 import { accountDisplayName, accountShortName } from '../shared/account-name'
 import { ProxyStore } from './proxy-store'
+import { AlertStore } from './alert-store'
+import { alertToast } from './alert-toast'
+import { Alerts } from './alerts'
+import { ProxyMonitor } from './proxy-monitor'
+import { SignIns } from './sign-ins'
 import { ProxyManager, PROXY_ERROR_CODES } from './proxies'
 import { createProxyService } from './proxy-service'
 import { createProxyChecker } from './proxy-check'
@@ -115,6 +122,8 @@ import { proxyErrorPage } from './proxy-error-page'
 
 /** Nhịp xem có tài khoản Muse nào tới lúc đọc lại (main/muse-watcher.ts). */
 const MUSE_TICK_MS = 30_000
+/** Tính lại cảnh báo; proxy nào tới hạn 15 phút thì kiểm tra. */
+const ALERT_TICK_MS = 60_000
 /** Trang ẩn chỉ cần đủ vẽ để trang tự dựng: ít khung hình cho nhẹ máy. */
 const HIDDEN_FRAME_RATE = 10
 const rendererUrl = process.env['ELECTRON_RENDERER_URL']
@@ -169,6 +178,8 @@ if (!PRIMARY) app.quit()
 
 void app.whenReady().then(() => {
   if (STDIO_BRIDGE || !PRIMARY) return
+  // Windows chỉ hiện thông báo của app có mã trùng với lối tắt do bộ cài tạo (appId, electron-builder.yml).
+  app.setAppUserModelId('vn.trantrong.tabby')
   mkdirSync(app.getPath('userData'), { recursive: true })
   const dbPath = join(app.getPath('userData'), 'data.db')
   const freshInstall = !existsSync(dbPath)
@@ -187,8 +198,18 @@ void app.whenReady().then(() => {
     log: (message, error) => console.error(`[partitions] ${message}`, error ?? ''),
   })
   const blankSettings = new Settings(db)
+  const cookieSessions = new WeakSet<Electron.Session>()
+  /** Nghe cookie đổi ở mỗi phiên một lần, kể cả phiên chỉ được mở để nhập hay sửa cookie. */
+  const watchCookies = (partition: string): Electron.Session => {
+    const ses = session.fromPartition(partition)
+    if (!cookieSessions.has(ses)) {
+      cookieSessions.add(ses)
+      ses.cookies.on('changed', () => cookieFlusher.changed(partition))
+    }
+    return ses
+  }
   const cookieEditor = createCookieEditor({
-    fromPartition: (partition) => session.fromPartition(partition),
+    fromPartition: watchCookies,
   })
   // Trình duyệt "Trống": chưa thuộc tài khoản nào, có partition riêng, giữ lại khi tắt app.
   const blanks = new BlankBrowsers({
@@ -472,10 +493,17 @@ void app.whenReady().then(() => {
     const proxyId = blanks.get(browserId)?.proxyId ?? null
     return proxyStore?.list().find((p) => p.id === proxyId) ?? null
   }
+  // Cảnh báo "Cần xử lý" (docs/plans/canh-bao.md), tạo sau khi có proxy và kho mã hóa.
+  let alerts: Alerts | null = null
+  let checkAlerts: (() => void) | null = null
+  let signIns: SignIns | null = null
+  let proxyMonitor: ProxyMonitor | null = null
   const publishActivity = (): void => {
     if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.activityChanged)
   }
   const publishProxies = (): void => {
+    // Proxy vừa kiểm tra, sửa, xóa: cảnh báo của nó có thể đã xong.
+    alerts?.sync()
     if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.proxiesChanged)
   }
   const cookieReader = createCookieReader({
@@ -494,6 +522,7 @@ void app.whenReady().then(() => {
       const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
       const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
       if (!account || !type) return
+      void signIns?.changed(account.id)
       void cookieReader.count(account.uid, type.homeUrl).then(
         (count) => {
           if (!win.isDestroyed())
@@ -509,9 +538,7 @@ void app.whenReady().then(() => {
   let quitting = false
   /** Cài quyền, tải file, lưu cookie cho phiên của tài khoản; gọi trước khi tạo trang nào của nó. */
   const setupPartition = (partition: string): void => {
-    const ses = session.fromPartition(partition)
-    if (!sessionPartitions.has(ses))
-      ses.cookies.on('changed', () => cookieFlusher.changed(partition))
+    const ses = watchCookies(partition)
     sessionPartitions.set(ses, partition)
     setupAccountSession(ses, appName, (wc) => tabs.canGoFullScreen(wc))
     downloads.attach(ses, partition)
@@ -543,6 +570,7 @@ void app.whenReady().then(() => {
       const proxy = browser ? proxyOf(browser.id) : null
       if (!proxy) return loadErrorPage(url, code, uiLanguage)
       proxyManager?.failed(partition)
+      proxyMonitor?.failed(proxy.id)
       publishProxies()
       return proxyErrorPage(url, proxy.name, uiLanguage)
     },
@@ -906,6 +934,7 @@ void app.whenReady().then(() => {
         else void blanks.remove(id).then(() => partitionCleaner.clear([uid]))
       }
       lifecycle.openAlwaysOn()
+      checkAlerts?.()
       await mcp.unlocked()
     },
     // Tab vẫn chạy (nhận tin nhắn) và vẫn hiện; lớp khóa phủ lên trên cùng (chủ dự án, 2026-12-20).
@@ -1012,6 +1041,7 @@ void app.whenReady().then(() => {
       return changed
     },
     check: checkProxy,
+    failed: (id) => proxyMonitor?.failed(id),
     readImportFile: async () => {
       const result = await dialog.showOpenDialog(win, {
         properties: ['openFile'],
@@ -1129,6 +1159,91 @@ void app.whenReady().then(() => {
       if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.museChanged, usage)
     },
   })
+  // Cảnh báo "Cần xử lý" (docs/plans/canh-bao.md): proxy lỗi, proxy hết hạn, tài khoản bị đăng xuất.
+  const alertStore = new AlertStore(db, () => {
+    if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.alertsChanged)
+  })
+  const openBrowsers = (): Set<number> =>
+    new Set(
+      tabs
+        .snapshot()
+        .tabs.filter((t) => t.status !== 'unloaded')
+        .map((t) => t.id),
+    )
+  const signInWatch = new SignIns({
+    db,
+    accounts: () => {
+      const homes = new Map(repo.listAccountTypes().map((t) => [t.id, t.homeUrl]))
+      const open = openBrowsers()
+      return repo.listAccounts().map((a) => ({
+        id: a.id,
+        uid: a.uid,
+        homeUrl: homes.get(a.typeId) ?? '',
+        open: open.has(a.id),
+      }))
+    },
+    cookies: (uid, url) => session.fromPartition(partitionFor(uid)).cookies.get({ url }),
+    locked: () => !security.isUnlocked(),
+    signedIn: (id) => alertCenter.signedIn(id),
+    signedOut: (id) => alertCenter.signedOut(id),
+  })
+  signIns = signInWatch
+  const alertToasts = (): boolean => settings.get('alertToasts') !== '0'
+  /** Giữ thông báo đang hiện: bị dọn khỏi bộ nhớ thì bấm vào không còn tác dụng. */
+  const shownToasts = new Set<Notification>()
+  const alertCenter = new Alerts({
+    store: alertStore,
+    proxies: () => proxies.list(),
+    blankUses: (id) => blanks.usingProxy(id).length,
+    accounts: () => repo.listAccounts(),
+    types: () => repo.listAccountTypes(),
+    signInsKnown: () => signInWatch.known(),
+    locked: () => !security.isUnlocked(),
+    toast: (items) => {
+      if (quitting || !alertToasts() || !Notification.isSupported()) return
+      const toast = new Notification(alertToast(items, uiLanguage, new Date()))
+      const only = items.length === 1 ? items[0]! : null
+      shownToasts.add(toast)
+      toast.on('close', () => shownToasts.delete(toast))
+      toast.on('click', () => {
+        shownToasts.delete(toast)
+        if (win.isDestroyed()) return
+        if (win.isMinimized()) win.restore()
+        win.show()
+        win.focus()
+        win.webContents.send(
+          IPC_EVENTS.alertsOpen,
+          only && { kind: only.kind, targetId: only.targetId },
+        )
+      })
+      toast.show()
+    },
+  })
+  alerts = alertCenter
+  const monitor = new ProxyMonitor({
+    watched: () => [
+      ...[...openBrowsers()].flatMap((id) => proxyOf(id)?.id ?? []),
+      ...alertStore.ids('proxyDown'),
+    ],
+    probe: async (id) => {
+      const proxy = proxies.withSecret(id)
+      return proxy && checkProxy(proxy)
+    },
+    record: (id, result) => {
+      if (!proxies.list().some((p) => p.id === id)) return
+      proxies.recordCheck(id, result)
+      publishProxies()
+    },
+    online: async () => net.isOnline() && (await checkProxy.direct()),
+    locked: () => !security.isUnlocked(),
+    down: (id) => alertCenter.proxyDown(id),
+  })
+  proxyMonitor = monitor
+  checkAlerts = () => {
+    alertCenter.sync()
+    signInWatch.tick()
+    monitor.tick()
+  }
   const toolDeps: ToolDeps = {
     activity: aiActivity,
     repo,
@@ -1177,6 +1292,7 @@ void app.whenReady().then(() => {
       list: (query) => activityLog.list(query),
       asAi: (fn) => activityRecorder.runAs('ai', fn),
     },
+    alerts: () => alertCenter.page().items,
     manage: {
       updateAccounts: (ids, patch) => {
         const changed = repo.updateAccounts(ids, patch)
@@ -1372,11 +1488,23 @@ void app.whenReady().then(() => {
     },
     {
       list: (query) => activityLog.list(query),
-      markSeen: () => activityLog.markSeen(),
+      markSeen: () => {
+        activityLog.markSeen()
+        alertStore.markSeen()
+      },
       setRead: (ids, read) => activityLog.setRead(ids, read),
       remove: (id) => activityLog.remove(id),
       asUser: (fn) => activityRecorder.runAs('user', fn),
       secretsChanged: (accountId, patch) => activityRecorder.secretsChanged(accountId, patch),
+    },
+    {
+      page: () => alertCenter.page(),
+      dismiss: (kind, targetId) => alertStore.dismiss(kind, targetId),
+      toasts: alertToasts,
+      setToasts: (enabled) => {
+        settings.set('alertToasts', enabled ? '1' : '0')
+        return alertToasts()
+      },
     },
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
@@ -1386,12 +1514,20 @@ void app.whenReady().then(() => {
   win.webContents.once('did-finish-load', () => recorder.start())
   lifecycle.start()
   const museTimer = setInterval(() => muse.tick(), MUSE_TICK_MS)
+  const alertTimer = setInterval(
+    () => checkAlerts?.(),
+    e2e('TABBY_E2E_ALERT_TICK_MS') ?? ALERT_TICK_MS,
+  )
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
   win.on('close', () => {
     recorder.stop()
     lifecycle.stop()
     clearInterval(museTimer)
+    clearInterval(alertTimer)
+    monitor.stop()
+    signInWatch.stop()
+    alertCenter.stop()
     for (const close of [...museOpen]) close()
     quitting = true
     tabs.closeAll()

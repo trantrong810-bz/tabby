@@ -55,7 +55,7 @@ const ACCOUNT_FIELDS: readonly [ActivityField, (a: Account) => unknown][] = [
   ['idle', (a) => `${a.sleepAfterMinutes}/${a.closeAfterMinutes}`],
   ['mcp', (a) => a.mcpEnabled],
 ]
-const PROXY_FIELDS = ['name', 'protocol', 'host', 'port', 'username', 'notes'] as const
+const PROXY_FIELDS = ['name', 'protocol', 'host', 'port', 'username', 'notes', 'expiresOn'] as const
 
 const byId = <T extends { id: number }>(list: readonly T[]): Map<number, T> =>
   new Map(list.map((x) => [x.id, x]))

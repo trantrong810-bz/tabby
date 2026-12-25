@@ -20,6 +20,7 @@ const proxy = (id: number, port = 7000): ProxyServer => ({
   exitIp: null,
   latencyMs: null,
   checkedAt: null,
+  expiresOn: null,
   accountCount: 1,
   updatedAt: '',
 })

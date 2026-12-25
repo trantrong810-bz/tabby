@@ -31,6 +31,16 @@ const input = {
 }
 
 describe('ProxyStore', () => {
+  it('keeps the expiry date when an update leaves it out', async () => {
+    const { store } = await setup()
+    expect(store.create(input).expiresOn).toBeNull()
+    const p = store.create({ ...input, host: 'b.example.com', expiresOn: '2027-01-31' })
+    expect(p.expiresOn).toBe('2027-01-31')
+    const next = { ...input, host: 'b.example.com', notes: 'x' }
+    expect(store.update(p.id, next).expiresOn).toBe('2027-01-31')
+    expect(store.update(p.id, { ...next, expiresOn: null }).expiresOn).toBeNull()
+  })
+
   it('encrypts the password and only exposes a flag', async () => {
     const { db, store } = await setup()
     const p = store.create(input)

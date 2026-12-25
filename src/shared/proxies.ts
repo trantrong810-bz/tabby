@@ -217,11 +217,26 @@ function str(v: unknown, field: string, max: number, allowEmpty = true): string 
   return s
 }
 
+/** Ngày hết hạn `YYYY-MM-DD` có thật, năm 2000–2100; null hoặc '' = bỏ. */
+export function validateExpiry(v: unknown): string | null {
+  if (v === null || v === '') return null
+  const m = typeof v === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null
+  const date = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null
+  const year = date?.getUTCFullYear() ?? 0
+  if (!date || date.toISOString().slice(0, 10) !== v || year < 2000 || year > 2100)
+    throw new ValidationError('expiresOn', 'must be a real date like 2027-01-31')
+  return v
+}
+
 /** Thêm/sửa proxy từ giao diện. Tên trống thì đặt tên mặc định. */
 export function validateProxyInput(v: unknown): ProxyInput {
   if (!isRecord(v)) throw new ValidationError('proxy', 'must be an object')
   for (const key of Object.keys(v))
-    if (!['name', 'protocol', 'host', 'port', 'username', 'password', 'notes'].includes(key))
+    if (
+      !['name', 'protocol', 'host', 'port', 'username', 'password', 'notes', 'expiresOn'].includes(
+        key,
+      )
+    )
       throw new ValidationError(key, 'is not allowed')
   if (
     typeof v.protocol !== 'string' ||
@@ -255,6 +270,7 @@ export function validateProxyInput(v: unknown): ProxyInput {
     str(v.name ?? '', 'name', MAX_PROXY_NAME) || defaultProxyName({ host, port, username })
   const out: ProxyInput = { name, protocol, host, port, username, notes }
   if (password !== undefined) out.password = password
+  if (v.expiresOn !== undefined) out.expiresOn = validateExpiry(v.expiresOn)
   return out
 }
 

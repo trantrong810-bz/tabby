@@ -11,6 +11,7 @@ import type {
   UpdateState,
   VaultStatus,
 } from '../shared/types'
+import type { AlertKind } from '../shared/alerts'
 import type { ThemeState } from '../shared/theme'
 import { IPC, IPC_EVENTS, type AppApi, type AppShortcut } from '../shared/ipc-contract'
 
@@ -42,6 +43,25 @@ const api: AppApi = {
   markActivitySeen: () => ipcRenderer.invoke(IPC.activitySeen),
   setActivityRead: (ids, read) => ipcRenderer.invoke(IPC.activitySetRead, ids, read),
   removeActivity: (id) => ipcRenderer.invoke(IPC.activityRemove, id),
+  getAlerts: () => ipcRenderer.invoke(IPC.alertsList),
+  dismissAlert: (kind, targetId) => ipcRenderer.invoke(IPC.alertsDismiss, kind, targetId),
+  getAlertToasts: () => ipcRenderer.invoke(IPC.alertsToastGet),
+  setAlertToasts: (enabled) => ipcRenderer.invoke(IPC.alertsToastSet, enabled),
+  onAlertsChanged: (listener) => {
+    const wrapped = (): void => listener()
+    ipcRenderer.on(IPC_EVENTS.alertsChanged, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.alertsChanged, wrapped)
+    }
+  },
+  onOpenAlert: (listener) => {
+    const wrapped = (_event: unknown, alert: { kind: AlertKind; targetId: number } | null): void =>
+      listener(alert)
+    ipcRenderer.on(IPC_EVENTS.alertsOpen, wrapped)
+    return () => {
+      ipcRenderer.removeListener(IPC_EVENTS.alertsOpen, wrapped)
+    }
+  },
   onActivityChanged: (listener) => {
     const wrapped = (): void => listener()
     ipcRenderer.on(IPC_EVENTS.activityChanged, wrapped)

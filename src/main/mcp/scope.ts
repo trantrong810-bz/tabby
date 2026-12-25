@@ -1,5 +1,6 @@
 // Phần dùng chung của tool MCP: phạm vi AI được thấy, lỗi, kiểu. CHỈ CLAUDE sửa file này.
 import { z } from 'zod'
+import type { AlertItem } from '../../shared/alerts'
 import type { ActivityPage, ActivityQuery } from '../../shared/activity'
 import { NotFoundError, type Repository } from '../../shared/ipc-contract'
 import type {
@@ -113,6 +114,8 @@ export interface ToolDeps {
     /** Mọi thứ đổi trong `fn` là do AI làm. */
     asAi<T>(fn: () => T): T
   }
+  /** Cảnh báo "Cần xử lý" đang có (đã gỡ thì không kể). */
+  alerts(): AlertItem[]
   /** Danh sách tải chung (mới nhất trước). */
   downloads(): DownloadEntry[]
   /** Để test: chờ và đồng hồ. */

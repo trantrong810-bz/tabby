@@ -172,6 +172,38 @@ describe('App', () => {
     expect(screen.queryByRole('region', { name: 'Quản lý tài khoản' })).toBeNull()
   })
 
+  it('counts alerts on the bell and goes to the proxy or the signed out account', async () => {
+    vi.mocked(window.api.listAccountTypes).mockResolvedValue([
+      makeType({ id: 1, name: 'Facebook' }),
+    ])
+    vi.mocked(window.api.listAccounts).mockResolvedValue([
+      makeAccount({ id: 10, nickname: 'acc1' }),
+    ])
+    const base = { since: new Date().toISOString(), accounts: 0, expiresOn: null }
+    vi.mocked(window.api.getAlerts).mockResolvedValue({
+      items: [
+        { ...base, kind: 'proxyDown', targetId: 7, name: 'HN-02', typeName: null },
+        { ...base, kind: 'signedOut', targetId: 10, name: 'acc1', typeName: 'Facebook' },
+      ],
+      unseen: 2,
+    })
+    const i18n = await initI18n()
+    const user = userEvent.setup()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <App />
+      </I18nextProvider>,
+    )
+    const bell = await screen.findByRole('button', { name: /^Thông báo.*2/ })
+    await user.click(bell)
+    await user.click(screen.getByRole('button', { name: /HN-02\s*bị lỗi/ }))
+    expect(screen.getByRole('region', { name: 'Quản lý proxy' })).toBeTruthy()
+    await user.click(bell)
+    await user.click(screen.getByRole('button', { name: /đã bị đăng xuất/ }))
+    expect(window.api.openTab).toHaveBeenCalledWith(10)
+    expect(screen.queryByRole('region', { name: 'Quản lý proxy' })).toBeNull()
+  })
+
   it('opens the bell, clears the red number, and goes to the accounts of a notification', async () => {
     const type = makeType({ id: 1, name: 'Facebook' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])

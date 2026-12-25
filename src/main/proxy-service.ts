@@ -33,6 +33,8 @@ export interface ProxyServiceDeps {
    */
   verifyPin(pin: string | null): Promise<boolean>
   retryAfterMs(): number
+  /** Người dùng hoặc AI bấm Kiểm tra mà proxy lỗi. */
+  failed?(id: number): void
   /** Báo giao diện tải lại danh sách proxy. */
   publish(): void
 }
@@ -43,7 +45,9 @@ export function createProxyService(deps: ProxyServiceDeps): ProxiesController {
   const checkOne = async (id: number): Promise<void> => {
     const proxy = store.withSecret(id)
     if (!proxy) return
-    store.recordCheck(id, await deps.check(proxy))
+    const result = await deps.check(proxy)
+    store.recordCheck(id, result)
+    if (!result.ok) deps.failed?.(id)
   }
 
   return {

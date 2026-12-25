@@ -828,7 +828,8 @@
       "status": "Trạng thái",
       "exitIp": "IP ra ngoài",
       "latency": "Độ trễ",
-      "checkedAt": "Kiểm tra lúc"
+      "checkedAt": "Kiểm tra lúc",
+      "expiresOn": "Hết hạn"
     },
     "form": {
       "addTitle": "Thêm proxy",
@@ -852,8 +853,11 @@
         "name": "Tên tối đa 100 ký tự.",
         "notes": "Ghi chú quá dài.",
         "credentials": "Tên đăng nhập hoặc mật khẩu quá dài hoặc có xuống dòng.",
-        "address": "Địa chỉ có dạng host:cổng, ví dụ proxy.vn:8080 hoặc 203.0.113.5:1080."
-      }
+        "address": "Địa chỉ có dạng host:cổng, ví dụ proxy.vn:8080 hoặc 203.0.113.5:1080.",
+        "expiresOn": "Chọn một ngày có thật, năm 2000 đến 2100."
+      },
+      "expiresOn": "Ngày hết hạn",
+      "expiresHint": "Tabby báo trước 3 ngày và 1 ngày. Để trống thì không báo."
     },
     "delete": {
       "titleOne": "Xóa proxy “{{name}}”?",
@@ -1262,7 +1266,8 @@
       "name": "Tên",
       "protocol": "Giao thức",
       "host": "Máy chủ",
-      "port": "Cổng"
+      "port": "Cổng",
+      "expiresOn": "Ngày hết hạn"
     },
     "action": {
       "account": {
@@ -1326,6 +1331,26 @@
       "today": "Hôm nay lúc {{time}}",
       "yesterday": "Hôm qua lúc {{time}}",
       "date": "{{date}} lúc {{time}}"
+    },
+    "alerts": {
+      "title": "Cần xử lý",
+      "dismiss": "Gỡ cảnh báo này",
+      "more_one": "Hiện thêm {{count}} cảnh báo",
+      "more_other": "Hiện thêm {{count}} cảnh báo",
+      "proxyDown": "Proxy {{target}} bị lỗi",
+      "proxyDownBlocked_one": "Proxy {{target}} bị lỗi, 1 tài khoản đang bị chặn",
+      "proxyDownBlocked_other": "Proxy {{target}} bị lỗi, {{count}} tài khoản đang bị chặn",
+      "expiresIn_one": "Proxy {{target}} còn {{count}} ngày hết hạn",
+      "expiresIn_other": "Proxy {{target}} còn {{count}} ngày hết hạn",
+      "expiresTomorrow": "Proxy {{target}} hết hạn ngày mai",
+      "expiresToday": "Proxy {{target}} hết hạn hôm nay",
+      "expired": "Proxy {{target}} đã hết hạn",
+      "signedOut": "{{target}} đã bị đăng xuất"
     }
+  },
+  "alertToast": {
+    "label": "Hiện thông báo Windows",
+    "hint": "Khi proxy lỗi hoặc sắp hết hạn, và khi tài khoản Facebook, Gmail, YouTube bị đăng xuất.",
+    "error": "Chưa lưu được cài đặt thông báo. Thử lại."
   }
 }

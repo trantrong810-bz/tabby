@@ -1,5 +1,5 @@
-// Tool MCP đọc nhật ký thêm, sửa, xóa (chuông thông báo). CHỈ CLAUDE sửa file này.
-// Chỉ đọc: AI không đánh dấu đã đọc, không gỡ thông báo, để người dùng luôn thấy AI đã làm gì.
+// Tool MCP đọc nhật ký thêm, sửa, xóa và cảnh báo (chuông thông báo). CHỈ CLAUDE sửa file này.
+// Chỉ đọc: AI không đánh dấu đã đọc, không gỡ thông báo hay cảnh báo, để người dùng luôn thấy AI đã làm gì.
 import { z } from 'zod'
 import { ACTIVITY_MAX_LIMIT, type ActivityItem } from '../../shared/activity'
 import { NotFoundError } from '../../shared/ipc-contract'
@@ -9,7 +9,34 @@ import { id, type ToolDef, visibleScope } from './scope'
 const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 200
 
+const ALERT_NAMES = {
+  proxyDown: 'proxy_down',
+  proxyExpiry: 'proxy_expiry',
+  signedOut: 'signed_out',
+} as const
+
 export const HISTORY_TOOLS: ToolDef[] = [
+  {
+    name: 'list_alerts',
+    description:
+      'Problems the user is being warned about now, newest first: proxy_down (its accounts cannot load pages), proxy_expiry (expires within 3 days or has expired) and signed_out (a Facebook, Gmail or YouTube account that was signed in and no longer is). An alert goes away by itself once fixed; you cannot dismiss it. Signing in again is up to the user.',
+    input: {},
+    run: (_a, d) => {
+      const visible = new Set(visibleScope(d.repo).accounts.map((x) => x.id))
+      return d
+        .alerts()
+        .filter((x) => x.kind !== 'signedOut' || visible.has(x.targetId))
+        .map((x) => ({
+          problem: ALERT_NAMES[x.kind],
+          ...(x.kind === 'signedOut'
+            ? { account_id: x.targetId, type: x.typeName }
+            : { proxy_id: x.targetId, account_count: x.accounts }),
+          name: x.name,
+          since: x.since,
+          ...(x.expiresOn === null ? {} : { expires_on: x.expiresOn }),
+        }))
+    },
+  },
   {
     name: 'list_activity',
     description:
