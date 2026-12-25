@@ -77,9 +77,55 @@ export interface SignInTarget {
   getURL(): string
   reload(): void
   on(
-    event: 'did-start-navigation',
+    event: 'did-start-navigation' | 'did-redirect-navigation',
     listener: (details: { url: string; isMainFrame: boolean }) => void,
   ): unknown
+}
+
+/** Bật giả lập (nếu chưa) cho từng trang đang được theo dõi; xong khi các lệnh đã có hiệu lực. */
+const guards = new WeakMap<object, () => Promise<unknown>>()
+
+/** Lệnh giả lập thường xong trong vài mili giây; lâu hơn nghĩa là Chromium giữ lại chờ trang mới. */
+const APPLY_MS = 200
+const RESTART_MS = 2000
+
+/** Phần của yêu cầu tải trang (webRequest) mà `admitSignIn` dùng. */
+export interface SignInRequest {
+  url: string
+  method: string
+  referrer: string
+  webContents?: {
+    isDestroyed(): boolean
+    stop(): void
+    loadURL(url: string, options?: { httpReferrer?: string }): Promise<void>
+  }
+}
+
+/**
+ * Gọi trước khi gửi yêu cầu tải trang đăng nhập (khung chính). `true` = trang đã xưng Firefox, gửi đi.
+ * Khi một trang khác tự chuyển sang trang đăng nhập, Chromium giữ mọi lệnh giả lập tới khi trang mới
+ * mở xong, tức là quá trễ: khi đó dừng lần tải này (`false`), để lệnh có hiệu lực rồi mở lại.
+ */
+export async function admitSignIn(request: SignInRequest): Promise<boolean> {
+  const wc = request.webContents
+  const ready = wc && guards.get(wc)?.()
+  if (!ready || (await settled(ready, APPLY_MS)) || request.method !== 'GET') return true
+  if (wc.isDestroyed()) return false
+  wc.stop()
+  void settled(ready, RESTART_MS).then(() => {
+    if (wc.isDestroyed()) return
+    const options = request.referrer ? { httpReferrer: request.referrer } : undefined
+    wc.loadURL(request.url, options).catch(() => undefined)
+  })
+  return false
+}
+
+async function settled(promise: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined
+  const late = new Promise<boolean>((resolve) => (timer = setTimeout(() => resolve(false), ms)))
+  const result = await Promise.race([promise.then(() => true), late])
+  clearTimeout(timer)
+  return result
 }
 
 export interface SignInGuardOptions {
@@ -90,7 +136,8 @@ export interface SignInGuardOptions {
 /**
  * Theo dõi điều hướng của trang: vào trang đăng nhập Google thì xưng Firefox trong trang (CDP:
  * Emulation.setUserAgentOverride không kèm userAgentMetadata, script bỏ navigator.userAgentData),
- * rời đi thì gỡ. Header gửi đi do `rewriteSignInHeaders` lo. Popup mở thẳng vào trang đăng nhập
+ * rời đi thì gỡ. Nghe cả chuyển hướng từ máy chủ: Gmail và nhiều trang "Đăng nhập bằng Google" tự
+ * chuyển sang trang đăng nhập nên `did-start-navigation` chỉ thấy địa chỉ đầu. Header gửi đi do `rewriteSignInHeaders` lo. Popup mở thẳng vào trang đăng nhập
  * (đã bắt đầu tải trước khi gắn) thì gắn rồi tải lại. Lỗi chỉ ghi log: tệ nhất là Google vẫn chặn.
  */
 export function guardGoogleSignIn(wc: SignInTarget, options: SignInGuardOptions): void {
@@ -98,6 +145,7 @@ export function guardGoogleSignIn(wc: SignInTarget, options: SignInGuardOptions)
   const identity = firefoxIdentity(options.osPlatform)
   let applied = false
   let scriptId: string | null = null
+  let ready: Promise<unknown> = Promise.resolve()
   const dbg = wc.debugger
 
   const apply = (): boolean => {
@@ -108,19 +156,25 @@ export function guardGoogleSignIn(wc: SignInTarget, options: SignInGuardOptions)
       return false
     }
     applied = true
-    dbg
-      .sendCommand('Emulation.setUserAgentOverride', {
-        userAgent: identity.userAgent,
-        platform: identity.platform,
-      })
-      .catch((error: unknown) => log('google sign-in override failed', error))
-    dbg
-      .sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: HIDE_UA_DATA_SCRIPT })
-      .then((result: unknown) => {
-        const id = (result as { identifier?: unknown } | undefined)?.identifier
-        if (typeof id === 'string') scriptId = id
-      })
-      .catch((error: unknown) => log('google sign-in override failed', error))
+    const failed = (error: unknown): void => log('google sign-in override failed', error)
+    const done = [
+      // Không bật Page thì Chromium nhận script bên dưới mà không chạy.
+      dbg.sendCommand('Page.enable').catch(failed),
+      dbg
+        .sendCommand('Emulation.setUserAgentOverride', {
+          userAgent: identity.userAgent,
+          platform: identity.platform,
+        })
+        .catch(failed),
+      dbg
+        .sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: HIDE_UA_DATA_SCRIPT })
+        .then((result: unknown) => {
+          const id = (result as { identifier?: unknown } | undefined)?.identifier
+          if (typeof id === 'string') scriptId = id
+        })
+        .catch(failed),
+    ]
+    ready = Promise.all(done)
     return true
   }
 
@@ -144,12 +198,20 @@ export function guardGoogleSignIn(wc: SignInTarget, options: SignInGuardOptions)
     }
   }
 
-  wc.on('did-start-navigation', (details) => {
+  // Khi chuyển hướng từ máy chủ, yêu cầu tới trang đăng nhập đi trước cả sự kiện bên dưới.
+  guards.set(wc, () => {
+    if (!applied && !wc.isDestroyed()) apply()
+    return ready
+  })
+
+  const onNavigation = (details: { url: string; isMainFrame: boolean }): void => {
     if (!details.isMainFrame || wc.isDestroyed()) return
     const signIn = isGoogleSignInUrl(details.url)
     if (signIn && !applied) apply()
     else if (!signIn && applied) remove()
-  })
+  }
+  wc.on('did-start-navigation', onNavigation)
+  wc.on('did-redirect-navigation', onNavigation)
 
   if (!wc.isDestroyed() && isGoogleSignInUrl(wc.getURL()) && apply()) {
     try {

@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { debuggerHolders } from './debugger-lease'
 import {
+  admitSignIn,
   firefoxIdentity,
   firefoxVersion,
   guardGoogleSignIn,
@@ -113,7 +114,11 @@ describe('guardGoogleSignIn', () => {
     expect(override[1]).not.toHaveProperty('userAgentMetadata')
     await flush()
     nav(wc, 'https://accounts.google.com/v3/signin/challenge')
-    expect(wc.debugger.sendCommand).toHaveBeenCalledTimes(2)
+    expect(wc.debugger.sendCommand.mock.calls.map((c) => c[0])).toEqual([
+      'Page.enable',
+      'Emulation.setUserAgentOverride',
+      'Page.addScriptToEvaluateOnNewDocument',
+    ])
 
     nav(wc, 'https://www.youtube.com/', false)
     expect(wc.debugger.detach).not.toHaveBeenCalled()
@@ -127,6 +132,17 @@ describe('guardGoogleSignIn', () => {
     )
     expect(wc.debugger.detach).toHaveBeenCalledTimes(1)
     expect(debuggerHolders(wc.debugger)).toBe(0)
+  })
+
+  it('follows server redirects into and out of the sign-in page (Gmail does this)', () => {
+    const wc = new FakeWc()
+    guardGoogleSignIn(wc, { osPlatform: 'win32' })
+    nav(wc, 'https://mail.google.com/')
+    expect(wc.debugger.attach).not.toHaveBeenCalled()
+    wc.emit('did-redirect-navigation', { url: 'https://accounts.google.com/', isMainFrame: true })
+    expect(wc.debugger.attach).toHaveBeenCalledTimes(1)
+    wc.emit('did-redirect-navigation', { url: 'https://mail.google.com/', isMainFrame: true })
+    expect(wc.debugger.detach).toHaveBeenCalledTimes(1)
   })
 
   it('reloads a popup that opened straight on the sign-in page', () => {
@@ -152,5 +168,56 @@ describe('guardGoogleSignIn', () => {
     nav(wc, 'https://accounts.google.com/')
     expect(log).toHaveBeenCalledWith('google sign-in override failed', expect.any(Error))
     expect(wc.reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('admitSignIn', () => {
+  const SIGN_IN = 'https://accounts.google.com/signin'
+  const pageOf = (wc: FakeWc) =>
+    Object.assign(wc, { stop: vi.fn(), loadURL: vi.fn(() => Promise.resolve()) })
+  const request = (wc?: ReturnType<typeof pageOf>, method = 'GET') => ({
+    url: SIGN_IN,
+    method,
+    referrer: 'https://mail.google.com/',
+    webContents: wc,
+  })
+
+  afterEach(() => vi.useRealTimers())
+
+  it('lets the request go once the page presents as Firefox', async () => {
+    const wc = pageOf(new FakeWc())
+    guardGoogleSignIn(wc, { osPlatform: 'win32' })
+    expect(await admitSignIn(request(wc))).toBe(true)
+    expect(wc.debugger.attach).toHaveBeenCalledTimes(1)
+    expect(wc.stop).not.toHaveBeenCalled()
+  })
+
+  it('stops the load and opens the page again when Chromium holds the commands back', async () => {
+    vi.useFakeTimers()
+    const wc = pageOf(new FakeWc())
+    let release = (): void => undefined
+    const held = new Promise<object>((resolve) => (release = () => resolve({})))
+    wc.debugger.sendCommand.mockImplementation(() => held)
+    wc.stop.mockImplementation(() => release())
+    guardGoogleSignIn(wc, { osPlatform: 'win32' })
+    const admitted = admitSignIn(request(wc))
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await admitted).toBe(false)
+    expect(wc.stop).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wc.loadURL).toHaveBeenCalledWith(SIGN_IN, { httpReferrer: 'https://mail.google.com/' })
+  })
+
+  it('never stops a form post, and ignores pages it does not guard', async () => {
+    vi.useFakeTimers()
+    const wc = pageOf(new FakeWc())
+    wc.debugger.sendCommand.mockImplementation(() => new Promise<object>(() => undefined))
+    guardGoogleSignIn(wc, { osPlatform: 'win32' })
+    const post = admitSignIn(request(wc, 'POST'))
+    await vi.advanceTimersByTimeAsync(300)
+    expect(await post).toBe(true)
+    expect(wc.stop).not.toHaveBeenCalled()
+    expect(await admitSignIn(request())).toBe(true)
+    expect(await admitSignIn(request(pageOf(new FakeWc())))).toBe(true)
   })
 })
