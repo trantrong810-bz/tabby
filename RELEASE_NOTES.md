@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.62.2 — 2026-12-25
+
+- Sửa lỗi cột Video và Tác vụ của tài khoản Muse không cập nhật: có video hay việc mới trên trang Muse đang mở thì Tabby tự đọc lại sau ít phút, không chờ 30 phút
+- Cột Tác vụ đếm cả việc bạn tự làm trên Muse, không chỉ việc AI làm
+- Cột Video và Tác vụ ghi rõ khi không đọc được trang Muse, thay vì đứng yên ở số cũ
+
 ## 0.62.1 — 2026-12-25
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
