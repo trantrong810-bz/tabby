@@ -31,7 +31,7 @@ export function AlertToastSetting() {
 
   return (
     <div className="alert-toast-setting">
-      <label>
+      <label className="check">
         <input
           type="checkbox"
           checked={enabled ?? false}

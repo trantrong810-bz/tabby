@@ -1,11 +1,29 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { LANGUAGE_STORAGE_KEY, initI18n } from '../i18n'
 import { LanguageSwitcher } from './LanguageSwitcher'
 
+beforeEach(() => {
+  window.api = {
+    getAlertToasts: vi.fn(() => Promise.resolve(true)),
+  } as unknown as typeof window.api
+})
+
 describe('LanguageSwitcher', () => {
+  it('keeps both checkboxes under "Khác", apart from the language', async () => {
+    const i18n = await initI18n()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <LanguageSwitcher />
+      </I18nextProvider>,
+    )
+    const other = screen.getByRole('group', { name: 'Khác' })
+    expect(within(other).getAllByRole('checkbox')).toHaveLength(2)
+    expect(within(other).queryByLabelText('Ngôn ngữ')).toBeNull()
+  })
+
   it('shows an accessible select with two options', async () => {
     const i18n = await initI18n()
     render(

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertToastSetting } from './AlertToastSetting'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { CloseIcon } from './icons'
 import { ThemePicker } from './ThemePicker'
@@ -133,7 +132,6 @@ export function SettingsScreen({
                     <h2 id="settings-general-title">{t('settings.general')}</h2>
                     <ThemePicker />
                     <LanguageSwitcher />
-                    <AlertToastSetting />
                   </section>
                 )}
                 {section === 'tabs' && tabs}

@@ -379,6 +379,7 @@
   "settings": {
     "title": "Settings",
     "general": "General",
+    "other": "Other",
     "nav": "Settings sections",
     "close": "Close settings",
     "unsavedTitle": "Unsaved changes",

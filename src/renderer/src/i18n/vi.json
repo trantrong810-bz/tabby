@@ -379,6 +379,7 @@
   "settings": {
     "title": "Cài đặt",
     "general": "Chung",
+    "other": "Khác",
     "nav": "Mục cài đặt",
     "close": "Đóng cài đặt",
     "unsavedTitle": "Có thay đổi chưa lưu",
