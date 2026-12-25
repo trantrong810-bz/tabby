@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.65.0 — 2026-12-26
+
+- Quản lý tài khoản: cột "Video" đổi thành "Video hôm nay", ghi số video và tổng độ dài (ví dụ 2 / 0:06); rê chuột vào tiêu đề để xem giải thích
+- Cột Hạn mức ghi phần đã dùng của tuần và số token bổ sung còn lại; trỏ vào dòng Bổ sung để xem cả hai số
+- Sửa lỗi "Không đọc được khung chat" với tài khoản Muse đang hiện tiếng Việt
+
 ## 0.64.0 — 2026-12-25
 
 - Mọi nơi hiện tên proxy đều có chấm trạng thái đứng trước: xanh là hoạt động, đỏ là không kết nối được, xám là chưa kiểm tra. Rê chuột vào chấm ở bảng tài khoản để xem chữ
