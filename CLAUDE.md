@@ -54,6 +54,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-25: **hộp Thêm tài khoản mới, nút mắt ở ô mật khẩu, tên gợi nhớ tự điền** (0.59.0, `docs/plans/hop-them-tai-khoan.md`): `PasswordInput` cho mọi ô mật khẩu, `IconSelect` cho mọi ô chọn loại và proxy; tên con vật ở `src/main/animal-names.ts`, tên đã điền ở bảng `used_nicknames` (migration 20), không dùng lại.
 - 2026-12-25: **chuông thông báo** (0.60.0, `docs/plans/chuong-thong-bao.md`): `NotificationPanel`, `NotificationsScreen`; bảng `activity` và `accounts.created_at`, `edited_at` (migration 21); `src/main/activity-recorder.ts` ghi ai làm (IPC là người dùng, tool MCP là AI; việc app tự làm không ghi), `src/main/activity-log.ts` lưu; tool `list_activity` (tổng 65).
 - 2026-12-25: **cảnh báo "Cần xử lý"** (0.61.0, `docs/plans/canh-bao.md`): proxy lỗi (`src/main/proxy-monitor.ts`), proxy hết hạn (`proxies.expires_on`), tài khoản Facebook, Gmail, YouTube bị đăng xuất (`src/main/sign-ins.ts`), ghép ở `src/main/alerts.ts`, bảng `alerts` và `sign_ins` (migration 22), thông báo Windows; tool `list_alerts` (tổng 66).
+- 2026-12-25: **Cài đặt không còn nút Lưu** (0.62.0, `docs/plans/cai-dat-luu-ngay.md`): sửa là lưu luôn, Esc ở ô nhập trả lại giá trị cũ.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
