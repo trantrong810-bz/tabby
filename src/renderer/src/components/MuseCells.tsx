@@ -180,6 +180,7 @@ export function MuseVideosCell({ usage, now = new Date() }: MuseCellProps) {
     if (usage.chatsError === 'offline') errorText = t('muse.offline')
     else if (usage.chatsError === 'signedOut') errorText = t('muse.signedOutShort')
     else if (usage.chatsError === 'unreadable') errorText = t('muse.chatsUnread')
+    else if (usage.chatsError === 'partial') errorText = t('muse.chatsPartial')
   }
 
   return (

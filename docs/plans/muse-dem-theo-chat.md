@@ -22,7 +22,7 @@ Chủ dự án bàn và chốt 2026-12-25, nhắn "Làm đi". Một PR, có ản
 - `[role=log]`: con trực tiếp là mốc giờ (không có `data-message-id`; hôm nay chỉ ghi `5:18 PM`, ngày khác `Dec 24, 8:12 PM`) và tin nhắn (có `data-message-id`). Mốc giờ theo nhóm tin, không theo từng tin.
 - Chữ của tin: người dùng bắt đầu bằng `You:`; Muse không có tiền tố. Tin ở xa bị thu gọn: `User message: …`, `Assistant message: …`; video thu gọn chỉ còn tên, cuộn tới mới hiện nút `Open animated video <file>`. Một tin có thể có 2 video.
 - Trang chỉ tải khoảng 40 tin cuối, cuộn lên mới tải thêm.
-- Danh sách chat: nút tên có `open chat and side chats`; mỗi chat là `button[data-testid*="thread"]`, đầu tiên là Main chat. **Không có giờ cập nhật**. Bấm chat phụ thì địa chỉ là `/thread/<uuid>`.
+- Danh sách chat: nút tên có `open chat and side chats`; mỗi chat là `div role=button` có `data-testid*="thread"` (sửa sau 0.63.0, trước ghi nhầm là `button`), đầu tiên là Main chat. Trang rộng (cả trang ẩn 1280 px) có thể ghim sẵn danh sách bên trái: không có nút mở, lúc đầu là khung xám. Tài khoản chưa có chat phụ thì danh sách chỉ có nút `New side chat`, không có cả dòng Main chat. **Không có giờ cập nhật**. Bấm chat phụ thì địa chỉ là `/thread/<uuid>`.
 - Câu hỏi có lựa chọn: `[[hatch_widget:…]]` khi thu gọn.
 
 Vì danh sách không có giờ nên phải mở từng chat: đọc nhanh (mỗi 5 phút) dừng sau 2 chat phụ liền nhau không có gì mới; đọc kỹ (mở app, bấm đọc lại, AI gọi) dừng sau 3 chat phụ liền nhau không có tin hôm nay. Không dừng ngay ở chat đầu tiên vì chưa chắc Muse xếp theo tin mới nhất hay theo ngày tạo.

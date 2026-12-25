@@ -1179,6 +1179,7 @@
     "signedOut": "Hết đăng nhập",
     "updated": "cập nhật {{time}}",
     "chatsUnread": "Không đọc được khung chat",
+    "chatsPartial": "Chưa đủ chat phụ",
     "videosHint": "Video Muse gửi trong mọi khung chat từ 0 giờ hôm nay, kể cả video Muse tự gửi.",
     "requests_one": "{{count}} yêu cầu",
     "requests_other": "{{count}} yêu cầu",

@@ -169,13 +169,13 @@ export class MuseStore {
   }
 
   saveChatsRead(accountId: number, error: MuseReadError | null): void {
-    if (error === null) {
+    if (error === null || error === 'partial') {
       this.db
         .prepare(
-          `INSERT INTO muse_chat_reads (account_id, read_at, error) VALUES (?, ?, NULL)
-           ON CONFLICT(account_id) DO UPDATE SET read_at = excluded.read_at, error = NULL`,
+          `INSERT INTO muse_chat_reads (account_id, read_at, error) VALUES (?, ?, ?)
+           ON CONFLICT(account_id) DO UPDATE SET read_at = excluded.read_at, error = excluded.error`,
         )
-        .run(accountId, this.now().toISOString())
+        .run(accountId, this.now().toISOString(), error)
       return
     }
     this.db

@@ -149,6 +149,13 @@ describe('MuseVideosCell', () => {
       'Không đọc được khung chat',
     )
   })
+  it('shows a new count that misses side chats, and says so', async () => {
+    const root = await show(
+      <MuseVideosCell usage={museUsage({ chatsError: 'partial' })} now={now} />,
+    )
+    expect(root.textContent).toBe('12 video hôm naycập nhật 14:30Chưa đủ chat phụ')
+    expect(root.querySelector('.muse-old')).toBeNull()
+  })
 })
 
 describe('MuseTasksCell', () => {

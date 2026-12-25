@@ -47,6 +47,10 @@ function setup(opts: {
   elements?: PageElement[]
   menu?: boolean
   noList?: boolean
+  /** Danh sách ghim sẵn, không có nút mở; hiện các chat sau ngần này lần hỏi. */
+  docked?: number
+  /** Danh sách mở ra chỉ có nút New side chat. */
+  noSideChats?: boolean
   brokenRow?: number
   url?: string
   load?: (url: string) => Promise<void>
@@ -55,7 +59,8 @@ function setup(opts: {
   const chats = opts.chats ?? [[]]
   const clicked: string[] = []
   let at = 0
-  let list = false
+  let list = opts.docked !== undefined
+  let asked = 0
   let settings: 'closed' | 'menu' | 'open' = 'closed'
   const size = chats.map(() => opts.loaded ?? 1000)
   const open = new Set<string>()
@@ -92,13 +97,16 @@ function setup(opts: {
       }
       if (code.includes('__tabbyRefs = ')) {
         const elements = code.includes('data-testid')
-          ? list
+          ? list && !opts.noSideChats && asked++ >= (opts.docked ?? 0)
             ? chats.map((_c, i) => el(100 + i, 'button', i === 0 ? 'Main chat' : `Chat ${i}`))
             : []
           : (opts.elements ?? [
               el(1, 'button', 'Settings'),
               ...(settings === 'menu' ? [el(2, 'menuitem', 'Settings Ctrl+,')] : []),
-              ...(opts.noList ? [] : [el(3, 'button', 'Chats Open chat and side chats')]),
+              ...(list && opts.noSideChats ? [el(4, 'button', 'New side chat')] : []),
+              ...(opts.noList || opts.docked !== undefined
+                ? []
+                : [el(3, 'button', 'Chats Open chat and side chats')]),
             ])
         return Promise.resolve({ url: '', title: '', total: elements.length, elements })
       }
@@ -120,7 +128,7 @@ function setup(opts: {
         if (ref === 3) list = true
         if (ref >= 100 && ref - 100 !== opts.brokenRow) {
           at = ref - 100
-          list = false
+          list = opts.docked !== undefined
         }
         return Promise.resolve({})
       },
@@ -292,6 +300,25 @@ describe('MuseReader: chats', () => {
       ['c3', 0],
     ])
     expect(r?.incomplete).toBe(false)
+  })
+
+  it('waits for a docked list that is still loading, without any button to open it', async () => {
+    const s = setup({ chats: [today('m'), today('a')], docked: 15 })
+    expect(await read(s)).toMatchObject({
+      incomplete: false,
+      chats: [{ id: 'main' }, { id: 'c1' }],
+    })
+    expect(s.clicked).toEqual(['101'])
+  })
+
+  it('an account without side chats is read completely', async () => {
+    for (const docked of [undefined, 0]) {
+      const s = setup({ chats: [today('m')], noSideChats: true, docked })
+      expect(await read(s)).toMatchObject({ incomplete: false, chats: [{ id: 'main' }] })
+      expect(s.clicked).toEqual(docked === undefined ? ['3'] : [])
+    }
+    const lone = setup({ chats: [today('m')], docked: 2 })
+    expect(await read(lone)).toMatchObject({ incomplete: false, chats: [{ id: 'main' }] })
   })
 
   it('messages it already knows are no news, except when reading thoroughly', async () => {

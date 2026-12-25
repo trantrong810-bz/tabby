@@ -1179,6 +1179,7 @@
     "signedOut": "Signed out",
     "updated": "updated {{time}}",
     "chatsUnread": "Could not read the chats",
+    "chatsPartial": "Some side chats missing",
     "videosHint": "Videos Muse sent in any chat since midnight, including ones it sent by itself.",
     "requests_one": "{{count}} request",
     "requests_other": "{{count}} requests",

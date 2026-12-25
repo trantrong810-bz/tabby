@@ -55,7 +55,7 @@ Tabby đọc ở trang ẩn dùng đúng phiên và proxy của tài khoản, t�
 - **Đang xem hoặc đang chạy**: đọc lại Video, Tác vụ mỗi 5 phút, hạn mức mỗi 30 phút.
 - **Bấm tay**: chuột phải › **Đọc lại “Video” và “Tác vụ”**, hoặc **Đọc lại hạn mức**.
 
-Danh sách chat của Muse không ghi giờ, nên Tabby mở từng chat phụ từ trên xuống và dừng khi gặp vài chat liền nhau không có gì mới; chat nằm sâu bên dưới có thể bị sót. Lần đọc hỏng thì thử lại sau 2 phút, tối đa 3 lần, giữ số cũ và ghi rõ.
+Danh sách chat của Muse không ghi giờ, nên Tabby mở từng chat phụ từ trên xuống và dừng khi gặp vài chat liền nhau không có gì mới; chat nằm sâu bên dưới có thể bị sót. Đọc được Main chat mà hỏng ở chat phụ thì cột vẫn hiện số và ghi "Chưa đủ chat phụ". Lần đọc hỏng thì thử lại sau 2 phút, tối đa 3 lần, giữ số cũ và ghi rõ.
 
 ## Giới hạn và an toàn
 
