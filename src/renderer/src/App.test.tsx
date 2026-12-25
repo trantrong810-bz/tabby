@@ -127,7 +127,6 @@ describe('App', () => {
     )
     await user.click(await screen.findByRole('button', { name: 'Cài đặt' }))
     await user.selectOptions(screen.getByLabelText('Ngôn ngữ'), 'en')
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByRole('heading', { name: 'Browsers' })).toBeTruthy()
   })
 
@@ -546,7 +545,7 @@ describe('App', () => {
     expect(screen.queryByRole('heading', { name: 'Nhập mã PIN' })).toBeNull()
   })
 
-  it('closes the settings dialog with Esc or a click on the backdrop', async () => {
+  it('closes the settings dialog with Esc but not with a click on the backdrop', async () => {
     window.api = createMockApi()
     const i18n = await initI18n()
     const user = userEvent.setup()
@@ -562,10 +561,6 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
     fireEvent.click(screen.getByRole('dialog', { name: 'Cài đặt' }))
-    expect(screen.queryByRole('dialog', { name: 'Cài đặt' })).toBeNull()
-
-    await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
-    fireEvent.click(screen.getByRole('heading', { name: 'Chung' }))
     expect(screen.getByRole('dialog', { name: 'Cài đặt' })).toBeTruthy()
   })
 

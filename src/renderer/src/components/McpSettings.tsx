@@ -3,9 +3,6 @@ import { useTranslation } from 'react-i18next'
 import type { McpStatus } from '../../../shared/types'
 import { MASKED_TOKEN, MCP_AGENTS, mcpSnippets, type McpAgent } from '../mcp-snippets'
 import { CodeBlock } from './CodeBlock'
-import { useFocusInvalid } from '../hooks/useFocusInvalid'
-import { useSettingsDirty } from './SettingsDirty'
-import { SettingsFooter } from './SettingsFooter'
 import { Tabs } from './Tabs'
 import { ChevronRightIcon } from './icons'
 
@@ -28,8 +25,8 @@ function parsePort(value: string): number | null {
 
 /**
  * Tab "Cài đặt MCP cho Claude và AI agent": bật server, cổng, lệnh kết nối; mã truy cập gập trong mục
- * "Nâng cao". Ô "Bật MCP server" và ô Cổng lưu cùng lúc bằng một nút Lưu ở chân hộp Cài đặt (rà soát
- * UI 2026-12-21, mục 11B); các nút khác (chép, hiện mã, tạo mã mới) làm ngay.
+ * "Nâng cao". Ô "Bật MCP server" lưu ngay; ô Cổng lưu khi rời ô hoặc bấm Enter. Các nút khác làm
+ * ngay, không còn nút Lưu ở chân hộp Cài đặt.
  */
 export function McpSettings({
   status,
@@ -40,27 +37,28 @@ export function McpSettings({
 }: McpSettingsProps) {
   const { t } = useTranslation()
   const [portText, setPortText] = useState(String(status.port))
-  const [enabled, setEnabled] = useState(status.enabled)
   const [portError, setPortError] = useState(false)
   const [showToken, setShowToken] = useState(false)
   const [agent, setAgent] = useState<McpAgent>('claudeCode')
+  const lastSentPort = useRef<number | null>(null)
 
-  const formRef = useRef<HTMLFormElement>(null)
-  const armFocusInvalid = useFocusInvalid(formRef)
-  useSettingsDirty(enabled !== status.enabled || portText.trim() !== String(status.port))
-
-  const save = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault()
+  const commitPort = (): void => {
     const port = parsePort(portText)
     if (port === null) {
       setPortError(true)
-      armFocusInvalid()
       return
     }
     setPortError(false)
-    if (enabled !== status.enabled) onSetEnabled(enabled)
-    if (port !== status.port) onSetPort(port)
+    if (port === status.port || port === lastSentPort.current) return
+    lastSentPort.current = port
+    onSetPort(port)
   }
+
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    commitPort()
+  }
+
   const snippets = mcpSnippets(status.bridge)
   const agentLabel = (a: McpAgent): string => t(`mcp.agents.${a}`)
 
@@ -72,18 +70,12 @@ export function McpSettings({
 
   return (
     <section className="mcp-settings">
-      <form
-        ref={formRef}
-        id="mcp-settings-form"
-        className="mcp-settings-form"
-        noValidate
-        onSubmit={save}
-      >
+      <form className="mcp-settings-form" noValidate onSubmit={submit}>
         <label>
           <input
             type="checkbox"
-            checked={enabled}
-            onChange={(event) => setEnabled(event.target.checked)}
+            checked={status.enabled}
+            onChange={(event) => onSetEnabled(event.target.checked)}
           />
           <span>{t('mcp.enable')}</span>
         </label>
@@ -102,7 +94,19 @@ export function McpSettings({
             value={portText}
             aria-invalid={portError || undefined}
             aria-describedby={portError ? 'mcp-port-error' : undefined}
-            onChange={(event) => setPortText(event.target.value)}
+            onChange={(event) => {
+              lastSentPort.current = null
+              setPortText(event.target.value)
+            }}
+            onBlur={commitPort}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+              if (portText === String(status.port)) return
+              event.preventDefault()
+              event.stopPropagation()
+              setPortText(String(status.port))
+              setPortError(false)
+            }}
           />
           {portError && (
             <p id="mcp-port-error" className="field-error" role="alert">
@@ -111,11 +115,6 @@ export function McpSettings({
           )}
         </div>
       </form>
-      <SettingsFooter>
-        <button type="submit" form="mcp-settings-form" className="btn btn-primary">
-          {t('common.save')}
-        </button>
-      </SettingsFooter>
 
       <h3>{t('mcp.connect')}</h3>
       <Tabs

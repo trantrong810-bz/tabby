@@ -35,7 +35,7 @@ describe('LanguageSwitcher', () => {
     expect(select.options).toHaveLength(2)
   })
 
-  it('switches to english on "Lưu" and persists the choice', async () => {
+  it('switches to english at once and persists the choice', async () => {
     const i18n = await initI18n()
     const user = userEvent.setup()
     render(
@@ -45,8 +45,6 @@ describe('LanguageSwitcher', () => {
     )
     const select = screen.getByLabelText<HTMLSelectElement>('Ngôn ngữ')
     await user.selectOptions(select, 'en')
-    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).not.toBe('en')
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => {
       expect(screen.getByLabelText('Language')).toBeTruthy()
       expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en')

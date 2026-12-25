@@ -90,6 +90,16 @@ describe('McpScope', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
   })
 
+  it('Escape puts the saved notes back', async () => {
+    const { user, onSetTypeAiNotes } = await setup([{ ...MUSE, mcpEnabled: true }])
+    await user.click(screen.getByRole('button', { name: 'Ghi chú cho AI: muse' }))
+    const text = screen.getByRole<HTMLTextAreaElement>('textbox')
+    await user.type(text, ' Thêm{Escape}')
+    expect(text.value).toBe('Chờ thẻ video.')
+    await user.tab()
+    expect(onSetTypeAiNotes).not.toHaveBeenCalled()
+  })
+
   it('does not pull the cursor back after the saved notes come back from the app', async () => {
     const { user, reload } = await setup([FB])
     await user.click(screen.getByRole('button', { name: 'Ghi chú cho AI: Facebook' }))

@@ -203,7 +203,6 @@
     "stopped": "Đang tắt",
     "error": "Không chạy được: {{error}}",
     "port": "Cổng",
-    "savePort": "Đổi cổng",
     "token": "Mã truy cập",
     "showToken": "Hiện mã",
     "hideToken": "Ẩn mã",
@@ -381,11 +380,7 @@
     "general": "Chung",
     "other": "Khác",
     "nav": "Mục cài đặt",
-    "close": "Đóng cài đặt",
-    "unsavedTitle": "Có thay đổi chưa lưu",
-    "unsavedMessage": "Bạn đã sửa cài đặt ở mục này nhưng chưa bấm Lưu. Bỏ các thay đổi đó?",
-    "discard": "Bỏ thay đổi",
-    "stay": "Ở lại"
+    "close": "Đóng cài đặt"
   },
   "selection": {
     "label": "Trình duyệt đang chọn",
@@ -443,7 +438,6 @@
     "ramCapHint": "Từ 10 đến 90. Vượt trần thì đóng tab lâu không dùng nhất. Máy này: {{mb}}.",
     "rotation": "Luân phiên mỗi (phút)",
     "rotationHint": "Từ 1 đến 60. Khi riêng các tài khoản luôn chạy đã vượt trần RAM, app lần lượt mở từng tài khoản đang chờ để nhận tin, rồi đóng tài khoản đã chạy lâu nhất.",
-    "save": "Lưu",
     "saved": "Đã lưu",
     "loading": "Đang tải…",
     "errors": {

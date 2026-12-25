@@ -33,16 +33,15 @@ async function setup(s: Partial<McpStatus> = {}) {
 }
 
 describe('McpSettings', () => {
-  it('shows the switch and the running state, and saves the switch only on "Lưu"', async () => {
+  it('shows the switch and the running state, and saves the switch at once', async () => {
     const { user, onSetEnabled, onSetPort } = await setup()
     expect(screen.getByText('Đang chạy ở http://127.0.0.1:47821/mcp')).toBeTruthy()
     const toggle = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Bật MCP server' })
     expect(toggle.checked).toBe(true)
     await user.click(toggle)
-    expect(onSetEnabled).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(onSetEnabled).toHaveBeenCalledWith(false)
     expect(onSetPort).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull()
   })
 
   it('shows off and error states', async () => {
@@ -55,20 +54,22 @@ describe('McpSettings', () => {
     expect(screen.getByText('Không chạy được: port 47821 is in use')).toBeTruthy()
   })
 
-  it('changes the port only to a valid new port, with the one "Lưu" button', async () => {
+  it('changes the port only to a valid new port, when leaving the field', async () => {
     const { user, onSetPort } = await setup()
     expect(screen.queryByRole('button', { name: 'Đổi cổng' })).toBeNull()
     const input = screen.getByLabelText('Cổng')
-    const save = screen.getByRole<HTMLButtonElement>('button', { name: 'Lưu' })
     await user.clear(input)
     await user.type(input, '80')
-    await user.click(save)
+    await user.tab()
     expect(screen.getByRole('alert').textContent).toBe('Cổng là số từ 1024 đến 65535.')
     expect(onSetPort).not.toHaveBeenCalled()
     await user.clear(input)
-    await user.type(input, '50000')
-    await user.click(save)
+    await user.type(input, '50000{Enter}')
     expect(onSetPort).toHaveBeenCalledWith(50000)
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(input)
+    await user.tab()
+    expect(onSetPort).toHaveBeenCalledTimes(1)
   })
 
   it('keeps the token in a collapsed "Nâng cao" section', async () => {
@@ -112,5 +113,18 @@ describe('McpSettings', () => {
     expect(screen.getByRole('figure', { name: 'Grok' }).textContent).toContain('grok mcp add tabby')
     for (const call of onCopy.mock.calls) expect(String(call[0])).not.toContain('SECRET-TOKEN')
     expect(screen.getByText(/bản web không nối được/)).toBeTruthy()
+  })
+
+  it('Escape puts the saved port back', async () => {
+    const { user, onSetPort } = await setup()
+    const input = screen.getByLabelText<HTMLInputElement>('Cổng')
+    await user.clear(input)
+    await user.type(input, '80{Enter}')
+    expect(screen.getByRole('alert')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(input.value).toBe('47821')
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.tab()
+    expect(onSetPort).not.toHaveBeenCalled()
   })
 })

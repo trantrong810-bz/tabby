@@ -203,7 +203,6 @@
     "stopped": "Off",
     "error": "Could not start: {{error}}",
     "port": "Port",
-    "savePort": "Change port",
     "token": "Access token",
     "showToken": "Show token",
     "hideToken": "Hide token",
@@ -381,11 +380,7 @@
     "general": "General",
     "other": "Other",
     "nav": "Settings sections",
-    "close": "Close settings",
-    "unsavedTitle": "Unsaved changes",
-    "unsavedMessage": "You changed settings here but did not click Save. Discard those changes?",
-    "discard": "Discard changes",
-    "stay": "Stay"
+    "close": "Close settings"
   },
   "selection": {
     "label": "Selected browsers",
@@ -443,7 +438,6 @@
     "ramCapHint": "From 10 to 90. Above the limit, the least recently used tabs close first. This PC: {{mb}}.",
     "rotation": "Rotate every (minutes)",
     "rotationHint": "From 1 to 60. When always-on accounts alone go over the RAM limit, the app opens each waiting account in turn to receive messages, then closes the one that has run longest.",
-    "save": "Save",
     "saved": "Saved",
     "loading": "Loading…",
     "errors": {
