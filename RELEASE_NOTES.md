@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.61.0 — 2026-12-25
+
+- Chuông thông báo có thêm nhóm “Cần xử lý” ở trên cùng: proxy bị lỗi, proxy sắp hết hạn, tài khoản Facebook, Gmail, YouTube bị đăng xuất; bấm vào để tới đúng chỗ, xử lý xong thì cảnh báo tự mất
+- Tabby tự kiểm tra proxy của các tài khoản đang mở 15 phút một lần, không cần bấm Kiểm tra
+- Quản lý proxy có thêm cột Hết hạn: nhập ngày hết hạn để được báo trước 3 ngày và 1 ngày
+- Có thông báo Windows khi có việc cần xử lý, kể cả khi cửa sổ Tabby đang thu nhỏ; tắt được ở Cài đặt › Chung
+
 ## 0.60.0 — 2026-12-25
 
 - Thêm chuông thông báo ở cột trái: xem ngay ai (bạn hay AI) đã thêm, sửa, xóa tài khoản, proxy, cookie nào, số đỏ cho biết AI vừa làm bao nhiêu việc mới
