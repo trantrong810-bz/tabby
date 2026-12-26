@@ -42,6 +42,7 @@ const PROTECTED = [
   'src/main/proxy-error-page.ts',
   'src/main/google-signin.ts',
   'src/main/lock-snapshot.ts',
+  'src/main/page-mirror.ts',
   'src/main/lock-overlay.ts',
   'src/main/type-icons.ts',
   'src/main/type-icons-setup.ts',

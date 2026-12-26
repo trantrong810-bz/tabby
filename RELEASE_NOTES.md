@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.67.1 — 2026-12-27
+
+- Mở bảng chọn tài khoản, proxy, cookie hay hộp thoại bất kỳ, trang web phía sau vẫn hiện và chạy tiếp, không còn bị trắng
+- Bảng lọc ở thanh bên có nền đặc, đọc rõ mọi lựa chọn ở cả ba giao diện
+
 ## 0.67.0 — 2026-12-26
 
 - Tabby có biểu tượng mới: đuôi mèo trắng cuộn trong hình tròn xanh, cùng tông màu với giao diện

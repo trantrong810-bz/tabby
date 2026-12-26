@@ -172,6 +172,15 @@ describe('TabManager', () => {
     expect(tabs.visiblePage()).toBeNull()
   })
 
+  it('still knows the page being viewed while a dialog covers it', () => {
+    const { tabs, views } = setup()
+    expect(tabs.activeWebContents()).toBeNull()
+    tabs.open(1)
+    tabs.setArea({ x: 264, y: 44, width: 800, height: 600 })
+    tabs.setArea(null)
+    expect(tabs.activeWebContents()).toBe(views[0]!.webContents)
+  })
+
   it('captures hidden tabs too and tells the shooter whether the tab is hidden', async () => {
     const { tabs, views } = setup()
     tabs.open(1)

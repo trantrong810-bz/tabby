@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.67.1 — 2026-12-27
+
+Release: urgent
+
+### Developer
+
+- `TabArea` mirrors the active page through `getDisplayMedia` while a popup or dialog covers it; the page view is hidden once the first frame is drawn (300 ms fallback)
+- New `src/main/page-mirror.ts` answers the display media request: main shell frame only, active page only, video only
+- `.filter-panel` joins the popups that get card colours on the gradient; a style check guards the lists
+- New e2e `scripts/e2e/trang-phia-sau.mjs`
+
+### Commits
+
+#### Fixes
+
+- 30b1fb8 fix(ui): keep the page live behind popups and make the filter panel opaque
+
 ## 0.67.0 — 2026-12-26
 
 ### Developer
