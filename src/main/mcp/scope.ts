@@ -18,7 +18,7 @@ import type {
 } from '../../shared/types'
 import { validateSecretsPatch } from '../../shared/validation'
 import { usernameHider } from '../hide-usernames'
-import type { DownloadsController, ProxiesController } from '../ipc'
+import type { AppBehaviorController, DownloadsController, ProxiesController } from '../ipc'
 import type { MuseWatcher } from '../muse-watcher'
 import type { PageControl } from '../page-control'
 import type { ThemeController } from '../theme'
@@ -49,6 +49,8 @@ export interface ManageDeps {
   }
   theme: Pick<ThemeController, 'state' | 'set'>
   app(): { version: string; update: unknown }
+  /** Thu xuống khay, tự chạy cùng Windows. */
+  background: AppBehaviorController
   /** Theo dõi tài khoản Muse (main/muse-watcher.ts). */
   muse: Pick<MuseWatcher, 'list' | 'readNow'>
 }

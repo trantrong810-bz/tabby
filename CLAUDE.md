@@ -61,6 +61,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-26: **phím tắt lùi, tiến, tải lại, trang chủ, chọn tab** (`docs/plans/phim-tat-dieu-huong.md`): Alt+←/→, F5, Ctrl+R, Ctrl+Shift+R, Alt+Home, Ctrl+1…9, cùng đường `pageShortcut` với đợt 1; `reload_tab` có `ignore_cache`.
 - 2026-12-26: **icon mới** (đuôi mèo cuộn trong hình tròn xanh): bản vẽ gốc `docs/design/icon/icon.svg`, xuất ra `build/icon.ico` và `build/icon.png`.
 - 2026-12-27: **trang phía sau vẫn chạy khi mở bảng chọn, hộp thoại** (`docs/plans/trang-phia-sau.md`): `TabArea` chiếu trực tiếp trang đang xem, `src/main/page-mirror.ts` giới hạn ai xem được; bảng lọc thanh bên nền đặc.
+- 2026-12-27: **khay hệ thống, tự chạy cùng Windows** (`docs/plans/khay-he-thong.md`): X thu xuống khay (`BackgroundMode` ở `src/main/tray.ts`, `win.on('close')` ở `index.ts`), Windows tự mở app bằng cờ `--startup` thì không bật cửa sổ; tool `update_app_settings` (tổng 66).
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn

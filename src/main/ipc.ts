@@ -44,6 +44,7 @@ import {
   validateUsernameAttempt,
   validateAccountLifecyclePatch,
   validateTabLifecycleSettings,
+  validateAppBehaviorPatch,
   validateBulkAccountPatch,
   validateAccountColumns,
   ValidationError,
@@ -60,6 +61,8 @@ import type {
   CookieKey,
   CookieRecord,
   TabLifecycleSettings,
+  AppBehavior,
+  AppBehaviorPatch,
 } from '../shared/types'
 import type { ActivityPage, ActivityQuery } from '../shared/activity'
 import type { AlertKind, AlertsPage } from '../shared/alerts'
@@ -184,6 +187,12 @@ export interface AlertsController {
   /** Có hiện thông báo Windows không. */
   toasts(): boolean
   setToasts(enabled: boolean): boolean
+}
+
+/** Thu xuống khay, tự chạy cùng Windows (main/tray.ts). */
+export interface AppBehaviorController {
+  behavior(): AppBehavior
+  set(patch: AppBehaviorPatch): AppBehavior
 }
 
 /** Đo RAM: lần đo mới nhất và xuất CSV (main tự mở hộp thoại lưu). */
@@ -409,6 +418,7 @@ export function registerIpc(
   pageKeys: PageKeysController,
   activity: ActivityController,
   alerts: AlertsController,
+  background: AppBehaviorController,
 ): void {
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
@@ -494,6 +504,8 @@ export function registerIpc(
   handle(IPC.alertsDismiss, (kind, id) => alerts.dismiss(validateAlertKind(kind), validateId(id)))
   handle(IPC.alertsToastGet, () => alerts.toasts())
   handle(IPC.alertsToastSet, (enabled) => alerts.setToasts(validateBoolean(enabled)))
+  handle(IPC.appBehaviorGet, () => background.behavior())
+  handle(IPC.appBehaviorSet, (patch) => background.set(validateAppBehaviorPatch(patch)))
   handle(IPC.museList, () => muse.list())
   handle(IPC.museRead, (ids, part) => muse.request(validateIdList(ids), [validateMusePart(part)]))
   handle(IPC.accountsCopyCookies, (id, format) =>

@@ -1355,5 +1355,13 @@
     "label": "Show Windows notifications",
     "hint": "When a proxy is down or about to expire, and when a Facebook, Gmail or YouTube account is signed out.",
     "error": "Could not save the notification setting. Try again."
+  },
+  "background": {
+    "closeToTray": "Close button hides Tabby in the system tray",
+    "closeToTrayHint": "Your accounts keep receiving messages. To quit, right-click the Tabby icon in the tray and choose Quit.",
+    "startup": "Start with Windows",
+    "startupHint": "Tabby starts in the tray, without opening its window.",
+    "startupUnavailable": "Only available in the installed app.",
+    "error": "Could not save the setting. Try again."
   }
 }

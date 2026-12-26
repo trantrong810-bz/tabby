@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.68.0 — 2026-12-27
+
+- Bấm X thì Tabby thu xuống khay hệ thống (góc phải thanh tác vụ), các tài khoản vẫn chạy và nhận tin nhắn. Muốn thoát hẳn, bấm chuột phải vào icon Tabby ở khay rồi chọn Thoát.
+- Có thể cho Tabby tự chạy khi bật máy: bật "Tự chạy cùng Windows" ở Cài đặt › Chung. Tabby sẽ chờ ở khay, không bật cửa sổ, và tự mở các tài khoản "Luôn chạy".
+- Muốn nút X tắt hẳn Tabby như trước thì bỏ tick "Bấm X thì thu xuống khay hệ thống" ở Cài đặt › Chung.
+
 ## 0.67.1 — 2026-12-27
 
 - Mở bảng chọn tài khoản, proxy, cookie hay hộp thoại bất kỳ, trang web phía sau vẫn hiện và chạy tiếp, không còn bị trắng

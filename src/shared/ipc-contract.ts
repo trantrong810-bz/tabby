@@ -4,6 +4,8 @@ import type { AlertKind, AlertsPage } from './alerts'
 import type {
   AiActivitySnapshot,
   AiOverlayPart,
+  AppBehavior,
+  AppBehaviorPatch,
   Account,
   AccountColumnKey,
   AccountImportCookie,
@@ -79,6 +81,9 @@ export const IPC = {
   alertsDismiss: 'alerts:dismiss',
   alertsToastGet: 'alerts:toastGet',
   alertsToastSet: 'alerts:toastSet',
+  /** Thu xuống khay, tự chạy cùng Windows. */
+  appBehaviorGet: 'app:behaviorGet',
+  appBehaviorSet: 'app:behaviorSet',
   /** Main tự chép cookie vào clipboard (không tự xóa). */
   accountsCopyCookies: 'accounts:copyCookies',
   /** Như trên, lưu ra file. */
@@ -404,6 +409,9 @@ export type AccApi = {
   /** Có hiện thông báo Windows cho cảnh báo không. */
   getAlertToasts: () => Promise<boolean>
   setAlertToasts: (enabled: boolean) => Promise<boolean>
+  /** Thu xuống khay khi bấm X, tự chạy cùng Windows. */
+  getAppBehavior: () => Promise<AppBehavior>
+  setAppBehavior: (patch: AppBehaviorPatch) => Promise<AppBehavior>
   listMuseUsage: () => Promise<MuseUsage[]>
   /** Đọc lại hạn mức, hoặc các khung chat (chạy nền); kết quả tới qua `onMuseUsage`. */
   readMuseUsage: (accountIds: number[], part: MusePart) => Promise<void>

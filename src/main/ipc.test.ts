@@ -220,6 +220,10 @@ function setup() {
     toasts: vi.fn(() => true),
     setToasts: vi.fn(() => false),
   }
+  const background = {
+    behavior: vi.fn(() => ({ closeToTray: true, startWithWindows: false })),
+    set: vi.fn(() => ({ closeToTray: false, startWithWindows: false })),
+  }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
     repo,
@@ -246,12 +250,14 @@ function setup() {
     pageKeys,
     activity,
     alerts,
+    background,
   )
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
   return {
     activity,
     alerts,
+    background,
     handlers,
     repo,
     tabs,
@@ -1135,5 +1141,17 @@ describe('page shortcuts and find in page', () => {
     expect(() => call(IPC.alertsDismiss, 'app://ok', 'signedOut', '4')).toThrow()
     expect(() => call(IPC.alertsToastSet, 'app://ok', 'yes')).toThrow()
     expect(() => call(IPC.alertsList, 'https://evil.example')).toThrow()
+  })
+  it('background: checked patch, own app only', () => {
+    const { background, call } = setup()
+    expect(call(IPC.appBehaviorGet, 'app://ok')).toEqual({
+      closeToTray: true,
+      startWithWindows: false,
+    })
+    call(IPC.appBehaviorSet, 'app://ok', { closeToTray: false })
+    expect(background.set).toHaveBeenCalledWith({ closeToTray: false })
+    expect(() => call(IPC.appBehaviorSet, 'app://ok', { closeToTray: 1 })).toThrow()
+    expect(() => call(IPC.appBehaviorSet, 'app://ok', { path: 'x' })).toThrow()
+    expect(() => call(IPC.appBehaviorSet, 'https://evil.example', {})).toThrow()
   })
 })

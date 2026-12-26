@@ -10,6 +10,7 @@ import type {
   ProxyInput,
   ProxyServer,
   TabLifecycleSettings,
+  AppBehaviorPatch,
 } from '../../shared/types'
 import { resolveTheme, type ThemeChoice } from '../../shared/theme'
 import { openDatabase } from '../db'
@@ -168,6 +169,14 @@ function setup(answer: ApprovalResult = 'allowed') {
       set: vi.fn((choice: ThemeChoice) => ({ choice, theme: resolveTheme(choice, false) })),
     },
     app: () => ({ version: '1.2.3', update: null }),
+    background: {
+      behavior: () => ({ closeToTray: true, startWithWindows: false }),
+      set: vi.fn((patch: AppBehaviorPatch) => ({
+        closeToTray: true,
+        startWithWindows: false,
+        ...patch,
+      })),
+    },
     muse: {
       list: vi.fn(() => [museUsage(m1.id)]),
       readNow: vi.fn((id: number) => Promise.resolve(museUsage(id))),
@@ -1167,7 +1176,21 @@ describe('MCP management tools', () => {
       shown: 'light',
     })
     expect(manage.theme.set).toHaveBeenCalledWith('light')
-    expect((await run('get_app_info')).json()).toEqual({ version: '1.2.3', update: null })
+    expect((await run('get_app_info')).json()).toEqual({
+      version: '1.2.3',
+      update: null,
+      close_to_tray: true,
+      start_with_windows: false,
+    })
+  })
+
+  it('background: changes only what was asked', async () => {
+    const { run, manage } = setup()
+    expect((await run('update_app_settings', { start_with_windows: true })).json()).toEqual({
+      close_to_tray: true,
+      start_with_windows: true,
+    })
+    expect(manage.background.set).toHaveBeenCalledWith({ startWithWindows: true })
   })
 })
 

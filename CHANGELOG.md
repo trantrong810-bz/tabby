@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.68.0 — 2026-12-27
+
+### Developer
+
+- Add a tray icon and `BackgroundMode` (`src/main/tray.ts`): closing the window hides it unless the app is really quitting or the setting is off
+- Register the app at login with `--startup`, which keeps the window hidden
+- Add the `update_app_settings` MCP tool and extend `get_app_info`
+
+### Commits
+
+#### Features
+
+- 8dd0315 feat(app): hide to the system tray and start with windows
+
 ## 0.67.1 — 2026-12-27
 
 Release: urgent

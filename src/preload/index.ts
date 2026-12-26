@@ -47,6 +47,8 @@ const api: AppApi = {
   dismissAlert: (kind, targetId) => ipcRenderer.invoke(IPC.alertsDismiss, kind, targetId),
   getAlertToasts: () => ipcRenderer.invoke(IPC.alertsToastGet),
   setAlertToasts: (enabled) => ipcRenderer.invoke(IPC.alertsToastSet, enabled),
+  getAppBehavior: () => ipcRenderer.invoke(IPC.appBehaviorGet),
+  setAppBehavior: (patch) => ipcRenderer.invoke(IPC.appBehaviorSet, patch),
   onAlertsChanged: (listener) => {
     const wrapped = (): void => listener()
     ipcRenderer.on(IPC_EVENTS.alertsChanged, wrapped)

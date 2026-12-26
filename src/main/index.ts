@@ -6,6 +6,7 @@ import {
   ipcMain,
   Menu,
   MenuItem,
+  nativeImage,
   nativeTheme,
   net,
   Notification,
@@ -13,6 +14,7 @@ import {
   safeStorage,
   session,
   shell,
+  Tray,
   View,
   WebContentsView,
   type NativeImage,
@@ -81,6 +83,8 @@ import { PageFinder } from './page-find'
 import { ZoomStore, zoomShortcut } from './zoom'
 import { guardGoogleSignIn, type SignInTarget } from './google-signin'
 import { createPageMirror } from './page-mirror'
+import { BackgroundMode, trayMenu, trayNotice, type TrayAction, type TrayNotice } from './tray'
+import trayIcon from '../../build/icon.ico?asset'
 import { createPageHistory } from './page-history'
 import { fetchSearchSuggestions } from './search-suggest'
 import { LockSnapshotStore } from './lock-snapshot'
@@ -147,12 +151,11 @@ const MAX_PROXY_FILE_BYTES = 1024 * 1024
 /** File cookie nhập vào tối đa 2 MB. */
 const MAX_COOKIE_FILE_BYTES = 2 * 1024 * 1024
 
-function createWindow(theme: Theme): BrowserWindow {
+function createWindow(theme: Theme, hidden: boolean): BrowserWindow {
   const win = new BrowserWindow(createMainWindowOptions(preloadFile, theme))
 
-  win.on('ready-to-show', () => {
-    win.show()
-  })
+  // Windows tự mở app: chỉ có icon ở khay, không bật cửa sổ.
+  if (!hidden) win.on('ready-to-show', () => win.show())
 
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
@@ -170,6 +173,8 @@ function createWindow(theme: Theme): BrowserWindow {
   return win
 }
 
+/** Cờ của lệnh tự chạy cùng Windows (app.setLoginItemSettings). */
+const STARTUP_FLAG = '--startup'
 // `Tabby.exe --mcp-stdio`: chỉ làm cầu nối cho Claude Desktop, không mở cửa sổ.
 const STDIO_BRIDGE = isStdioBridge(process.argv)
 if (STDIO_BRIDGE) startStdioBridge()
@@ -258,13 +263,16 @@ void app.whenReady().then(() => {
   theme.start()
   nativeTheme.on('updated', () => theme.systemChanged())
 
-  const win = createWindow(theme.state().theme)
-  app.on('second-instance', () => {
+  const startedByWindows = process.argv.includes(STARTUP_FLAG)
+  const win = createWindow(theme.state().theme, startedByWindows)
+  /** Đưa cửa sổ lên trước, kể cả khi đang thu xuống khay. */
+  const showWindow = (): void => {
     if (win.isDestroyed()) return
     if (win.isMinimized()) win.restore()
     win.show()
     win.focus()
-  })
+  }
+  app.on('second-instance', showWindow)
   // Tải file: mọi tab tự lưu vào Downloads\Tabby\ (chạy từ mã nguồn thì e2e đổi được thư mục).
   const downloadsDir =
     !app.isPackaged && process.env['TABBY_E2E_DOWNLOADS_DIR']
@@ -1204,6 +1212,65 @@ void app.whenReady().then(() => {
   const alertToasts = (): boolean => settings.get('alertToasts') !== '0'
   /** Giữ thông báo đang hiện: bị dọn khỏi bộ nhớ thì bấm vào không còn tác dụng. */
   const shownToasts = new Set<Notification>()
+  // Khay hệ thống (docs/plans/khay-he-thong.md): X thu xuống khay, thoát hẳn ở menu của icon.
+  const notifyTray = (kind: TrayNotice): void => {
+    if (quitting || !Notification.isSupported()) return
+    const toast = new Notification(trayNotice(kind, uiLanguage))
+    shownToasts.add(toast)
+    toast.on('close', () => shownToasts.delete(toast))
+    toast.on('click', () => {
+      shownToasts.delete(toast)
+      showWindow()
+    })
+    toast.show()
+  }
+  const loginItem = { path: process.execPath, args: [STARTUP_FLAG] }
+  const background = new BackgroundMode({
+    read: (key) => settings.get(key),
+    write: (key, value) => settings.set(key, value),
+    notify: notifyTray,
+    loginItem: {
+      get: () => {
+        // Chạy từ mã nguồn thì execPath là Electron, không phải Tabby.
+        if (!app.isPackaged || process.platform !== 'win32') return null
+        const item = app.getLoginItemSettings(loginItem)
+        // Tắt trong Task Manager: khóa vẫn còn nhưng Windows không chạy.
+        return item.openAtLogin && item.executableWillLaunchAtLogin
+      },
+      set: (enabled) => app.setLoginItemSettings({ ...loginItem, openAtLogin: enabled, enabled }),
+    },
+  })
+  // Thoát thật (menu khay, cài bản mới, Windows tắt máy): X không được giữ app lại.
+  app.on('before-quit', () => background.allowQuit())
+  win.on('session-end', () => background.allowQuit())
+  const trayActions: Record<TrayAction, () => void> = {
+    open: showWindow,
+    lock: () => security.lock(),
+    update: () => updates.install(),
+    quit: () => app.quit(),
+  }
+  const tray = new Tray(nativeImage.createFromPath(trayIcon))
+  tray.setToolTip('Tabby')
+  tray.on('click', showWindow)
+  tray.on('right-click', () => {
+    const update = updates.state()
+    const items = trayMenu(
+      {
+        canLock: security.isUnlocked() && vault.usesPin(),
+        updateVersion: update.status === 'downloaded' ? update.version : null,
+      },
+      uiLanguage,
+    )
+    tray.popUpContextMenu(
+      Menu.buildFromTemplate(
+        items.map((item) =>
+          item === 'separator'
+            ? { type: 'separator' }
+            : { label: item.label, click: trayActions[item.action] },
+        ),
+      ),
+    )
+  })
   const alertCenter = new Alerts({
     store: alertStore,
     proxies: () => proxies.list(),
@@ -1221,9 +1288,7 @@ void app.whenReady().then(() => {
       toast.on('click', () => {
         shownToasts.delete(toast)
         if (win.isDestroyed()) return
-        if (win.isMinimized()) win.restore()
-        win.show()
-        win.focus()
+        showWindow()
         win.webContents.send(
           IPC_EVENTS.alertsOpen,
           only && { kind: only.kind, targetId: only.targetId },
@@ -1342,6 +1407,7 @@ void app.whenReady().then(() => {
       tabSettings: lifecycleController,
       theme,
       app: () => ({ version: app.getVersion(), update: updates.state() }),
+      background,
     },
   }
   registerIpc(
@@ -1519,11 +1585,20 @@ void app.whenReady().then(() => {
         return alertToasts()
       },
     },
+    background,
   )
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()
   // Không dùng mã PIN: mở kho bằng Windows ngay (cài mới thì tạo kho không PIN).
-  void security.boot().catch((error: unknown) => console.error('[security] boot failed', error))
+  void security
+    .boot()
+    .then(({ state }) => {
+      if (!startedByWindows) return
+      if (state === 'locked') notifyTray('pin')
+      // Chưa đặt PIN, hoặc Windows không mở được kho: cần người dùng, không nằm im ở khay được.
+      else if (state !== 'unlocked') showWindow()
+    })
+    .catch((error: unknown) => console.error('[security] boot failed', error))
   win.webContents.once('did-finish-load', () => recorder.start())
   lifecycle.start()
   const museTick = e2e('TABBY_E2E_MUSE_TICK_MS')
@@ -1535,7 +1610,13 @@ void app.whenReady().then(() => {
   )
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
-  win.on('close', () => {
+  win.on('close', (event) => {
+    if (background.keepOnClose()) {
+      event.preventDefault()
+      tabs.exitFullScreen()
+      win.hide()
+      return
+    }
     recorder.stop()
     lifecycle.stop()
     clearTimeout(museFirst)

@@ -15,6 +15,7 @@ import type {
   NewAccountType,
   Rect,
   TabLifecycleSettings,
+  AppBehaviorPatch,
 } from './types'
 import { isAccountColumnKey } from './account-columns'
 
@@ -387,6 +388,16 @@ export function validatePort(v: unknown): number {
 export function validateBoolean(v: unknown, field = 'enabled'): boolean {
   if (typeof v !== 'boolean') throw new ValidationError(field, 'must be true or false')
   return v
+}
+
+export function validateAppBehaviorPatch(v: unknown): AppBehaviorPatch {
+  if (!isRecord(v)) throw new ValidationError('behavior', 'must be an object')
+  onlyKeys(v, ['closeToTray', 'startWithWindows'], 'behavior')
+  const out: AppBehaviorPatch = {}
+  if (v.closeToTray !== undefined) out.closeToTray = validateBoolean(v.closeToTray, 'closeToTray')
+  if (v.startWithWindows !== undefined)
+    out.startWithWindows = validateBoolean(v.startWithWindows, 'startWithWindows')
+  return out
 }
 
 /** undefined → 200; còn lại phải là số nguyên 1–1000. */
