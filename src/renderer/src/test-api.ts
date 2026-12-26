@@ -74,6 +74,8 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     onAlertsChanged: () => () => undefined,
     onOpenAlert: () => () => undefined,
     getAlertToasts: vi.fn(() => Promise.resolve(true)),
+    getAppBehavior: vi.fn(() => Promise.resolve({ closeToTray: true, startWithWindows: false })),
+    setAppBehavior: vi.fn(() => Promise.resolve({ closeToTray: true, startWithWindows: false })),
     setAlertToasts: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     onActivityChanged: vi.fn(() => () => undefined),
     listMuseUsage: vi.fn().mockResolvedValue([]),

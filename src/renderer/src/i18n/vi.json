@@ -1355,5 +1355,13 @@
     "label": "Hiện thông báo Windows",
     "hint": "Khi proxy lỗi hoặc sắp hết hạn, và khi tài khoản Facebook, Gmail, YouTube bị đăng xuất.",
     "error": "Chưa lưu được cài đặt thông báo. Thử lại."
+  },
+  "background": {
+    "closeToTray": "Bấm X thì thu xuống khay hệ thống",
+    "closeToTrayHint": "Các tài khoản vẫn nhận tin nhắn. Muốn thoát hẳn, bấm chuột phải vào icon Tabby ở khay rồi chọn Thoát.",
+    "startup": "Tự chạy cùng Windows",
+    "startupHint": "Mở máy là Tabby chạy ở khay, không bật cửa sổ.",
+    "startupUnavailable": "Chỉ dùng được ở bản đã cài đặt.",
+    "error": "Chưa lưu được cài đặt. Thử lại."
   }
 }

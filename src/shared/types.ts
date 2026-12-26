@@ -257,6 +257,19 @@ export interface WhatsNew {
   notes: string[]
 }
 
+/** Chạy nền (Cài đặt › Chung). */
+export interface AppBehavior {
+  /** Bấm X thì thu xuống khay hệ thống thay vì thoát. */
+  closeToTray: boolean
+  /** Tự chạy cùng Windows; null khi không dùng được (bản chạy từ mã nguồn). */
+  startWithWindows: boolean | null
+}
+
+export interface AppBehaviorPatch {
+  closeToTray?: boolean
+  startWithWindows?: boolean
+}
+
 /**
  * Đổi bí mật của tài khoản (main mã hóa trước khi ghi). Không có khóa = giữ nguyên,
  * `null` hoặc chuỗi rỗng = xóa. `totpSecret` nhận khóa base32 hoặc link `otpauth://`.

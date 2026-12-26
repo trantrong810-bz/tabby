@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { SUPPORTED_LANGUAGES, setLanguage, type Language } from '../i18n'
 import { loadSwitchWarning, saveSwitchWarning } from '../switch-warning'
 import { AlertToastSetting } from './AlertToastSetting'
+import { BackgroundSetting } from './BackgroundSetting'
 
 /**
- * Chọn ngôn ngữ, và mục "Khác": hỏi trước khi đổi tài khoản, thông báo Windows (Cài đặt › Chung).
+ * Chọn ngôn ngữ, và mục "Khác": hỏi trước khi đổi tài khoản, chạy nền, thông báo Windows (Cài đặt › Chung).
  * Mọi thay đổi lưu ngay, không còn nút Lưu ở chân hộp Cài đặt.
  */
 export function LanguageSwitcher() {
@@ -45,6 +46,7 @@ export function LanguageSwitcher() {
           />
           {t('switchAccount.setting')}
         </label>
+        <BackgroundSetting />
         <AlertToastSetting />
       </fieldset>
     </div>

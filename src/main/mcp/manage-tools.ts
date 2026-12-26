@@ -13,7 +13,13 @@ import {
 } from '../../shared/proxies'
 import { THEME_CHOICES, type ThemeChoice, type ThemeState } from '../../shared/theme'
 import { typeForUrl } from '../../shared/type-match'
-import type { Account, ProxyServer, TabLifecycleSettings, Trash } from '../../shared/types'
+import type {
+  Account,
+  AppBehavior,
+  ProxyServer,
+  TabLifecycleSettings,
+  Trash,
+} from '../../shared/types'
 import {
   MAX_AI_NOTES,
   MAX_NOTES,
@@ -24,6 +30,7 @@ import {
   validateIdList,
   validateNavUrl,
   validateTabLifecycleSettings,
+  validateAppBehaviorPatch,
   validateTypeIcon,
 } from '../../shared/validation'
 import { agentAccount, agentProxy, agentTrash, agentType } from '../agent-views'
@@ -602,6 +609,11 @@ const PROXY_TOOLS: ToolDef[] = [
   },
 ]
 
+const behaviorView = (b: AppBehavior) => ({
+  close_to_tray: b.closeToTray,
+  start_with_windows: b.startWithWindows,
+})
+
 const APP_TOOLS: ToolDef[] = [
   {
     name: 'control_download',
@@ -686,9 +698,27 @@ const APP_TOOLS: ToolDef[] = [
   },
   {
     name: 'get_app_info',
-    description: 'Tabby version and update status.',
+    description:
+      'Tabby version and update status. close_to_tray: the window close button hides Tabby in the system tray and accounts keep running. start_with_windows: null when not available.',
     input: {},
-    run: (_a, d) => d.manage.app(),
+    run: (_a, d) => ({ ...d.manage.app(), ...behaviorView(d.manage.background.behavior()) }),
+  },
+  {
+    name: 'update_app_settings',
+    description:
+      'Change how Tabby runs in the background, only when the user asks. close_to_tray: the window close button hides Tabby in the system tray instead of quitting. start_with_windows: start in the tray when Windows starts.',
+    input: {
+      close_to_tray: z.boolean().optional(),
+      start_with_windows: z.boolean().optional(),
+    },
+    run: (a, d) =>
+      behaviorView(
+        d.manage.background.set(
+          validateAppBehaviorPatch(
+            pick(a, { close_to_tray: 'closeToTray', start_with_windows: 'startWithWindows' }),
+          ),
+        ),
+      ),
   },
 ]
 
