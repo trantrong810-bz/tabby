@@ -56,7 +56,8 @@ Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (b�
   - Ô mật khẩu: `<PasswordInput>` (`components/PasswordInput.tsx`), không viết `type="password"` tay (ô PIN dùng `PinInput`). `value` null là đã có mật khẩu lưu; `onReveal` lấy mật khẩu khi bấm nút mắt.
   - Ô chọn loại hoặc proxy: `<IconSelect>` với `typeOptions` / `proxyOptions` (`components/icon-options.tsx`): icon loại, chấm trạng thái proxy đứng đầu.
   - Trống: `<EmptyState title hint action>` ở giữa vùng trống, không để chữ nhỏ ở góc.
-  - Menu/khối nổi đè lên vùng trang web phải báo để ẩn trang (WebContentsView vẽ trên HTML), như `onPopupChange` của `AddressBar`, `CredentialBar`.
+  - Menu/khối nổi đè lên vùng trang web phải báo để ẩn trang (WebContentsView vẽ trên HTML), như `onPopupChange` của `AddressBar`, `CredentialBar`. `TabArea` tự chiếu trực tiếp trang vào chỗ đó, không để ô trắng.
+  - Bảng nổi mở từ vùng nền loang (thanh bên, thanh địa chỉ) phải có class nằm trong ba danh sách `:is(dialog, .menu-list, …)` của `styles.css`, không thì nền trong suốt.
   - CSS cho form của một màn (`.xxx-screen form`) phải loại form của hộp thoại: `form:not(.dialog-form)`.
   - Phần tử nổi (`position: absolute`) không dùng `transform` để căn giữa nếu bên trong có menu: `transform` tạo lớp xếp chồng riêng, menu bị các hàng sau đè.
 - **Ô nhập**: `.field` > `label.field-label` + `.input` (cả `select`, `textarea`) + `.field-hint` hoặc `.field-error` (`role="alert"`, ô có `aria-invalid="true"` và `aria-describedby`). "(không bắt buộc)" đặt trong `span.optional`. Viền ô nhập dùng `--color-border-strong` (≥ 3:1). Ô tên đăng nhập, mã 2FA, URL, nhãn: `spellCheck={false}`; ô không phải mật khẩu của chính Tabby: `autoComplete="off"`. Thông báo thành công dùng `.notice-success` với `role="status"`. Không dùng `alert()`/`confirm()`: dùng `ConfirmDialog`.

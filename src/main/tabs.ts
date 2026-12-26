@@ -677,6 +677,12 @@ export class TabManager {
     return { webContents: view.webContents, area }
   }
 
+  /** Trang đang xem kể cả khi bảng chọn, hộp thoại đang che (chiếu vào khung app: page-mirror.ts). */
+  activeWebContents(): WebContents | null {
+    const entry = this.activeId === null ? undefined : this.tabs.get(this.activeId)
+    return (entry && activeView(entry)?.webContents) ?? null
+  }
+
   /** Trang đang phủ kín cửa sổ (video toàn màn hình). */
   get inFullScreen(): boolean {
     return this.fullScreen.current !== null

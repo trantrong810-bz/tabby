@@ -341,7 +341,15 @@
 :root,
 [data-theme],
 :is(.theme-sidebar, .toolbar, .page-strip, .main-intro)
-  :is(dialog, .menu-list, .address-menu, .picker-popup, .address-suggestions, .credential-menu),
+  :is(
+    dialog,
+    .menu-list,
+    .filter-panel,
+    .address-menu,
+    .picker-popup,
+    .address-suggestions,
+    .credential-menu
+  ),
 .theme-sidebar.palette {
   --color-bg: var(--card-bg);
   --color-surface: var(--card-surface);
@@ -401,6 +409,17 @@ body {
   box-shadow: var(--card-shadow);
 }
 
+/* Hình trực tiếp của trang khi bảng chọn hay hộp thoại che trang (docs/plans/trang-phia-sau.md). */
+.page-mirror {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: left top;
+  pointer-events: none;
+}
+
 .field-error {
   margin: 0;
   color: var(--color-danger);
@@ -450,7 +469,15 @@ body {
 }
 
 :is(.theme-sidebar, .toolbar, .page-strip, .main-intro)
-  :is(dialog, .menu-list, .address-menu, .picker-popup, .address-suggestions, .credential-menu) {
+  :is(
+    dialog,
+    .menu-list,
+    .filter-panel,
+    .address-menu,
+    .picker-popup,
+    .address-suggestions,
+    .credential-menu
+  ) {
   background: var(--card-popup);
   color: var(--card-text);
 }
@@ -3531,7 +3558,15 @@ select.icon-select.icon-select,
 
 /* Trên nền sáng (menu, tìm nhanh, hàng đang mở, cả theme Sáng) dùng cặp sáng; theme Tối luôn dùng cặp tối. */
 .theme-sidebar
-  :is(dialog, .menu-list, .address-menu, .picker-popup, .address-suggestions, .credential-menu)
+  :is(
+    dialog,
+    .menu-list,
+    .filter-panel,
+    .address-menu,
+    .picker-popup,
+    .address-suggestions,
+    .credential-menu
+  )
   .type-icon.type-icon-tile,
 .theme-sidebar.palette .type-icon.type-icon-tile,
 .account-row[aria-current='true'] .type-icon.type-icon-tile,

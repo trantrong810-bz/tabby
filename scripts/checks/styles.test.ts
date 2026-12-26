@@ -36,6 +36,18 @@ describe('styles.css tokens', () => {
   })
 })
 
+// Bảng nổi mở từ vùng nền loang phải về màu thẻ (nền đặc). Bảng lọc thanh bên từng bị bỏ sót nên trong
+// suốt, không đọc được lựa chọn (chủ dự án báo 2026-12-27).
+describe('popups on the gradient', () => {
+  it('all get the opaque card colours', () => {
+    const lists = css.match(/:is\(\s*dialog,[^)]*\)/g) ?? []
+    expect(lists).toHaveLength(3)
+    for (const list of lists)
+      for (const popup of ['.menu-list', '.filter-panel', '.picker-popup', '.credential-menu'])
+        expect(list).toContain(popup)
+  })
+})
+
 // Kiểu nút chung của hộp thoại không được đè lên chip lọc và nút X của chip (lỗi đợt nhập tài khoản
 // 2026-12-22: chip trong hộp nhập hiện một ô trắng to thay cho dấu X).
 describe('dialog button reset', () => {

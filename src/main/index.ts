@@ -80,6 +80,7 @@ import { isAddressBarShortcut, isPaletteShortcut, pageShortcut } from './shortcu
 import { PageFinder } from './page-find'
 import { ZoomStore, zoomShortcut } from './zoom'
 import { guardGoogleSignIn, type SignInTarget } from './google-signin'
+import { createPageMirror } from './page-mirror'
 import { createPageHistory } from './page-history'
 import { fetchSearchSuggestions } from './search-suggest'
 import { LockSnapshotStore } from './lock-snapshot'
@@ -652,6 +653,15 @@ void app.whenReady().then(() => {
     onTitle: (accountId, url, title) => {
       if (accountId > 0) pageHistory.setTitle(accountId, url, title)
     },
+  })
+  // Bảng chọn, hộp thoại che trang thì khung app chiếu trực tiếp trang đang xem (page-mirror.ts).
+  const mirrorPage = createPageMirror({
+    shellFrame: () => (win.isDestroyed() ? null : win.webContents.mainFrame),
+    pageFrame: () => tabs.activeWebContents()?.mainFrame ?? null,
+  })
+  win.webContents.session.setDisplayMediaRequestHandler((request, callback) => {
+    // null: Electron từ chối yêu cầu.
+    callback(mirrorPage(request))
   })
   // Vùng nội dung đổi cỡ, kể cả khi chỉ thanh menu ẩn đi (lúc đó cửa sổ không phát 'resize').
   win.contentView.on('bounds-changed', () => {

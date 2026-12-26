@@ -856,7 +856,7 @@ function UnlockedApp({
               />
             )}
             {activeTab ? (
-              <TabArea hidden={pageHidden} />
+              <TabArea hidden={pageHidden} pageKey={`${activeTab.id}:${activeTab.activePageId}`} />
             ) : (
               // Chỉ có tab chạy nền (ví dụ tài khoản luôn chạy tự mở), chưa xem tab nào: trước đây vùng
               // chính trắng trơn (rà soát giao diện đợt 2, mục 17).
