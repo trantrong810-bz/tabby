@@ -4,6 +4,7 @@ import { daysUntil, type AlertItem } from '../../../shared/alerts'
 import { alertSentence } from '../alert-text'
 import { activityTime } from '../activity-text'
 import { MenuList } from './MenuList'
+import { Sentence } from './TypeName'
 import { GlobeIcon, UserIcon } from './icons'
 
 export interface AlertGroupProps {
@@ -58,13 +59,7 @@ export function AlertGroup({ items, now, onOpen, onDismiss, onMenuClosed }: Aler
           {item.kind === 'signedOut' ? <UserIcon /> : <GlobeIcon />}
         </span>
         <span className="noti-text">
-          {alertSentence(t, item, now).map((part, index) =>
-            part.bold ? (
-              <strong key={index}>{part.text}</strong>
-            ) : (
-              <span key={index}>{part.text}</span>
-            ),
-          )}{' '}
+          <Sentence parts={alertSentence(t, item, now)} />{' '}
           <time dateTime={item.since}>{activityTime(t, item.since, now, locale)}</time>
         </span>
       </button>

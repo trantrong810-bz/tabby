@@ -19,6 +19,7 @@ import { EmptyState } from './EmptyState'
 import { FilterPanel } from './FilterPanel'
 import { MenuList } from './MenuList'
 import { Tabs } from './Tabs'
+import { TypeName } from './TypeName'
 import { CloseIcon, FilterIcon, RobotIcon } from './icons'
 
 /** Mỗi lần "Hiện thêm" vẽ thêm bấy nhiêu dòng. */
@@ -347,7 +348,14 @@ export function NotificationsScreen({
                         )}
                       </td>
                       <td className="col-detail" title={detail}>
-                        {detail}
+                        {item.kind === 'account' &&
+                        item.action === 'create' &&
+                        item.typeName !== null &&
+                        detail === item.typeName ? (
+                          <TypeName name={detail} />
+                        ) : (
+                          detail
+                        )}
                       </td>
                     </tr>
                   )

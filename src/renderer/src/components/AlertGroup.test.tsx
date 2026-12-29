@@ -53,6 +53,13 @@ describe('alertSentence', () => {
       { text: ' bị lỗi, 4 tài khoản đang bị chặn', bold: false },
     ])
   })
+  it('keeps the type name apart from the account, so that it gets its icon', async () => {
+    const parts = await text({ kind: 'signedOut', targetId: 5, name: 'An', typeName: 'Facebook' })
+    expect(parts.filter((p) => p.bold)).toEqual([
+      { text: 'Facebook', bold: true, type: true },
+      { text: ' #5 (An)', bold: true },
+    ])
+  })
   it('covers every kind in both languages', async () => {
     expect(await plain({ accounts: 0 })).toBe('Proxy HN-02 bị lỗi')
     expect(await plain({ accounts: 1 }, 'en')).toBe('Proxy HN-02 is down, 1 account is blocked')
@@ -143,4 +150,9 @@ describe('useAlerts', () => {
     view.unmount()
     expect(unsubscribe).toHaveBeenCalled()
   })
+})
+
+it('shows the icon of the type before its name', async () => {
+  const { view } = await setup([out(5, 'An')])
+  expect(view.container.querySelector('.noti-text .type-text .type-icon')).toBeTruthy()
 })

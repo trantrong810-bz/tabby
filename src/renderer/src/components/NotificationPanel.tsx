@@ -8,6 +8,7 @@ import { EmptyState } from './EmptyState'
 import { MenuList } from './MenuList'
 import { NotificationIcon } from './NotificationIcon'
 import { Tabs } from './Tabs'
+import { Sentence } from './TypeName'
 import { MoreIcon } from './icons'
 
 export interface NotificationPanelProps {
@@ -100,13 +101,7 @@ export function NotificationPanel({
       >
         <NotificationIcon item={item} />
         <span className="noti-text">
-          {activitySentence(t, item).map((part, index) =>
-            part.bold ? (
-              <strong key={index}>{part.text}</strong>
-            ) : (
-              <span key={index}>{part.text}</span>
-            ),
-          )}{' '}
+          <Sentence parts={activitySentence(t, item)} />{' '}
           <time dateTime={item.at}>{activityTime(t, item.at, now, locale)}</time>
         </span>
         {unread && (

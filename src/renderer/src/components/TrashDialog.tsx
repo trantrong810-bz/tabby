@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Trash } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
@@ -6,6 +14,9 @@ import { accountMatches, normalizeText } from '../../../shared/text'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CloseIcon } from './icons'
 import { SortableTh, useTableSort } from './SortableTh'
+import type { TypeIconProps } from './TypeIcon'
+import { TypesContext } from './TypeName'
+import { TYPE_SLOT, TypeText } from './TypeText'
 
 export interface TrashDialogProps {
   onClose: () => void
@@ -13,14 +24,22 @@ export interface TrashDialogProps {
   onChanged: () => void
 }
 
-type Item =
-  | { key: string; kind: 'type'; id: number; name: string; detail: string; deletedAt: string }
-  | { key: string; kind: 'account'; id: number; name: string; detail: string; deletedAt: string }
+type Item = {
+  key: string
+  kind: 'type' | 'account'
+  id: number
+  name: string
+  /** Chữ thuần của cột loại, để sắp xếp. */
+  kindLabel: string
+  deletedAt: string
+  /** Loại để vẽ icon đứng trước tên ở cột tên (dòng loại) hoặc cột loại (dòng tài khoản). */
+  type: TypeIconProps['type']
+}
 
 type Confirm = 'purge' | 'empty' | null
 
 type TrashSortKey = 'name' | 'kind' | 'deletedAt'
-const trashSortValue = (item: Item & { kindLabel: string }, key: TrashSortKey): string =>
+const trashSortValue = (item: Item, key: TrashSortKey): string =>
   key === 'kind' ? item.kindLabel : item[key]
 
 /**
@@ -30,6 +49,7 @@ const trashSortValue = (item: Item & { kindLabel: string }, key: TrashSortKey): 
  */
 export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
   const { t, i18n } = useTranslation()
+  const knownTypes = useContext(TypesContext)
   const ref = useRef<HTMLDialogElement>(null)
   const [trash, setTrash] = useState<Trash | null>(null)
   const [failed, setFailed] = useState(false)
@@ -84,11 +104,12 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
     [i18n.language],
   )
 
-  const filtered = useMemo<(Item & { kindLabel: string })[]>(() => {
+  const filtered = useMemo<Item[]>(() => {
     if (!trash) return []
     const q = filter.trim()
     const fold = normalizeText(q)
-    const result: (Item & { kindLabel: string })[] = []
+    const result: Item[] = []
+    const deletedTypes = new Map(trash.types.map((type) => [type.id, type] as const))
     for (const type of trash.types) {
       if (q !== '' && !normalizeText(type.name).includes(fold)) continue
       result.push({
@@ -96,16 +117,23 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
         kind: 'type',
         id: type.id,
         name: type.name,
-        detail: t('trash.typeDetail', { count: type.accountCount }),
         kindLabel: t('trash.kindType', {
           detail: t('trash.typeDetail', { count: type.accountCount }),
         }),
         deletedAt: type.deletedAt,
+        type,
       })
     }
     for (const account of trash.accounts) {
       if (q !== '' && !accountMatches(account, q)) continue
-      const detail = account.typeDeleted
+      const found: TypeIconProps['type'] = deletedTypes.get(account.typeId) ??
+        knownTypes.find((known) => known.id === account.typeId) ?? {
+          name: account.typeName,
+          icon: null,
+          autoIcon: null,
+        }
+      // Câu "loại cũng đã xóa" nằm gọn trong tên loại để icon đứng trước cả câu.
+      const label = account.typeDeleted
         ? t('trash.typeAlsoDeleted', { name: account.typeName })
         : account.typeName
       result.push({
@@ -113,13 +141,13 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
         kind: 'account',
         id: account.id,
         name: accountDisplayName(account),
-        detail,
-        kindLabel: detail,
+        kindLabel: label,
         deletedAt: account.deletedAt,
+        type: account.typeDeleted ? { ...found, name: label } : found,
       })
     }
     return result
-  }, [trash, filter, t])
+  }, [trash, filter, t, knownTypes])
   const {
     sort,
     toggle: toggleSort,
@@ -307,9 +335,19 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
                           />
                         </td>
                         <td className="trash-name" title={item.name}>
-                          {item.name}
+                          {item.kind === 'type' ? (
+                            <TypeText text={TYPE_SLOT} type={item.type} />
+                          ) : (
+                            item.name
+                          )}
                         </td>
-                        <td className="trash-kind">{item.kindLabel}</td>
+                        <td className="trash-kind">
+                          {item.kind === 'type' ? (
+                            item.kindLabel
+                          ) : (
+                            <TypeText text={TYPE_SLOT} type={item.type} />
+                          )}
+                        </td>
                         <td className="trash-kind">
                           {dateFormat.format(new Date(item.deletedAt))}
                         </td>

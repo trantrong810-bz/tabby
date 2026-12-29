@@ -111,6 +111,13 @@ describe('CommandPalette', () => {
     expect(onOpenAccount).toHaveBeenCalledWith(found)
   })
 
+  it('puts the icon of the type before its name', async () => {
+    await setup()
+    const name = document.querySelector('.nav-row-meta .type-text')
+    expect(name?.textContent).toContain('Facebook')
+    expect(name?.firstElementChild?.classList.contains('type-icon')).toBe(true)
+  })
+
   it('filters commands ignoring Vietnamese accents and moves with the arrow keys', async () => {
     const lock = vi.fn()
     const security = vi.fn()
