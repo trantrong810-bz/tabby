@@ -9,7 +9,7 @@ Chủ dự án yêu cầu ngày 2026-12-29 và chọn 1A 2A 3A 4A 5A. Bản mino
 - **1A**: một tài khoản có nhiều tab được; link mở tab mới và nút + theo tài khoản của tab đang xem.
 - **2A**: một tài khoản không mở ở hai trình duyệt cùng lúc; mở lại thì tới chỗ đang mở.
 - **3A**: thêm tài khoản vào trình duyệt bằng nút + rồi chọn ở ô tài khoản, hoặc chuột phải tài khoản › "Mở trong trình duyệt đang xem". Kéo tab giữa hai trình duyệt để sau.
-- **4A**: trình duyệt có từ hai tài khoản thì thanh bên có dòng "Trình duyệt N", các tài khoản thụt vào dưới. Có một tài khoản thì trông như cũ.
+- **4A**: trình duyệt có từ hai tài khoản thì thanh bên có một dòng cho trình duyệt, các tài khoản thụt vào dưới. Tên dòng đó là tên (icon loại, ID, tên gợi nhớ) của tab đầu tiên, tab đầu đổi thì tên đổi theo (chủ dự án chốt 2026-12-29). Có một tài khoản thì trông như cũ.
 
 ## Thiết kế
 
@@ -30,7 +30,7 @@ Hành vi:
 | Đóng trang chủ | Được khi đó là tab duy nhất của tài khoản và trình duyệt còn tài khoản khác; còn lại như cũ |
 | Ctrl+Tab, Ctrl+1…9 | Đi qua mọi tab của trình duyệt |
 | Ctrl+Shift+T | Mở lại tab vừa đóng gần nhất của trình duyệt, đúng tài khoản của nó |
-| Đóng ở dòng "Trình duyệt N" | Đóng mọi tài khoản trong đó. Đóng ở dòng tài khoản thì chỉ đóng các tab của tài khoản đó |
+| Đóng ở dòng trình duyệt | Đóng mọi tài khoản trong đó. Đóng ở dòng tài khoản thì chỉ đóng các tab của tài khoản đó |
 | Khởi động "Tiếp tục như lần trước" | Dựng lại đúng khung và thứ tự tab; phiên của 0.70.0 đọc được |
 | Trình duyệt "Trống" | Tab "Trống" nằm chung được với tài khoản; chọn tài khoản cho nó thì cũng chỉ đổi tab đó |
 
