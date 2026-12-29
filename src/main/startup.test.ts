@@ -20,13 +20,16 @@ function fakeTabs() {
     restore: vi.fn((id: number, pages: Page[], activePageId: number, slot?: number) => {
       if (pages.length > 0) tabs.push(tab(id, slot ?? tabs.length + 1, pages, activePageId))
     }),
-    prepare: vi.fn((id: number) => void tabs.push(tab(id, tabs.length + 1, [page(100 + id)]))),
+    prepare: vi.fn<(id: number, slot?: number) => void>(
+      (id) => void tabs.push(tab(id, tabs.length + 1, [page(100 + id)])),
+    ),
     activate: vi.fn((id: number) => {
       activeId = id
       tabs.find((t) => t.id === id)!.status = 'active'
     }),
     has: (id: number) => tabs.some((t) => t.id === id),
-    snapshot: (): TabsSnapshot => ({ tabs: [...tabs], activeId }),
+    snapshot: (): TabsSnapshot => ({ tabs: [...tabs], activeId, pageOrder: [] }),
+    arrange: vi.fn(),
   } satisfies StartupTabs
   return api
 }
@@ -50,6 +53,7 @@ const session = {
     { id: 9, slot: 1, pages: [page(6)], activePageId: 6 },
   ],
   activeId: 7,
+  pageOrder: [6, 4, 3, 5],
 }
 const blanks = [
   { id: -1, pages: [page(5, 'https://blank.test/')], activePageId: 5 },
@@ -87,6 +91,7 @@ describe('Startup.start', () => {
       [9, session.browsers[2]!.pages, 6, 1],
       [-2, blanks[1]!.pages, 8],
     ])
+    expect(tabs.arrange).toHaveBeenCalledWith([6, 4, 3, 5])
     expect(tabs.activate.mock.calls).toEqual([[7]])
   })
 
@@ -122,16 +127,20 @@ describe('Startup.start', () => {
       throw new Error('x')
     })
     expect(startup.start(tabs, [])).toEqual([7])
-    expect(tabs.prepare).toHaveBeenCalledWith(7)
+    expect(tabs.prepare.mock.calls).toEqual([[7, 1]])
   })
 })
 
 describe('Startup.remember', () => {
-  const snapshot: TabsSnapshot = { tabs: [tab(7, 2, [page(3)])], activeId: 7 }
+  const snapshot: TabsSnapshot = {
+    tabs: [tab(7, 2, [page(3)])],
+    activeId: 7,
+    pageOrder: [3],
+  }
 
   it('keeps the last session until the app is unlocked', () => {
     const { startup, store } = setup({ 'startup.session': session })
-    startup.remember({ tabs: [], activeId: null })
+    startup.remember({ tabs: [], activeId: null, pageOrder: [] })
     startup.flush()
     expect(JSON.parse(store.get('startup.session')!)).toEqual(session)
   })
@@ -141,7 +150,7 @@ describe('Startup.remember', () => {
     startup.start(tabs, [])
     startup.flush()
     deps.write.mockClear()
-    startup.remember({ tabs: [], activeId: null })
+    startup.remember({ tabs: [], activeId: null, pageOrder: [] })
     startup.remember(snapshot)
     expect(deps.write).not.toHaveBeenCalled()
     vi.advanceTimersByTime(SAVE_DELAY_MS)
@@ -149,11 +158,12 @@ describe('Startup.remember', () => {
     expect(JSON.parse(store.get('startup.session')!)).toEqual({
       browsers: [{ id: 7, slot: 2, pages: [page(3)], activePageId: 3 }],
       activeId: 7,
+      pageOrder: [3],
     })
     startup.remember(snapshot)
     startup.flush()
     expect(deps.write).toHaveBeenCalledTimes(1)
-    startup.remember({ tabs: [], activeId: null })
+    startup.remember({ tabs: [], activeId: null, pageOrder: [] })
     startup.flush()
     expect(deps.write).toHaveBeenCalledTimes(2)
   })

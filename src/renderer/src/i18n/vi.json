@@ -41,6 +41,8 @@
     "filterTypes": "Loại tài khoản",
     "closeTab": "Đóng tab",
     "slot": "Trình duyệt số {{slot}}",
+    "browserTitle": "Trình duyệt số {{slot}}: {{name}}, có {{count}} tài khoản",
+    "accountsInside": "có {{count}} tài khoản",
     "filterBrowsers": "Lọc trình duyệt đang mở",
     "openBlank": "Mở trình duyệt mới",
     "blank": "Trống",
@@ -49,8 +51,9 @@
     "menu": {
       "manage": "Tới quản lý tài khoản",
       "close": "Đóng",
-      "closeMany_one": "Đóng 1 trình duyệt",
-      "closeMany_other": "Đóng {{count}} trình duyệt"
+      "closeBrowser": "Đóng trình duyệt",
+      "closeMany_one": "Đóng 1 tài khoản",
+      "closeMany_other": "Đóng {{count}} tài khoản"
     }
   },
   "main": {
@@ -519,11 +522,11 @@
     "count": "{{active}}/{{matches}}"
   },
   "pages": {
-    "label": "Trang trong tài khoản",
+    "label": "Các tab trong trình duyệt",
     "home": "Trang chủ",
-    "untitled": "Trang mới",
-    "close": "Đóng trang {{title}}",
-    "new": "Mở trang chủ trong tab mới"
+    "untitled": "Tab mới",
+    "close": "Đóng tab {{title}}",
+    "new": "Mở tab mới cùng tài khoản"
   },
   "accounts": {
     "title": "Quản lý tài khoản",
@@ -605,6 +608,7 @@
     "refreshCookies": "Đếm lại cookie",
     "turnOn": "Bật",
     "goTo": "Đi tới",
+    "openHere": "Mở trong trình duyệt đang xem",
     "notApplicable": "Không có",
     "resizeColumn": "Đổi độ rộng cột {{name}}",
     "resizeHint": "Kéo để đổi độ rộng, nhấp đúp để về mặc định",
@@ -684,7 +688,7 @@
     }
   },
   "cookies": {
-    "button": "Cookie của trình duyệt này",
+    "button": "Cookie của tab này",
     "title": "Cookie: {{name}}",
     "search": "Tìm cookie",
     "searchPlaceholder": "Tìm theo tên, tên miền, giá trị…",
@@ -1057,31 +1061,24 @@
   },
   "picker": {
     "button": "Đổi tài khoản: {{name}}",
-    "label": "Chọn tài khoản cho trình duyệt này",
+    "label": "Chọn tài khoản cho tab này",
     "search": "Tìm tài khoản",
     "searchPlaceholder": "Tìm theo ID, tên, tên đăng nhập…",
     "empty": "Không có tài khoản nào khớp.",
     "current": "đang xem",
     "openAt": "mở ở số {{slot}}",
-    "buttonBlank": "Chọn tài khoản cho trình duyệt này"
+    "openHere": "ở trình duyệt này",
+    "buttonBlank": "Chọn tài khoản cho tab này"
   },
   "proxyPicker": {
-    "button": "Proxy của trình duyệt này: {{name}}",
+    "button": "Proxy của tab này: {{name}}",
     "none": "Không proxy",
-    "label": "Chọn proxy cho trình duyệt này",
+    "label": "Chọn proxy cho tab này",
     "search": "Tìm proxy",
     "searchPlaceholder": "Tìm theo ID, tên, địa chỉ…",
     "current": "đang dùng",
     "bad": "lỗi",
     "manage": "Quản lý proxy…"
-  },
-  "switchAccount": {
-    "title": "Đổi sang {{name}}?",
-    "message_one": "1 tab phụ sẽ bị đóng lại.",
-    "message_other": "{{count}} tab phụ sẽ bị đóng lại.",
-    "dontRemind": "Không nhắc lại lần sau",
-    "confirm": "Đổi tài khoản",
-    "setting": "Hỏi trước khi đổi tài khoản nếu có tab phụ đang mở"
   },
   "saveAccount": {
     "button": "Lưu tài khoản",
@@ -1110,7 +1107,7 @@
     "saveMove": "Lưu và chuyển"
   },
   "unsavedTabs": {
-    "closeTitle": "Đóng trình duyệt khi chưa lưu tài khoản?",
+    "closeTitle": "Đóng khi chưa lưu tài khoản?",
     "switchTitle": "Đổi sang {{name}} khi chưa lưu tài khoản?",
     "message": "Đăng nhập ở các tab này sẽ mất:",
     "close": "Đóng, không lưu",

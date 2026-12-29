@@ -23,7 +23,6 @@ import { SaveAccount } from './components/SaveAccount'
 import { TypesContext } from './components/TypeName'
 import { TYPE_SLOT, TypeText } from './components/TypeText'
 import { UnsavedTabsDialog } from './components/UnsavedTabsDialog'
-import { SwitchAccountDialog } from './components/SwitchAccountDialog'
 import { AccountTypesDialog } from './components/AccountTypesDialog'
 import { AccountTypeForm } from './components/AccountTypeForm'
 import { FindBar } from './components/FindBar'
@@ -48,7 +47,6 @@ import { useDownloads } from './hooks/useDownloads'
 import { TrashDialog } from './components/TrashDialog'
 import { UndoBar } from './components/UndoBar'
 import { formatMemory } from './format'
-import { loadSwitchWarning } from './switch-warning'
 import { UpdateDialog } from './components/UpdateDialog'
 import { UpdateSettings } from './components/UpdateSettings'
 import { WhatsNewDialog } from './components/WhatsNewDialog'
@@ -56,6 +54,7 @@ import { CredentialBar } from './components/CredentialBar'
 import { LockScreen } from './components/LockScreen'
 import { SecurityScreen } from './components/SecurityScreen'
 import { VaultErrorScreen } from './components/VaultErrorScreen'
+import { openBrowsers, type OpenBrowser } from './browser-list'
 import { useVault } from './hooks/useVault'
 import { useAccountData } from './hooks/useAccountData'
 import { useProxies } from './hooks/useProxies'
@@ -287,10 +286,8 @@ function UnlockedApp({
   const [credentialPopup, setCredentialPopup] = useState(false)
   const [pickerPopup, setPickerPopup] = useState(false)
   const [proxyPopup, setProxyPopup] = useState(false)
-  /** Đang hỏi trước khi đổi tài khoản của trình duyệt `from`. */
-  const [switching, setSwitching] = useState<{ from: number; to: Account } | null>(null)
-  /** Đang hỏi trước khi bỏ trình duyệt "Trống" còn tab chưa lưu; `to` null là đóng hẳn. */
-  const [leaving, setLeaving] = useState<{ from: number; to: Account | null } | null>(null)
+  /** Đang hỏi trước khi bỏ "Trống" còn tab chưa lưu; `to` null là đóng mọi tài khoản ở `from`. */
+  const [leaving, setLeaving] = useState<{ from: number[]; to: Account | null } | null>(null)
   const [savePopup, setSavePopup] = useState(false)
 
   // Ctrl+K: trong giao diện bắt bằng keydown, trong trang web thì main chuyển qua onShortcut.
@@ -480,25 +477,47 @@ function UnlockedApp({
     } else openSettings(section)
   }
 
-  // Đổi tài khoản của trình duyệt đang xem. Đã mở ở trình duyệt khác thì main chuyển sang đó.
-  const switchTab = switching ? snapshot.tabs.find((tab) => tab.id === switching.from) : undefined
-  const subTabs = (tab: TabState): number => tab.pages.filter((page) => !page.home).length
+  const blanks = useMemo(() => snapshot.tabs.filter((tab) => tab.blank), [snapshot.tabs])
+  const browsers = useMemo(() => openBrowsers(snapshot), [snapshot])
+  const viewedBrowser = browsers.find((browser) => browser.slot === activeTab?.slot)
+  // Tài khoản xem gần nhất ở từng trình duyệt: bấm dòng trình duyệt thì về đúng chỗ đó.
+  const lastViewed = useRef(new Map<number, number>())
+  const viewedSlot = activeTab?.slot
+  const viewedId = activeTab?.id
+  useEffect(() => {
+    if (viewedSlot !== undefined && viewedId !== undefined)
+      lastViewed.current.set(viewedSlot, viewedId)
+  }, [viewedSlot, viewedId])
+  const selectBrowser = ({ slot, ids }: OpenBrowser): void => {
+    closeScreens()
+    const last = lastViewed.current.get(slot)
+    const id = last !== undefined && ids.includes(last) ? last : ids[0]!
+    void window.api.activateTab(id).catch(() => undefined)
+  }
+
+  const unsavedPages = (tab: TabState): PageState[] =>
+    tab.blank ? tab.pages.filter((page) => tab.pageSaves[page.id]?.kind !== 'account') : []
+  const leavingPages = snapshot.tabs
+    .filter((tab) => leaving?.from.includes(tab.id))
+    .flatMap(unsavedPages)
+  const closeTabs = (ids: number[]): void => {
+    setLeaving(null)
+    for (const id of ids) void window.api.closeTab(id).catch(() => undefined)
+  }
+  /** Đóng các tài khoản; "Trống" còn tab chưa lưu thì hỏi trước. */
+  const askCloseTabs = (ids: number[]): void => {
+    const unsaved = snapshot.tabs.some(
+      (tab) => ids.includes(tab.id) && unsavedPages(tab).length > 0,
+    )
+    if (unsaved) setLeaving({ from: ids, to: null })
+    else closeTabs(ids)
+  }
+  // Đổi tài khoản của tab đang xem. Tài khoản đang mở thì main chỉ chuyển tới chỗ đó, không đóng gì.
   const switchAccount = (from: number, to: Account): void => {
-    setSwitching(null)
     setLeaving(null)
     void window.api.switchAccount(from, to.id).catch(() => undefined)
   }
-  const blanks = useMemo(() => snapshot.tabs.filter((tab) => tab.blank), [snapshot.tabs])
-  const unsavedPages = (tab: TabState): PageState[] =>
-    tab.blank ? tab.pages.filter((page) => tab.pageSaves[page.id]?.kind !== 'account') : []
-  const leavingTab = leaving ? snapshot.tabs.find((tab) => tab.id === leaving.from) : undefined
-  const leavingPages = leavingTab ? unsavedPages(leavingTab) : []
-  const closeBrowser = (id: number): void => {
-    setLeaving(null)
-    void window.api.closeTab(id)
-  }
   const pickAccount = (tab: TabState, to: Account): void => {
-    // Đang mở, hoặc được lưu từ trình duyệt "Trống" khác: main chỉ chuyển sang đó, không đóng gì.
     const elsewhere =
       slotFor(to.id) !== null ||
       snapshot.tabs.some(
@@ -506,12 +525,18 @@ function UnlockedApp({
           b.id !== tab.id &&
           Object.values(b.pageSaves).some((s) => s.kind === 'account' && s.accountId === to.id),
       )
-    if (elsewhere) switchAccount(tab.id, to)
-    else if (unsavedPages(tab).length > 0) setLeaving({ from: tab.id, to })
-    else if (subTabs(tab) > 0 && loadSwitchWarning(window.localStorage))
-      setSwitching({ from: tab.id, to })
+    // Tab duy nhất của "Trống" đổi tài khoản thì "Trống" đóng, mất đăng nhập chưa lưu.
+    if (!elsewhere && tab.pages.length === 1 && unsavedPages(tab).length > 0)
+      setLeaving({ from: [tab.id], to })
     else switchAccount(tab.id, to)
   }
+  /** Đưa tài khoản vào trình duyệt đang xem. */
+  const openHere = activeTab
+    ? (account: Account): void => {
+        closeScreens()
+        void window.api.openTabIn(account.id, activeTab.id).catch(() => undefined)
+      }
+    : undefined
 
   // Bỏ khỏi lựa chọn các tài khoản không còn (đã xóa, đổi từ MCP).
   const pickedIds = useMemo(
@@ -559,7 +584,6 @@ function UnlockedApp({
     credentialPopup ||
     pickerPopup ||
     proxyPopup ||
-    switchTab !== undefined ||
     leavingPages.length > 0 ||
     savePopup ||
     cookieOpen
@@ -650,10 +674,11 @@ function UnlockedApp({
               closeScreens()
               void window.api.activateTab(tab.id)
             }}
-            onCloseBlank={(tab) => {
-              if (unsavedPages(tab).length > 0) setLeaving({ from: tab.id, to: null })
-              else closeBrowser(tab.id)
-            }}
+            onCloseBlank={(tab) => askCloseTabs([tab.id])}
+            browsers={browsers}
+            onSelectBrowser={selectBrowser}
+            onCloseBrowser={(browser) => askCloseTabs(browser.ids)}
+            onOpenHere={openHere}
             filter={filter}
             onFilterChange={setFilter}
             selectedIds={pickedSet}
@@ -719,6 +744,8 @@ function UnlockedApp({
                 setAccountsScreen(null)
                 void window.api.openTab(account.id)
               }}
+              onOpenHere={openHere}
+              isHere={(id) => viewedBrowser?.ids.includes(id) ?? false}
               onEditAccount={(account) => setModal({ kind: 'account', account })}
               onTrashAccounts={trashAccounts}
               onAddAccount={(typeId) => setModal({ kind: 'account', typeId: typeId ?? undefined })}
@@ -775,12 +802,18 @@ function UnlockedApp({
               {activeTab && (
                 <PageStrip
                   tab={activeTab}
-                  ai={aiById.get(activeTab.id)}
-                  onActivate={(pageId) => {
-                    void window.api.activatePage(activeTab.id, pageId)
+                  strip={viewedBrowser?.strip ?? []}
+                  types={types}
+                  accounts={accounts}
+                  aiFor={(id) => aiById.get(id) ?? null}
+                  onActivate={(id, pageId) => {
+                    void window.api.activatePage(id, pageId)
                   }}
-                  onClose={(pageId) => {
-                    void window.api.closePage(activeTab.id, pageId)
+                  onClose={(id, pageId) => {
+                    // Tab cuối của "Trống" đóng là mất đăng nhập: hỏi như khi đóng ở thanh bên.
+                    const tab = snapshot.tabs.find((item) => item.id === id)
+                    if (tab?.blank && tab.pages.length === 1) askCloseTabs([id])
+                    else void window.api.closePage(id, pageId).catch(() => undefined)
                   }}
                   onNewPage={() => {
                     void window.api.openHomePage(activeTab.id)
@@ -801,6 +834,7 @@ function UnlockedApp({
                           accounts={accounts}
                           current={pageAccount}
                           slotFor={slotFor}
+                          viewedSlot={activeTab.slot}
                           onPick={(account) => pickAccount(activeTab, account)}
                           onPopupChange={setPickerPopup}
                         />
@@ -926,21 +960,12 @@ function UnlockedApp({
           />
         )}
 
-        {switching && switchTab && (
-          <SwitchAccountDialog
-            account={switching.to}
-            subTabs={subTabs(switchTab)}
-            onConfirm={() => switchAccount(switching.from, switching.to)}
-            onCancel={() => setSwitching(null)}
-          />
-        )}
-
         {leaving && leavingPages.length > 0 && (
           <UnsavedTabsDialog
             pages={leavingPages}
             switchTo={leaving.to}
             onConfirm={() =>
-              leaving.to ? switchAccount(leaving.from, leaving.to) : closeBrowser(leaving.from)
+              leaving.to ? switchAccount(leaving.from[0]!, leaving.to) : closeTabs(leaving.from)
             }
             onCancel={() => setLeaving(null)}
           />

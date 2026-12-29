@@ -144,17 +144,16 @@ await page.locator('.account-row', { hasText: name('A') }).dblclick()
 await until(async () => (await tabs()).activeId === accounts.A.id)
 
 await pick('C')
-const dialog = page.getByRole('dialog', { name: `Đổi sang ${name('C')}?` })
-await dialog.waitFor()
-check(
-  'asks and counts the tabs',
-  (await dialog.locator('p').innerText()) === '1 tab phụ sẽ bị đóng lại.',
-)
-await dialog.getByRole('button', { name: 'Đổi tài khoản' }).click()
 check('new account does not get the old cookie', (await titleOf(accounts.C.id, '[]')) === '[]')
-const afterSwitch = (await tabs()).tabs.find((t) => t.id === accounts.C.id)
-check('one home tab, same number', afterSwitch.pages.length === 1 && afterSwitch.slot === 1)
-check('old account is closed', !(await tabs()).tabs.some((t) => t.id === accounts.A.id))
+// Chỉ tab đang xem đổi tài khoản: A còn trang chủ, C ở ngay sau, cùng trình duyệt số 1.
+const afterSwitch = await tabs()
+const pagesOf = (key) => afterSwitch.tabs.find((t) => t.id === accounts[key].id)
+check(
+  'only the viewed tab changed, in the same browser',
+  pagesOf('C').pages.length === 1 && pagesOf('C').slot === 1 && pagesOf('A').pages.length === 1,
+)
+await page.evaluate((id) => window.api.closeTab(id), accounts.A.id)
+await until(async () => (await tabs()).activeId === accounts.C.id)
 await pick('A')
 check(
   'old account is still signed in',
@@ -176,10 +175,11 @@ check(
 // Chuột phải: đúng 4 mục; "Tới quản lý tài khoản" chọn sẵn tài khoản đó.
 await page.locator('.account-item', { hasText: name('B') }).click({ button: 'right' })
 check(
-  'row menu has the four items',
+  'row menu has the agreed items',
   same(await page.getByRole('menuitem').allInnerTexts(), [
     'Tới quản lý tài khoản',
     'Đi tới',
+    'Mở trong trình duyệt đang xem',
     'Đóng',
     'Bật luôn chạy',
   ]),

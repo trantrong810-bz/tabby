@@ -153,6 +153,7 @@ const api: AppApi = {
   suggestAddress: (id, text) => ipcRenderer.invoke(IPC.tabsSuggest, id, text),
   openPageFromInput: (id, text) => ipcRenderer.invoke(IPC.tabsOpenPageInput, id, text),
   pasteAndGo: (id) => ipcRenderer.invoke(IPC.tabsPasteAndGo, id),
+  openTabIn: (id, browserId) => ipcRenderer.invoke(IPC.tabsOpenIn, id, browserId),
   switchAccount: (fromId, toId) => ipcRenderer.invoke(IPC.tabsSwitchAccount, fromId, toId),
   openBlankBrowser: (typeId) => ipcRenderer.invoke(IPC.tabsOpenBlank, typeId),
   checkSaveAccount: (browserId, pageId, target) =>

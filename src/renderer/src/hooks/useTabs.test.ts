@@ -27,7 +27,7 @@ describe('useTabs', () => {
   beforeEach(() => {
     unsubscribe.mockClear()
     window.api = createMockApi({
-      listTabs: vi.fn().mockResolvedValue({ tabs: [tab(1)], activeId: 1 }),
+      listTabs: vi.fn().mockResolvedValue({ tabs: [tab(1)], activeId: 1, pageOrder: [] }),
       onTabsChanged: vi.fn((listener: (s: TabsSnapshot) => void) => {
         emit = listener
         return unsubscribe
@@ -37,7 +37,7 @@ describe('useTabs', () => {
 
   it('starts empty, then loads the current tabs', async () => {
     const { result } = renderHook(() => useTabs())
-    expect(result.current).toEqual({ tabs: [], activeId: null })
+    expect(result.current).toEqual({ tabs: [], activeId: null, pageOrder: [] })
     await waitFor(() => expect(result.current.activeId).toBe(1))
     expect(result.current.tabs).toEqual([tab(1)])
   })
@@ -45,7 +45,7 @@ describe('useTabs', () => {
   it('follows changes pushed from main', async () => {
     const { result } = renderHook(() => useTabs())
     await waitFor(() => expect(result.current.activeId).toBe(1))
-    act(() => emit({ tabs: [tab(1), tab(2)], activeId: 2 }))
+    act(() => emit({ tabs: [tab(1), tab(2)], activeId: 2, pageOrder: [] }))
     expect(result.current.activeId).toBe(2)
     expect(result.current.tabs).toHaveLength(2)
   })

@@ -1,4 +1,5 @@
-// Quản lý tab: mỗi tài khoản một WebContentsView với partition riêng.
+// Quản lý tab: mỗi tài khoản một nhóm trang (TabEntry) với partition riêng. Trình duyệt riêng chỉ là khung:
+// các nhóm cùng `slot` nằm chung một dải tab (docs/plans/moi-tai-khoan-mot-tab.md).
 // Phần bảo mật (secureWebContents: popup, điều hướng) CHỈ CLAUDE sửa.
 import type { WebContents } from 'electron'
 import { NotFoundError, type PageShortcut } from '../shared/ipc-contract'
@@ -12,7 +13,7 @@ import type {
   TabsSnapshot,
 } from '../shared/types'
 import { PAGE_RADIUS } from '../shared/theme'
-import { ClosedPages } from './closed-pages'
+import { ClosedPages, type ClosedPage } from './closed-pages'
 import { FullScreen } from './full-screen'
 import { isWebUrl, partitionFor } from './partitions'
 import { PROXY_ERROR_PREFIX } from './proxy-error-page'
@@ -157,7 +158,7 @@ interface PageEntry {
 }
 
 interface TabEntry {
-  /** Số thứ tự ở thanh bên (TabState.slot). */
+  /** Trình duyệt chứa các trang này (TabState.slot); nhiều tài khoản chung số được. */
   slot: number
   /** Trang chủ luôn đứng đầu. */
   pages: PageEntry[]
@@ -194,6 +195,8 @@ export class TabManager {
   /** Kích thước gần nhất của vùng trang; tab ẩn vẫn giữ cỡ này để MCP chụp ảnh được. */
   private lastArea: Rect = { x: 0, y: 0, width: 1280, height: 800 }
   private nextPageId = 1
+  /** Dải tab của từng trình duyệt (theo `slot`): id trang của mọi tài khoản trong đó, theo thứ tự. */
+  private readonly strips = new Map<number, number[]>()
   /** Trang vừa đóng, để mở lại (Ctrl+Shift+T). */
   private readonly closedPages = new ClosedPages()
   /** Trang đang chiếm cả màn hình (nút toàn màn hình của YouTube...). */
@@ -217,6 +220,7 @@ export class TabManager {
     return {
       tabs: [...this.tabs].map(([id, entry]) => this.tabState(id, entry)),
       activeId: this.activeId,
+      pageOrder: [...this.strips.values()].flat(),
     }
   }
 
@@ -263,8 +267,79 @@ export class TabManager {
       this.open(accountId)
       return
     }
-    this.get(saved.browserId).activePageId = saved.pageId
-    this.activate(saved.browserId)
+    this.showPage(saved.browserId, saved.pageId)
+  }
+
+  /** Người dùng bấm một tab ở dải tab: chuyển sang tài khoản của tab và trang đó. */
+  showPage(accountId: number, pageId: number): void {
+    const entry = this.get(accountId)
+    entry.activePageId = this.getPage(entry, pageId).id
+    this.activate(accountId)
+  }
+
+  /**
+   * Đưa tài khoản vào trình duyệt đang có `browserId`, thành tab cuối, rồi chuyển sang. Đang mở ở trình
+   * duyệt khác thì các tab của nó dời sang, không tải lại.
+   */
+  openIn(accountId: number, browserId: number, background = false): void {
+    const { slot } = this.get(browserId)
+    const saved = this.savedPage(accountId)
+    if (saved) {
+      if (!background) this.show(accountId)
+      return
+    }
+    const entry = this.tabs.get(accountId)
+    if (!entry) this.create(accountId, slot)
+    else if (entry.slot !== slot) {
+      const ids = entry.pages.map((page) => page.id)
+      this.leaveStrip(entry, ids)
+      entry.slot = slot
+      this.stripOf(slot).push(...ids)
+    }
+    if (background) {
+      this.ensureRunning(accountId)
+      this.publish()
+    } else this.activate(accountId)
+  }
+
+  private stripOf(slot: number): number[] {
+    const strip = this.strips.get(slot) ?? []
+    this.strips.set(slot, strip)
+    return strip
+  }
+
+  /** Bỏ các trang khỏi dải tab; trình duyệt không còn tab nào thì quên luôn. */
+  private leaveStrip(entry: TabEntry, pageIds: readonly number[]): void {
+    const strip = this.stripOf(entry.slot).filter((id) => !pageIds.includes(id))
+    if (strip.length > 0) this.strips.set(entry.slot, strip)
+    else {
+      this.strips.delete(entry.slot)
+      this.closedPages.forget((page) => page.slot === entry.slot)
+    }
+  }
+
+  /** Mọi tab của trình duyệt theo thứ tự, kèm tài khoản của nó. */
+  private strip(slot: number): { id: number; entry: TabEntry; page: PageEntry }[] {
+    const owners = [...this.tabs].filter(([, entry]) => entry.slot === slot)
+    return (this.strips.get(slot) ?? []).flatMap((pageId) =>
+      owners.flatMap(([id, entry]) => {
+        const page = entry.pages.find((p) => p.id === pageId)
+        return page ? [{ id, entry, page }] : []
+      }),
+    )
+  }
+
+  /** Tab đứng trước (không có thì đứng sau) trang này, không tính `accountId` khi `skipOwn`. */
+  private neighbor(
+    entry: TabEntry,
+    pageId: number,
+    skipOwn: boolean,
+  ): { id: number; pageId: number } | null {
+    const strip = this.strip(entry.slot)
+    const at = strip.findIndex((tab) => tab.page.id === pageId)
+    const wanted = (tab: (typeof strip)[number]): boolean => !skipOwn || tab.entry !== entry
+    const next = strip.slice(0, at).reverse().find(wanted) ?? strip.slice(at + 1).find(wanted)
+    return next ? { id: next.id, pageId: next.page.id } : null
   }
 
   private savedPage(accountId: number): { browserId: number; pageId: number } | null {
@@ -275,38 +350,59 @@ export class TabManager {
   }
 
   /**
-   * Dựng lại trình duyệt của lần chạy trước mà chưa tải trang nào: tải khi người dùng chuyển tới hoặc
-   * khi `reloadInBackground`. `slot`: số thứ tự muốn giữ, đã có trình duyệt khác dùng thì lấy số trống.
+   * Dựng lại các tab của lần chạy trước mà chưa tải trang nào: tải khi người dùng chuyển tới hoặc khi
+   * `reloadInBackground`. `slot`: trình duyệt chứa chúng, đã có tài khoản khác ở đó thì nằm chung.
    */
   restore(
     id: number,
     pages: Omit<PageState, 'loading'>[],
     activePageId: number,
-    slot?: number,
+    slot = this.freeSlot(),
   ): void {
     if (this.tabs.has(id) || pages.length === 0) return
     if (id > 0 && !this.deps.resolveAccount(id)) return
-    const taken = [...this.tabs.values()].some((entry) => entry.slot === slot)
-    const now = this.now()
+    // Id trang là duy nhất trong cả app; phiên cũ có thể trùng.
+    const used = new Set([...this.strips.values()].flat())
     this.nextPageId = Math.max(this.nextPageId, ...pages.map((page) => page.id + 1))
+    let active = activePageId
+    const own = pages.map((page): PageEntry => {
+      if (!used.has(page.id)) return { ...page, view: null }
+      const next = this.nextPageId++
+      if (page.id === activePageId) active = next
+      return { ...page, id: next, view: null }
+    })
+    const now = this.now()
     this.tabs.set(id, {
-      slot: slot === undefined || taken ? this.freeSlot() : slot,
-      pages: pages.map((page) => ({ ...page, view: null })),
-      activePageId,
+      slot,
+      pages: own,
+      activePageId: active,
       sleeping: false,
       lastUsedAt: now,
       loadedAt: now,
     })
+    this.stripOf(slot).push(...own.map((page) => page.id))
     if (id > 0) this.deps.onOpened?.(id)
     this.publish()
   }
 
+  /** Xếp lại các dải tab theo thứ tự đã nhớ (id trang); trang không có trong đó thì đứng cuối. */
+  arrange(pageOrder: readonly number[]): void {
+    const rank = new Map(pageOrder.map((id, i) => [id, i]))
+    const at = (id: number): number => rank.get(id) ?? Infinity
+    for (const [slot, strip] of this.strips)
+      this.strips.set(
+        slot,
+        [...strip].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b))),
+      )
+    this.publish()
+  }
+
   /** Thêm tài khoản ở trang chủ mà chưa tải (tài khoản chọn sẵn khi khởi động). */
-  prepare(accountId: number): void {
+  prepare(accountId: number, slot?: number): void {
     const account = this.deps.resolveAccount(accountId)
     if (!account) return
     const id = this.nextPageId
-    this.restore(accountId, [{ id, home: true, url: account.homeUrl, title: '' }], id)
+    this.restore(accountId, [{ id, home: true, url: account.homeUrl, title: '' }], id, slot)
   }
 
   /** Gửi lại trạng thái cho giao diện (tài khoản đã lưu của trình duyệt "Trống" vừa đổi). */
@@ -322,27 +418,53 @@ export class TabManager {
   }
 
   /**
-   * Đổi tài khoản của trình duyệt riêng: đóng mọi tab của `fromId`, mở trang chủ của `toId` trong
-   * partition của chính nó, giữ số thứ tự. Đăng nhập của `fromId` còn nguyên trong partition cũ.
-   * `toId` đã mở ở trình duyệt khác thì chỉ chuyển sang trình duyệt đó.
+   * Đổi tài khoản của tab đang xem ở `fromId`: trang đó đóng, trang chủ của `toId` mở đúng chỗ ấy trong
+   * partition của chính nó. Đăng nhập của `fromId` còn nguyên; các tab khác của nó giữ nguyên.
+   * `toId` đang mở (ở đây hay ở trình duyệt khác) thì chỉ chuyển sang chỗ đó.
    */
   switchAccount(fromId: number, toId: number): void {
     const from = this.get(fromId)
     if (fromId === toId) return
+    const page = activePage(from)
     const saved = this.savedPage(toId)
-    if (this.tabs.has(toId) || (saved && saved.browserId !== fromId)) {
+    if (this.tabs.has(toId) || (saved && saved.pageId !== page.id)) {
       this.show(toId)
       return
     }
     // Tạo trước, đóng sau: tài khoản mới không còn thì trình duyệt cũ giữ nguyên.
-    this.create(toId, from.slot)
-    this.tabs.delete(fromId)
-    for (const page of from.pages) if (page.view) this.destroyView(page.view)
-    this.closedPages.forget(fromId)
+    this.create(toId, from.slot, undefined, this.stripOf(from.slot).indexOf(page.id))
     if (this.activeId === fromId) this.activeId = toId
-    this.deps.onClosed?.(fromId)
+    if (from.pages.length === 1) this.drop(fromId, from)
+    else {
+      this.removePage(from, page)
+      from.pages[0]!.home = true
+    }
     this.layout()
     this.publish()
+  }
+
+  /** Bỏ một trang của tài khoản còn trang khác; đang là trang được chọn thì chọn trang đã tải gần nhất. */
+  private removePage(entry: TabEntry, page: PageEntry): void {
+    const index = entry.pages.indexOf(page)
+    entry.pages.splice(index, 1)
+    this.leaveStrip(entry, [page.id])
+    if (page.view) this.destroyView(page.view)
+    if (entry.activePageId !== page.id) return
+    const before = entry.pages.slice(0, index).reverse()
+    const near = [...before, ...entry.pages.slice(index)]
+    entry.activePageId = (near.find((p) => p.view) ?? near[0]!).id
+  }
+
+  /** Đóng hẳn mọi trang của tài khoản và quên nó. */
+  private drop(accountId: number, entry: TabEntry): void {
+    this.tabs.delete(accountId)
+    for (const page of entry.pages) if (page.view) this.destroyView(page.view)
+    this.closedPages.forget((page) => page.accountId === accountId)
+    this.leaveStrip(
+      entry,
+      entry.pages.map((page) => page.id),
+    )
+    this.deps.onClosed?.(accountId)
   }
 
   /**
@@ -370,13 +492,13 @@ export class TabManager {
 
   /** Số trống nhỏ nhất, tính từ 1. */
   private freeSlot(): number {
-    const used = new Set([...this.tabs.values()].map((entry) => entry.slot))
     let slot = 1
-    while (used.has(slot)) slot++
+    while (this.strips.has(slot)) slot++
     return slot
   }
 
-  private create(accountId: number, slot: number, url?: string): void {
+  /** `at`: vị trí trong dải tab, mặc định là cuối. */
+  private create(accountId: number, slot: number, url?: string, at?: number): void {
     const account = this.deps.resolveAccount(accountId)
     if (!account) throw new NotFoundError(`account ${accountId} not found`)
     const now = this.now()
@@ -396,6 +518,8 @@ export class TabManager {
       loadedAt: now,
     }
     this.tabs.set(accountId, entry)
+    const strip = this.stripOf(slot)
+    strip.splice(at ?? strip.length, 0, home.id)
     this.deps.onOpened?.(accountId)
     this.loadPage(accountId, entry, home)
   }
@@ -447,52 +571,106 @@ export class TabManager {
     const entry = this.get(accountId)
     const page = this.getPage(entry, pageId)
     if (page.home) throw new Error('the home page of an account cannot be closed')
-    const index = entry.pages.indexOf(page)
-    const { url, title } = pageState(page)
-    if (isWebUrl(url)) this.closedPages.push(accountId, { url, title, index })
-    entry.pages.splice(index, 1)
-    if (page.view) this.destroyView(page.view)
-    if (entry.activePageId === pageId) {
-      const next = entry.pages[index - 1] ?? entry.pages[0]!
-      entry.activePageId = next.id
-      if (!next.view && (accountId === this.activeId || entry.pages.some((p) => p.view))) {
-        this.loadPage(accountId, entry, next)
-      }
+    const wasActive = entry.activePageId === pageId
+    const next = this.neighbor(entry, pageId, false)
+    this.rememberClosed(accountId, entry, page)
+    this.removePage(entry, page)
+    if (wasActive && next?.id === accountId) entry.activePageId = next.pageId
+    if (wasActive && next && next.id !== accountId && this.activeId === accountId) {
+      this.showPage(next.id, next.pageId)
+      return
     }
+    const now = activePage(entry)
+    if (wasActive && !now.view && (accountId === this.activeId || entry.pages.some((p) => p.view)))
+      this.loadPage(accountId, entry, now)
     this.layout()
     this.publish()
   }
 
-  /** Mở lại trang vừa đóng, đúng chỗ cũ, và chuyển sang. Trả null nếu không còn hoặc đã đủ MAX_PAGES. */
+  /**
+   * Người dùng đóng một tab ở dải tab. Trang chủ đóng được khi nó là tab duy nhất của tài khoản và trình
+   * duyệt còn tài khoản khác: tài khoản rời trình duyệt. Trả false nếu không đóng được.
+   */
+  closeInStrip(accountId: number, pageId: number): boolean {
+    const entry = this.get(accountId)
+    const page = this.getPage(entry, pageId)
+    if (!page.home) {
+      this.closePage(accountId, pageId)
+      return true
+    }
+    const alone = this.strip(entry.slot).every((tab) => tab.entry === entry)
+    if (entry.pages.length > 1 || alone) return false
+    const { slot } = entry
+    const closed = this.closedPage(accountId, entry, page)
+    this.close(accountId)
+    // `close` quên các tab đã đóng của tài khoản. "Trống" đóng là xóa hẳn, không mở lại được.
+    if (closed && accountId > 0 && this.strips.has(slot)) this.closedPages.push(closed)
+    return true
+  }
+
+  private closedPage(accountId: number, entry: TabEntry, page: PageEntry): ClosedPage | null {
+    const { url, title } = pageState(page)
+    if (!isWebUrl(url)) return null
+    const index = this.stripOf(entry.slot).indexOf(page.id)
+    return { accountId, slot: entry.slot, url, title, index }
+  }
+
+  private rememberClosed(accountId: number, entry: TabEntry, page: PageEntry): void {
+    const closed = this.closedPage(accountId, entry, page)
+    if (closed) this.closedPages.push(closed)
+  }
+
+  /**
+   * Mở lại trang vừa đóng của tài khoản, đúng chỗ cũ, và chuyển sang. Trả null nếu không còn hoặc đã đủ
+   * MAX_PAGES.
+   */
   reopenPage(accountId: number): number | null {
     const entry = this.get(accountId)
     if (entry.pages.length >= MAX_PAGES) return null
-    const closed = this.closedPages.pop(accountId)
+    const closed = this.closedPages.pop((page) => page.accountId === accountId)
     return closed ? this.addPage(accountId, entry, closed.url, false, closed) : null
+  }
+
+  /** Mở lại tab đóng gần nhất của trình duyệt, đúng tài khoản của nó (Ctrl+Shift+T). */
+  private reopenInStrip(slot: number): boolean {
+    const closed = this.closedPages.pop((page) => {
+      if (page.slot !== slot) return false
+      const owner = this.tabs.get(page.accountId)
+      if (owner) return owner.slot === slot && owner.pages.length < MAX_PAGES
+      return !this.savedPage(page.accountId) && this.deps.resolveAccount(page.accountId) !== null
+    })
+    if (!closed) return false
+    const { accountId } = closed
+    const entry = this.tabs.get(accountId)
+    if (entry) this.addPage(accountId, entry, closed.url, false, closed)
+    else this.create(accountId, slot, closed.url, closed.index)
+    this.activate(accountId)
+    return true
   }
 
   /** Phím tắt tab trang như Chrome. Trả false nếu không có gì để làm. */
   runPageShortcut(accountId: number, action: PageShortcut): boolean {
     const entry = this.get(accountId)
-    const { pages } = entry
-    const index = pages.indexOf(activePage(entry))
+    const strip = this.strip(entry.slot)
+    const index = strip.findIndex((tab) => tab.page.id === activePage(entry).id)
     switch (action) {
       case 'newPage':
         // Đủ số trang thì openPage tải đè lên trang đang xem: phím tắt không được làm vậy.
-        if (pages.length >= MAX_PAGES) return false
+        if (entry.pages.length >= MAX_PAGES) return false
         this.openHomePage(accountId)
         return true
       case 'closePage':
-        if (pages[index]!.home) return false
-        this.closePage(accountId, pages[index]!.id)
-        return true
+        // Tab cuối cùng của "Trống" đóng là mất đăng nhập: chỉ đóng bằng nút, có hỏi.
+        if (accountId < 0 && entry.pages.length === 1) return false
+        return this.closeInStrip(accountId, activePage(entry).id)
       case 'reopenPage':
-        return this.reopenPage(accountId) !== null
+        return this.reopenInStrip(entry.slot)
       case 'nextPage':
       case 'previousPage': {
-        if (pages.length < 2) return false
+        if (strip.length < 2) return false
         const step = action === 'nextPage' ? 1 : -1
-        this.activatePage(accountId, pages[(index + step + pages.length) % pages.length]!.id)
+        const next = strip[(index + step + strip.length) % strip.length]!
+        this.showPage(next.id, next.page.id)
         return true
       }
       case 'goBack':
@@ -514,9 +692,9 @@ export class TabManager {
         this.reload(accountId, action === 'hardReload')
         return true
       default: {
-        const page = action === 'lastPage' ? pages.at(-1) : pages[Number(action.slice(4)) - 1]
-        if (!page) return false
-        this.activatePage(accountId, page.id)
+        const tab = action === 'lastPage' ? strip.at(-1) : strip[Number(action.slice(4)) - 1]
+        if (!tab) return false
+        this.showPage(tab.id, tab.page.id)
         return true
       }
     }
@@ -590,11 +768,13 @@ export class TabManager {
   close(accountId: number): void {
     const entry = this.tabs.get(accountId)
     if (!entry) return
-    this.tabs.delete(accountId)
-    for (const page of entry.pages) if (page.view) this.destroyView(page.view)
-    this.closedPages.forget(accountId)
-    this.deps.onClosed?.(accountId)
-    if (this.activeId === accountId) this.activeId = [...this.tabs.keys()].at(-1) ?? null
+    // Trình duyệt còn tài khoản khác thì ở lại đó, sang tab kế bên.
+    const next = this.neighbor(entry, entry.activePageId, true)
+    this.drop(accountId, entry)
+    if (this.activeId === accountId) {
+      this.activeId = next?.id ?? [...this.tabs.keys()].at(-1) ?? null
+      if (next) this.get(next.id).activePageId = next.pageId
+    }
     // Tab mới được chọn có thể đang ngủ hoặc đã đóng: đánh thức/tải lại.
     if (this.activeId !== null) {
       const next = this.tabs.get(this.activeId)!
@@ -813,16 +993,21 @@ export class TabManager {
     entry: TabEntry,
     url: string,
     background: boolean,
-    at: { index: number; title: string } = { index: entry.pages.length, title: '' },
+    at?: { index: number; title: string },
   ): number {
     const page: PageEntry = {
       id: this.nextPageId++,
       home: false,
       view: null,
       url,
-      title: at.title,
+      title: at?.title ?? '',
     }
-    entry.pages.splice(at.index, 0, page)
+    // Trang chủ luôn đứng trước các trang khác của tài khoản.
+    const strip = this.stripOf(entry.slot)
+    const first = strip.indexOf(entry.pages[0]!.id) + 1
+    strip.splice(Math.max(at?.index ?? strip.length, first), 0, page.id)
+    entry.pages.push(page)
+    entry.pages.sort((a, b) => strip.indexOf(a.id) - strip.indexOf(b.id))
     if (!background) {
       entry.activePageId = page.id
       entry.lastUsedAt = this.now()

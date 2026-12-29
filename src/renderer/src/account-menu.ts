@@ -4,6 +4,8 @@ import type { MenuEntry } from './components/MenuList'
 
 export interface AccountMenuHandlers {
   onOpen: (account: Account) => void
+  /** Đưa tài khoản vào trình duyệt đang xem (chỉ một tài khoản). */
+  onOpenHere?: (account: Account) => void
   onTurnOn?: (accounts: Account[]) => void
   /** Một tài khoản: hộp Sửa; nhiều: hộp sửa hàng loạt. */
   onEdit: (accounts: Account[]) => void
@@ -43,7 +45,16 @@ export function accountMenuItems(
   const all = [...accounts]
   const closed = all.filter((a) => !isOpen(a.id))
   const open = all.filter((a) => isOpen(a.id))
-  const { onTurnOn, onCloseTab, onSetAlwaysOn, onSetMcp, onOpenProxy, onExport, onHistory } = h
+  const {
+    onTurnOn,
+    onCloseTab,
+    onSetAlwaysOn,
+    onSetMcp,
+    onOpenProxy,
+    onExport,
+    onHistory,
+    onOpenHere,
+  } = h
 
   const go: MenuEntry[] = []
   if (closed.length > 0 && onTurnOn)
@@ -52,6 +63,8 @@ export function accountMenuItems(
       onSelect: () => onTurnOn(closed),
     })
   if (single) go.push({ label: t('accounts.goTo'), onSelect: () => h.onOpen(first) })
+  if (single && onOpenHere)
+    go.push({ label: t('accounts.openHere'), onSelect: () => onOpenHere(first) })
   if (open.length > 0 && onCloseTab)
     go.push({
       label: single ? t('sidebar.closeTab') : t('accounts.menu.closeTab', { count: open.length }),

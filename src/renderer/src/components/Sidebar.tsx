@@ -19,7 +19,7 @@ import type {
 import { accountDisplayName } from '../../../shared/account-name'
 import { accountMatches, normalizeText } from '../../../shared/text'
 import { aiState } from '../ai-text'
-import { browserRows, type BrowserRow } from '../browser-list'
+import { browserRows, type BrowserRow, type OpenBrowser } from '../browser-list'
 import { browserMenuItems } from '../browser-menu'
 import { AiMark } from './AiMark'
 import { CheckIcon, CloseIcon, FilterIcon, PinIcon, PlusIcon } from './icons'
@@ -66,6 +66,12 @@ interface SidebarProps {
   onOpenBlank: (type: AccountType) => void
   onSelectBlank?: (tab: TabState) => void
   onCloseBlank?: (tab: TabState) => void
+  /** Mọi trình duyệt đang mở; cái có từ hai tài khoản thì có dòng riêng, tài khoản thụt vào dưới. */
+  browsers?: readonly OpenBrowser[]
+  onSelectBrowser?: (browser: OpenBrowser) => void
+  onCloseBrowser?: (browser: OpenBrowser) => void
+  /** Đưa tài khoản vào trình duyệt đang xem. */
+  onOpenHere?: (account: Account) => void
 }
 
 /** Bộ lọc trạng thái (chip). Bộ lọc loại dùng id loại. Không lưu khi tắt app. */
@@ -78,6 +84,7 @@ const STATUS_LABEL: Record<StatusFilter, string> = {
 
 const EMPTY_SET: ReadonlySet<number> = new Set()
 const NO_BLANKS: readonly TabState[] = []
+const NO_BROWSERS: readonly OpenBrowser[] = []
 
 /** Chấm trạng thái cuối hàng: đang chạy, hoặc mờ khi ngủ hay đã đóng để trả RAM. */
 function StatusDot({ status }: { status: TabStatus | null }) {
@@ -97,6 +104,7 @@ function AiRowMark({ ai }: { ai: AiTabActivity | null }) {
  * Thanh bên tối: tên app, phần giữa (children), rồi "Trình duyệt riêng": mọi trình duyệt đang mở (kể cả
  * ngủ, chạy nền) trong một danh sách, xếp theo số thứ tự, có icon loại trước ID. Trình duyệt "Trống" có
  * icon của loại chọn lúc mở. Nền xanh: đang mở ở khung phải; viền xanh: đang chọn. Tài khoản chưa mở và loại tài khoản nằm ở màn Quản lý tài khoản.
+ * Trình duyệt có từ hai tài khoản: một dòng mang tên tab đầu tiên, các tài khoản thụt vào dưới.
  * Danh sách chỉ vẽ phần đang nhìn thấy.
  * Bấm: chọn. Bấm đúp, Enter: đi tới. Ctrl+bấm: chọn/bỏ chọn. Shift+bấm: chọn một dải. Ctrl+A: chọn mọi
  * tài khoản đang hiện. Esc: bỏ chọn. ↑/↓: duyệt, Shift+↑/↓: chọn thêm.
@@ -123,6 +131,10 @@ export function Sidebar(props: SidebarProps) {
     onOpenBlank,
     onSelectBlank,
     onCloseBlank,
+    browsers = NO_BROWSERS,
+    onSelectBrowser,
+    onCloseBrowser,
+    onOpenHere,
   } = props
 
   const { t } = useTranslation()
@@ -211,9 +223,12 @@ export function Sidebar(props: SidebarProps) {
   }, [blanks, blankName, filter, typeFilters, statusFilters])
 
   const rows = useMemo(
-    () => browserRows(shownAccounts, shownBlanks, slotFor),
-    [shownAccounts, shownBlanks, slotFor],
+    () => browserRows(shownAccounts, shownBlanks, slotFor, browsers),
+    [shownAccounts, shownBlanks, slotFor, browsers],
   )
+  const viewedSlot =
+    browsers.find((b) => selectedAccountId !== null && b.ids.includes(selectedAccountId))?.slot ??
+    null
   const typeById = useMemo(() => new Map(types.map((type) => [type.id, type])), [types])
 
   /** Mọi tài khoản khớp bộ lọc theo thứ tự hiện. */
@@ -221,9 +236,12 @@ export function Sidebar(props: SidebarProps) {
     () => rows.flatMap((row) => (row.kind === 'account' ? [row.account.id] : [])),
     [rows],
   )
-  /** Các hàng đang hiện để duyệt bằng phím; trình duyệt "Trống" là id âm, không chọn nhiều được. */
+  /** Các hàng đang hiện để duyệt bằng phím; "Trống" và dòng trình duyệt là id âm, không chọn nhiều được. */
   const visibleAccountIds = useMemo(
-    () => rows.map((row) => (row.kind === 'account' ? row.account.id : row.tab.id)),
+    () =>
+      rows.map((row) =>
+        row.kind === 'account' ? row.account.id : row.kind === 'blank' ? row.tab.id : row.id,
+      ),
     [rows],
   )
 
@@ -384,8 +402,81 @@ export function Sidebar(props: SidebarProps) {
       </div>
     )
 
+  /** Số thứ tự ở đầu hàng; hàng thụt vào thì số đã có ở dòng trình duyệt phía trên. */
+  const renderSlot = (slot: number, child: boolean) => {
+    const label = <span className="sr-only">{t('sidebar.slot', { slot })}</span>
+    if (child) return label
+    return (
+      <span className="row-slot">
+        {label}
+        <span aria-hidden="true">{slot}</span>
+      </span>
+    )
+  }
+
+  /** Dòng của trình duyệt có nhiều tài khoản: mang tên tab đầu tiên, chỉ mở và đóng cả trình duyệt. */
+  const renderBrowser = ({ key, slot, id, browser }: Extract<BrowserRow, { kind: 'browser' }>) => {
+    const first = browser.strip[0]!.tab
+    const account = accounts.find((a) => a.id === first.id)
+    const type = typeById.get(account?.typeId ?? first.blank?.typeId ?? 0)
+    const name = account ? accountDisplayName(account) : blankName
+    const focused = focusedId === id
+    const menuKey = `account:${id}`
+    const focus = (): void => {
+      if (selectedIds.size > 0) select([])
+      setFocusedId(id)
+    }
+    const open = (): void => {
+      focus()
+      setOpenMenu(null)
+      onSelectBrowser?.(browser)
+    }
+    return (
+      <li
+        key={key}
+        data-row-key={key}
+        className={`account-item browser-item${focused ? ' focused' : ''}`}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          focus()
+          setMenuAt({ x: event.clientX, y: event.clientY })
+          setOpenMenu(menuKey)
+        }}
+      >
+        <button
+          type="button"
+          className="nav-row account-row"
+          title={t('sidebar.browserTitle', { slot, name, count: browser.ids.length })}
+          aria-pressed={focused || undefined}
+          onClick={() => {
+            anchorRef.current = id
+            focus()
+          }}
+          onDoubleClick={open}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.altKey) return
+            event.preventDefault()
+            open()
+          }}
+        >
+          {renderSlot(slot, false)}
+          {type ? <TypeIcon type={type} /> : <span className="row-icon-gap" aria-hidden="true" />}
+          {type && <span className="sr-only">{type.name}</span>}
+          <span className="nav-row-label account-label">{name}</span>
+          <span className="sr-only">
+            {t('sidebar.accountsInside', { count: browser.ids.length })}
+          </span>
+        </button>
+        {renderMenu(menuKey, key, [
+          { label: t('accounts.goTo'), onSelect: open },
+          { label: t('sidebar.menu.closeBrowser'), onSelect: () => onCloseBrowser?.(browser) },
+        ])}
+      </li>
+    )
+  }
+
   /** Hàng trình duyệt "Trống": bấm, bấm đúp, Enter và chuột phải như tài khoản, nhưng chỉ mở và đóng. */
-  const renderBlank = (key: string, tab: TabState) => {
+  const renderBlank = (key: string, tab: TabState, child: boolean) => {
     const current = tab.id === selectedAccountId
     const focused = focusedId === tab.id
     const menuKey = `account:${tab.id}`
@@ -402,7 +493,7 @@ export function Sidebar(props: SidebarProps) {
       <li
         key={key}
         data-row-key={key}
-        className={`account-item${current ? ' selected viewing' : ''}${focused ? ' focused' : ''}`}
+        className={`account-item${child ? ' child' : ''}${current ? ' selected viewing' : ''}${focused ? ' focused' : ''}`}
         onContextMenu={(event) => {
           event.preventDefault()
           if (selectedIds.size > 0) select([])
@@ -429,10 +520,7 @@ export function Sidebar(props: SidebarProps) {
             open()
           }}
         >
-          <span className="row-slot">
-            <span className="sr-only">{t('sidebar.slot', { slot: tab.slot })}</span>
-            <span aria-hidden="true">{tab.slot}</span>
-          </span>
+          {renderSlot(tab.slot, child)}
           {type ? <TypeIcon type={type} /> : <span className="row-icon-gap" aria-hidden="true" />}
           {type && <span className="sr-only">{type.name}</span>}
           <span className="nav-row-label account-label blank-label">{blankName}</span>
@@ -448,8 +536,9 @@ export function Sidebar(props: SidebarProps) {
   }
 
   const renderRow = (row: BrowserRow) => {
-    if (row.kind === 'blank') return renderBlank(row.key, row.tab)
-    const { account, slot } = row
+    if (row.kind === 'browser') return renderBrowser(row)
+    if (row.kind === 'blank') return renderBlank(row.key, row.tab, row.child)
+    const { account, slot, child } = row
     const type = typeById.get(account.typeId)
     const current = account.id === selectedAccountId
     const picked = selectedIds.has(account.id)
@@ -457,6 +546,7 @@ export function Sidebar(props: SidebarProps) {
     const focused = focusedId === account.id && !picked
     const viewing = current && status !== null
     let className = 'account-item'
+    if (child) className += ' child'
     if (current) className += ' selected'
     if (viewing) className += ' viewing'
     if (picked) className += ' picked'
@@ -497,10 +587,7 @@ export function Sidebar(props: SidebarProps) {
             }
           }}
         >
-          <span className="row-slot">
-            <span className="sr-only">{t('sidebar.slot', { slot })}</span>
-            <span aria-hidden="true">{slot}</span>
-          </span>
+          {renderSlot(slot, child)}
           {type ? <TypeIcon type={type} /> : <span className="row-icon-gap" aria-hidden="true" />}
           {type && <span className="sr-only">{type.name}</span>}
           {picked && <CheckIcon />}
@@ -527,6 +614,7 @@ export function Sidebar(props: SidebarProps) {
           browserMenuItems(t, picked ? accounts.filter((a) => selectedIds.has(a.id)) : [account], {
             onManage: onManageAccounts,
             onOpen: openAccount,
+            onOpenHere: slot === viewedSlot ? undefined : onOpenHere,
             onClose: onCloseBrowsers,
             onSetAlwaysOn,
           }),

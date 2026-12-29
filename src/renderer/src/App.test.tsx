@@ -135,7 +135,11 @@ describe('App', () => {
     const account = makeAccount({ id: 10, typeId: 1, nickname: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
-    vi.mocked(window.api.listTabs).mockResolvedValue({ tabs: [makeTab(10)], activeId: null })
+    vi.mocked(window.api.listTabs).mockResolvedValue({
+      tabs: [makeTab(10)],
+      activeId: null,
+      pageOrder: [],
+    })
     const i18n = await initI18n()
     const user = userEvent.setup()
     render(
@@ -155,7 +159,11 @@ describe('App', () => {
     const account = makeAccount({ id: 10, typeId: 1, nickname: 'acc1', username: 'u1' })
     vi.mocked(window.api.listAccountTypes).mockResolvedValue([type])
     vi.mocked(window.api.listAccounts).mockResolvedValue([account])
-    vi.mocked(window.api.listTabs).mockResolvedValue({ tabs: [makeTab(10)], activeId: null })
+    vi.mocked(window.api.listTabs).mockResolvedValue({
+      tabs: [makeTab(10)],
+      activeId: null,
+      pageOrder: [],
+    })
     const i18n = await initI18n()
     const user = userEvent.setup()
     render(
@@ -274,6 +282,7 @@ describe('App', () => {
         },
       ],
       activeId: null,
+      pageOrder: [],
     })
     const i18n = await initI18n()
     render(
@@ -310,6 +319,7 @@ describe('App', () => {
         },
       ],
       activeId: 10,
+      pageOrder: [],
     })
     const i18n = await initI18n()
     const user = userEvent.setup()
@@ -362,6 +372,7 @@ describe('App', () => {
         },
       ],
       activeId: 10,
+      pageOrder: [],
     })
     const i18n = await initI18n()
     const user = userEvent.setup()
@@ -371,9 +382,7 @@ describe('App', () => {
       </I18nextProvider>,
     )
     const main = await screen.findByRole('main')
-    await user.click(
-      await within(main).findByRole('button', { name: 'Cookie của trình duyệt này' }),
-    )
+    await user.click(await within(main).findByRole('button', { name: 'Cookie của tab này' }))
     expect(await screen.findByRole('dialog', { name: 'Cookie: #10 (acc1) - u1' })).toBeTruthy()
     expect(window.api.listCookies).toHaveBeenCalledWith(10)
     expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
@@ -401,6 +410,7 @@ describe('App', () => {
         },
       ],
       activeId: 10,
+      pageOrder: [],
     })
     const i18n = await initI18n()
     const user = userEvent.setup()
@@ -436,6 +446,7 @@ describe('App', () => {
         },
       ],
       activeId: 10,
+      pageOrder: [],
     })
     vi.mocked(window.api.openTestTabs).mockResolvedValue(2)
     const i18n = await initI18n()
@@ -485,6 +496,7 @@ describe('App', () => {
         },
       ],
       activeId: 10,
+      pageOrder: [],
     })
     const i18n = await initI18n()
     const user = userEvent.setup()
@@ -619,6 +631,7 @@ describe('App', () => {
       const snapshot = (activePageId: number): TabsSnapshot => ({
         tabs: [makeTab(1, { pages, activePageId })],
         activeId: 1,
+        pageOrder: [],
       })
       window.api = createMockApi({
         onShortcut,
@@ -713,6 +726,7 @@ describe('App', () => {
         listTabs: vi.fn().mockResolvedValue({
           tabs: [makeTab(1, { slot: 2, pages }), makeTab(2, { slot: 1 })],
           activeId: 1,
+          pageOrder: [],
         }),
         createAccount: vi.fn().mockResolvedValue(c),
       })
@@ -750,24 +764,11 @@ describe('App', () => {
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
-    it('asks first when other tabs would close, until told not to', async () => {
-      const { user, pick } = await setup(3)
+    it('switches only the viewed tab, so other tabs need no question', async () => {
+      const { pick } = await setup(3)
       await pick(/Shop 3/)
-      expect(window.api.switchAccount).not.toHaveBeenCalled()
-      const dialog = screen.getByRole('dialog', { name: 'Đổi sang #3 (Shop 3)?' })
-      expect(within(dialog).getByText('3 tab phụ sẽ bị đóng lại.')).toBeTruthy()
-      expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
-      await user.click(within(dialog).getByRole('button', { name: 'Hủy' }))
+      expect(window.api.switchAccount).toHaveBeenCalledExactlyOnceWith(1, 3)
       expect(screen.queryByRole('dialog')).toBeNull()
-      expect(window.api.switchAccount).not.toHaveBeenCalled()
-
-      await pick(/Shop 3/)
-      await user.click(screen.getByRole('checkbox', { name: 'Không nhắc lại lần sau' }))
-      await user.click(screen.getByRole('button', { name: 'Đổi tài khoản' }))
-      expect(window.api.switchAccount).toHaveBeenCalledTimes(1)
-      await pick(/Shop 3/)
-      expect(screen.queryByRole('dialog')).toBeNull()
-      expect(window.api.switchAccount).toHaveBeenCalledTimes(2)
     })
 
     it('goes to an account open elsewhere without asking: no tab closes', async () => {
@@ -814,6 +815,101 @@ describe('App', () => {
       expect(within(screenEl).getByText('Đã chọn 2')).toBeTruthy()
     })
 
+    describe('several accounts in one browser', () => {
+      async function setupShared() {
+        const { user } = await setup(0)
+        cleanup()
+        const page = (id: number, title: string) => ({ ...makeTab(1).pages[0]!, id, title })
+        const blank = makeTab(-1, {
+          slot: 2,
+          blank: { typeId: 1, proxyId: null },
+          pageSaves: { 9: { kind: 'unsaved', typeIds: [1], own: false } },
+          pages: [page(9, 'Đăng nhập')],
+          activePageId: 9,
+        })
+        const snapshot: TabsSnapshot = {
+          tabs: [
+            makeTab(1, { slot: 2, pages: [page(7, 'Bảng tin')], activePageId: 7 }),
+            makeTab(2, { slot: 1, pages: [page(8, 'Nhóm')], activePageId: 8 }),
+            blank,
+          ],
+          activeId: -1,
+          pageOrder: [7, 9, 8],
+        }
+        let push: (s: TabsSnapshot) => void = () => undefined
+        window.api = createMockApi({
+          listAccountTypes: vi.fn().mockResolvedValue([type]),
+          listAccounts: vi.fn().mockResolvedValue([a, b, c]),
+          listTabs: vi.fn().mockResolvedValue(snapshot),
+          onTabsChanged: vi.fn((listener: typeof push) => {
+            push = listener
+            return () => undefined
+          }),
+        })
+        render(
+          <I18nextProvider i18n={await initI18n()}>
+            <App />
+          </I18nextProvider>,
+        )
+        const row = await screen.findByTitle(/^Trình duyệt số 2/)
+        return { user, row, view: (activeId: number) => act(() => push({ ...snapshot, activeId })) }
+      }
+
+      it('names the browser after its first tab, with the accounts under it', async () => {
+        const { row } = await setupShared()
+        expect(row.title).toBe('Trình duyệt số 2: #1 (Shop 1), có 2 tài khoản')
+        const items = [...document.querySelectorAll('.account-item')]
+        expect(items.map((el) => el.querySelector('.account-label')!.textContent)).toEqual([
+          '#2 (Shop 2)',
+          '#1 (Shop 1)',
+          '#1 (Shop 1)',
+          'Trống',
+        ])
+        expect(items.map((el) => el.classList.contains('child'))).toEqual([
+          false,
+          false,
+          true,
+          true,
+        ])
+        expect(items[3]!.querySelector('[aria-current]')).toBeTruthy()
+      })
+
+      it('goes back to the account viewed last in that browser', async () => {
+        const { user, row, view } = await setupShared()
+        view(2)
+        await user.dblClick(row)
+        expect(window.api.activateTab).toHaveBeenLastCalledWith(-1)
+      })
+
+      it('closes the whole browser from its row, asking about unsaved tabs first', async () => {
+        const { user, row } = await setupShared()
+        fireEvent.contextMenu(row)
+        await user.click(screen.getByRole('menuitem', { name: 'Đóng trình duyệt' }))
+        expect(window.api.closeTab).not.toHaveBeenCalled()
+        await user.click(screen.getByRole('button', { name: 'Đóng, không lưu' }))
+        expect(vi.mocked(window.api.closeTab).mock.calls).toEqual([[1], [-1]])
+      })
+
+      it('asks before closing the only tab of an empty one from the strip', async () => {
+        const { user } = await setupShared()
+        await user.click(screen.getByRole('button', { name: 'Đóng tab Đăng nhập' }))
+        expect(window.api.closePage).not.toHaveBeenCalled()
+        await user.click(screen.getByRole('button', { name: 'Hủy' }))
+        await user.click(screen.getByRole('button', { name: 'Đóng tab Bảng tin' }))
+        expect(window.api.closePage).toHaveBeenCalledWith(1, 7)
+      })
+
+      it('puts an account from another browser in the one being viewed', async () => {
+        const { user } = await setupShared()
+        const name = 'Mở trong trình duyệt đang xem'
+        fireEvent.contextMenu(screen.getByText('#2 (Shop 2)'))
+        await user.click(screen.getByRole('menuitem', { name }))
+        expect(window.api.openTabIn).toHaveBeenCalledWith(2, -1)
+        fireEvent.contextMenu(screen.getAllByText('#1 (Shop 1)')[1]!)
+        expect(screen.queryByRole('menuitem', { name })).toBeNull()
+      })
+    })
+
     describe('empty browser', () => {
       const FB = 'https://www.facebook.com/'
       const emptyTab = (saved: Record<number, number | null>, id = -1) =>
@@ -841,9 +937,11 @@ describe('App', () => {
         window.api = createMockApi({
           listAccountTypes: vi.fn().mockResolvedValue([type]),
           listAccounts: vi.fn().mockResolvedValue([a, b, { ...c, username: 'chi' }]),
-          listTabs: vi
-            .fn()
-            .mockResolvedValue({ tabs: [...tabs, makeTab(2, { slot: 1 })], activeId }),
+          listTabs: vi.fn().mockResolvedValue({
+            tabs: [...tabs, makeTab(2, { slot: 1 })],
+            activeId,
+            pageOrder: [],
+          }),
           listProxies: vi.fn().mockResolvedValue([makeProxy(4, { name: 'Viettel' })]),
         })
         render(
@@ -853,9 +951,7 @@ describe('App', () => {
         )
         await screen.findByRole('button', { name: 'Lưu tài khoản Facebook' }).catch(() => undefined)
         const pick = async (name: RegExp): Promise<void> => {
-          await user.click(
-            screen.getByRole('button', { name: 'Chọn tài khoản cho trình duyệt này' }),
-          )
+          await user.click(screen.getByRole('button', { name: 'Chọn tài khoản cho tab này' }))
           await user.click(screen.getByRole('option', { name }))
         }
         const closeFromMenu = async (): Promise<void> => {
@@ -918,14 +1014,12 @@ describe('App', () => {
 
       it('chooses a proxy for the whole browser and opens its cookies', async () => {
         const { user } = await setupEmpty()
-        await user.click(
-          screen.getByRole('button', { name: 'Proxy của trình duyệt này: Không proxy' }),
-        )
+        await user.click(screen.getByRole('button', { name: 'Proxy của tab này: Không proxy' }))
         expect(window.api.setTabArea).toHaveBeenLastCalledWith(null)
         await user.click(await screen.findByRole('option', { name: /Viettel/ }))
         expect(window.api.setBlankProxy).toHaveBeenCalledWith(-1, 4)
         expect(window.api.updateAccounts).not.toHaveBeenCalled()
-        await user.click(screen.getByRole('button', { name: 'Cookie của trình duyệt này' }))
+        await user.click(screen.getByRole('button', { name: 'Cookie của tab này' }))
         expect(screen.getByRole('dialog', { name: 'Cookie: Trống' })).toBeTruthy()
         expect(window.api.listCookies).toHaveBeenCalledWith(-1)
       })
@@ -933,7 +1027,7 @@ describe('App', () => {
       it('changes the proxy of the account when the browser has one', async () => {
         const { user } = await setupEmpty([makeTab(1, { slot: 3 })], 1)
         const button = await screen.findByRole('button', {
-          name: 'Proxy của trình duyệt này: Không proxy',
+          name: 'Proxy của tab này: Không proxy',
         })
         await user.click(button)
         await user.click(await screen.findByRole('option', { name: /Viettel/ }))
@@ -948,7 +1042,7 @@ describe('App', () => {
         const { user, closeFromMenu } = await setupEmpty([emptyTab({ 11: 17, 12: null })])
         await closeFromMenu()
         const dialog = screen.getByRole('dialog', {
-          name: 'Đóng trình duyệt khi chưa lưu tài khoản?',
+          name: 'Đóng khi chưa lưu tài khoản?',
         })
         expect(
           within(dialog)
@@ -970,8 +1064,15 @@ describe('App', () => {
         expect(window.api.closeTab).toHaveBeenCalledWith(-1)
       })
 
-      it('asks once, about unsaved tabs, before becoming an account', async () => {
-        const { user, pick } = await setupEmpty()
+      it('changes only the viewed tab when it has others: nothing is lost, so no question', async () => {
+        const { pick } = await setupEmpty()
+        await pick(/Shop 3/)
+        expect(window.api.switchAccount).toHaveBeenCalledExactlyOnceWith(-1, 3)
+      })
+
+      it('asks once before its last unsaved tab becomes an account', async () => {
+        const only = emptyTab({ 11: null })
+        const { user, pick } = await setupEmpty([{ ...only, pages: only.pages.slice(0, 1) }])
         await pick(/Shop 3/)
         expect(window.api.switchAccount).not.toHaveBeenCalled()
         await user.click(screen.getByRole('button', { name: 'Đổi, không lưu' }))

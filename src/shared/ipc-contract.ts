@@ -140,6 +140,7 @@ export const IPC = {
   tabsOpenPageInput: 'tabs:openPageInput',
   tabsPasteAndGo: 'tabs:pasteAndGo',
   tabsSwitchAccount: 'tabs:switchAccount',
+  tabsOpenIn: 'tabs:openIn',
   tabsOpenBlank: 'tabs:openBlank',
   tabsCheckSave: 'tabs:checkSave',
   tabsSaveAccount: 'tabs:saveAccount',
@@ -545,10 +546,12 @@ export interface TabsApi {
   /** "Dán và đi tới": main đọc clipboard rồi điều hướng trang đang xem. */
   pasteAndGo: (accountId: number) => Promise<void>
   /**
-   * Đổi tài khoản của trình duyệt riêng đang mở `fromId` sang `toId`: đóng mọi tab, mở trang chủ của
-   * `toId`, giữ số thứ tự. `toId` đang mở ở trình duyệt khác thì chuyển sang trình duyệt đó.
+   * Đổi tài khoản của tab đang xem ở `fromId` sang `toId`: chỉ tab đó đổi, giữ đúng chỗ. `toId` đang mở
+   * thì chuyển tới chỗ đang mở.
    */
   switchAccount: (fromId: number, toId: number) => Promise<void>
+  /** Mở tài khoản thành tab của trình duyệt đang có `browserId`; đang mở ở nơi khác thì dời sang. */
+  openTabIn: (accountId: number, browserId: number) => Promise<void>
   /** Mở trình duyệt "Trống" ở trang chủ của loại; trả id (số âm). */
   openBlankBrowser: (typeId: number) => Promise<number>
   /** Xem trước khi lưu trang thành tài khoản: đã đăng nhập chưa, đã có chưa, có phải chuyển không. */
@@ -574,9 +577,9 @@ export interface TabsApi {
   reload: (accountId: number) => Promise<void>
   /** Mở trang chủ của tài khoản thành trang (tab con) mới và chuyển sang (nút +). */
   openHomePage: (accountId: number) => Promise<void>
-  /** Chuyển sang một trang trong tài khoản (id lấy từ TabState.pages). */
+  /** Chuyển sang một tab ở dải tab: tài khoản của nó và trang (id lấy từ TabState.pages). */
   activatePage: (accountId: number, pageId: number) => Promise<void>
-  /** Đóng một trang; trang chủ không đóng được (main ném lỗi). */
+  /** Đóng một tab. Trang chủ chỉ đóng được khi tài khoản hết tab khác và trình duyệt còn tài khoản khác. */
   closePage: (accountId: number, pageId: number) => Promise<void>
   /**
    * Phím tắt tab trang của trình duyệt đang xem; làm xong thì con trỏ về trang (tab mới thì về khung app,

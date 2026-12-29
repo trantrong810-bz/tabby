@@ -6,7 +6,11 @@ import type { TabsSnapshot } from '../../../shared/types'
  * `window.api.onTabsChanged`; hủy đăng ký khi unmount. Trước khi nạp xong: { tabs: [], activeId: null }.
  */
 export function useTabs(): TabsSnapshot {
-  const [snapshot, setSnapshot] = useState<TabsSnapshot>({ tabs: [], activeId: null })
+  const [snapshot, setSnapshot] = useState<TabsSnapshot>({
+    tabs: [],
+    activeId: null,
+    pageOrder: [],
+  })
 
   useEffect(() => {
     let cancelled = false

@@ -74,7 +74,7 @@ describe('AccountPicker', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true')
     expect(onPopupChange).toHaveBeenLastCalledWith(true)
     expect(document.activeElement).toBe(search())
-    const list = screen.getByRole('listbox', { name: 'Chọn tài khoản cho trình duyệt này' })
+    const list = screen.getByRole('listbox', { name: 'Chọn tài khoản cho tab này' })
     const facebook = within(list).getByRole('group', { name: 'Facebook' })
     expect(within(facebook).getAllByRole('option')).toHaveLength(3)
     expect(

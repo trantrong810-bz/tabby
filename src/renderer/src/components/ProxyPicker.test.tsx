@@ -31,7 +31,7 @@ async function setup(current: number | null = 2, proxies: ProxyServer[] = list) 
       <button type="button">ngoài</button>
     </I18nextProvider>,
   )
-  const button = screen.getByRole('button', { name: /^Proxy của trình duyệt này/ })
+  const button = screen.getByRole('button', { name: /^Proxy của tab này/ })
   return { ...view, user: userEvent.setup(), button, onPick, onManage, onPopupChange }
 }
 
@@ -42,7 +42,7 @@ const activeOption = () => document.getElementById(search().getAttribute('aria-a
 describe('ProxyPicker', () => {
   it('names the proxy in use, or says there is none', async () => {
     const { button, unmount } = await setup()
-    expect(button.getAttribute('title')).toBe('Proxy của trình duyệt này: Viettel 2')
+    expect(button.getAttribute('title')).toBe('Proxy của tab này: Viettel 2')
     expect(button.querySelector('.picker-name')!.textContent).toBe('Viettel 2')
     expect(button.querySelector('.proxy-dot.ok')).not.toBeNull()
     expect(button.getAttribute('aria-expanded')).toBe('false')
@@ -55,7 +55,7 @@ describe('ProxyPicker', () => {
   it('marks the button when the proxy in use has failed', async () => {
     const { button } = await setup(3)
     expect(button.querySelector('.proxy-dot.bad')).not.toBeNull()
-    expect(button.getAttribute('title')).toBe('Proxy của trình duyệt này: Nhà mạng (lỗi)')
+    expect(button.getAttribute('title')).toBe('Proxy của tab này: Nhà mạng (lỗi)')
   })
 
   it('treats a proxy that no longer exists as none', async () => {
@@ -68,7 +68,7 @@ describe('ProxyPicker', () => {
     await user.click(button)
     expect(onPopupChange).toHaveBeenLastCalledWith(true)
     expect(document.activeElement).toBe(search())
-    expect(screen.getByRole('listbox', { name: 'Chọn proxy cho trình duyệt này' })).toBeTruthy()
+    expect(screen.getByRole('listbox', { name: 'Chọn proxy cho tab này' })).toBeTruthy()
     expect(options()).toEqual([
       'Không dùng proxy',
       '#1Viettel 138 ms',

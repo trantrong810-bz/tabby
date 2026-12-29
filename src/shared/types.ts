@@ -199,7 +199,7 @@ export interface TabState {
   blank: BlankBrowser | null
   /** Theo id trang: trang thuộc tài khoản nào, có lưu được không. */
   pageSaves: Record<number, PageSave>
-  /** Số thứ tự trình duyệt riêng ở thanh bên: số trống nhỏ nhất lúc mở, giữ tới khi đóng. */
+  /** Số thứ tự trình duyệt riêng ở thanh bên: số trống nhỏ nhất lúc mở, giữ tới khi đóng. Có thể chung. */
   slot: number
   status: TabStatus
   /** url, title, loading, canGoBack, canGoForward: của trang đang xem (`activePageId`). */
@@ -216,9 +216,11 @@ export interface TabState {
 }
 
 export interface TabsSnapshot {
-  /** Theo thứ tự mở. */
+  /** Theo thứ tự mở. Các tài khoản cùng `slot` nằm chung một trình duyệt riêng. */
   tabs: TabState[]
   activeId: number | null
+  /** Id mọi trang theo thứ tự trên dải tab (trang của các tài khoản chung trình duyệt nằm xen nhau được). */
+  pageOrder: number[]
 }
 
 /** Vùng hiển thị trang web trong cửa sổ, đơn vị px CSS (= DIP khi không zoom). */

@@ -9,10 +9,12 @@ import { TypeIcon } from './TypeIcon'
 export interface AccountPickerProps {
   types: AccountType[]
   accounts: Account[]
-  /** Tài khoản của trình duyệt đang xem; null là trình duyệt "Trống". */
+  /** Tài khoản của tab đang xem; null là "Trống". */
   current: Account | null
   /** Số thứ tự trình duyệt đang mở tài khoản này; null nếu chưa mở. */
   slotFor: (accountId: number) => number | null
+  /** Số của trình duyệt đang xem, để ghi rõ tài khoản nào đã có ở đây. */
+  viewedSlot?: number
   onPick: (account: Account) => void
   /** Nút chỉ có chữ này (vd "Thêm tài khoản"), không ghi tài khoản đang xem. */
   buttonText?: string
@@ -33,7 +35,7 @@ function AccountName({ account }: { account: Account }) {
 }
 
 /**
- * Ô chọn tài khoản cạnh thanh địa chỉ: nút ghi tài khoản của trình duyệt đang xem, bấm thì hiện mọi tài
+ * Ô chọn tài khoản cạnh thanh địa chỉ: nút ghi tài khoản của tab đang xem, bấm thì hiện mọi tài
  * khoản theo nhóm loại kèm ô tìm. Dùng được chỉ bằng phím: ↑ ↓ chọn, Enter đổi, Esc hoặc Tab đóng.
  */
 export function AccountPicker({
@@ -41,6 +43,7 @@ export function AccountPicker({
   accounts,
   current,
   slotFor,
+  viewedSlot,
   onPick,
   buttonText,
   onPopupChange,
@@ -129,7 +132,8 @@ export function AccountPicker({
   const metaFor = (account: Account): string | null => {
     if (account.id === current?.id) return t('picker.current')
     const slot = slotFor(account.id)
-    return slot === null ? null : t('picker.openAt', { slot })
+    if (slot === null) return null
+    return slot === viewedSlot ? t('picker.openHere') : t('picker.openAt', { slot })
   }
 
   return (

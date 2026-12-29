@@ -49,12 +49,13 @@ function setup() {
   }
   const partitions = { clear: vi.fn(() => Promise.resolve()) }
   const tabs = {
-    snapshot: vi.fn(() => ({ tabs: [], activeId: null })),
+    snapshot: vi.fn(() => ({ tabs: [], activeId: null, pageOrder: [] })),
     show: vi.fn(),
     open: vi.fn(),
     ensureRunning: vi.fn(),
     close: vi.fn(),
     switchAccount: vi.fn(),
+    openIn: vi.fn(),
     closeMany: vi.fn(),
     activate: vi.fn(),
     navigate: vi.fn(),
@@ -63,8 +64,8 @@ function setup() {
     goForward: vi.fn(),
     reload: vi.fn(),
     openHomePage: vi.fn(),
-    activatePage: vi.fn(),
-    closePage: vi.fn(),
+    showPage: vi.fn(),
+    closeInStrip: vi.fn(() => true),
     runPageShortcut: vi.fn(() => true),
     zoom: vi.fn(),
     setArea: vi.fn(),
@@ -476,9 +477,9 @@ describe('tab channels', () => {
     call(IPC.tabsOpenHomePage, 'app://ok', 1)
     expect(tabs.openHomePage).toHaveBeenCalledWith(1)
     call(IPC.tabsActivatePage, 'app://ok', 1, 7)
-    expect(tabs.activatePage).toHaveBeenCalledWith(1, 7)
+    expect(tabs.showPage).toHaveBeenCalledWith(1, 7)
     call(IPC.tabsClosePage, 'app://ok', 1, 7)
-    expect(tabs.closePage).toHaveBeenCalledWith(1, 7)
+    expect(tabs.closeInStrip).toHaveBeenCalledWith(1, 7)
     expect(() => call(IPC.tabsClosePage, 'app://ok', 1, 'x')).toThrow(/id/)
     expect(() => call(IPC.tabsActivatePage, 'app://ok', 0, 7)).toThrow(/id/)
     call(IPC.tabsZoom, 'app://ok', 1, 'in')
@@ -828,6 +829,10 @@ describe('update channels', () => {
     const { call, tabs } = setup()
     call(IPC.tabsSwitchAccount, 'app://ok', 3, 4)
     expect(tabs.switchAccount).toHaveBeenCalledWith(3, 4)
+    call(IPC.tabsOpenIn, 'app://ok', 4, -1)
+    expect(tabs.openIn).toHaveBeenCalledWith(4, -1)
+    expect(() => call(IPC.tabsOpenIn, 'app://ok', -1, 3)).toThrow()
+    expect(() => call(IPC.tabsOpenIn, 'app://ok', 4, 0)).toThrow(/browserId/)
     expect(() => call(IPC.tabsSwitchAccount, 'app://ok', 3, '4')).toThrow(/toId/)
     expect(() => call(IPC.tabsSwitchAccount, 'app://ok', 0, 4)).toThrow(/fromId/)
     expect(() => call(IPC.tabsSwitchAccount, 'app://bad', 3, 4)).toThrow()

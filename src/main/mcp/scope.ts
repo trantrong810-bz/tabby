@@ -71,6 +71,8 @@ export interface ToolDeps {
     snapshot(): TabsSnapshot
     open(accountId: number): void
     activate(accountId: number): void
+    /** Mở trong trình duyệt đang có `browserId`; đang mở ở nơi khác thì dời sang. */
+    openIn(accountId: number, browserId: number, background?: boolean): void
     close(accountId: number): void
     closeMany(accountIds: number[]): void
     navigate(accountId: number, url: string): void
@@ -213,6 +215,7 @@ export function touchedBrowsers(
   const given = [
     args.account_id,
     args.to_account_id,
+    args.in_browser_of,
     ...(Array.isArray(args.account_ids) ? (args.account_ids as unknown[]) : []),
   ].filter((x) => typeof x === 'number')
   if (tool === 'delete_account_type') {
