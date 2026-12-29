@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.69.1 — 2026-12-29
+
+### Developer
+
+- Record what the 0.69.0 batch taught us about DeepSeek cost: smaller tasks, stop when the output limit is hit without code, check the balance first, avoid peak hours
+
 ## 0.69.0 — 2026-12-29
 
 ### Developer
