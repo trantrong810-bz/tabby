@@ -832,7 +832,7 @@ describe('update channels', () => {
   })
 
   it('opens empty browsers, saves their pages, and takes their negative ids for tab actions', async () => {
-    const { call, tabs, blanks } = setup()
+    const { call, tabs, blanks, pageKeys } = setup()
     expect(call(IPC.tabsOpenBlank, 'app://ok', 2)).toBe(-1)
     expect(blanks.open).toHaveBeenCalledWith(2)
     const saved = { accountId: 17, moved: false }
@@ -840,6 +840,7 @@ describe('update channels', () => {
       call(IPC.tabsSaveAccount, 'app://ok', -1, 5, { typeId: 2 }, { account: 3, move: true }),
     ).resolves.toEqual(saved)
     expect(blanks.save).toHaveBeenCalledWith(-1, 5, { typeId: 2 }, { account: 3, move: true })
+    expect(pageKeys.focusPage).toHaveBeenCalledTimes(1)
     const target = { name: 'Thư', homeUrl: 'https://mail.test/' }
     await call(IPC.tabsCheckSave, 'app://ok', 4, 5, target)
     expect(blanks.check).toHaveBeenCalledWith(4, 5, target)

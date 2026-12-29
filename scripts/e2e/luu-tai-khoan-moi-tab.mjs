@@ -119,6 +119,10 @@ const saving = async (name, act, { moved, homeReset } = {}) => {
     now.url === was.url && now.title === was.title,
     JSON.stringify([was, now]),
   )
+  const focused = await app.evaluate(({ webContents }) =>
+    webContents.getAllWebContents().flatMap((wc) => (wc.isFocused() ? [wc.getURL()] : [])),
+  )
+  check(`${name}: A, the page has the focus`, same(focused, [was.url]), String(focused))
   const kept = (await others(now.page)).filter((p) => !homeReset || p[1] !== was.page)
   check(`${name}: B, no other tab changed`, same(kept, rest), JSON.stringify([rest, kept]))
   // Trang ẩn của app tự đọc hạn mức Muse, không phải tab nào của người dùng.

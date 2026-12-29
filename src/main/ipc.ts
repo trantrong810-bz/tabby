@@ -670,12 +670,18 @@ export function registerIpc(
     ),
   )
   handle(IPC.tabsSaveAccount, (browserId, pageId, target, answers) =>
-    blanks.save(
-      validateBrowserId(browserId, 'browserId'),
-      validateId(pageId, 'pageId'),
-      validateSaveTarget(target),
-      validateSaveAnswers(answers),
-    ),
+    blanks
+      .save(
+        validateBrowserId(browserId, 'browserId'),
+        validateId(pageId, 'pageId'),
+        validateSaveTarget(target),
+        validateSaveAnswers(answers),
+      )
+      .then((result) => {
+        // Nút Lưu vừa mất: đưa con trỏ về trang đang xem.
+        pageKeys.focusPage()
+        return result
+      }),
   )
   handle(IPC.tabsSetBlankProxy, (browserId, proxyId) =>
     blanks.setProxy(

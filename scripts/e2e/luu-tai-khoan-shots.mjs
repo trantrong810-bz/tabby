@@ -60,6 +60,8 @@ const go = async (id, url) => {
   await settled(id)
 }
 async function shot(name) {
+  // Chuột ở lại chỗ vừa bấm sẽ làm nút khác đổi màu.
+  await page.mouse.move(640, 1)
   for (const [w, h] of sizes) {
     await app.evaluate(
       ({ BrowserWindow }, [w, h]) => {
