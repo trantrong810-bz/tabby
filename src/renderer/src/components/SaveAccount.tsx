@@ -243,6 +243,7 @@ function SaveAccountBody({
           account={account}
           busy={busy}
           failed={failed}
+          updating={typeof answers.account === 'number'}
           onAnswer={(answer) => void handleAnswer(answer)}
           onCancel={reset}
         />

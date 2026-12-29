@@ -189,7 +189,7 @@ describe('SaveAccount', () => {
     expect(screen.getByRole('dialog').textContent).toContain('#17 (Shop A)')
     await user.click(inDialog().getByRole('button', { name: 'Cập nhật #17' }))
     expect(save()).not.toHaveBeenCalled()
-    await user.click(inDialog().getByRole('button', { name: 'Lưu và chuyển' }))
+    await user.click(inDialog().getByRole('button', { name: 'Lưu và mở lại' }))
     expect(save()).toHaveBeenCalledExactlyOnceWith(
       4,
       1,
@@ -216,9 +216,9 @@ describe('SaveAccount', () => {
     const save = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue(result)
     const { user, onSaved } = await setup(tabOn(1), { move: 'warn' }, { saveAccountFromPage: save })
     await user.click(button())
-    await user.click(inDialog().getByRole('button', { name: 'Lưu và chuyển' }))
+    await user.click(inDialog().getByRole('button', { name: 'Lưu và mở lại' }))
     expect((await inDialog().findByRole('alert')).textContent).toContain('Chưa lưu được')
-    await user.click(inDialog().getByRole('button', { name: 'Lưu và chuyển' }))
+    await user.click(inDialog().getByRole('button', { name: 'Lưu và mở lại' }))
     expect(onSaved).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('dialog')).toBeNull()
   })

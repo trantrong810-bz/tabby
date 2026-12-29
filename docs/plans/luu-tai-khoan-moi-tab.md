@@ -25,6 +25,20 @@ Xét ô 15, 16 **trước** khi lưu, để cảnh báo hiện ra lúc app chưa
 
 Tab cùng loại còn lại sau khi chuyển: không làm gì (chủ dự án chốt). App không mở thử trang mới trước khi đóng tab cũ (chủ dự án bỏ đề xuất này).
 
+## Sửa ngày 2026-12-29 (0.73.0)
+
+Sau khi app mở lại được phiên trước (0.70.0) và mỗi tài khoản là một tab (0.71.0), chủ dự án duyệt lại ba ô của flow:
+
+| Ô | Trước | Bây giờ |
+|---|---|---|
+| 14 | Tài khoản đang mở thì chỉ lưu thành mới được | Cập nhật được: chép cookie một lần rồi tải lại các tab của nó; hộp hỏi báo trước |
+| 19 | Mở ở trình duyệt riêng mới | Tab đổi tại chỗ thành của tài khoản vừa lưu, cùng trình duyệt, cùng vị trí. Là tab chính của tài khoản cũ thì tab chính về trang chủ, tab mới đứng ngay cạnh. Cập nhật tài khoản đang mở thì tới tab của nó, không mở thêm |
+| 29 | Tắt mở app là mất nút Lưu của người mới đăng nhập và thôi chép cookie | Dựng lại đúng như lúc tắt. Chỉ với "Tiếp tục như lần trước"; mở mới một tài khoản thì người đang đăng nhập là chủ |
+
+Claude viết hết, DeepSeek hết số dư. MCP: `save_browser_account` nhận `update_account_id` cả khi tài khoản đang mở; `move` là đổi tab tại chỗ; không thêm tool.
+
+Trong code: `BlankRecord.own`, `BlankBrowsers.opened(…, resumed)`, `link(…, once)`; `settle` chạy sau khi dựng lại phiên; `TabManager.moveToAccount`.
+
 ## Cách làm
 
 - **Liên kết tab với tài khoản đã lưu** (`SavedLink`) hiện chỉ có ở trình duyệt "Trống". Mở rộng cho trình duyệt của tài khoản, lưu ở settings, chép cookie liên tục như cũ, chép lần cuối khi đóng.

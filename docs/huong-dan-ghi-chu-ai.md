@@ -69,7 +69,7 @@ Từ 2026-12-24 AI làm được gần như mọi việc trong app (chủ dự �
 | Trình duyệt "Trống" | `open_blank_browser`: theo loại (`type_id`), hoặc thêm tab "Trống" ở Google vào một trình duyệt đang mở như nút + (`in_browser_of`) |
 | Nhiều tài khoản chung một trình duyệt | `list_tabs` có `browser_number`: tài khoản cùng số thì nằm cạnh nhau. `open_account_tab` với `in_browser_of` mở tài khoản cạnh một tài khoản đang mở; `switch_browser_account` chỉ đổi tài khoản của tab đang xem; `close_tab` chỉ đóng các tab của đúng tài khoản đó |
 | Tên trình duyệt | `rename_browser` đặt tên, để trống là về tên mặc định; `list_tabs` có `browser_name` |
-| Lưu tài khoản từ trang đang mở | `save_browser_account`: trang của bất cứ trình duyệt nào. Tool dừng và nói lý do khi trang chưa đăng nhập, tài khoản đã có trong Tabby (`update_account_id` hoặc `as_new`), hoặc trang phải chuyển sang trình duyệt mới (`move`); trang lạ có vẻ chưa đăng nhập thì cần `even_if_signed_out`. `list_tabs` có `saved_accounts`: trang nào đã lưu thành tài khoản nào |
+| Lưu tài khoản từ trang đang mở | `save_browser_account`: trang của bất cứ trình duyệt nào. Tool dừng và nói lý do khi trang chưa đăng nhập, tài khoản đã có trong Tabby (`update_account_id`, đang mở thì các tab của nó tải lại; hoặc `as_new`), hoặc trang phải mở lại thành tab của tài khoản đó, vẫn ở trình duyệt đang xem (`move`); trang lạ có vẻ chưa đăng nhập thì cần `even_if_signed_out`. `list_tabs` có `saved_accounts`: trang nào đã lưu thành tài khoản nào |
 | Loại, tài khoản | `update_account_type`, `reorder_account_types`, `update_accounts`, `delete_accounts` |
 | Chỉ ghi, không đọc lại được | `set_account_secrets` (mật khẩu, 2FA), `import_cookies` |
 | Thùng rác | `list_trash`, `restore_from_trash`, `delete_forever` |

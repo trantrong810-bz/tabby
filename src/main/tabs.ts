@@ -76,7 +76,7 @@ export interface TabManagerDeps {
   /** Trang của trình duyệt "Trống" mà tài khoản được lưu từ đó; null nếu không có. */
   savedIn?(accountId: number): { browserId: number; pageId: number } | null
   /** Vừa mở trình duyệt của tài khoản, trước khi tải trang. */
-  onOpened?(id: number): void
+  onOpened?(id: number, resumed: boolean): void
   /** Trình duyệt vừa bị đóng hẳn (không gọi khi chỉ đóng để trả RAM). */
   onClosed?(id: number): void
   /** Trang chính không tải được: trả trang thay thế (data:, vd "Proxy không kết nối được") hoặc null. */
@@ -367,6 +367,7 @@ export class TabManager {
     pages: Omit<PageState, 'loading'>[],
     activePageId: number,
     slot = this.freeSlot(),
+    resumed = true,
   ): void {
     if (this.tabs.has(id) || pages.length === 0) return
     if (id > 0 && !this.deps.resolveAccount(id)) return
@@ -390,7 +391,7 @@ export class TabManager {
       loadedAt: now,
     })
     this.stripOf(slot).push(...own.map((page) => page.id))
-    if (id > 0) this.deps.onOpened?.(id)
+    if (id > 0) this.deps.onOpened?.(id, resumed)
     this.publish()
   }
 
@@ -411,7 +412,7 @@ export class TabManager {
     const account = this.deps.resolveAccount(accountId)
     if (!account) return
     const id = this.nextPageId
-    this.restore(accountId, [{ id, home: true, url: account.homeUrl, title: '' }], id, slot)
+    this.restore(accountId, [{ id, home: true, url: account.homeUrl, title: '' }], id, slot, false)
   }
 
   /** Gửi lại trạng thái cho giao diện (tài khoản đã lưu của trình duyệt "Trống" vừa đổi). */
@@ -477,15 +478,18 @@ export class TabManager {
   }
 
   /**
-   * Trang vừa được lưu vào `accountId`: mở `url` ở trình duyệt riêng mới của tài khoản, rồi đóng trang
-   * cũ (trang chủ thì về trang chủ của trình duyệt cũ). Người dùng đang xem trang đó thì chuyển theo.
+   * Trang vừa được lưu vào `accountId` (ô 19 của flow): tab đổi tại chỗ thành của tài khoản đó, vẫn ở
+   * `url`. Là trang chủ của tài khoản cũ thì nó về trang chủ, tab mới đứng ngay cạnh. Tài khoản đang mở
+   * sẵn thì không mở thêm, chỉ tới đó. Người dùng đang xem trang đó thì chuyển theo.
    */
   moveToAccount(browserId: number, pageId: number, accountId: number, url: string): void {
     if (!isWebUrl(url)) throw new Error('only http and https URLs can be opened')
     const entry = this.get(browserId)
     const page = this.getPage(entry, pageId)
-    if (this.tabs.has(accountId)) throw new Error(`tab ${accountId} is already open`)
-    this.create(accountId, this.freeSlot(), url)
+    if (!this.tabs.has(accountId)) {
+      const at = this.stripOf(entry.slot).indexOf(page.id)
+      this.create(accountId, entry.slot, url, page.home ? at + 1 : at)
+    }
     if (this.activeId === browserId && entry.activePageId === pageId) this.activate(accountId)
     if (!page.home) {
       this.closePage(browserId, pageId)
@@ -529,7 +533,7 @@ export class TabManager {
     this.tabs.set(accountId, entry)
     const strip = this.stripOf(slot)
     strip.splice(at ?? strip.length, 0, home.id)
-    this.deps.onOpened?.(accountId)
+    this.deps.onOpened?.(accountId, false)
     this.loadPage(accountId, entry, home)
   }
 

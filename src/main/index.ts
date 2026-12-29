@@ -562,8 +562,15 @@ void app.whenReady().then(() => {
   })
   /** Lần chép cookie cuối sang tài khoản sắp mở (theo partition); trang chờ xong mới tải. */
   const lastCopies = new Map<string, Promise<void>>()
-  // Lần trước tắt app khi tab đã lưu còn mở: chép cookie lần cuối trước khi tài khoản nào được tải.
-  const settled = blanks.settle().catch(() => undefined)
+  // Lần trước tắt app khi tab đã lưu còn mở mà lần này không mở lại: chép cookie lần cuối trước khi tài
+  // khoản nào được tải. `settle` gọi sau khi dựng lại phiên trước (lần mở khóa đầu).
+  let settle: (() => void) | null = null
+  const settled = new Promise<void>((resolve) => {
+    settle = () => {
+      settle = null
+      void blanks.settle().then(resolve, resolve)
+    }
+  })
   /** Đang tắt app: đóng tab nhưng giữ trình duyệt "Trống" cho lần sau. */
   let quitting = false
   /** Cài quyền, tải file, lưu cookie cho phiên của tài khoản; gọi trước khi tạo trang nào của nó. */
@@ -585,10 +592,10 @@ void app.whenReady().then(() => {
     blankState: (id) => blanks.state(id),
     pageSaves: (id, pages) => blanks.pageSaves(id, pages),
     savedIn: (accountId) => blanks.locate(accountId),
-    onOpened: (id) => {
+    onOpened: (id, resumed) => {
       const account = id > 0 ? repo.listAccounts().find((a) => a.id === id) : undefined
       if (!account) return
-      void blanks.opened(id, account.typeId)
+      void blanks.opened(id, account.typeId, resumed)
       if (blanks.locate(id) === null) return
       // Tài khoản được mở riêng: nhận cookie mới nhất từ trình duyệt đã lưu nó rồi mới tải trang.
       const partition = partitionFor(account.uid)
@@ -985,7 +992,11 @@ void app.whenReady().then(() => {
           (!keepNewTabs && typeId === null && pages.every((page) => isGoogleSearch(page.url)))
         )
           void blanks.remove(id).then(() => partitionCleaner.clear([uid]))
-      lifecycle.openAlwaysOn(startup.start(tabs, blanks.list()))
+      try {
+        lifecycle.openAlwaysOn(startup.start(tabs, blanks.list()))
+      } finally {
+        settle?.()
+      }
       checkAlerts?.()
       await mcp.unlocked()
     },
@@ -1140,7 +1151,25 @@ void app.whenReady().then(() => {
     },
     types: () => repo.listAccountTypes(),
     accounts: (typeId) => repo.listAccounts(typeId),
-    isOpen: (accountId) => tabs.has(accountId) || blanks.locate(accountId) !== null,
+    isOpen: (accountId) => tabs.has(accountId),
+    detach: (accountId) => blanks.detach(accountId),
+    reload: (accountId) => {
+      tabs.reloadAll(accountId)
+      // Trang tải lại ở nền giành con trỏ bàn phím: trả về trang đang xem.
+      const pages = tabs.snapshot().tabs.find((t) => t.id === accountId)?.pages ?? []
+      for (const { id } of pages) {
+        const wc = tabs.pageWebContents(accountId, id)
+        if (!wc) continue
+        const giveBack = (): void => {
+          setImmediate(() => {
+            const viewed = tabs.activeBrowserId
+            if (viewed !== null && viewed !== accountId) tabs.webContentsOf(viewed).focus()
+          })
+        }
+        wc.on('focus', giveBack)
+        wc.once('did-navigate', () => wc.removeListener('focus', giveBack))
+      }
+    },
     cookies: (uid) => cookieEditor.list(uid),
     signIn: (browserId, pageId, homeUrl, cookies) =>
       saveSignIn(homeUrl, cookies, Date.now(), () => {
@@ -1158,8 +1187,8 @@ void app.whenReady().then(() => {
       }
       return account.id
     },
-    link: (browserId, pageId, typeId, accountId) =>
-      blanks.link(browserId, pageId, typeId, accountId),
+    link: (browserId, pageId, typeId, accountId, once) =>
+      blanks.link(browserId, pageId, typeId, accountId, once),
     mirror: mirrorCookies,
     move: (browserId, pageId, accountId, url) =>
       tabs.moveToAccount(browserId, pageId, accountId, url),

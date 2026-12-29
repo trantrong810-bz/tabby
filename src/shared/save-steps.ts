@@ -10,7 +10,7 @@ export function nextSaveStep(check: SaveCheck, answers: SaveAnswers): SaveStep {
   const { existing } = check
   const { account } = answers
   if (typeof account === 'number') {
-    if (existing?.accountId !== account || existing.open) return 'askExisting'
+    if (existing?.accountId !== account) return 'askExisting'
   } else if (existing && account !== 'new') return 'askExisting'
   if (check.move === 'warn' && !answers.move) return 'askMove'
   return 'save'

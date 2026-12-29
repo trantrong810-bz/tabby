@@ -1101,12 +1101,13 @@
     "saveAnyway": "Save anyway",
     "existingTitle": "This account is already in Tabby",
     "existing": "This {{type}} login is already saved as {{name}}.",
-    "existingOpen": "This {{type}} login is already saved as {{name}}. #{{id}} is open in another browser, so it cannot be updated.",
+    "existingOpen": "This {{type}} login is already saved as {{name}}. #{{id}} is open: updating it reloads the tabs of #{{id}}.",
     "saveNew": "Save as new",
     "update": "Update #{{id}}",
-    "moveTitle": "Save and move to a new browser?",
-    "move": "This page will reopen there. Tabby only copies cookies, so if the site keeps its login elsewhere you will have to sign in again. Anything you are typing will be lost.",
-    "saveMove": "Save and move"
+    "moveTitle": "Save and reopen this page?",
+    "move": "The page reopens as a tab of the saved account, in the same browser and at the same address. Tabby only copies cookies, so if the site keeps the sign-in elsewhere you will have to sign in again. Anything you are typing will be lost.",
+    "moveOpen": "Tabby goes to the open tab of #{{id}}. Tabby only copies cookies, so if the site keeps the sign-in elsewhere you will have to sign in again. Anything you are typing will be lost.",
+    "saveMove": "Save and reopen"
   },
   "unsavedTabs": {
     "closeTitle": "Close without saving the account?",

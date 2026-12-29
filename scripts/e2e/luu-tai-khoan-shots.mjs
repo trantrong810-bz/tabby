@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { startFakeSites } from './fake-sites.mjs'
-import { SANDBOX_ARGS, electronPath, passVault } from './helpers.mjs'
+import { SANDBOX_ARGS, electronPath, passVault, mainWindow } from './helpers.mjs'
 import { checkLayout } from './layout-checks.mjs'
 
 const repo = resolve(process.env.TABBY_REPO ?? join(import.meta.dirname, '../..'))
@@ -37,7 +37,7 @@ const app = await electron.launch({
   ],
   env: site.env,
 })
-const page = await app.firstWindow()
+const page = await mainWindow(app)
 page.setDefaultTimeout(8000)
 await passVault(page)
 let problems = 0

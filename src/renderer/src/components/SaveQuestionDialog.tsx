@@ -14,6 +14,8 @@ export interface SaveQuestionDialogProps {
   type: TypeIconProps['type']
   /** Tài khoản `check.existing`; null nếu không có. */
   account: Account | null
+  /** Đã chọn cập nhật `check.existing`. */
+  updating?: boolean
   /** Đang lưu: mọi nút trả lời bị khóa, nút chính có `aria-busy`. */
   busy: boolean
   /** Lưu không được: báo trong hộp. */
@@ -29,6 +31,7 @@ export function SaveQuestionDialog({
   check,
   type,
   account,
+  updating = false,
   busy,
   failed,
   onAnswer,
@@ -60,7 +63,13 @@ export function SaveQuestionDialog({
     )
   } else {
     title = t('saveAccount.moveTitle')
-    content = <p>{t('saveAccount.move')}</p>
+    content = (
+      <p>
+        {updating && check.existing?.open
+          ? t('saveAccount.moveOpen', { id: check.existing.accountId })
+          : t('saveAccount.move')}
+      </p>
+    )
   }
 
   const answers: { label: string; value: SaveAnswers }[] = []
@@ -68,7 +77,7 @@ export function SaveQuestionDialog({
     answers.push({ label: t('saveAccount.saveAnyway'), value: { signIn: true } })
   } else if (step === 'askExisting') {
     answers.push({ label: t('saveAccount.saveNew'), value: { account: 'new' } })
-    if (check.existing && !check.existing.open) {
+    if (check.existing) {
       const { accountId } = check.existing
       answers.push({
         label: t('saveAccount.update', { id: accountId }),

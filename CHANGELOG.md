@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.73.0 — 2026-12-29
+
+### Developer
+
+- `moveToAccount` creates the tab of the saved account in the same strip position, or goes to the account when it is already open.
+- `BlankBrowsers` keeps the changed person (`own`) and the syncing links of restored browsers; `settle` runs after the session is restored and only for browsers that were not brought back.
+- Updating an open account copies cookies once, reloads its tabs and keeps the keyboard focus on the viewed page.
+- MCP: `save_browser_account` accepts `update_account_id` for open accounts; `move` reopens the page in the same browser.
+
+### Commits
+
+#### Features
+
+- b941bd6 feat(accounts): save a page in place and keep saving after a restart
+
 ## 0.72.0 — 2026-12-29
 
 ### Developer

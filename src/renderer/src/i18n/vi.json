@@ -1101,12 +1101,13 @@
     "saveAnyway": "Vẫn lưu",
     "existingTitle": "Tài khoản này đã có trong Tabby",
     "existing": "{{type}} này đã được lưu ở {{name}}.",
-    "existingOpen": "{{type}} này đã được lưu ở {{name}}. #{{id}} đang mở ở trình duyệt khác nên không cập nhật được.",
+    "existingOpen": "{{type}} này đã được lưu ở {{name}}. #{{id}} đang mở: cập nhật thì các tab của #{{id}} sẽ tải lại.",
     "saveNew": "Lưu thành mới",
     "update": "Cập nhật #{{id}}",
-    "moveTitle": "Lưu và chuyển sang trình duyệt riêng mới?",
-    "move": "Trang này sẽ mở lại ở đó. Tabby chỉ chép cookie, nên nếu trang lưu đăng nhập ở nơi khác thì phải đăng nhập lại. Nội dung đang nhập dở sẽ mất.",
-    "saveMove": "Lưu và chuyển"
+    "moveTitle": "Lưu và mở lại trang này?",
+    "move": "Trang mở lại thành tab của tài khoản vừa lưu, vẫn ở trình duyệt và địa chỉ này. Tabby chỉ chép cookie, nên nếu trang lưu đăng nhập ở nơi khác thì phải đăng nhập lại. Nội dung đang nhập dở sẽ mất.",
+    "moveOpen": "Tabby chuyển sang tab của #{{id}} đang mở. Tabby chỉ chép cookie, nên nếu trang lưu đăng nhập ở nơi khác thì phải đăng nhập lại. Nội dung đang nhập dở sẽ mất.",
+    "saveMove": "Lưu và mở lại"
   },
   "unsavedTabs": {
     "closeTitle": "Đóng khi chưa lưu tài khoản?",

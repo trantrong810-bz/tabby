@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.73.0 — 2026-12-29
+
+- Lưu tài khoản không còn mở thêm trình duyệt riêng: tab đang xem chuyển ngay sang tài khoản vừa lưu, vẫn ở chỗ cũ và đúng địa chỉ
+- Cập nhật được cả tài khoản đang mở; Tabby báo trước vì các tab của tài khoản đó sẽ tải lại
+- Tắt rồi mở lại Tabby không còn mất nút Lưu khi có người mới đăng nhập, và tab đã lưu vẫn tiếp tục cập nhật đăng nhập cho tài khoản của nó
+
 ## 0.72.0 — 2026-12-29
 
 - Bấm + hoặc Ctrl+T là mở Google ở một tab mới chưa thuộc tài khoản nào. Chọn tài khoản cho tab ở ô cạnh thanh địa chỉ, hoặc vào trang, đăng nhập rồi lưu thành tài khoản
