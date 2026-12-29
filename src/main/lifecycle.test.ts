@@ -188,7 +188,7 @@ describe('TabLifecycle', () => {
   const account = (id: number, patch: Partial<Account> = {}) =>
     ({ id, alwaysOn: false, sleepAfterMinutes: null, closeAfterMinutes: null, ...patch }) as Account
 
-  function setup(accounts: Account[]) {
+  function setup(accounts: Account[], appMemoryKB = 300_000) {
     const tabsApi = {
       usage: vi.fn(() => [
         { accountId: 1, status: 'active' as const, lastUsedAt: NOW, loadedAt: NOW, pid: 10 },
@@ -211,7 +211,7 @@ describe('TabLifecycle', () => {
       tabs: tabsApi,
       accounts: () => accounts,
       settings: () => DEFAULT_LIFECYCLE,
-      memory: () => ({ appMemoryKB: 300_000, byPid: new Map([[20, 100_000]]) }),
+      memory: () => ({ appMemoryKB, byPid: new Map([[20, 100_000]]) }),
       totalSystemKB: () => 8_000_000,
       now: () => NOW,
       openStaggerMs: 0,
@@ -247,6 +247,24 @@ describe('TabLifecycle', () => {
       expect(tabsApi.openInBackground.mock.calls).toEqual([[3]])
       await vi.runAllTimersAsync()
       expect(tabsApi.openInBackground.mock.calls).toEqual([[3], [4]])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('loads restored tabs after the always-on ones, until the RAM cap', async () => {
+    vi.useFakeTimers()
+    try {
+      const { lifecycle, tabsApi } = setup([account(1), account(2, { alwaysOn: true }), account(3)])
+      lifecycle.openAlwaysOn([1, 2])
+      await vi.runAllTimersAsync()
+      expect(tabsApi.reloadInBackground.mock.calls).toEqual([[2], [1]])
+      expect(tabsApi.openInBackground).not.toHaveBeenCalled()
+
+      const full = setup([account(1), account(2, { alwaysOn: true })], 4_000_000)
+      full.lifecycle.openAlwaysOn([1, 2])
+      await vi.runAllTimersAsync()
+      expect(full.tabsApi.reloadInBackground.mock.calls).toEqual([[2]])
     } finally {
       vi.useRealTimers()
     }

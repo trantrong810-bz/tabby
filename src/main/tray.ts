@@ -1,6 +1,6 @@
 // Khay hệ thống và chạy nền (docs/plans/khay-he-thong.md): menu, thông báo, X là ẩn hay thoát.
 // Không phụ thuộc Electron để test được; index.ts nối Tray, Notification, app.setLoginItemSettings.
-import type { AppBehavior, AppBehaviorPatch } from '../shared/types'
+import type { AppBehavior, AppBehaviorPatch, StartupChoice } from '../shared/types'
 
 type Lang = 'vi' | 'en'
 
@@ -66,6 +66,8 @@ export interface BackgroundDeps {
   notify(kind: TrayNotice): void
   /** Tự chạy cùng Windows; `get` trả null khi không dùng được (bản chạy từ mã nguồn). */
   loginItem: { get(): boolean | null; set(enabled: boolean): void }
+  /** Mở app thì hiện gì (main/startup.ts). */
+  startup: { choice(): StartupChoice; setChoice(patch: Partial<StartupChoice>): void }
 }
 
 export class BackgroundMode {
@@ -77,6 +79,7 @@ export class BackgroundMode {
     return {
       closeToTray: this.deps.read('tray.closeToTray') !== '0',
       startWithWindows: this.deps.loginItem.get(),
+      ...this.deps.startup.choice(),
     }
   }
 
@@ -87,6 +90,7 @@ export class BackgroundMode {
     if (typeof patch.startWithWindows === 'boolean' && this.deps.loginItem.get() !== null) {
       this.deps.loginItem.set(patch.startWithWindows)
     }
+    this.deps.startup.setChoice(patch)
     return this.behavior()
   }
 

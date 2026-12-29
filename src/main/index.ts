@@ -85,6 +85,7 @@ import { PageFinder } from './page-find'
 import { ZoomStore, zoomShortcut } from './zoom'
 import { guardGoogleSignIn, type SignInTarget } from './google-signin'
 import { createPageMirror } from './page-mirror'
+import { Startup } from './startup'
 import { BackgroundMode, trayMenu, trayNotice, type TrayAction, type TrayNotice } from './tray'
 import trayIcon from '../../build/icon.ico?asset'
 import { createPageHistory } from './page-history'
@@ -208,6 +209,12 @@ void app.whenReady().then(() => {
     log: (message, error) => console.error(`[partitions] ${message}`, error ?? ''),
   })
   const blankSettings = new Settings(db)
+  // Mở app thì hiện gì (docs/plans/khi-khoi-dong.md).
+  const startup = new Startup({
+    read: (key) => blankSettings.get(key),
+    write: (key, value) => blankSettings.set(key, value),
+    accountExists: (id) => repo.listAccounts().some((a) => a.id === id),
+  })
   const cookieSessions = new WeakSet<Electron.Session>()
   /** Nghe cookie đổi ở mỗi phiên một lần, kể cả phiên chỉ được mở để nhập hay sửa cookie. */
   const watchCookies = (partition: string): Electron.Session => {
@@ -610,8 +617,10 @@ void app.whenReady().then(() => {
       },
       removeView: (view) => win.contentView.removeChildView(view as WebContentsView),
       publish: (snapshot) => {
-        if (!quitting)
+        if (!quitting) {
           for (const tab of snapshot.tabs) blanks.remember(tab.id, tab.pages, tab.activePageId)
+          startup.remember(snapshot)
+        }
         if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.tabsChanged, snapshot)
       },
       onLayout: () => refreshAi(),
@@ -963,12 +972,11 @@ void app.whenReady().then(() => {
     onUnlocked: async () => {
       lockOverlay.hide()
       lockSnapshot.clear()
-      // Tài khoản "luôn chạy" mở sẵn ở nền (đã mở rồi thì thôi).
-      for (const { id, uid, pages, activePageId } of blanks.list()) {
-        if (pages.length > 0) tabs.restore(id, pages, activePageId)
-        else void blanks.remove(id).then(() => partitionCleaner.clear([uid]))
-      }
-      lifecycle.openAlwaysOn()
+      // Lần mở khóa đầu: dựng lại trình duyệt "Trống" và phiên trước hoặc tài khoản chọn sẵn. Tài khoản
+      // "luôn chạy" mở sẵn ở nền (đã mở rồi thì thôi).
+      for (const { id, uid, pages } of blanks.list())
+        if (pages.length === 0) void blanks.remove(id).then(() => partitionCleaner.clear([uid]))
+      lifecycle.openAlwaysOn(startup.start(tabs, blanks.list()))
       checkAlerts?.()
       await mcp.unlocked()
     },
@@ -1280,6 +1288,7 @@ void app.whenReady().then(() => {
     read: (key) => settings.get(key),
     write: (key, value) => settings.set(key, value),
     notify: notifyTray,
+    startup,
     loginItem: {
       get: () => {
         // Chạy từ mã nguồn thì execPath là Electron, không phải Tabby.
@@ -1293,7 +1302,10 @@ void app.whenReady().then(() => {
   })
   // Thoát thật (menu khay, cài bản mới, Windows tắt máy): X không được giữ app lại.
   app.on('before-quit', () => background.allowQuit())
-  win.on('session-end', () => background.allowQuit())
+  win.on('session-end', () => {
+    background.allowQuit()
+    startup.flush()
+  })
   const trayActions: Record<TrayAction, () => void> = {
     open: showWindow,
     lock: () => security.lock(),
@@ -1679,6 +1691,7 @@ void app.whenReady().then(() => {
     signInWatch.stop()
     alertCenter.stop()
     for (const close of [...museOpen]) close()
+    startup.flush()
     quitting = true
     tabs.closeAll()
     cookieFlusher.stop()

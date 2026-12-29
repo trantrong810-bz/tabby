@@ -7,7 +7,14 @@ import { initI18n } from '../i18n'
 import { createMockApi } from '../test-api'
 import { BackgroundSetting } from './BackgroundSetting'
 
-async function setup(start: AppBehavior, fail = false) {
+const start: AppBehavior = {
+  closeToTray: true,
+  startWithWindows: false,
+  startupMode: 'continue',
+  startupAccounts: [],
+}
+
+async function setup(fail = false) {
   const i18n = await initI18n()
   let state = start
   const setAppBehavior = vi.fn((patch: AppBehaviorPatch) => {
@@ -21,47 +28,29 @@ async function setup(start: AppBehavior, fail = false) {
       <BackgroundSetting />
     </I18nextProvider>,
   )
-  const [tray, startup] = screen.getAllByRole<HTMLInputElement>('checkbox')
-  return { setAppBehavior, tray: tray!, startup: startup! }
+  return { setAppBehavior, tray: screen.getByRole<HTMLInputElement>('checkbox') }
 }
 
 const described = (box: HTMLElement) =>
   document.getElementById(box.getAttribute('aria-describedby')!)!.textContent
 
 describe('BackgroundSetting', () => {
-  it('shows both choices and applies a click at once', async () => {
-    const { tray, startup, setAppBehavior } = await setup({
-      closeToTray: true,
-      startWithWindows: false,
-    })
-    expect(tray.disabled && startup.disabled).toBe(true)
+  it('shows the choice and applies a click at once', async () => {
+    const { tray, setAppBehavior } = await setup()
+    expect(tray.disabled).toBe(true)
     await waitFor(() => expect(tray.checked).toBe(true))
-    expect(startup.checked).toBe(false)
     expect(screen.getByLabelText('Bấm X thì thu xuống khay hệ thống')).toBe(tray)
-    expect(screen.getByLabelText('Tự chạy cùng Windows')).toBe(startup)
     expect(described(tray)).toMatch(/vẫn nhận tin nhắn/)
-    expect(described(startup)).toMatch(/không bật cửa sổ/)
-    await userEvent.click(startup)
-    expect(setAppBehavior).toHaveBeenLastCalledWith({ startWithWindows: true })
-    await waitFor(() => expect(startup.checked).toBe(true))
     await userEvent.click(tray)
     expect(setAppBehavior).toHaveBeenLastCalledWith({ closeToTray: false })
     await waitFor(() => expect(tray.checked).toBe(false))
   })
 
   it('keeps the old choice and says so when saving fails', async () => {
-    const { tray } = await setup({ closeToTray: true, startWithWindows: false }, true)
+    const { tray } = await setup(true)
     await waitFor(() => expect(tray.checked).toBe(true))
     await userEvent.click(tray)
     expect((await screen.findByRole('alert')).textContent).toBe('Chưa lưu được cài đặt. Thử lại.')
     expect(tray.checked).toBe(true)
-  })
-
-  it('explains why starting with Windows is not available', async () => {
-    const { tray, startup } = await setup({ closeToTray: true, startWithWindows: null })
-    await waitFor(() => expect(tray.disabled).toBe(false))
-    expect(startup.disabled).toBe(true)
-    expect(startup.checked).toBe(false)
-    expect(described(startup)).toBe('Chỉ dùng được ở bản đã cài đặt.')
   })
 })

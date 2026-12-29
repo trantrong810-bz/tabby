@@ -274,20 +274,39 @@ export class TabManager {
     return entry && entry.pages.some((page) => page.id === saved.pageId) ? saved : null
   }
 
-  /** Dựng lại trình duyệt "Trống" của lần chạy trước; trang chỉ tải khi người dùng chuyển tới. */
-  restore(id: number, pages: Omit<PageState, 'loading'>[], activePageId: number): void {
+  /**
+   * Dựng lại trình duyệt của lần chạy trước mà chưa tải trang nào: tải khi người dùng chuyển tới hoặc
+   * khi `reloadInBackground`. `slot`: số thứ tự muốn giữ, đã có trình duyệt khác dùng thì lấy số trống.
+   */
+  restore(
+    id: number,
+    pages: Omit<PageState, 'loading'>[],
+    activePageId: number,
+    slot?: number,
+  ): void {
     if (this.tabs.has(id) || pages.length === 0) return
+    if (id > 0 && !this.deps.resolveAccount(id)) return
+    const taken = [...this.tabs.values()].some((entry) => entry.slot === slot)
     const now = this.now()
     this.nextPageId = Math.max(this.nextPageId, ...pages.map((page) => page.id + 1))
     this.tabs.set(id, {
-      slot: this.freeSlot(),
+      slot: slot === undefined || taken ? this.freeSlot() : slot,
       pages: pages.map((page) => ({ ...page, view: null })),
       activePageId,
       sleeping: false,
       lastUsedAt: now,
       loadedAt: now,
     })
+    if (id > 0) this.deps.onOpened?.(id)
     this.publish()
+  }
+
+  /** Thêm tài khoản ở trang chủ mà chưa tải (tài khoản chọn sẵn khi khởi động). */
+  prepare(accountId: number): void {
+    const account = this.deps.resolveAccount(accountId)
+    if (!account) return
+    const id = this.nextPageId
+    this.restore(accountId, [{ id, home: true, url: account.homeUrl, title: '' }], id)
   }
 
   /** Gửi lại trạng thái cho giao diện (tài khoản đã lưu của trình duyệt "Trống" vừa đổi). */

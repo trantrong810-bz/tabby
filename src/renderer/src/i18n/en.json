@@ -1378,5 +1378,19 @@
     "startupHint": "Tabby starts in the tray, without opening its window.",
     "startupUnavailable": "Only available in the installed app.",
     "error": "Could not save the setting. Try again."
+  },
+  "startup": {
+    "label": "On startup",
+    "welcome": "Open the welcome screen",
+    "welcomeHint": "Only “Always on” accounts open.",
+    "continue": "Continue where you left off",
+    "continueHint": "Reopens the browsers and tabs that were open when you quit.",
+    "accounts": "Open specific accounts",
+    "accountsHint": "Each account opens at its home page.",
+    "listLabel": "Accounts opened on startup",
+    "empty": "No accounts chosen yet, so Tabby opens the welcome screen.",
+    "add": "Add an account",
+    "useOpen": "Use the accounts open now",
+    "remove": "Remove {{name}} from the list"
   }
 }

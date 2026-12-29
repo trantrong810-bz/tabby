@@ -5,6 +5,8 @@ import { ValidationError } from '../shared/validation'
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown
 
+const onStartup = { startupMode: 'continue' as const, startupAccounts: [] }
+
 function setup() {
   const handlers = new Map<string, Handler>()
   const repo = {
@@ -224,8 +226,8 @@ function setup() {
     setToasts: vi.fn(() => false),
   }
   const background = {
-    behavior: vi.fn(() => ({ closeToTray: true, startWithWindows: false })),
-    set: vi.fn(() => ({ closeToTray: false, startWithWindows: false })),
+    behavior: vi.fn(() => ({ closeToTray: true, startWithWindows: false, ...onStartup })),
+    set: vi.fn(() => ({ closeToTray: false, startWithWindows: false, ...onStartup })),
   }
   registerIpc(
     { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
@@ -1166,11 +1168,17 @@ describe('page shortcuts and find in page', () => {
     expect(call(IPC.appBehaviorGet, 'app://ok')).toEqual({
       closeToTray: true,
       startWithWindows: false,
+      ...onStartup,
     })
     call(IPC.appBehaviorSet, 'app://ok', { closeToTray: false })
     expect(background.set).toHaveBeenCalledWith({ closeToTray: false })
     expect(() => call(IPC.appBehaviorSet, 'app://ok', { closeToTray: 1 })).toThrow()
     expect(() => call(IPC.appBehaviorSet, 'app://ok', { path: 'x' })).toThrow()
+    const startup = { startupMode: 'accounts', startupAccounts: [3, 1, 3] }
+    call(IPC.appBehaviorSet, 'app://ok', startup)
+    expect(background.set).toHaveBeenLastCalledWith({ ...startup, startupAccounts: [3, 1] })
+    for (const bad of [{ startupMode: 'x' }, { startupAccounts: [-1] }, { startupAccounts: '1' }])
+      expect(() => call(IPC.appBehaviorSet, 'app://ok', bad)).toThrow()
     expect(() => call(IPC.appBehaviorSet, 'https://evil.example', {})).toThrow()
   })
 })

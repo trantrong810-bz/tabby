@@ -191,17 +191,27 @@ export class TabLifecycle {
   /**
    * Mở ở nền các tài khoản "luôn chạy" chưa có tab (khi mở khóa app). Mở lần lượt, cách nhau
    * `OPEN_STAGGER_MS`, để không dồn 40 trang tải cùng lúc.
+   *
+   * `restored`: tài khoản vừa dựng lại khi khởi động (đã có tab, chưa tải), tải sau các tài khoản "luôn
+   * chạy". Chạm trần RAM thì thôi, tab còn lại tải khi người dùng bấm vào.
    */
-  openAlwaysOn(): void {
-    const pending = this.deps
+  openAlwaysOn(restored: readonly number[] = []): void {
+    const { tabs } = this.deps
+    const waiting = new Set(restored)
+    const pinned = this.deps
       .accounts()
-      .filter((a) => a.alwaysOn && !this.deps.tabs.has(a.id))
+      .filter((a) => a.alwaysOn && (waiting.has(a.id) || !tabs.has(a.id)))
       .map((a) => a.id)
+    const always = new Set(pinned)
+    const pending = [...pinned, ...restored.filter((id) => !always.has(id))]
     const step = (): void => {
       const id = pending.shift()
       if (id === undefined) return
+      if (!always.has(id) && this.deps.memory().appMemoryKB >= this.capKB()) return
       try {
-        if (!this.deps.tabs.has(id)) this.deps.tabs.openInBackground(id)
+        // Tab dựng lại mà người dùng vừa đóng thì reloadInBackground bỏ qua, không mở lại.
+        if (waiting.has(id)) tabs.reloadInBackground(id)
+        else if (!tabs.has(id)) tabs.openInBackground(id)
       } catch {
         // Tài khoản vừa bị xóa: bỏ qua.
       }

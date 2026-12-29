@@ -70,7 +70,13 @@ describe('switch warning setting', () => {
   it('is a check box in general settings, saved at once', async () => {
     window.api = {
       getAlertToasts: () => Promise.resolve(true),
-      getAppBehavior: () => Promise.resolve({ closeToTray: true, startWithWindows: false }),
+      getAppBehavior: () =>
+        Promise.resolve({
+          closeToTray: true,
+          startWithWindows: false,
+          startupMode: 'continue' as const,
+          startupAccounts: [],
+        }),
     } as unknown as typeof window.api
     saveSwitchWarning(localStorage, false)
     const i18n = await initI18n()

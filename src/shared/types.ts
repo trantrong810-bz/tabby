@@ -300,15 +300,28 @@ export interface WhatsNew {
   notes: string[]
 }
 
-/** Chạy nền (Cài đặt › Chung). */
-export interface AppBehavior {
+/**
+ * Mở app thì hiện gì (docs/plans/khi-khoi-dong.md). `welcome`: màn chào; `continue`: các trình duyệt và
+ * tab của lần trước; `accounts`: các tài khoản chọn sẵn.
+ */
+export const STARTUP_MODES = ['welcome', 'continue', 'accounts'] as const
+export type StartupMode = (typeof STARTUP_MODES)[number]
+
+export interface StartupChoice {
+  startupMode: StartupMode
+  /** Tài khoản chọn sẵn cho `accounts`, theo thứ tự; không có tài khoản đã xóa. */
+  startupAccounts: number[]
+}
+
+/** Chạy nền và khi khởi động (Cài đặt › Chung). */
+export interface AppBehavior extends StartupChoice {
   /** Bấm X thì thu xuống khay hệ thống thay vì thoát. */
   closeToTray: boolean
   /** Tự chạy cùng Windows; null khi không dùng được (bản chạy từ mã nguồn). */
   startWithWindows: boolean | null
 }
 
-export interface AppBehaviorPatch {
+export interface AppBehaviorPatch extends Partial<StartupChoice> {
   closeToTray?: boolean
   startWithWindows?: boolean
 }

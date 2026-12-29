@@ -13,6 +13,7 @@ import {
 } from '../../shared/proxies'
 import { THEME_CHOICES, type ThemeChoice, type ThemeState } from '../../shared/theme'
 import { nextSaveStep, type SaveStep } from '../../shared/save-steps'
+import { STARTUP_MODES } from '../../shared/types'
 import type {
   Account,
   AppBehavior,
@@ -665,10 +666,21 @@ const PROXY_TOOLS: ToolDef[] = [
   },
 ]
 
-const behaviorView = (b: AppBehavior) => ({
-  close_to_tray: b.closeToTray,
-  start_with_windows: b.startWithWindows,
-})
+/** Tài khoản chọn sẵn mà AI không được thấy chỉ báo số lượng. */
+const behaviorView = (b: AppBehavior, d: ToolDeps) => {
+  const visible = new Set(visibleScope(d.repo).accounts.map((a) => a.id))
+  const shown = b.startupAccounts.filter((x) => visible.has(x))
+  return {
+    close_to_tray: b.closeToTray,
+    start_with_windows: b.startWithWindows,
+    on_startup: b.startupMode,
+    startup_account_ids: shown,
+    startup_hidden_accounts: b.startupAccounts.length - shown.length,
+  }
+}
+
+const STARTUP_HELP =
+  'on_startup: what Tabby opens when it starts: welcome (no accounts), continue (the browsers and tabs of last time) or accounts (startup_account_ids, each at its home page). Always-on accounts open in every case.'
 
 const APP_TOOLS: ToolDef[] = [
   {
@@ -754,27 +766,37 @@ const APP_TOOLS: ToolDef[] = [
   },
   {
     name: 'get_app_info',
-    description:
-      'Tabby version and update status. close_to_tray: the window close button hides Tabby in the system tray and accounts keep running. start_with_windows: null when not available.',
+    description: `Tabby version and update status. close_to_tray: the window close button hides Tabby in the system tray and accounts keep running. start_with_windows: null when not available. ${STARTUP_HELP} startup_hidden_accounts: how many chosen accounts you cannot see.`,
     input: {},
-    run: (_a, d) => ({ ...d.manage.app(), ...behaviorView(d.manage.background.behavior()) }),
+    run: (_a, d) => ({ ...d.manage.app(), ...behaviorView(d.manage.background.behavior(), d) }),
   },
   {
     name: 'update_app_settings',
-    description:
-      'Change how Tabby runs in the background, only when the user asks. close_to_tray: the window close button hides Tabby in the system tray instead of quitting. start_with_windows: start in the tray when Windows starts.',
+    description: `Change how Tabby starts and runs in the background, only when the user asks. close_to_tray: the window close button hides Tabby in the system tray instead of quitting. start_with_windows: start in the tray when Windows starts. ${STARTUP_HELP} startup_account_ids replaces the list; chosen accounts you cannot see stay in it.`,
     input: {
       close_to_tray: z.boolean().optional(),
       start_with_windows: z.boolean().optional(),
+      on_startup: z.enum(STARTUP_MODES).optional(),
+      startup_account_ids: z.array(id).optional(),
     },
-    run: (a, d) =>
-      behaviorView(
-        d.manage.background.set(
-          validateAppBehaviorPatch(
-            pick(a, { close_to_tray: 'closeToTray', start_with_windows: 'startWithWindows' }),
-          ),
-        ),
-      ),
+    run: (a, d) => {
+      const { background } = d.manage
+      const patch = validateAppBehaviorPatch(
+        pick(a, {
+          close_to_tray: 'closeToTray',
+          start_with_windows: 'startWithWindows',
+          on_startup: 'startupMode',
+          startup_account_ids: 'startupAccounts',
+        }),
+      )
+      if (patch.startupAccounts) {
+        for (const accountId of patch.startupAccounts) visibleAccount(d.repo, accountId)
+        const visible = new Set(visibleScope(d.repo).accounts.map((x) => x.id))
+        const hidden = background.behavior().startupAccounts.filter((x) => !visible.has(x))
+        patch.startupAccounts = [...patch.startupAccounts, ...hidden]
+      }
+      return behaviorView(background.set(patch), d)
+    },
   },
 ]
 

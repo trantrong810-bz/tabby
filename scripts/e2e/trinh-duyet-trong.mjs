@@ -184,7 +184,8 @@ check(
 )
 check('and the account keeps its own sign-in', (await uidCookie(first)) === '127.0.0.1 uid=an')
 
-// Tắt app rồi mở lại.
+// Tắt app rồi mở lại, ở lựa chọn "Mở màn chào" (tiếp tục như lần trước: khi-khoi-dong.mjs).
+await page.evaluate(() => window.api.setAppBehavior({ startupMode: 'welcome' }))
 await app.close()
 await start()
 await page.waitForSelector('.open-blank')
