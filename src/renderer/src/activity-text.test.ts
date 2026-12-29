@@ -55,6 +55,12 @@ describe('activitySentence', () => {
   it('counts a group and names its type when there is one', () => {
     const group = { fields: [], targetIds: many(100), name: '' }
     expect(say({ ...group, action: 'create' })).toBe('[AI] đã thêm [100 tài khoản] Facebook')
+    // Tên loại là một đoạn riêng để vẽ icon trước tên.
+    expect(activitySentence(t, item({ ...group, action: 'create' })).at(-1)).toEqual({
+      text: 'Facebook',
+      bold: false,
+      type: true,
+    })
     expect(say({ ...group, action: 'create', typeName: null })).toBe('[AI] đã thêm [100 tài khoản]')
     expect(say({ ...group, action: 'delete' })).toBe('[AI] đã chuyển [100 tài khoản] vào Thùng rác')
   })

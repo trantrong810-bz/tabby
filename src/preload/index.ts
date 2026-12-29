@@ -155,8 +155,10 @@ const api: AppApi = {
   pasteAndGo: (id) => ipcRenderer.invoke(IPC.tabsPasteAndGo, id),
   switchAccount: (fromId, toId) => ipcRenderer.invoke(IPC.tabsSwitchAccount, fromId, toId),
   openBlankBrowser: (typeId) => ipcRenderer.invoke(IPC.tabsOpenBlank, typeId),
-  saveAccountFromPage: (browserId, pageId, typeId) =>
-    ipcRenderer.invoke(IPC.tabsSaveAccount, browserId, pageId, typeId),
+  checkSaveAccount: (browserId, pageId, target) =>
+    ipcRenderer.invoke(IPC.tabsCheckSave, browserId, pageId, target),
+  saveAccountFromPage: (browserId, pageId, target, answers) =>
+    ipcRenderer.invoke(IPC.tabsSaveAccount, browserId, pageId, target, answers),
   setBlankProxy: (browserId, proxyId) =>
     ipcRenderer.invoke(IPC.tabsSetBlankProxy, browserId, proxyId),
   closeTab: (id) => ipcRenderer.invoke(IPC.tabsClose, id),

@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
 import { belongsToSite } from '../shared/cookies'
-import { typeForUrl, typeSite } from '../shared/type-match'
-import type { AccountType, BlankBrowser, CookieRecord, PageState } from '../shared/types'
+import { isGoogleSignIn, typeForUrl, typesForUrl, typeSite } from '../shared/type-match'
+import type { AccountType, BlankBrowser, CookieRecord, PageSave, PageState } from '../shared/types'
 
 export type BlankPage = Omit<PageState, 'loading'>
 
-/** Tài khoản đã lưu từ một trang của trình duyệt "Trống". */
+/** Tài khoản đã lưu từ một trang của trình duyệt riêng. */
 export interface SavedLink {
   accountId: number
   typeId: number
@@ -17,9 +17,12 @@ export interface SavedLink {
   syncing: boolean
 }
 
-/** Trình duyệt "Trống" (chưa thuộc tài khoản nào), giữ lại qua các lần tắt mở app. */
+/**
+ * Trình duyệt "Trống" (chưa thuộc tài khoản nào, id âm), giữ lại qua các lần tắt mở app. Trình duyệt của
+ * tài khoản (id dương, `uid` và `typeId` là của tài khoản) dùng cùng dạng, chỉ để nhớ `links`.
+ */
 export interface BlankRecord {
-  /** Số âm, không trùng id tài khoản. */
+  /** Số âm, không trùng id tài khoản; số dương là trình duyệt của tài khoản đó. */
   id: number
   uid: string
   typeId: number
@@ -42,7 +45,7 @@ export interface BlankBrowsersDeps {
   cookies(uid: string): Promise<CookieRecord[]>
   /** Làm cookie thuộc `site` của phiên `uid` giống hệt `records`. */
   mirror(uid: string, records: CookieRecord[], site: string): Promise<void>
-  /** Có tài khoản thôi được coi là đã lưu (đổi người đăng nhập). */
+  /** `pageSaves` của trình duyệt nào đó vừa đổi (đổi người đăng nhập). */
   onChanged(): void
   newUid(): string
 }
@@ -52,7 +55,7 @@ function isRecord(v: unknown): v is BlankRecord {
   const r = v as Partial<Record<keyof BlankRecord, unknown>>
   return (
     Number.isSafeInteger(r.id) &&
-    (r.id as number) < 0 &&
+    r.id !== 0 &&
     typeof r.uid === 'string' &&
     Number.isSafeInteger(r.typeId) &&
     Number.isSafeInteger(r.activePageId) &&
@@ -78,6 +81,15 @@ function load(text: string | null): BlankRecord[] {
   }
 }
 
+const isWeb = (url: string): boolean => /^https?:\/\//i.test(url)
+
+/** Ai đang đăng nhập (SHA-256 của cookie nhận dạng) ở trình duyệt của tài khoản đang mở. */
+interface Person {
+  /** Lúc mở; null nếu chưa ai đăng nhập. */
+  own: string | null
+  changed: boolean
+}
+
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex')
 
 export class BlankBrowsers {
@@ -85,18 +97,22 @@ export class BlankBrowsers {
   private lastId: number
   /** Việc chép cookie đang chạy hoặc chờ, theo trình duyệt. */
   private readonly queues = new Map<number, Promise<void>>()
+  /** Trình duyệt của tài khoản đang mở. */
+  private readonly people = new Map<number, Person>()
 
   constructor(private readonly deps: BlankBrowsersDeps) {
     this.records = new Map(load(deps.read()).map((record) => [record.id, record]))
     this.lastId = Math.min(0, ...this.records.keys())
   }
 
+  /** Các trình duyệt "Trống". */
   list(): BlankRecord[] {
-    return [...this.records.values()]
+    return [...this.records.values()].filter((record) => record.id < 0)
   }
 
+  /** Trình duyệt "Trống"; null với id khác. */
   get(id: number): BlankRecord | null {
-    return this.records.get(id) ?? null
+    return (id < 0 && this.records.get(id)) || null
   }
 
   create(typeId: number): BlankRecord {
@@ -116,7 +132,7 @@ export class BlankBrowsers {
 
   /** Đổi proxy của trình duyệt và ghi lại; false nếu không có trình duyệt đó hoặc proxy không đổi. */
   setProxy(id: number, proxyId: number | null): boolean {
-    const record = this.records.get(id)
+    const record = this.get(id)
     if (!record || record.proxyId === proxyId) return false
     record.proxyId = proxyId
     this.store()
@@ -163,22 +179,81 @@ export class BlankBrowsers {
     if (same) return
     record.pages = next
     record.activePageId = activePageId
-    this.store()
+    if (id < 0 || record.links.length > 0) this.store()
   }
 
-  state(id: number, pages: readonly BlankPage[]): BlankBrowser | null {
+  /** Phần riêng của trình duyệt "Trống"; null với id khác. */
+  state(id: number): BlankBrowser | null {
+    const record = this.get(id)
+    return record ? { typeId: record.typeId, proxyId: record.proxyId } : null
+  }
+
+  /** Vừa mở trình duyệt của tài khoản: nhớ ai đang đăng nhập để biết khi đổi người. */
+  opened(accountId: number, typeId: number): Promise<void> {
+    const uid = this.deps.accountUid(accountId)
+    if (uid === null) return Promise.resolve()
+    const links = this.records.get(accountId)?.links ?? []
+    const record: BlankRecord = {
+      id: accountId,
+      uid,
+      typeId,
+      pages: [],
+      activePageId: 0,
+      links,
+      proxyId: null,
+    }
+    this.records.set(accountId, record)
+    this.people.set(accountId, { own: null, changed: false })
+    return this.enqueue(accountId, () => this.watchPerson(record))
+  }
+
+  /** Trình duyệt của tài khoản vừa đóng: chép lần cuối, thôi đồng bộ, vẫn nhớ tài khoản đã lưu. */
+  closed(accountId: number): Promise<void> {
+    this.people.delete(accountId)
+    const record = accountId > 0 ? this.records.get(accountId) : undefined
+    if (!record) return Promise.resolve()
+    if (record.links.length === 0) {
+      this.records.delete(accountId)
+      return Promise.resolve()
+    }
+    return this.stop(record, () => true)
+  }
+
+  /** Lúc mở app: trình duyệt của tài khoản không được mở lại, nên coi như vừa đóng hết. */
+  async settle(): Promise<void> {
+    const ids = [...this.records.keys()].filter((id) => id > 0)
+    await Promise.all(ids.map((id) => this.closed(id)))
+  }
+
+  /** Trình duyệt của tài khoản đang đăng nhập người khác với lúc mở. */
+  personChanged(accountId: number): boolean {
+    return this.people.get(accountId)?.changed ?? false
+  }
+
+  /** Từng trang thuộc tài khoản nào, có lưu được không (ô 2 đến 9 của flow). */
+  pageSaves(id: number, pages: readonly BlankPage[]): Record<number, PageSave> {
     const record = this.records.get(id)
-    if (!record) return null
+    if (!record || (id > 0 && !this.people.has(id))) return {}
     const types = this.deps.types()
     const links = record.links.filter((link) => this.deps.accountUid(link.accountId) !== null)
-    const saved: BlankBrowser['saved'] = {}
-    for (const page of pages) {
+    const pageSave = (page: BlankPage): PageSave => {
+      if (isGoogleSignIn(page.url)) return { kind: 'none' }
+      const typeIds = typesForUrl(types, page.url, record.typeId).map((type) => type.id)
+      // Trang chủ ở địa chỉ lạ là đang tải, hoặc đang đăng nhập ở trang khác của chính loại đó.
+      if (id > 0 && (typeIds.includes(record.typeId) || (page.home && typeIds.length === 0)))
+        return this.personChanged(id)
+          ? { kind: 'unsaved', typeIds, own: true }
+          : { kind: 'account', accountId: id }
+      if (!isWeb(page.url)) return { kind: 'none' }
       // Tab cùng loại dùng chung đăng nhập nên cùng là đã lưu; trang lạ thì chỉ tab đã bấm.
-      const type = typeForUrl(types, page.url, record.typeId)
-      const link = links.find((l) => (type ? l.typeId === type.id : l.pageId === page.id))
-      saved[page.id] = link?.accountId ?? null
+      const link = links.find((l) =>
+        typeIds.length > 0 ? typeIds.includes(l.typeId) : l.pageId === page.id,
+      )
+      return link
+        ? { kind: 'account', accountId: link.accountId }
+        : { kind: 'unsaved', typeIds, own: false }
     }
-    return { typeId: record.typeId, saved, proxyId: record.proxyId }
+    return Object.fromEntries(pages.map((page) => [page.id, pageSave(page)]))
   }
 
   /** Trang để tới khi người dùng mở tài khoản đã lưu; null nếu tài khoản không còn đi theo đây. */
@@ -207,25 +282,35 @@ export class BlankBrowsers {
     return this.enqueue(id, () => this.copy(record, link))
   }
 
-  /** Chép cookie hiện có sang mọi tài khoản đã lưu. */
+  /** Chép cookie hiện có sang mọi tài khoản đã lưu, và xem có đổi người không. */
   sync(id: number): Promise<void> {
     const record = this.records.get(id)
-    return record ? this.enqueue(id, () => this.copyAll(record)) : Promise.resolve()
+    if (!record) return Promise.resolve()
+    return this.enqueue(id, async () => {
+      await this.copyAll(record)
+      await this.watchPerson(record)
+    })
   }
 
   /** Tài khoản được mở riêng: chép lần cuối rồi thôi, để không đè đăng nhập mới của nó. */
   detach(accountId: number): Promise<void> {
-    const jobs = this.list().flatMap((record) =>
-      record.links
-        .filter((link) => link.syncing && link.accountId === accountId)
-        .map((link) => {
-          // Lần chép cuối dùng bản chụp: `link` thôi đồng bộ từ bây giờ.
-          const last = { ...link }
-          link.syncing = false
-          return this.enqueue(record.id, () => this.copy(record, last))
-        }),
+    const jobs = [...this.records.values()].map((record) =>
+      this.stop(record, (link) => link.accountId === accountId),
     )
-    if (jobs.length > 0) this.store()
+    return Promise.all(jobs).then(() => undefined)
+  }
+
+  /** Chép lần cuối sang các tài khoản được chọn rồi thôi đồng bộ; vẫn nhớ là đã lưu. */
+  private stop(record: BlankRecord, wanted: (link: SavedLink) => boolean): Promise<void> {
+    const links = record.links.filter((link) => link.syncing && wanted(link))
+    if (links.length === 0) return Promise.resolve()
+    const jobs = links.map((link) => {
+      // Lần chép cuối dùng bản chụp: `link` thôi đồng bộ từ bây giờ.
+      const last = { ...link }
+      link.syncing = false
+      return this.enqueue(record.id, () => this.copy(record, last))
+    })
+    this.store()
     return Promise.all(jobs).then(() => undefined)
   }
 
@@ -239,7 +324,9 @@ export class BlankBrowsers {
   }
 
   private store(): void {
-    this.deps.write(this.records.size === 0 ? null : JSON.stringify(this.list()))
+    // Trình duyệt của tài khoản chỉ cần nhớ khi có tab đã lưu thành tài khoản khác.
+    const kept = [...this.records.values()].filter((r) => r.id < 0 || r.links.length > 0)
+    this.deps.write(kept.length === 0 ? null : JSON.stringify(kept))
   }
 
   private enqueue(id: number, job: () => Promise<void>): Promise<void> {
@@ -255,8 +342,26 @@ export class BlankBrowsers {
     for (const link of [...record.links]) await this.copy(record, link).catch(() => undefined)
   }
 
+  /** Đọc cookie nhận dạng của loại của chính trình duyệt; đăng xuất thì chưa phải là đổi người. */
+  private async watchPerson(record: BlankRecord): Promise<void> {
+    const person = this.people.get(record.id)
+    const type = this.deps.types().find((t) => t.id === record.typeId)
+    const site = type ? typeSite(type) : null
+    if (!person || !type || site === null || type.identityCookie === '') return
+    const value = (await this.deps.cookies(record.uid)).find(
+      (c) => c.name === type.identityCookie && c.value !== '' && belongsToSite(c.domain, site),
+    )?.value
+    // Đã đóng, hoặc đóng rồi mở lại, trong lúc đọc.
+    if (value === undefined || this.people.get(record.id) !== person) return
+    const now = sha256(value)
+    person.own ??= now
+    const changed = now !== person.own
+    if (changed === person.changed) return
+    person.changed = changed
+    this.deps.onChanged()
+  }
+
   private async copy(record: BlankRecord, link: SavedLink): Promise<void> {
-    if (!link.syncing) return
     const uid = this.deps.accountUid(link.accountId)
     const type = this.deps.types().find((t) => t.id === link.typeId)
     const site = type ? typeSite(type) : null
@@ -283,6 +388,6 @@ export class BlankBrowsers {
         }
       }
     }
-    await this.deps.mirror(uid, cookies, site)
+    if (link.syncing) await this.deps.mirror(uid, cookies, site)
   }
 }

@@ -41,6 +41,10 @@ import type {
   ProxyInput,
   ProxyServer,
   Rect,
+  SaveAnswers,
+  SaveCheck,
+  SaveResult,
+  SaveTarget,
   TabLifecycleSettings,
   TabsSnapshot,
   TotpCode,
@@ -137,6 +141,7 @@ export const IPC = {
   tabsPasteAndGo: 'tabs:pasteAndGo',
   tabsSwitchAccount: 'tabs:switchAccount',
   tabsOpenBlank: 'tabs:openBlank',
+  tabsCheckSave: 'tabs:checkSave',
   tabsSaveAccount: 'tabs:saveAccount',
   tabsSetBlankProxy: 'tabs:setBlankProxy',
   tabsClose: 'tabs:close',
@@ -546,8 +551,15 @@ export interface TabsApi {
   switchAccount: (fromId: number, toId: number) => Promise<void>
   /** Mở trình duyệt "Trống" ở trang chủ của loại; trả id (số âm). */
   openBlankBrowser: (typeId: number) => Promise<number>
-  /** Lưu trang của trình duyệt "Trống" thành tài khoản mới của loại; trả id tài khoản. */
-  saveAccountFromPage: (browserId: number, pageId: number, typeId: number) => Promise<number>
+  /** Xem trước khi lưu trang thành tài khoản: đã đăng nhập chưa, đã có chưa, có phải chuyển không. */
+  checkSaveAccount: (browserId: number, pageId: number, target: SaveTarget) => Promise<SaveCheck>
+  /** Lưu trang thành tài khoản. Main kiểm tra lại: còn điều chưa hỏi thì ném ValidationError. */
+  saveAccountFromPage: (
+    browserId: number,
+    pageId: number,
+    target: SaveTarget,
+    answers: SaveAnswers,
+  ) => Promise<SaveResult>
   /**
    * Chọn proxy cho cả trình duyệt "Trống" (mọi tab tải lại); null = không dùng. Trình duyệt có tài khoản
    * thì dùng `updateAccounts([id], { proxyId })`.

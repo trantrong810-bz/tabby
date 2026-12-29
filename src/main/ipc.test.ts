@@ -188,7 +188,10 @@ function setup() {
   }
   const blanks = {
     open: vi.fn(() => -1),
-    save: vi.fn(() => Promise.resolve(17)),
+    check: vi.fn(() =>
+      Promise.resolve({ signIn: 'in' as const, existing: null, move: 'no' as const }),
+    ),
+    save: vi.fn(() => Promise.resolve({ accountId: 17, moved: false })),
     setProxy: vi.fn(() => Promise.resolve()),
   }
   const theme = {
@@ -832,8 +835,19 @@ describe('update channels', () => {
     const { call, tabs, blanks } = setup()
     expect(call(IPC.tabsOpenBlank, 'app://ok', 2)).toBe(-1)
     expect(blanks.open).toHaveBeenCalledWith(2)
-    await expect(call(IPC.tabsSaveAccount, 'app://ok', -1, 5, 2)).resolves.toBe(17)
-    expect(blanks.save).toHaveBeenCalledWith(-1, 5, 2)
+    const saved = { accountId: 17, moved: false }
+    await expect(
+      call(IPC.tabsSaveAccount, 'app://ok', -1, 5, { typeId: 2 }, { account: 3, move: true }),
+    ).resolves.toEqual(saved)
+    expect(blanks.save).toHaveBeenCalledWith(-1, 5, { typeId: 2 }, { account: 3, move: true })
+    const target = { name: 'Thư', homeUrl: 'https://mail.test/' }
+    await call(IPC.tabsCheckSave, 'app://ok', 4, 5, target)
+    expect(blanks.check).toHaveBeenCalledWith(4, 5, target)
+    for (const bad of [2, {}, { typeId: 0 }, { typeId: 2, name: 'x' }, { ...target, homeUrl: 'x' }])
+      expect(() => call(IPC.tabsCheckSave, 'app://ok', 4, 5, bad)).toThrow()
+    for (const bad of [null, { move: false }, { account: 'x' }, { force: true }])
+      expect(() => call(IPC.tabsSaveAccount, 'app://ok', 4, 5, { typeId: 2 }, bad)).toThrow()
+    expect(() => call(IPC.tabsCheckSave, 'app://bad', 4, 5, target)).toThrow()
     await call(IPC.tabsSetBlankProxy, 'app://ok', -1, 4)
     expect(blanks.setProxy).toHaveBeenLastCalledWith(-1, 4)
     await call(IPC.tabsSetBlankProxy, 'app://ok', -1, null)
@@ -845,11 +859,15 @@ describe('update channels', () => {
     call(IPC.tabsClose, 'app://ok', -1)
     expect(tabs.close).toHaveBeenCalledWith(-1)
     expect(() => call(IPC.tabsOpenBlank, 'app://ok', -2)).toThrow(/typeId/)
-    expect(() => call(IPC.tabsSaveAccount, 'app://ok', 0, 5, 2)).toThrow(/browserId/)
-    expect(() => call(IPC.tabsSaveAccount, 'app://ok', -1, 'x', 2)).toThrow(/pageId/)
+    expect(() => call(IPC.tabsSaveAccount, 'app://ok', 0, 5, { typeId: 2 }, {})).toThrow(
+      /browserId/,
+    )
+    expect(() => call(IPC.tabsSaveAccount, 'app://ok', -1, 'x', { typeId: 2 }, {})).toThrow(
+      /pageId/,
+    )
     expect(() => call(IPC.tabsSwitchAccount, 'app://ok', 3, -1)).toThrow(/toId/)
     expect(() => call(IPC.tabsOpen, 'app://ok', -1)).toThrow(/id/)
-    expect(() => call(IPC.tabsSaveAccount, 'app://bad', -1, 5, 2)).toThrow()
+    expect(() => call(IPC.tabsSaveAccount, 'app://bad', -1, 5, { typeId: 2 }, {})).toThrow()
   })
 
   it('counts and copies account cookies, checking the input', async () => {

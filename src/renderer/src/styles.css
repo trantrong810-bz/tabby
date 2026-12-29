@@ -1618,12 +1618,26 @@ select.input {
   flex: none;
 }
 
-.save-account-done {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-success);
-  white-space: nowrap;
+.save-account .btn {
+  gap: var(--space-2);
+  max-width: 280px;
+}
+
+/* Cắt "…" ở tên loại dài, không cắt chữ "Lưu tài khoản" */
+.save-account-full {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Cửa sổ hẹp: chỉ còn icon loại và "Lưu tài khoản" (tên đủ ở title) */
+.save-account-short {
+  display: none;
+}
+
+/* Icon chữ cái trên nút xanh hoặc trắng: lấy màu chữ của nút */
+.save-account .btn .type-icon-letter:not(.type-icon-tile) {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  color: inherit;
 }
 
 .save-account-error {
@@ -1712,6 +1726,14 @@ select.input {
 @media (max-width: 1000px) {
   .picker-button .picker-name {
     display: none;
+  }
+
+  .save-account-full {
+    display: none;
+  }
+
+  .save-account-short {
+    display: inline;
   }
 
   /* Đang dùng proxy (có chấm): giữ tên, cắt ngắn hơn. Không dùng thì chỉ còn quả địa cầu. */
@@ -4438,6 +4460,18 @@ select.icon-select.icon-select,
 .col-resize:hover,
 .col-resize:active {
   background: var(--color-accent-fill);
+}
+
+/* Tên loại trong một câu: icon đứng ngay trước tên, không xuống dòng giữa hai thứ */
+.type-text {
+  white-space: nowrap;
+}
+
+.type-text .type-icon {
+  position: relative;
+  top: -1px;
+  margin-right: 0.3em;
+  vertical-align: middle;
 }
 
 .table-type {

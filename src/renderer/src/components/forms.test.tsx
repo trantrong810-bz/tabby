@@ -224,7 +224,9 @@ describe('account forms', () => {
     await user.click(within(list).getByRole('button', { name: 'Thao tác với Facebook' }))
     await user.click(within(list).getByRole('menuitem', { name: 'Xóa' }))
     expect(window.api.removeAccountType).toHaveBeenCalledWith(1)
-    expect(await within(list).findByText('Đã xóa loại “Facebook”.')).toBeTruthy()
+    // Tên loại có icon đứng trước (ở đây là chữ cái đầu).
+    const undone = await within(list).findByText('Facebook', { selector: '.type-text' })
+    expect(undone.closest('.undo-bar-text')?.textContent).toBe('Đã xóa loại “FFacebook”.')
     await user.click(screen.getByRole('button', { name: 'Hoàn tác' }))
     await waitFor(() => expect(window.api.restoreAccountType).toHaveBeenCalledWith(1))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Hoàn tác' })).toBeNull())

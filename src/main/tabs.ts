@@ -4,6 +4,7 @@ import type { WebContents } from 'electron'
 import { NotFoundError, type PageShortcut } from '../shared/ipc-contract'
 import type {
   BlankBrowser,
+  PageSave,
   PageState,
   Rect,
   TabState,
@@ -64,8 +65,10 @@ export interface TabManagerDeps {
    * trang (không bao giờ đi mạng thật khi chưa áp được proxy).
    */
   prepareLoad?(partition: string, wc: WebContents): Promise<void>
-  /** Trình duyệt "Trống" (id âm): loại và tài khoản đã lưu của từng trang. */
-  blankState?(browserId: number, pages: PageState[]): BlankBrowser | null
+  /** Trình duyệt "Trống" (id âm): loại và proxy. */
+  blankState?(browserId: number): BlankBrowser | null
+  /** Trang nào thuộc tài khoản nào, có lưu được không. */
+  pageSaves?(browserId: number, pages: PageState[]): Record<number, PageSave>
   /** Trang của trình duyệt "Trống" mà tài khoản được lưu từ đó; null nếu không có. */
   savedIn?(accountId: number): { browserId: number; pageId: number } | null
   /** Vừa mở trình duyệt của tài khoản, trước khi tải trang. */
@@ -323,6 +326,29 @@ export class TabManager {
     this.publish()
   }
 
+  /**
+   * Trang vừa được lưu vào `accountId`: mở `url` ở trình duyệt riêng mới của tài khoản, rồi đóng trang
+   * cũ (trang chủ thì về trang chủ của trình duyệt cũ). Người dùng đang xem trang đó thì chuyển theo.
+   */
+  moveToAccount(browserId: number, pageId: number, accountId: number, url: string): void {
+    if (!isWebUrl(url)) throw new Error('only http and https URLs can be opened')
+    const entry = this.get(browserId)
+    const page = this.getPage(entry, pageId)
+    if (this.tabs.has(accountId)) throw new Error(`tab ${accountId} is already open`)
+    this.create(accountId, this.freeSlot(), url)
+    if (this.activeId === browserId && entry.activePageId === pageId) this.activate(accountId)
+    if (!page.home) {
+      this.closePage(browserId, pageId)
+      return
+    }
+    const homeUrl = this.deps.resolveAccount(browserId)?.homeUrl
+    if (homeUrl !== undefined) {
+      page.url = homeUrl
+      page.view?.webContents.loadURL(homeUrl).catch(() => undefined)
+    }
+    this.publish()
+  }
+
   /** Số trống nhỏ nhất, tính từ 1. */
   private freeSlot(): number {
     const used = new Set([...this.tabs.values()].map((entry) => entry.slot))
@@ -331,7 +357,7 @@ export class TabManager {
     return slot
   }
 
-  private create(accountId: number, slot: number): void {
+  private create(accountId: number, slot: number, url?: string): void {
     const account = this.deps.resolveAccount(accountId)
     if (!account) throw new NotFoundError(`account ${accountId} not found`)
     const now = this.now()
@@ -339,7 +365,7 @@ export class TabManager {
       id: this.nextPageId++,
       home: true,
       view: null,
-      url: account.homeUrl,
+      url: url ?? account.homeUrl,
       title: '',
     }
     const entry: TabEntry = {
@@ -619,6 +645,12 @@ export class TabManager {
     const entry = this.tabs.get(accountId)
     if (!entry) return []
     return entry.pages.flatMap((page) => (page.view ? [page.view.webContents] : []))
+  }
+
+  /** webContents của một trang; null nếu trang đã đóng hoặc chưa tải. Không đánh thức tab. */
+  pageWebContents(browserId: number, pageId: number): WebContents | null {
+    const page = this.tabs.get(browserId)?.pages.find((p) => p.id === pageId)
+    return page?.view?.webContents ?? null
   }
 
   /** Phóng to/thu nhỏ trang đang xem của tài khoản (Ctrl + lăn chuột, Ctrl + =/−/0, nút %). */
@@ -925,7 +957,8 @@ export class TabManager {
     const wc = activeView(entry)?.webContents
     return {
       id,
-      blank: id < 0 ? (this.deps.blankState?.(id, pages) ?? null) : null,
+      blank: id < 0 ? (this.deps.blankState?.(id) ?? null) : null,
+      pageSaves: this.deps.pageSaves?.(id, pages) ?? {},
       slot: entry.slot,
       status,
       url: active.url,

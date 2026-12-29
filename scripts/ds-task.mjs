@@ -49,6 +49,7 @@ const PROTECTED = [
   'src/main/cookies.ts',
   'src/main/muse-reader.ts',
   'src/main/sign-ins.ts',
+  'src/main/save-sign-in.ts',
   'src/main/alerts.ts',
 ]
 

@@ -3,14 +3,18 @@ import { z } from 'zod'
 import type { ActivityItem } from '../../shared/activity'
 import type { AlertItem } from '../../shared/alerts'
 import type {
+  AppBehaviorPatch,
   BulkAccountPatch,
   CookieRecord,
   DownloadEntry,
   MuseUsage,
+  PageSave,
   ProxyInput,
   ProxyServer,
+  SaveAnswers,
+  SaveCheck,
+  SaveTarget,
   TabLifecycleSettings,
-  AppBehaviorPatch,
 } from '../../shared/types'
 import { resolveTheme, type ThemeChoice } from '../../shared/theme'
 import { openDatabase } from '../db'
@@ -119,6 +123,9 @@ function setup(answer: ApprovalResult = 'allowed') {
     }),
     loadError: vi.fn((): { url: string; reason: string } | null => null),
   }
+  const saveCheck: SaveCheck = { signIn: 'in', existing: null, move: 'no' }
+  /** Trang 5 của trình duyệt; không ghi gì là trang của chính tài khoản. */
+  const pageSaves = new Map<number, PageSave>()
   const proxyRows: ProxyServer[] = []
   const manage = {
     updateAccounts: vi.fn((ids: number[], patch: BulkAccountPatch) =>
@@ -135,8 +142,15 @@ function setup(answer: ApprovalResult = 'allowed') {
       open.add(-1)
       return -1
     }),
-    saveBlank: vi.fn((_browser: number, _page: number, typeId: number) =>
-      Promise.resolve(repo.createAccount({ typeId }).id),
+    checkSave: vi.fn((): Promise<SaveCheck> => Promise.resolve({ ...saveCheck })),
+    savePage: vi.fn((_browser: number, _page: number, target: SaveTarget, answers: SaveAnswers) =>
+      Promise.resolve({
+        accountId:
+          typeof answers.account === 'number'
+            ? answers.account
+            : repo.createAccount({ typeId: 'typeId' in target ? target.typeId : 0 }).id,
+        moved: saveCheck.move !== 'no',
+      }),
     ),
     setBlankProxy: vi.fn(() => Promise.resolve()),
     proxies: {
@@ -202,9 +216,8 @@ function setup(answer: ApprovalResult = 'allowed') {
         activeId: m1.id,
         tabs: [...open].map((id) => ({
           id,
-          blank: blankTypes.has(id)
-            ? { typeId: blankTypes.get(id)!, proxyId: null, saved: {} }
-            : null,
+          blank: blankTypes.has(id) ? { typeId: blankTypes.get(id)!, proxyId: null } : null,
+          pageSaves: { 5: pageSaves.get(id) ?? { kind: 'account' as const, accountId: id } },
           status: 'running' as const,
           url: 'https://x/',
           title: 't',
@@ -276,6 +289,8 @@ function setup(answer: ApprovalResult = 'allowed') {
     screenshot,
     tabCalls,
     manage,
+    saveCheck,
+    pageSaves,
     proxyRows,
     open,
     activityItems,
@@ -892,7 +907,7 @@ describe('MCP management tools', () => {
   })
 
   it('open a blank browser, work in it and save it as an account', async () => {
-    const { run, repo, fb, manage, changed } = setup()
+    const { run, repo, fb, manage, changed, pageSaves } = setup()
     const opened = (await run('open_blank_browser', { type_id: fb.id })).json()
     expect(opened).toMatchObject({ account_id: -1, loaded: true })
     const tabs = (await run('list_tabs')).json() as { tabs: { account_id: number }[] }
@@ -901,13 +916,55 @@ describe('MCP management tools', () => {
       type_id: fb.id,
     })
     expect((await run('get_tab_text', { account_id: -1 })).res.isError).toBeUndefined()
+    pageSaves.set(-1, { kind: 'unsaved', typeIds: [fb.id], own: false })
     const saved = (await run('save_browser_account', { account_id: -1 })).json()
-    expect(manage.saveBlank).toHaveBeenCalledWith(-1, 5, fb.id)
-    expect(saved).toMatchObject({ type_id: fb.id })
+    expect(manage.savePage).toHaveBeenCalledWith(-1, 5, { typeId: fb.id }, {})
+    expect(saved).toMatchObject({ type_id: fb.id, moved: false })
     expect(changed).toHaveBeenCalled()
     await run('set_proxy', { account_id: -1, proxy_id: null })
     expect(manage.setBlankProxy).toHaveBeenCalledWith(-1, null)
     expect(repo.listAccounts(fb.id)).toHaveLength(3)
+  })
+
+  it('save_browser_account: any browser, saying why when it did not save', async () => {
+    const { run, repo, fb, muse, a1, a2, manage, pageSaves, saveCheck, open } = setup()
+    open.add(a1.id)
+    const save = (args: Record<string, unknown> = {}) =>
+      run('save_browser_account', { account_id: a1.id, ...args })
+    expect((await save()).text).toMatch(/already belongs/)
+    pageSaves.set(a1.id, { kind: 'none' })
+    expect((await save()).text).toMatch(/cannot be saved/)
+    expect((await save({ page_id: 6 })).text).toMatch(/not open/)
+    pageSaves.set(a1.id, { kind: 'unsaved', typeIds: [], own: false })
+    expect((await save()).text).toMatch(/pass type_id/)
+    pageSaves.set(a1.id, { kind: 'unsaved', typeIds: [fb.id], own: true })
+    saveCheck.signIn = 'out'
+    expect((await save({ even_if_signed_out: true })).text).toMatch(/signed out/)
+    saveCheck.signIn = 'maybeOut'
+    expect((await save()).text).toMatch(/even_if_signed_out/)
+    saveCheck.existing = { accountId: a1.id, open: false }
+    expect((await save({ even_if_signed_out: true })).text).toMatch(
+      new RegExp(`update_account_id: ${a1.id}`),
+    )
+    saveCheck.existing = { accountId: a2.id, open: false }
+    const secret = await save({ even_if_signed_out: true })
+    expect(secret.text).toMatch(/already saved in Tabby/)
+    expect(secret.text).not.toMatch(new RegExp(`\\b${a2.id}\\b`))
+    expect((await save({ update_account_id: a2.id })).text).toMatch(/not found/)
+    saveCheck.move = 'warn'
+    const answers = { even_if_signed_out: true, as_new: true }
+    expect((await save(answers)).text).toMatch(/move: true/)
+    expect(manage.savePage).not.toHaveBeenCalled()
+    const before = repo.listAccounts(fb.id).length
+    expect((await save({ ...answers, move: true })).json()).toMatchObject({ moved: true })
+    expect(manage.savePage).toHaveBeenCalledWith(
+      a1.id,
+      5,
+      { typeId: fb.id },
+      { signIn: true, account: 'new', move: true },
+    )
+    expect(repo.listAccounts(fb.id)).toHaveLength(before + 1)
+    expect((await save({ type_id: muse.id })).text).toMatch(/not found/)
   })
 
   it('list_activity: who changed what, only for what the AI may see', async () => {

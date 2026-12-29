@@ -22,13 +22,14 @@ const type = (id: number, name: string): AccountType => ({
   updatedAt: '',
 })
 
-async function setup(onSave = vi.fn().mockResolvedValue(undefined)) {
+async function setup(onSave = vi.fn().mockResolvedValue(undefined), matches: AccountType[] = []) {
   const i18n = await initI18n()
   const onCancel = vi.fn()
   render(
     <I18nextProvider i18n={i18n}>
       <SaveTypeDialog
         types={[type(1, 'Facebook'), type(2, 'Muse')]}
+        matches={matches}
         url="https://www.mail.test:8443/inbox?token=1"
         onSave={onSave}
         onCancel={onCancel}
@@ -65,6 +66,24 @@ describe('SaveTypeDialog', () => {
     expect(nameBox()).toBeNull()
     await user.click(save())
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ typeId: 2 })
+  })
+
+  it('offers only the types that share the site, the preferred one first', async () => {
+    const { user, onSave } = await setup(undefined, [type(4, 'Muse phim'), type(3, 'Muse')])
+    const dialog = screen.getByRole('dialog', { name: 'Lưu thành tài khoản của loại nào?' })
+    expect(dialog.textContent).toContain('Có 2 loại dùng trang mail.test.')
+    expect(dialog.textContent).not.toContain('Chưa có loại')
+    expect(
+      [...select().querySelectorAll('option')].map((o) => o.lastElementChild?.textContent),
+    ).toEqual(['Muse phim', 'Muse'])
+    // Icon loại đứng trước tên, cả trong danh sách.
+    expect(select().querySelectorAll('option .type-icon')).toHaveLength(2)
+    expect(nameBox()).toBeNull()
+    await user.click(save())
+    expect(onSave).toHaveBeenLastCalledWith({ typeId: 4 })
+    await user.selectOptions(select(), screen.getByRole('option', { name: 'Muse' }))
+    await user.click(save())
+    expect(onSave).toHaveBeenLastCalledWith({ typeId: 3 })
   })
 
   it('needs a name for a new type', async () => {

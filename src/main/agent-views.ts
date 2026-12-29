@@ -100,8 +100,15 @@ export function agentAccount(account: Account): AgentAccount {
   }
 }
 
-/** `loadError`: lỗi tải của trang đang xem (null nếu trang tải được). */
-export function agentTab(tab: TabState, loadError: string | null): AgentTab {
+/**
+ * `loadError`: lỗi tải của trang đang xem (null nếu trang tải được). `visible`: tài khoản AI được thấy;
+ * trang đã lưu vào tài khoản khác thì không lộ id.
+ */
+export function agentTab(
+  tab: TabState,
+  loadError: string | null,
+  visible: (accountId: number) => boolean,
+): AgentTab {
   const blank = tab.blank
   const result: AgentTab = {
     account_id: tab.id,
@@ -125,11 +132,14 @@ export function agentTab(tab: TabState, loadError: string | null): AgentTab {
   if (blank !== null) {
     result.type_id = blank.typeId
     result.proxy_id = blank.proxyId
-    result.saved_accounts = Object.entries(blank.saved)
-      .filter((entry): entry is [string, number] => entry[1] !== null)
-      .map(([pageId, accountId]) => ({ page_id: Number(pageId), account_id: accountId }))
-      .sort((a, b) => a.page_id - b.page_id)
   }
+  const saved = tab.pages.flatMap(({ id }) => {
+    const save = tab.pageSaves[id]
+    return save?.kind === 'account' && save.accountId !== tab.id && visible(save.accountId)
+      ? [{ page_id: id, account_id: save.accountId }]
+      : []
+  })
+  if (blank !== null || saved.length > 0) result.saved_accounts = saved
   if (loadError !== null) {
     result.load_error = loadError
   }

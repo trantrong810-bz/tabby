@@ -1,7 +1,7 @@
 // Thanh "Đã xóa … · Hoàn tác" ở đáy thanh bên (rà soát UI 2026-12-21, mục 5A):
 // xóa tài khoản/loại không hỏi lại nữa vì Thùng rác lấy lại được; thanh này cho hoàn tác ngay.
 // Đặt trong thanh bên vì trang web của tab nằm đè lên vùng nội dung.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CloseIcon } from './icons'
 
@@ -11,6 +11,8 @@ export const UNDO_TIMEOUT_MS = 8000
 export interface UndoBarProps {
   /** Câu báo đã xóa, ví dụ "Đã chuyển “#3 (An)” vào Thùng rác." */
   message: string
+  /** Câu báo có icon (vd `TypeText`), hiện thay cho `message`. */
+  content?: ReactNode
   /** Khôi phục những gì vừa xóa. */
   onUndo: () => Promise<unknown>
   onDismiss: () => void
@@ -19,7 +21,7 @@ export interface UndoBarProps {
   hint?: string
 }
 
-export function UndoBar({ message, onUndo, onDismiss, failedText, hint }: UndoBarProps) {
+export function UndoBar({ message, content, onUndo, onDismiss, failedText, hint }: UndoBarProps) {
   const { t } = useTranslation()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -39,7 +41,7 @@ export function UndoBar({ message, onUndo, onDismiss, failedText, hint }: UndoBa
         className="undo-bar-text"
         title={failed ? undefined : `${message} ${hint ?? t('undo.hint')}`.trim()}
       >
-        {failed ? (failedText ?? t('undo.failed')) : message}
+        {failed ? (failedText ?? t('undo.failed')) : (content ?? message)}
       </span>
       {!failed && (
         <button

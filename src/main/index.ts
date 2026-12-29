@@ -39,6 +39,8 @@ import {
 } from './account-columns'
 import { createCookieFlusher } from './cookie-flush'
 import { BlankBrowsers } from './blank-browsers'
+import { SaveAccount } from './save-account'
+import { cookiesSuffice, lookAtPage, saveSignIn } from './save-sign-in'
 import { ANIMAL_NAMES } from './animal-names'
 import { createCookieEditor, createCookieReader } from './cookies'
 import { createAccountImporter, type AccountImporter } from './account-import'
@@ -219,7 +221,17 @@ void app.whenReady().then(() => {
   const cookieEditor = createCookieEditor({
     fromPartition: watchCookies,
   })
-  // Trình duyệt "Trống": chưa thuộc tài khoản nào, có partition riêng, giữ lại khi tắt app.
+  const mirrorCookies = async (
+    uid: string,
+    records: CookieRecord[],
+    site: string,
+  ): Promise<void> => {
+    await cookieEditor.mirror(uid, records, site)
+    // Tài khoản không mở nên không có ai nghe cookie đổi: tự hẹn ghi xuống đĩa và đếm lại.
+    cookieFlusher.changed(partitionFor(uid))
+  }
+  // Trình duyệt "Trống": chưa thuộc tài khoản nào, có partition riêng, giữ lại khi tắt app. Cũng nhớ
+  // các tab đã lưu thành tài khoản khác ở trình duyệt của tài khoản.
   const blanks = new BlankBrowsers({
     read: () => blankSettings.get('blankBrowsers'),
     write: (value) =>
@@ -229,11 +241,7 @@ void app.whenReady().then(() => {
     types: () => repo.listAccountTypes(),
     accountUid: (accountId) => repo.listAccounts().find((a) => a.id === accountId)?.uid ?? null,
     cookies: (uid) => cookieEditor.list(uid),
-    mirror: async (uid, records, site) => {
-      await cookieEditor.mirror(uid, records, site)
-      // Tài khoản không mở nên không có ai nghe cookie đổi: tự hẹn ghi xuống đĩa và đếm lại.
-      cookieFlusher.changed(partitionFor(uid))
-    },
+    mirror: (uid, records, site) => mirrorCookies(uid, records, site),
     onChanged: () => tabs.refresh(),
     newUid: randomUUID,
   })
@@ -533,6 +541,7 @@ void app.whenReady().then(() => {
       const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
       const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
       if (!account || !type) return
+      void blanks.sync(account.id)
       void signIns?.changed(account.id)
       void cookieReader.count(account.uid, type.homeUrl).then(
         (count) => {
@@ -545,6 +554,8 @@ void app.whenReady().then(() => {
   })
   /** Lần chép cookie cuối sang tài khoản sắp mở (theo partition); trang chờ xong mới tải. */
   const lastCopies = new Map<string, Promise<void>>()
+  // Lần trước tắt app khi tab đã lưu còn mở: chép cookie lần cuối trước khi tài khoản nào được tải.
+  const settled = blanks.settle().catch(() => undefined)
   /** Đang tắt app: đóng tab nhưng giữ trình duyệt "Trống" cho lần sau. */
   let quitting = false
   /** Cài quyền, tải file, lưu cookie cho phiên của tài khoản; gọi trước khi tạo trang nào của nó. */
@@ -558,21 +569,26 @@ void app.whenReady().then(() => {
     zoom: zoomStore,
     prepareLoad: async (partition, wc) => {
       if (!proxyManager) throw new Error('not ready')
+      await settled
       await lastCopies.get(partition)
       await proxyManager.prepare(partition, wc)
     },
-    blankState: (id, pages) => blanks.state(id, pages),
+    blankState: (id) => blanks.state(id),
+    pageSaves: (id, pages) => blanks.pageSaves(id, pages),
     savedIn: (accountId) => blanks.locate(accountId),
     onOpened: (id) => {
-      const uid = id > 0 ? repo.listAccounts().find((a) => a.id === id)?.uid : undefined
-      if (uid === undefined || blanks.locate(id) === null) return
-      // Tài khoản được mở riêng: nhận cookie mới nhất từ trình duyệt "Trống" rồi mới tải trang.
-      const partition = partitionFor(uid)
+      const account = id > 0 ? repo.listAccounts().find((a) => a.id === id) : undefined
+      if (!account) return
+      void blanks.opened(id, account.typeId)
+      if (blanks.locate(id) === null) return
+      // Tài khoản được mở riêng: nhận cookie mới nhất từ trình duyệt đã lưu nó rồi mới tải trang.
+      const partition = partitionFor(account.uid)
       const copy = blanks.detach(id).finally(() => lastCopies.delete(partition))
       lastCopies.set(partition, copy)
     },
     onClosed: (id) => {
       aiActivity.closed(id)
+      if (id > 0 && !quitting) void blanks.closed(id)
       const record = id < 0 && !quitting ? blanks.get(id) : null
       if (record) void blanks.remove(id).then(() => partitionCleaner.clear([record.uid]))
     },
@@ -595,8 +611,7 @@ void app.whenReady().then(() => {
       removeView: (view) => win.contentView.removeChildView(view as WebContentsView),
       publish: (snapshot) => {
         if (!quitting)
-          for (const tab of snapshot.tabs)
-            if (tab.id < 0) blanks.remember(tab.id, tab.pages, tab.activePageId)
+          for (const tab of snapshot.tabs) blanks.remember(tab.id, tab.pages, tab.activePageId)
         if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.tabsChanged, snapshot)
       },
       onLayout: () => refreshAi(),
@@ -1088,6 +1103,50 @@ void app.whenReady().then(() => {
     publish: publishProxies,
   })
   const proxyService = activityRecorder.proxies(plainProxyService)
+  // Lưu trang đang xem của trình duyệt bất kỳ thành tài khoản (docs/plans/luu-tai-khoan-moi-tab.md).
+  const saveAccount = new SaveAccount({
+    page: (browserId, pageId) => {
+      const tab = tabs.snapshot().tabs.find((t) => t.id === browserId)
+      const page = tab?.pages.find((p) => p.id === pageId)
+      if (!tab || !page) return null
+      const account = repo.listAccounts().find((a) => a.id === browserId)
+      const uid = account?.uid ?? blanks.get(browserId)?.uid
+      if (uid === undefined) return null
+      return {
+        uid,
+        url: page.url,
+        save: tab.pageSaves[pageId] ?? { kind: 'none' },
+        browserTypeId: account?.typeId ?? null,
+        others: tab.pages.filter((p) => p.id !== pageId).map((p) => p.url),
+        proxyId: account ? account.proxyId : (tab.blank?.proxyId ?? null),
+      }
+    },
+    types: () => repo.listAccountTypes(),
+    accounts: (typeId) => repo.listAccounts(typeId),
+    isOpen: (accountId) => tabs.has(accountId) || blanks.locate(accountId) !== null,
+    cookies: (uid) => cookieEditor.list(uid),
+    signIn: (browserId, pageId, homeUrl, cookies) =>
+      saveSignIn(homeUrl, cookies, Date.now(), () => {
+        const wc = tabs.pageWebContents(browserId, pageId)
+        return wc ? lookAtPage(wc) : Promise.resolve('unknown')
+      }),
+    cookiesSuffice,
+    createType: (input) => repo.createAccountType(input),
+    createAccount: (typeId, proxyId) => {
+      const account = repo.createAccount({ typeId })
+      // Tài khoản đi tiếp bằng đúng proxy đã dùng để đăng nhập.
+      if (proxyId !== null) {
+        repo.updateAccounts([account.id], { proxyId })
+        publishProxies()
+      }
+      return account.id
+    },
+    link: (browserId, pageId, typeId, accountId) =>
+      blanks.link(browserId, pageId, typeId, accountId),
+    mirror: mirrorCookies,
+    move: (browserId, pageId, accountId, url) =>
+      tabs.moveToAccount(browserId, pageId, accountId, url),
+  })
   const blankController: BlankController = {
     open: (typeId) => {
       if (!repo.listAccountTypes().some((t) => t.id === typeId)) throw new NotFoundError()
@@ -1095,19 +1154,11 @@ void app.whenReady().then(() => {
       tabs.open(id)
       return id
     },
-    save: async (browserId, pageId, typeId) => {
-      if (!blanks.get(browserId)?.pages.some((page) => page.id === pageId))
-        throw new NotFoundError()
-      const account = repo.createAccount({ typeId })
-      // Tài khoản đi tiếp bằng đúng proxy đã dùng để đăng nhập.
-      const { proxyId } = blanks.get(browserId)!
-      if (proxyId !== null) {
-        repo.updateAccounts([account.id], { proxyId })
-        publishProxies()
-      }
-      await blanks.link(browserId, pageId, typeId, account.id)
+    check: (browserId, pageId, target) => saveAccount.check(browserId, pageId, target),
+    save: async (browserId, pageId, target, answers) => {
+      const result = await saveAccount.save(browserId, pageId, target, answers)
       tabs.refresh()
-      return account.id
+      return result
     },
     setProxy: async (browserId, proxyId) => {
       if (!blanks.get(browserId)) throw new NotFoundError()
@@ -1398,7 +1449,9 @@ void app.whenReady().then(() => {
         return count
       },
       openBlank: (typeId) => blankController.open(typeId),
-      saveBlank: (browserId, pageId, typeId) => blankController.save(browserId, pageId, typeId),
+      checkSave: (browserId, pageId, target) => blankController.check(browserId, pageId, target),
+      savePage: (browserId, pageId, target, answers) =>
+        blankController.save(browserId, pageId, target, answers),
       setBlankProxy: (browserId, proxyId) => blankController.setProxy(browserId, proxyId),
       proxies: proxyService,
       muse,

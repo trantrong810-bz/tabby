@@ -19,7 +19,7 @@ const check = (name, ok, detail = '') => {
   if (!ok) failed++
 }
 
-// /login?u=x đặt cookie nhận dạng, /logout xóa; mọi trang in lại cookie nhận được vào tiêu đề.
+// /vao?u=x đặt cookie nhận dạng, /logout xóa; mọi trang in lại cookie nhận được vào tiêu đề.
 const site = createServer((req, res) => {
   const url = new URL(req.url, 'http://x')
   const user = url.searchParams.get('u')
@@ -62,6 +62,9 @@ const until = async (fn, ms = 9000) => {
   }
 }
 const blankTab = async () => (await tabs()).tabs.find((t) => t.id < 0)
+/** Tài khoản mà trang thuộc về; null nếu chưa lưu. */
+const savedOf = (tab, pageId) =>
+  tab?.pageSaves[pageId]?.kind === 'account' ? tab.pageSaves[pageId].accountId : null
 const go = async (id, url) => {
   await page.evaluate(([id, url]) => window.api.navigateTab(id, url), [id, url])
   await until(async () => {
@@ -109,12 +112,15 @@ check('+ opens an empty browser at the home page', (await blankTab()).url === WO
 check('its row says Trống with a number', same(await labels(), ['1 Trống']), String(await labels()))
 await shot('trong')
 
-await go(blankId, `${WORK}login?u=an`)
-const save = () => page.getByRole('button', { name: 'Lưu tài khoản' })
-const done = () => page.locator('.save-account-done')
+await go(blankId, `${WORK}vao?u=an`)
+const save = () => page.getByRole('button', { name: /^Lưu tài khoản/ })
 await save().click()
-await done().waitFor()
-const first = Number((await done().innerText()).match(/#(\d+)/)[1])
+await save().waitFor({ state: 'detached' })
+const first = savedOf(await blankTab(), (await blankTab()).activePageId)
+check(
+  'the account picker follows the saved tab',
+  (await page.locator('.toolbar .picker-id').first().innerText()) === `#${first}`,
+)
 const saved = (await page.evaluate(() => window.api.listAccounts())).find((a) => a.id === first)
 check('saves the tab as an account of the matching type', saved?.typeId === work.id)
 check('the browser stays empty', same(await labels(), ['1 Trống']))
@@ -124,7 +130,7 @@ await shot('da-luu')
 // Tab phụ của trang khác: nút riêng, chỉ nhận cookie của trang đó.
 await page.evaluate(
   ([id, url]) => window.api.openPageFromInput(id, url),
-  [blankId, `${SHOP}login?u=chi`],
+  [blankId, `${SHOP}vao?u=chi`],
 )
 await until(async () => (await blankTab()).pages.length === 2 && !(await blankTab()).loading)
 check('another tab has its own button', await save().isVisible())
@@ -143,13 +149,16 @@ await shot('hoi-dong')
 await ask.getByRole('button', { name: 'Hủy' }).click()
 
 await save().click()
-await until(async () => (await blankTab()).blank.saved[shopPage] !== null)
-const second = (await blankTab()).blank.saved[shopPage]
-check('second account only has its own site', (await uidCookie(second)) === 'localhost uid=chi')
+await until(async () => savedOf(await blankTab(), shopPage) !== null)
+const second = savedOf(await blankTab(), shopPage)
+check(
+  'second account only has its own site',
+  Boolean(await until(async () => (await uidCookie(second)) === 'localhost uid=chi')),
+)
 check('first account did not get it', (await uidCookie(first)) === '127.0.0.1 uid=an')
 
 // Cookie mới (loại không có cookie nhận dạng) tự sang tài khoản đã lưu.
-await go(blankId, `${SHOP}login?u=chi2`)
+await go(blankId, `${SHOP}vao?u=chi2`)
 check(
   'later cookies keep reaching the account',
   Boolean(await until(async () => (await uidCookie(second)) === 'localhost uid=chi2')),
@@ -168,10 +177,10 @@ check(
 await go(blankId, `${WORK}logout`)
 await page.waitForTimeout(3600)
 check('signing out does not sign the account out', (await uidCookie(first)) === '127.0.0.1 uid=an')
-await go(blankId, `${WORK}login?u=binh`)
+await go(blankId, `${WORK}vao?u=binh`)
 check(
   'another person: the button comes back',
-  Boolean(await until(async () => (await blankTab()).blank.saved[homePage] === null)),
+  Boolean(await until(async () => savedOf(await blankTab(), homePage) === null)),
 )
 check('and the account keeps its own sign-in', (await uidCookie(first)) === '127.0.0.1 uid=an')
 
@@ -186,7 +195,7 @@ check(
   again?.status === 'unloaded',
   JSON.stringify(again),
 )
-check('with its tabs and saved accounts', again?.blank.saved[shopPage] === second)
+check('with its tabs and saved accounts', savedOf(again, shopPage) === second)
 await page.locator('.account-row', { hasText: 'Trống' }).dblclick()
 await until(async () => (await blankTab()).status === 'active' && !(await blankTab()).loading)
 await go(again.id, `${WORK}xem`)
@@ -214,13 +223,13 @@ await page.reload()
 await page.waitForSelector('.open-blank')
 await openEmpty()
 await until(async () => (await blankTab())?.loading === false)
-await go((await blankTab()).id, `${SHOP}login?u=dung`)
+await go((await blankTab()).id, `${SHOP}vao?u=dung`)
 await save().click()
 const typeDialog = page.getByRole('dialog', { name: 'Lưu thành tài khoản của loại nào?' })
 await typeDialog.waitFor()
 await shot('hoi-loai')
-await typeDialog.getByRole('button', { name: 'Lưu tài khoản' }).click()
-await done().waitFor()
+await typeDialog.getByRole('button', { name: /^Lưu tài khoản/ }).click()
+await page.locator('.save-account').waitFor({ state: 'detached' })
 const types = await page.evaluate(() => window.api.listAccountTypes())
 check(
   'makes a type for a new site',
