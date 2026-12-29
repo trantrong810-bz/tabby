@@ -19,6 +19,7 @@ import {
   validateAccountPatch,
   validateAccountTypePatch,
   validateBrowserId,
+  validateBrowserName,
   validateId,
   validateNewAccount,
   validateNewAccountType,
@@ -129,7 +130,8 @@ export type TabController = Pick<
   | 'goBack'
   | 'goForward'
   | 'reload'
-  | 'openHomePage'
+  | 'openNewTab'
+  | 'renameBrowser'
   | 'showPage'
   | 'closeInStrip'
   | 'runPageShortcut'
@@ -702,9 +704,12 @@ export function registerIpc(
   handle(IPC.tabsBack, (id) => tabs.goBack(validateBrowserId(id)))
   handle(IPC.tabsForward, (id) => tabs.goForward(validateBrowserId(id)))
   handle(IPC.tabsReload, (id) => tabs.reload(validateBrowserId(id)))
-  handle(IPC.tabsOpenHomePage, (id) => {
-    tabs.openHomePage(validateBrowserId(id))
+  handle(IPC.tabsOpenNewTab, (id) => {
+    tabs.openNewTab(validateBrowserId(id))
   })
+  handle(IPC.tabsRenameBrowser, (id, name) =>
+    tabs.renameBrowser(validateBrowserId(id), validateBrowserName(name)),
+  )
   handle(IPC.tabsActivatePage, (id, pageId) =>
     tabs.showPage(validateBrowserId(id), validateId(pageId)),
   )
@@ -717,7 +722,8 @@ export function registerIpc(
     if (!shortcut) throw new ValidationError('action', 'is not a page shortcut')
     const browserId = validateBrowserId(id)
     if (!tabs.runPageShortcut(browserId, shortcut)) return false
-    if (shortcut === 'newPage') pageKeys.focusAddress(browserId)
+    // Tab mới là một "Trống" khác, không còn là `browserId`.
+    if (shortcut === 'newPage') pageKeys.focusAddress(tabs.snapshot().activeId ?? browserId)
     else pageKeys.focusPage()
     return true
   })

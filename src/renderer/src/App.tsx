@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { isGoogleSearch } from '../../shared/type-match'
 import type { ActivityItem } from '../../shared/activity'
 import type { AlertItem } from '../../shared/alerts'
 import { activityDestination } from './activity-text'
@@ -496,7 +497,12 @@ function UnlockedApp({
   }
 
   const unsavedPages = (tab: TabState): PageState[] =>
-    tab.blank ? tab.pages.filter((page) => tab.pageSaves[page.id]?.kind !== 'account') : []
+    tab.blank
+      ? tab.pages.filter(
+          // Tab mới còn ở Google thì không có gì để mất.
+          (page) => tab.pageSaves[page.id]?.kind !== 'account' && !isGoogleSearch(page.url),
+        )
+      : []
   const leavingPages = snapshot.tabs
     .filter((tab) => leaving?.from.includes(tab.id))
     .flatMap(unsavedPages)
@@ -679,6 +685,7 @@ function UnlockedApp({
             onSelectBrowser={selectBrowser}
             onCloseBrowser={(browser) => askCloseTabs(browser.ids)}
             onOpenHere={openHere}
+            onRenameBrowser={(id, name) => window.api.renameBrowser(id, name)}
             filter={filter}
             onFilterChange={setFilter}
             selectedIds={pickedSet}
@@ -816,7 +823,7 @@ function UnlockedApp({
                     else void window.api.closePage(id, pageId).catch(() => undefined)
                   }}
                   onNewPage={() => {
-                    void window.api.openHomePage(activeTab.id)
+                    void window.api.openNewTab(activeTab.id)
                   }}
                 />
               )}
@@ -825,7 +832,8 @@ function UnlockedApp({
                   <AddressBar
                     tab={activeTab}
                     readOnly={
-                      activeTab.pages.find((p) => p.id === activeTab.activePageId)?.home ?? false
+                      activeTab.blank?.typeId !== null &&
+                      (activeTab.pages.find((p) => p.id === activeTab.activePageId)?.home ?? false)
                     }
                     accountPicker={
                       (pageAccount || activeTab.blank) && (

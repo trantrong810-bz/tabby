@@ -90,7 +90,7 @@ describe('PageStrip', () => {
 
   it('opens the home page in a new tab with the + button', async () => {
     const { onNewPage, user } = await setup(tab([page(1, 'Facebook', true)], 1))
-    await user.click(screen.getByRole('button', { name: 'Mở tab mới cùng tài khoản' }))
+    await user.click(screen.getByRole('button', { name: 'Mở tab mới' }))
     expect(onNewPage).toHaveBeenCalledTimes(1)
   })
 

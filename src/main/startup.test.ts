@@ -30,6 +30,7 @@ function fakeTabs() {
     has: (id: number) => tabs.some((t) => t.id === id),
     snapshot: (): TabsSnapshot => ({ tabs: [...tabs], activeId, pageOrder: [] }),
     arrange: vi.fn(),
+    renameBrowser: vi.fn(),
   } satisfies StartupTabs
   return api
 }
@@ -118,6 +119,32 @@ describe('Startup.start', () => {
     expect(again.restore).not.toHaveBeenCalled()
   })
 
+  it('brings names back with their browsers', () => {
+    const [a, b, c] = session.browsers
+    const named = {
+      ...session,
+      browsers: [
+        { ...a, name: 'Bán hàng' },
+        { ...b, name: 'Nháp' },
+        { ...c, name: 5 },
+      ],
+    }
+    const first = setup({ 'startup.session': named })
+    first.startup.start(first.tabs, blanks)
+    expect(first.tabs.renameBrowser.mock.calls).toEqual([
+      [7, 'Bán hàng'],
+      [-1, 'Nháp'],
+    ])
+    // Tài khoản chọn sẵn mở ở trình duyệt mới; "Trống" vẫn là trình duyệt cũ.
+    const other = setup({
+      'startup.session': named,
+      'startup.mode': 'accounts',
+      'startup.accounts': [7],
+    })
+    other.startup.start(other.tabs, blanks)
+    expect(other.tabs.renameBrowser.mock.calls).toEqual([[-1, 'Nháp']])
+  })
+
   it('survives a broken session and a page that cannot be shown', () => {
     for (const bad of ['{', '[]', '{"browsers":[null,{"id":1}]}', 'null'])
       expect(setup({ 'startup.session': bad }).startup.start(fakeTabs(), [])).toEqual([])
@@ -163,8 +190,9 @@ describe('Startup.remember', () => {
     startup.remember(snapshot)
     startup.flush()
     expect(deps.write).toHaveBeenCalledTimes(1)
-    startup.remember({ tabs: [], activeId: null, pageOrder: [] })
+    startup.remember({ ...snapshot, browserNames: { 2: 'Bán hàng', 3: 'x' } })
     startup.flush()
     expect(deps.write).toHaveBeenCalledTimes(2)
+    expect(store.get('startup.session')).toContain('"slot":2,"name":"Bán hàng"')
   })
 })

@@ -353,6 +353,33 @@ describe('pageSaves of any browser', () => {
     })
   })
 
+  it('keeps a new tab that has no type across restarts', () => {
+    const { blanks, make } = setup()
+    const { id } = blanks.create(null)
+    blanks.remember(id, [page(1, FB, true)], 1)
+    const next = make()
+    expect(next.state(id)).toEqual({ typeId: null, proxyId: null })
+    expect(next.pageSaves(id, [page(1, FB, true)])).toEqual({
+      1: { kind: 'unsaved', typeIds: [1], own: false },
+    })
+  })
+
+  it('offers no save on the Google page of a new tab', async () => {
+    const { blanks, types } = setup()
+    const google = [
+      page(2, 'https://www.google.com/'),
+      page(3, 'https://www.google.com.vn/search?q=a'),
+    ]
+    await blanks.opened(18, 2)
+    expect(blanks.pageSaves(18, google)).toEqual({ 2: { kind: 'none' }, 3: { kind: 'none' } })
+    // Trong trình duyệt của tài khoản Gmail thì là của chính nó.
+    await blanks.opened(19, 3)
+    expect(blanks.pageSaves(19, google)[2]).toEqual({ kind: 'account', accountId: 19 })
+    // Có loại lấy đúng trang này làm trang chủ thì vẫn lưu được.
+    types.push({ id: 6, homeUrl: 'https://google.com/', identityCookie: '' })
+    expect(blanks.pageSaves(18, google)[2]).toEqual({ kind: 'unsaved', typeIds: [6], own: false })
+  })
+
   it('knows its own pages, and offers to save the others', async () => {
     const { blanks } = setup()
     await blanks.opened(18, 2)

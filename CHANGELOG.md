@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.72.0 — 2026-12-29
+
+### Developer
+
+- `openNewTab` creates an untyped blank browser (`BlankBrowser.typeId` null) in the slot of the viewed tab; Google search pages are never offered for saving.
+- `TabManager.names`, `TabsSnapshot.browserNames` and the startup session keep user-given browser names.
+- MCP: new tool `rename_browser`, `open_blank_browser` accepts `in_browser_of`, `list_tabs` returns `browser_name`.
+- After Ctrl+T the address box keeps the keyboard focus even when the page fails to load.
+
+### Commits
+
+#### Features
+
+- 62aaf91 feat(tabs): open Google in a new tab
+- 3bd7885 feat(tabs): open new tabs without an account, and name browsers
+
 ## 0.71.0 — 2026-12-29
 
 ### Developer

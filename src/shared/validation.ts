@@ -77,6 +77,17 @@ export function validateBrowserId(v: unknown, field = 'id'): number {
   return v
 }
 
+export const MAX_BROWSER_NAME = 60
+
+/** Tên trình duyệt riêng: gộp khoảng trắng; '' là bỏ tên, về tên mặc định. */
+export function validateBrowserName(v: unknown): string {
+  if (typeof v !== 'string') throw new ValidationError('name', 'must be a string')
+  const name = v.replace(/\s+/g, ' ').trim()
+  if (name.length > MAX_BROWSER_NAME)
+    throw new ValidationError('name', `must be at most ${MAX_BROWSER_NAME} characters`)
+  return name
+}
+
 function text(v: unknown, field: string, max: number): string {
   if (typeof v !== 'string') throw new ValidationError(field, 'must be a string')
   const s = v.trim()

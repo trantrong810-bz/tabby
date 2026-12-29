@@ -169,15 +169,34 @@ check(
 
 await key('ctrl+t')
 const address = page.locator('.address-input')
-check('Ctrl+T opens a new tab', (await urls()).join() === '/,/a,/b,/', (await urls()).join())
+const fresh = await page.evaluate(async () => {
+  const { tabs, activeId } = await window.api.listTabs()
+  const tab = tabs.find((t) => t.id === activeId)
+  return { blank: tab.blank, url: tab.url, slots: new Set(tabs.map((t) => t.slot)).size }
+})
+check(
+  'Ctrl+T opens Google in a tab of no account, in the same browser',
+  fresh.blank?.typeId === null &&
+    fresh.url.startsWith('https://www.google.com/') &&
+    fresh.slots === 1,
+  JSON.stringify(fresh),
+)
 check(
   'the address box has the cursor',
   await address.evaluate((el) => el === document.activeElement),
 )
 await type('127.0.0.1')
-check('typing replaces the address', (await address.inputValue()) === '127.0.0.1')
+check(
+  'typing replaces the address',
+  (await address.inputValue()) === '127.0.0.1',
+  await address.inputValue(),
+)
 await key('ctrl+w')
-check('Ctrl+W from the address box closes the tab', (await urls()).join() === '/,/a,/b')
+check(
+  'Ctrl+W from the address box closes the tab',
+  (await page.evaluate(async () => (await window.api.listTabs()).tabs.length)) === 1 &&
+    (await urls()).join() === '/,/a,/b',
+)
 
 check('and the page has the cursor', (await focused()) === '/b', await focused())
 check('not the address box', await address.evaluate((el) => !el.matches('.address-field :focus')))

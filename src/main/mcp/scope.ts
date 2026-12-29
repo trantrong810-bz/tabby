@@ -41,6 +41,10 @@ export interface ManageDeps {
   /** Xóa mọi cookie; trả số đã xóa. */
   clearCookies(browserId: number): Promise<number>
   openBlank(typeId: number): number
+  /** Thêm tab "Trống" ở Google vào trình duyệt của `beside` (như nút +); trả id âm. */
+  openNewTab(beside: number): number
+  /** Đặt tên trình duyệt đang có `browserId`; '' là về tên mặc định. */
+  renameBrowser(browserId: number, name: string): void
   checkSave(browserId: number, pageId: number, target: SaveTarget): Promise<SaveCheck>
   savePage(
     browserId: number,
@@ -181,24 +185,35 @@ export function visibleTabs(deps: ToolDeps): TabState[] {
   const { types, accounts } = visibleScope(deps.repo)
   const accountIds = new Set(accounts.map((a) => a.id))
   const typeIds = new Set(types.map((t) => t.id))
+  // Tab mới chưa có loại: có thể vào trang của loại đang tắt AI, nên chỉ thấy khi mọi loại đều bật.
+  const untyped = types.length === deps.repo.listAccountTypes().length
   return deps.tabs
     .snapshot()
-    .tabs.filter((t) => (t.blank ? typeIds.has(t.blank.typeId) : accountIds.has(t.id)))
+    .tabs.filter((t) =>
+      t.blank
+        ? t.blank.typeId === null
+          ? untyped
+          : typeIds.has(t.blank.typeId)
+        : accountIds.has(t.id),
+    )
 }
 
-/** Loại của tài khoản hoặc trình duyệt "Trống"; ném NotFoundError nếu AI không được thấy. */
-export function browserType(deps: ToolDeps, browserId: number): AccountType {
+/**
+ * Loại của tài khoản hoặc trình duyệt "Trống"; null với tab mới chưa có loại. Ném NotFoundError nếu AI
+ * không được thấy.
+ */
+export function browserType(deps: ToolDeps, browserId: number): AccountType | null {
   if (browserId > 0) return visibleType(deps.repo, visibleAccount(deps.repo, browserId).typeId)
   const blank = visibleTabs(deps).find((t) => t.id === browserId)?.blank
   if (!blank) throw new NotFoundError(`browser ${browserId} not found`)
-  return visibleType(deps.repo, blank.typeId)
+  return blank.typeId === null ? null : visibleType(deps.repo, blank.typeId)
 }
 
 /**
  * Tab phải đang mở (kể cả đang ngủ hoặc đã đóng để trả RAM); trả loại của nó. `doing`: hiện cho
  * người dùng thấy AI đang làm gì ở tab này.
  */
-export function openTab(deps: ToolDeps, browserId: number, doing?: AiDoing): AccountType {
+export function openTab(deps: ToolDeps, browserId: number, doing?: AiDoing): AccountType | null {
   const type = browserType(deps, browserId)
   if (!deps.tabs.has(browserId)) throw new NotFoundError(`tab ${browserId} is not open`)
   deps.tabs.touch(browserId)

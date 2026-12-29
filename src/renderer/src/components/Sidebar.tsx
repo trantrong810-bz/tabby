@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -18,11 +19,13 @@ import type {
 } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import { accountMatches, normalizeText } from '../../../shared/text'
+import { MAX_BROWSER_NAME, validateBrowserName } from '../../../shared/validation'
 import { aiState } from '../ai-text'
 import { browserRows, type BrowserRow, type OpenBrowser } from '../browser-list'
 import { browserMenuItems } from '../browser-menu'
 import { AiMark } from './AiMark'
-import { CheckIcon, CloseIcon, FilterIcon, PinIcon, PlusIcon } from './icons'
+import { CellEditor } from './CellEditor'
+import { BlankIcon, CheckIcon, CloseIcon, FilterIcon, PinIcon, PlusIcon } from './icons'
 import { FilterPanel } from './FilterPanel'
 import { MenuList, type MenuEntry } from './MenuList'
 import { TypeIcon } from './TypeIcon'
@@ -72,6 +75,8 @@ interface SidebarProps {
   onCloseBrowser?: (browser: OpenBrowser) => void
   /** Đưa tài khoản vào trình duyệt đang xem. */
   onOpenHere?: (account: Account) => void
+  /** Đặt tên trình duyệt đang có `browserId`; '' là về tên mặc định. */
+  onRenameBrowser?: (browserId: number, name: string) => Promise<void>
 }
 
 /** Bộ lọc trạng thái (chip). Bộ lọc loại dùng id loại. Không lưu khi tắt app. */
@@ -105,6 +110,7 @@ function AiRowMark({ ai }: { ai: AiTabActivity | null }) {
  * ngủ, chạy nền) trong một danh sách, xếp theo số thứ tự, có icon loại trước ID. Trình duyệt "Trống" có
  * icon của loại chọn lúc mở. Nền xanh: đang mở ở khung phải; viền xanh: đang chọn. Tài khoản chưa mở và loại tài khoản nằm ở màn Quản lý tài khoản.
  * Trình duyệt có từ hai tài khoản: một dòng mang tên tab đầu tiên, các tài khoản thụt vào dưới.
+ * Trình duyệt được đặt tên (chuột phải hoặc F2) thì hàng của nó mang tên đó.
  * Danh sách chỉ vẽ phần đang nhìn thấy.
  * Bấm: chọn. Bấm đúp, Enter: đi tới. Ctrl+bấm: chọn/bỏ chọn. Shift+bấm: chọn một dải. Ctrl+A: chọn mọi
  * tài khoản đang hiện. Esc: bỏ chọn. ↑/↓: duyệt, Shift+↑/↓: chọn thêm.
@@ -135,6 +141,7 @@ export function Sidebar(props: SidebarProps) {
     onSelectBrowser,
     onCloseBrowser,
     onOpenHere,
+    onRenameBrowser,
   } = props
 
   const { t } = useTranslation()
@@ -144,6 +151,8 @@ export function Sidebar(props: SidebarProps) {
   const [menuAt, setMenuAt] = useState<Point | null>(null)
   // Tài khoản đang được chọn bằng một cú bấm (chỉ tô sáng, chưa mở): rà soát UI 2026-12-21, mục 6.
   const [focusedId, setFocusedId] = useState<number | null>(null)
+  /** `key` của hàng đang sửa tên trình duyệt. */
+  const [renaming, setRenaming] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
@@ -194,11 +203,21 @@ export function Sidebar(props: SidebarProps) {
     }
   }, [openMenu])
 
+  const nameBySlot = useMemo(() => new Map(browsers.map((b) => [b.slot, b.name ?? ''])), [browsers])
+  /** Tên trình duyệt chứa chữ đang lọc thì hiện mọi tài khoản trong đó. */
+  const nameMatches = useCallback(
+    (slot: number | null): boolean => {
+      const q = normalizeText(filter.trim())
+      return q !== '' && normalizeText(nameBySlot.get(slot ?? 0) ?? '').includes(q)
+    },
+    [filter, nameBySlot],
+  )
+
   /** Tài khoản đang mở khớp bộ lọc. */
   const shownAccounts = useMemo(
     () =>
       accounts.filter((account) => {
-        if (!accountMatches(account, filter)) return false
+        if (!accountMatches(account, filter) && !nameMatches(slotFor(account.id))) return false
         if (typeFilters.size > 0 && !typeFilters.has(account.typeId)) return false
         if (statusFilters.has('sleeping')) {
           const status = tabStatusFor?.(account.id) ?? null
@@ -206,21 +225,22 @@ export function Sidebar(props: SidebarProps) {
         }
         return !statusFilters.has('alwaysOn') || account.alwaysOn
       }),
-    [accounts, filter, typeFilters, statusFilters, tabStatusFor],
+    [accounts, filter, nameMatches, slotFor, typeFilters, statusFilters, tabStatusFor],
   )
 
   /** Trình duyệt "Trống" khớp bộ lọc: tìm theo chữ "Trống" và tiêu đề trang; loại là loại chọn lúc mở. */
   const shownBlanks = useMemo(() => {
     const q = normalizeText(filter.trim())
     return blanks.filter((tab) => {
-      if (q !== '' && !normalizeText(`${blankName} ${tab.title}`).includes(q)) return false
+      const text = normalizeText(`${blankName} ${tab.title}`)
+      if (q !== '' && !text.includes(q) && !nameMatches(tab.slot)) return false
       if (typeFilters.size > 0 && !typeFilters.has(tab.blank?.typeId ?? 0)) return false
       if (statusFilters.has('alwaysOn')) return false
       return (
         !statusFilters.has('sleeping') || tab.status === 'sleeping' || tab.status === 'unloaded'
       )
     })
-  }, [blanks, blankName, filter, typeFilters, statusFilters])
+  }, [blanks, blankName, filter, nameMatches, typeFilters, statusFilters])
 
   const rows = useMemo(
     () => browserRows(shownAccounts, shownBlanks, slotFor, browsers),
@@ -287,7 +307,7 @@ export function Sidebar(props: SidebarProps) {
       button.focus()
       focusKeyRef.current = null
     }
-  }, [rows, range])
+  }, [rows, range, renaming])
 
   const start = range === null ? 0 : Math.min(range.start, rows.length)
   const end = range === null ? rows.length : Math.min(range.end, rows.length)
@@ -351,6 +371,25 @@ export function Sidebar(props: SidebarProps) {
 
   const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>): void => {
     if (openMenu !== null) return
+    const target = event.target as Element
+    if (target.closest('.cell-editor')) {
+      // Đang gõ tên: các phím là của ô chữ, chỉ Esc bỏ việc sửa.
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      focusKeyRef.current = renaming
+      setRenaming(null)
+      return
+    }
+    if (event.key === 'F2' && !event.altKey) {
+      const key = target.closest<HTMLElement>('[data-row-key]')?.dataset.rowKey
+      const row = rows.find((r) => r.key === key)
+      if (row && canRename(row)) {
+        event.preventDefault()
+        setRenaming(row.key)
+      }
+      return
+    }
     const ctrl = event.ctrlKey || event.metaKey
     const onRow = (event.target as Element).closest('.nav-row') !== null
     if (onRow && isMoveKey(event.key) && !event.altKey && !ctrl) {
@@ -381,6 +420,42 @@ export function Sidebar(props: SidebarProps) {
       event.preventDefault()
       select([])
     }
+  }
+
+  /** Tài khoản nằm trong trình duyệt có dòng riêng thì đặt tên ở dòng đó. */
+  const canRename = (row: BrowserRow): boolean =>
+    onRenameBrowser !== undefined && (row.kind === 'browser' || !row.child)
+
+  /** Ô sửa tên trình duyệt, ngay tại hàng của nó. */
+  const renderRenaming = (row: BrowserRow) => {
+    const first = row.kind === 'browser' ? row.browser.strip[0]!.tab : null
+    const blank = row.kind === 'blank' ? row.tab : first
+    const account =
+      row.kind === 'account' ? row.account : accounts.find((a) => a.id === (blank?.id ?? 0))
+    const type = typeById.get(account?.typeId ?? blank?.blank?.typeId ?? 0)
+    return (
+      <li key={row.key} data-row-key={row.key} className="account-item focused">
+        <div className="nav-row account-row renaming">
+          {renderSlot(row.slot, false)}
+          {type ? <TypeIcon type={type} /> : <BlankIcon />}
+          <CellEditor
+            kind="text"
+            label={t('sidebar.nameLabel', { slot: row.slot })}
+            value={nameBySlot.get(row.slot) ?? ''}
+            placeholder={account ? accountDisplayName(account) : blankName}
+            maxLength={MAX_BROWSER_NAME}
+            onSave={async (name) =>
+              onRenameBrowser?.(account?.id ?? blank!.id, validateBrowserName(name))
+            }
+            errorText={(err) => (err instanceof Error ? err.message : String(err))}
+            onEnd={(_step, refocus) => {
+              if (refocus) focusKeyRef.current = row.key
+              setRenaming(null)
+            }}
+          />
+        </div>
+      </li>
+    )
   }
 
   /** Menu chuột phải (cả phím Menu, Shift+F10). Đóng thì trả bàn phím về hàng nếu nó đang ở menu. */
@@ -419,7 +494,7 @@ export function Sidebar(props: SidebarProps) {
     const first = browser.strip[0]!.tab
     const account = accounts.find((a) => a.id === first.id)
     const type = typeById.get(account?.typeId ?? first.blank?.typeId ?? 0)
-    const name = account ? accountDisplayName(account) : blankName
+    const name = browser.name ?? (account ? accountDisplayName(account) : blankName)
     const focused = focusedId === id
     const menuKey = `account:${id}`
     const focus = (): void => {
@@ -460,7 +535,13 @@ export function Sidebar(props: SidebarProps) {
           }}
         >
           {renderSlot(slot, false)}
-          {type ? <TypeIcon type={type} /> : <span className="row-icon-gap" aria-hidden="true" />}
+          {type ? (
+            <TypeIcon type={type} />
+          ) : account ? (
+            <span className="row-icon-gap" aria-hidden="true" />
+          ) : (
+            <BlankIcon />
+          )}
           {type && <span className="sr-only">{type.name}</span>}
           <span className="nav-row-label account-label">{name}</span>
           <span className="sr-only">
@@ -469,6 +550,7 @@ export function Sidebar(props: SidebarProps) {
         </button>
         {renderMenu(menuKey, key, [
           { label: t('accounts.goTo'), onSelect: open },
+          { label: t('sidebar.menu.rename'), onSelect: () => setRenaming(key) },
           { label: t('sidebar.menu.closeBrowser'), onSelect: () => onCloseBrowser?.(browser) },
         ])}
       </li>
@@ -476,7 +558,9 @@ export function Sidebar(props: SidebarProps) {
   }
 
   /** Hàng trình duyệt "Trống": bấm, bấm đúp, Enter và chuột phải như tài khoản, nhưng chỉ mở và đóng. */
-  const renderBlank = (key: string, tab: TabState, child: boolean) => {
+  const renderBlank = (row: Extract<BrowserRow, { kind: 'blank' }>) => {
+    const { key, tab, child } = row
+    const name = child ? '' : (nameBySlot.get(tab.slot) ?? '')
     const current = tab.id === selectedAccountId
     const focused = focusedId === tab.id
     const menuKey = `account:${tab.id}`
@@ -488,7 +572,8 @@ export function Sidebar(props: SidebarProps) {
     }
     // Loại đã chọn lúc bấm nút +.
     const type = typeById.get(tab.blank?.typeId ?? 0)
-    const title = tab.title.trim() === '' ? blankName : `${blankName}: ${tab.title}`
+    const inside = tab.title.trim() === '' ? blankName : `${blankName}: ${tab.title}`
+    const title = name === '' ? inside : `${name} (${inside})`
     return (
       <li
         key={key}
@@ -521,14 +606,24 @@ export function Sidebar(props: SidebarProps) {
           }}
         >
           {renderSlot(tab.slot, child)}
-          {type ? <TypeIcon type={type} /> : <span className="row-icon-gap" aria-hidden="true" />}
+          {type ? <TypeIcon type={type} /> : <BlankIcon />}
           {type && <span className="sr-only">{type.name}</span>}
-          <span className="nav-row-label account-label blank-label">{blankName}</span>
+          {name === '' ? (
+            <span className="nav-row-label account-label blank-label">{blankName}</span>
+          ) : (
+            <span className="nav-row-label account-label">
+              {name}
+              <span className="sr-only"> ({blankName})</span>
+            </span>
+          )}
           <AiRowMark ai={aiFor?.(tab.id) ?? null} />
           <StatusDot status={tab.status} />
         </button>
         {renderMenu(menuKey, key, [
           { label: t('accounts.goTo'), onSelect: open },
+          ...(canRename(row)
+            ? [{ label: t('sidebar.menu.rename'), onSelect: () => setRenaming(key) }]
+            : []),
           { label: t('sidebar.menu.close'), onSelect: () => onCloseBlank?.(tab) },
         ])}
       </li>
@@ -536,9 +631,12 @@ export function Sidebar(props: SidebarProps) {
   }
 
   const renderRow = (row: BrowserRow) => {
+    if (renaming === row.key) return renderRenaming(row)
     if (row.kind === 'browser') return renderBrowser(row)
-    if (row.kind === 'blank') return renderBlank(row.key, row.tab, row.child)
+    if (row.kind === 'blank') return renderBlank(row)
     const { account, slot, child } = row
+    const name = child ? '' : (nameBySlot.get(slot) ?? '')
+    const own = accountDisplayName(account)
     const type = typeById.get(account.typeId)
     const current = account.id === selectedAccountId
     const picked = selectedIds.has(account.id)
@@ -570,9 +668,7 @@ export function Sidebar(props: SidebarProps) {
         <button
           type="button"
           className="nav-row account-row"
-          title={
-            type ? `${type.name}: ${accountDisplayName(account)}` : accountDisplayName(account)
-          }
+          title={(name === '' ? '' : `${name} · `) + (type ? `${type.name}: ${own}` : own)}
           aria-current={current ? 'true' : undefined}
           aria-pressed={focused || undefined}
           onClick={(event) => onAccountClick(event, account)}
@@ -592,7 +688,8 @@ export function Sidebar(props: SidebarProps) {
           {type && <span className="sr-only">{type.name}</span>}
           {picked && <CheckIcon />}
           <span className="nav-row-label account-label">
-            {accountDisplayName(account)}
+            {name === '' ? own : name}
+            {name !== '' && <span className="sr-only"> ({own})</span>}
             {picked && <span className="sr-only"> ({t('sidebar.picked')})</span>}
           </span>
           {account.alwaysOn && (
@@ -617,6 +714,7 @@ export function Sidebar(props: SidebarProps) {
             onOpenHere: slot === viewedSlot ? undefined : onOpenHere,
             onClose: onCloseBrowsers,
             onSetAlwaysOn,
+            onRename: canRename(row) ? () => setRenaming(row.key) : undefined,
           }),
         )}
       </li>

@@ -51,6 +51,11 @@ export function isGoogleSignIn(url: string): boolean {
   return hostOf(url) === 'accounts.google.com'
 }
 
+/** Trang chủ và trang tìm kiếm Google (google.com, google.com.vn): trang của tab mới, không phải để lưu. */
+export function isGoogleSearch(url: string): boolean {
+  return /^google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(bare(hostOf(url)) ?? '')
+}
+
 /**
  * Mọi loại khớp địa chỉ, `preferredId` đứng đầu. Gmail và Gemini cùng tên miền gốc google.com, nên loại
  * có đúng tên máy của trang thì thắng; không loại nào đúng tên máy thì lấy theo tên miền gốc.
@@ -58,7 +63,7 @@ export function isGoogleSignIn(url: string): boolean {
 export function typesForUrl<T extends Pick<AccountType, 'id' | 'homeUrl'>>(
   types: readonly T[],
   url: string,
-  preferredId?: number,
+  preferredId?: number | null,
 ): T[] {
   const host = hostOf(url)
   if (host === null) return []

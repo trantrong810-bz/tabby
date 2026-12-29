@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.72.0 — 2026-12-29
+
+- Bấm + hoặc Ctrl+T là mở Google ở một tab mới chưa thuộc tài khoản nào. Chọn tài khoản cho tab ở ô cạnh thanh địa chỉ, hoặc vào trang, đăng nhập rồi lưu thành tài khoản
+- Đặt tên cho trình duyệt riêng: chuột phải ở thanh bên và chọn "Đặt tên trình duyệt", hoặc nhấn F2. Để trống thì trình duyệt mang tên như trước
+- Tìm được trình duyệt theo tên bạn đặt ở ô lọc của thanh bên
+- AI đặt được tên trình duyệt và mở được tab mới trong trình duyệt đang có
+
 ## 0.71.0 — 2026-12-29
 
 - Một trình duyệt riêng chứa được nhiều tài khoản: mỗi tab có đăng nhập và proxy của tài khoản mình, không lẫn nhau. Mở một tài khoản vẫn mở một trình duyệt riêng như trước

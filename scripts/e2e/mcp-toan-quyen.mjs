@@ -69,7 +69,7 @@ const call = async (name, args = {}) => {
 }
 
 const tools = (await client.listTools()).tools.map((t) => t.name)
-check('66 tools listed', tools.length === 66, String(tools.length))
+check('67 tools listed', tools.length === 67, String(tools.length))
 const types = (await call('list_account_types')).json()
 check('built-in types are visible without setup', types.length === 7, String(types.length))
 

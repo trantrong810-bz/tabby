@@ -17,9 +17,9 @@ export const MCP_INSTRUCTIONS = `Tabby runs many web accounts side by side, one 
 - Tabs keep working in the background: use background: true to avoid switching the user's screen.
 - Find what you need with find_element (text, role or CSS selector) instead of reading the whole page; use get_page_elements only to explore.
 - If a result has load_error, the page failed to load: tell the user why (for example the proxy is down) instead of retrying blindly.
-- The app shows accounts in browsers: normally one account each, but the user can put several accounts side by side in one browser (same browser_number in list_tabs). Each account keeps its own session and proxy, and account_id always means that account's own pages, never its neighbours'. open_account_tab opens its own browser unless you pass in_browser_of.
+- The app shows accounts in browsers: normally one account each, but the user can put several accounts side by side in one browser (same browser_number in list_tabs). The user can name a browser (browser_name); rename_browser sets it. Each account keeps its own session and proxy, and account_id always means that account's own pages, never its neighbours'. open_account_tab opens its own browser unless you pass in_browser_of.
 - A tab can hold several pages: page tools work on the active page; see list_tabs, open_page, switch_page.
-- Blank browsers (negative account_id) are not accounts yet: open_blank_browser, sign in, then save_browser_account.
+- Blank browsers (negative account_id) are not accounts yet: open_blank_browser, sign in, then save_browser_account. The user's + button adds one without a type (type_id null) at google.com, beside the other tabs of the browser.
 - save_browser_account also saves a page of an account's browser that is signed in to something else (list_tabs shows saved_accounts). It may ask first: read the reason, and ask the user when unsure.
 - Usernames, passwords, 2FA secrets and cookies are write-only. Usernames show as [hidden username]; refer to accounts by ID and nickname.
 - Deleting moves things to the trash (restore_from_trash). Steps that cannot be undone ask the user in the app and fail after 60 seconds without an answer.

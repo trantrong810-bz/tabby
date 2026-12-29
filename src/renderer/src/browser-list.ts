@@ -16,6 +16,8 @@ export interface StripTab {
 /** Một trình duyệt riêng đang mở. */
 export interface OpenBrowser {
   slot: number
+  /** Tên người dùng đặt; không có thì theo tab đầu tiên. */
+  name?: string
   /** Các tab theo thứ tự trên dải tab. */
   strip: StripTab[]
   /** Id tài khoản (âm là "Trống") theo thứ tự tab đầu tiên của mỗi tài khoản. */
@@ -23,7 +25,7 @@ export interface OpenBrowser {
 }
 
 /** Gom các tài khoản đang mở theo trình duyệt. */
-export function openBrowsers({ tabs, pageOrder }: TabsSnapshot): OpenBrowser[] {
+export function openBrowsers({ tabs, pageOrder, browserNames }: TabsSnapshot): OpenBrowser[] {
   const rank = new Map(pageOrder.map((id, i) => [id, i]))
   const at = ({ page }: StripTab): number => rank.get(page.id) ?? Number.MAX_SAFE_INTEGER
   const bySlot = new Map<number, StripTab[]>()
@@ -34,7 +36,9 @@ export function openBrowsers({ tabs, pageOrder }: TabsSnapshot): OpenBrowser[] {
   }
   return [...bySlot].map(([slot, tabsHere]) => {
     const strip = tabsHere.sort((a, b) => at(a) - at(b))
-    return { slot, strip, ids: [...new Set(strip.map(({ tab }) => tab.id))] }
+    const name = browserNames?.[slot]
+    const ids = [...new Set(strip.map(({ tab }) => tab.id))]
+    return { slot, ...(name ? { name } : {}), strip, ids }
   })
 }
 

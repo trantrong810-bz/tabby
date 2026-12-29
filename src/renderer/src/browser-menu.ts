@@ -10,10 +10,13 @@ export interface BrowserMenuHandlers {
   onOpenHere?: (account: Account) => void
   onClose: (accounts: Account[]) => void
   onSetAlwaysOn: (accounts: Account[], alwaysOn: boolean) => void
+  /** Đặt tên trình duyệt chứa tài khoản; không có khi trình duyệt có dòng riêng. */
+  onRename?: () => void
 }
 
 /**
- * Menu chuột phải của trình duyệt ở thanh bên. Chủ dự án chốt 2026-12-23: chỉ bốn mục này (2026-12-29 thêm "Mở trong trình duyệt đang xem"); sửa và xóa
+ * Menu chuột phải của trình duyệt ở thanh bên. Chủ dự án chốt 2026-12-23: chỉ bốn mục này (2026-12-29 thêm
+ * "Mở trong trình duyệt đang xem" và "Đặt tên trình duyệt"); sửa và xóa
  * tài khoản làm ở màn Quản lý tài khoản. Đang chọn nhiều thì tác dụng lên cả nhóm.
  */
 export function browserMenuItems(
@@ -24,7 +27,7 @@ export function browserMenuItems(
   const first = accounts[0]
   if (!first) return []
   const single = accounts.length === 1
-  const { onOpenHere } = handlers
+  const { onOpenHere, onRename } = handlers
   const allAlwaysOn = accounts.every((account) => account.alwaysOn)
   const items: MenuEntry[] = [
     {
@@ -38,6 +41,7 @@ export function browserMenuItems(
       onSelect: () => handlers.onOpen(first),
     })
     if (onOpenHere) items.push({ label: t('accounts.openHere'), onSelect: () => onOpenHere(first) })
+    if (onRename) items.push({ label: t('sidebar.menu.rename'), onSelect: onRename })
   }
   items.push({
     label: single

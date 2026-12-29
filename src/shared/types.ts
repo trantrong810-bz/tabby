@@ -136,8 +136,8 @@ export interface PageState {
 
 /** Phần riêng của trình duyệt "Trống": chưa thuộc tài khoản nào (docs/plans/trinh-duyet-rieng.md, 2.5 và 4). */
 export interface BlankBrowser {
-  /** Loại mà trình duyệt nằm dưới ở thanh bên. */
-  typeId: number
+  /** Loại chọn ở nút + của thanh bên; null = tab mới (nút + ở dải tab), chưa có loại. */
+  typeId: number | null
   /** Proxy chọn ở thanh công cụ; null = không dùng. Lưu tài khoản thì tài khoản nhận proxy này. */
   proxyId: number | null
 }
@@ -221,6 +221,8 @@ export interface TabsSnapshot {
   activeId: number | null
   /** Id mọi trang theo thứ tự trên dải tab (trang của các tài khoản chung trình duyệt nằm xen nhau được). */
   pageOrder: number[]
+  /** Tên người dùng đặt cho trình duyệt, theo `slot`. Chưa đặt tên nào thì không có. */
+  browserNames?: Record<number, string>
 }
 
 /** Vùng hiển thị trang web trong cửa sổ, đơn vị px CSS (= DIP khi không zoom). */
