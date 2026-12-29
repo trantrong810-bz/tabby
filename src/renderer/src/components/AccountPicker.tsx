@@ -14,6 +14,8 @@ export interface AccountPickerProps {
   /** Số thứ tự trình duyệt đang mở tài khoản này; null nếu chưa mở. */
   slotFor: (accountId: number) => number | null
   onPick: (account: Account) => void
+  /** Nút chỉ có chữ này (vd "Thêm tài khoản"), không ghi tài khoản đang xem. */
+  buttonText?: string
   /** Danh sách mở hay đóng (App ẩn trang web để không che). */
   onPopupChange?: (open: boolean) => void
 }
@@ -40,6 +42,7 @@ export function AccountPicker({
   current,
   slotFor,
   onPick,
+  buttonText,
   onPopupChange,
 }: AccountPickerProps) {
   const { t } = useTranslation()
@@ -120,9 +123,9 @@ export function AccountPicker({
   }
 
   const type = types.find((item) => item.id === current?.typeId)
-  const buttonLabel = current
-    ? t('picker.button', { name: accountShortName(current) })
-    : t('picker.buttonBlank')
+  const buttonLabel =
+    buttonText ??
+    (current ? t('picker.button', { name: accountShortName(current) }) : t('picker.buttonBlank'))
   const metaFor = (account: Account): string | null => {
     if (account.id === current?.id) return t('picker.current')
     const slot = slotFor(account.id)
@@ -142,7 +145,9 @@ export function AccountPicker({
         onClick={toggle}
       >
         {type && <TypeIcon type={type} />}
-        {current ? (
+        {buttonText !== undefined ? (
+          buttonText
+        ) : current ? (
           <AccountName account={current} />
         ) : (
           <span className="picker-id">{t('sidebar.blank')}</span>
@@ -171,7 +176,12 @@ export function AccountPicker({
             }}
             onKeyDown={onKeyDown}
           />
-          <div id={listId} className="picker-list" role="listbox" aria-label={t('picker.label')}>
+          <div
+            id={listId}
+            className="picker-list"
+            role="listbox"
+            aria-label={buttonText ?? t('picker.label')}
+          >
             {groups.map((group) => (
               <div key={group.type.id} role="group" aria-label={group.type.name}>
                 <div className="picker-group" aria-hidden="true">

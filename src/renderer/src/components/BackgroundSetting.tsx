@@ -1,4 +1,4 @@
-/** Cài đặt › Chung: bấm X thì thu xuống khay, và tự chạy cùng Windows. Bấm là áp ngay. */
+/** Cài đặt › Chung › Khác: bấm X thì thu xuống khay. Bấm là áp ngay. */
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AppBehavior } from '../../../shared/types'
@@ -6,7 +6,6 @@ import type { AppBehavior } from '../../../shared/types'
 export function BackgroundSetting() {
   const { t } = useTranslation()
   const trayHintId = useId()
-  const startupHintId = useId()
   const [behavior, setBehavior] = useState<AppBehavior | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -23,15 +22,13 @@ export function BackgroundSetting() {
     }
   }, [])
 
-  const change = (patch: { closeToTray?: boolean; startWithWindows?: boolean }): void => {
+  const change = (closeToTray: boolean): void => {
     setFailed(false)
     void window.api
-      .setAppBehavior(patch)
+      .setAppBehavior({ closeToTray })
       .then((value) => setBehavior(value))
       .catch(() => setFailed(true))
   }
-
-  const startupUnavailable = behavior?.startWithWindows === null
 
   return (
     <>
@@ -42,27 +39,12 @@ export function BackgroundSetting() {
             checked={behavior?.closeToTray ?? false}
             disabled={behavior === null}
             aria-describedby={trayHintId}
-            onChange={(event) => change({ closeToTray: event.target.checked })}
+            onChange={(event) => change(event.target.checked)}
           />
           <span>{t('background.closeToTray')}</span>
         </label>
         <p className="field-hint" id={trayHintId}>
           {t('background.closeToTrayHint')}
-        </p>
-      </div>
-      <div className="alert-toast-setting">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={behavior?.startWithWindows === true}
-            disabled={behavior === null || startupUnavailable}
-            aria-describedby={startupHintId}
-            onChange={(event) => change({ startWithWindows: event.target.checked })}
-          />
-          <span>{t('background.startup')}</span>
-        </label>
-        <p className="field-hint" id={startupHintId}>
-          {startupUnavailable ? t('background.startupUnavailable') : t('background.startupHint')}
         </p>
       </div>
       {failed && (

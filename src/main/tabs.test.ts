@@ -1004,6 +1004,26 @@ describe('TabManager with empty browsers', () => {
     expect(views[0]!.webContents.loadURL).toHaveBeenCalledWith('https://muse.ai/')
     expect(tabs.openPage(-1, FB)).toBe(9)
   })
+
+  it('restores accounts with their number, and prepares chosen ones at their home page', () => {
+    const { tabs, views, onOpened } = setup()
+    tabs.restore(2, [{ id: 4, home: true, url: 'https://muse.ai/x', title: 'X' }], 4, 3)
+    tabs.restore(3, [{ id: 5, home: true, url: FB, title: 'Y' }], 5, 3)
+    tabs.restore(77, [{ id: 6, home: true, url: FB, title: 'gone' }], 6, 5)
+    tabs.prepare(1)
+    tabs.prepare(2)
+    tabs.prepare(77)
+    expect(tabs.snapshot().tabs).toMatchObject([
+      { id: 2, slot: 3, status: 'unloaded', url: 'https://muse.ai/x' },
+      { id: 3, slot: 1, status: 'unloaded' },
+      { id: 1, slot: 2, status: 'unloaded', url: FB, pages: [{ id: 6, home: true }] },
+    ])
+    expect(onOpened.mock.calls).toEqual([[2], [3], [1]])
+    expect(views).toHaveLength(0)
+    tabs.reloadInBackground(2)
+    expect(views[0]!.webContents.loadURL).toHaveBeenCalledWith('https://muse.ai/x')
+    expect(tabs.snapshot().activeId).toBeNull()
+  })
 })
 
 describe('full screen pages', () => {

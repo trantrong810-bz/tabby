@@ -8,12 +8,19 @@ import { LanguageSwitcher } from './LanguageSwitcher'
 beforeEach(() => {
   window.api = {
     getAlertToasts: vi.fn(() => Promise.resolve(true)),
-    getAppBehavior: vi.fn(() => Promise.resolve({ closeToTray: true, startWithWindows: false })),
+    getAppBehavior: vi.fn(() =>
+      Promise.resolve({
+        closeToTray: true,
+        startWithWindows: false,
+        startupMode: 'continue' as const,
+        startupAccounts: [],
+      }),
+    ),
   } as unknown as typeof window.api
 })
 
 describe('LanguageSwitcher', () => {
-  it('keeps every checkbox under "Khác", apart from the language', async () => {
+  it('groups the choices: on startup, and the rest under "Khác"', async () => {
     const i18n = await initI18n()
     render(
       <I18nextProvider i18n={i18n}>
@@ -21,7 +28,10 @@ describe('LanguageSwitcher', () => {
       </I18nextProvider>,
     )
     const other = screen.getByRole('group', { name: 'Khác' })
-    expect(within(other).getAllByRole('checkbox')).toHaveLength(4)
+    expect(within(other).getAllByRole('checkbox')).toHaveLength(3)
+    const startup = screen.getByRole('group', { name: 'Khi khởi động' })
+    expect(within(startup).getAllByRole('radio')).toHaveLength(3)
+    expect(within(startup).getAllByRole('checkbox')).toHaveLength(1)
     expect(within(other).queryByLabelText('Ngôn ngữ')).toBeNull()
   })
 

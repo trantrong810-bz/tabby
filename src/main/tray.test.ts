@@ -52,6 +52,8 @@ describe('trayNotice', () => {
   })
 })
 
+const choice = { startupMode: 'continue' as const, startupAccounts: [3] }
+
 function setup(saved: Record<string, string> = {}, login: boolean | null = false) {
   const store = new Map(Object.entries(saved))
   let enabled = login
@@ -65,13 +67,18 @@ function setup(saved: Record<string, string> = {}, login: boolean | null = false
         enabled = next
       }),
     },
+    startup: { choice: () => choice, setChoice: vi.fn() },
   }
   return { mode: new BackgroundMode(deps), deps, store }
 }
 
 describe('BackgroundMode', () => {
   it('goes to the tray by default and does not start with Windows', () => {
-    expect(setup().mode.behavior()).toEqual({ closeToTray: true, startWithWindows: false })
+    expect(setup().mode.behavior()).toEqual({
+      closeToTray: true,
+      startWithWindows: false,
+      ...choice,
+    })
   })
 
   it('remembers the choice for X', () => {
@@ -79,6 +86,7 @@ describe('BackgroundMode', () => {
     expect(mode.set({ closeToTray: false })).toEqual({
       closeToTray: false,
       startWithWindows: false,
+      ...choice,
     })
     expect(store.get('tray.closeToTray')).toBe('0')
     expect(mode.keepOnClose()).toBe(false)
@@ -92,11 +100,21 @@ describe('BackgroundMode', () => {
     expect(real.mode.set({ startWithWindows: true })).toEqual({
       closeToTray: true,
       startWithWindows: true,
+      ...choice,
     })
     expect(real.deps.write).not.toHaveBeenCalled()
     const dev = setup({}, null)
     expect(dev.mode.set({ startWithWindows: true }).startWithWindows).toBeNull()
     expect(dev.deps.loginItem.set).not.toHaveBeenCalled()
+  })
+
+  it('passes the startup choice on', () => {
+    const { mode, deps } = setup()
+    mode.set({ startupMode: 'welcome', startupAccounts: [2] })
+    expect(deps.startup.setChoice).toHaveBeenCalledWith({
+      startupMode: 'welcome',
+      startupAccounts: [2],
+    })
   })
 
   it('explains itself once, the first time it hides', () => {

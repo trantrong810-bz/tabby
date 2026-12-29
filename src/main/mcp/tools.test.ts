@@ -4,6 +4,7 @@ import type { ActivityItem } from '../../shared/activity'
 import type { AlertItem } from '../../shared/alerts'
 import type {
   AppBehaviorPatch,
+  AppBehavior,
   BulkAccountPatch,
   CookieRecord,
   DownloadEntry,
@@ -184,10 +185,17 @@ function setup(answer: ApprovalResult = 'allowed') {
     },
     app: () => ({ version: '1.2.3', update: null }),
     background: {
-      behavior: () => ({ closeToTray: true, startWithWindows: false }),
-      set: vi.fn((patch: AppBehaviorPatch) => ({
+      behavior: vi.fn((): AppBehavior => ({
         closeToTray: true,
         startWithWindows: false,
+        startupMode: 'continue',
+        startupAccounts: [] as number[],
+      })),
+      set: vi.fn((patch: AppBehaviorPatch): AppBehavior => ({
+        closeToTray: true,
+        startWithWindows: false,
+        startupMode: 'continue',
+        startupAccounts: [],
         ...patch,
       })),
     },
@@ -348,6 +356,12 @@ const PAGE_TOOLS = [
   'wait_for_element',
   'run_actions',
 ]
+
+const noStartup = {
+  on_startup: 'continue',
+  startup_account_ids: [],
+  startup_hidden_accounts: 0,
+}
 
 describe('visibleScope', () => {
   it('shows only enabled types and their accounts not switched off', () => {
@@ -1238,6 +1252,7 @@ describe('MCP management tools', () => {
       update: null,
       close_to_tray: true,
       start_with_windows: false,
+      ...noStartup,
     })
   })
 
@@ -1246,8 +1261,29 @@ describe('MCP management tools', () => {
     expect((await run('update_app_settings', { start_with_windows: true })).json()).toEqual({
       close_to_tray: true,
       start_with_windows: true,
+      ...noStartup,
     })
     expect(manage.background.set).toHaveBeenCalledWith({ startWithWindows: true })
+  })
+
+  it('startup accounts: hidden ones stay in the list and only their number is told', async () => {
+    const { run, manage, repo, a1, m1 } = setup()
+    repo.setAccountMcp(m1.id, false)
+    manage.background.behavior.mockReturnValue({
+      closeToTray: true,
+      startWithWindows: false,
+      startupMode: 'accounts',
+      startupAccounts: [m1.id, a1.id],
+    })
+    expect((await run('get_app_info')).json()).toMatchObject({
+      on_startup: 'accounts',
+      startup_account_ids: [a1.id],
+      startup_hidden_accounts: 1,
+    })
+    await run('update_app_settings', { startup_account_ids: [] })
+    expect(manage.background.set).toHaveBeenLastCalledWith({ startupAccounts: [m1.id] })
+    const denied = await run('update_app_settings', { startup_account_ids: [m1.id] })
+    expect(denied.res.isError).toBe(true)
   })
 })
 

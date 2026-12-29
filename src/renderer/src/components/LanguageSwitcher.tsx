@@ -4,9 +4,10 @@ import { SUPPORTED_LANGUAGES, setLanguage, type Language } from '../i18n'
 import { loadSwitchWarning, saveSwitchWarning } from '../switch-warning'
 import { AlertToastSetting } from './AlertToastSetting'
 import { BackgroundSetting } from './BackgroundSetting'
+import { StartupSetting } from './StartupSetting'
 
 /**
- * Chọn ngôn ngữ, và mục "Khác": hỏi trước khi đổi tài khoản, chạy nền, thông báo Windows (Cài đặt › Chung).
+ * Chọn ngôn ngữ, mục "Khi khởi động", và mục "Khác": hỏi trước khi đổi tài khoản, chạy nền, thông báo Windows (Cài đặt › Chung).
  * Mọi thay đổi lưu ngay, không còn nút Lưu ở chân hộp Cài đặt.
  */
 export function LanguageSwitcher() {
@@ -32,6 +33,7 @@ export function LanguageSwitcher() {
           ))}
         </select>
       </div>
+      <StartupSetting />
       <fieldset className="settings-other">
         <legend className="field-label">{t('settings.other')}</legend>
         <label className="check">

@@ -1378,5 +1378,19 @@
     "startupHint": "Mở máy là Tabby chạy ở khay, không bật cửa sổ.",
     "startupUnavailable": "Chỉ dùng được ở bản đã cài đặt.",
     "error": "Chưa lưu được cài đặt. Thử lại."
+  },
+  "startup": {
+    "label": "Khi khởi động",
+    "welcome": "Mở màn chào",
+    "welcomeHint": "Chỉ các tài khoản “Luôn chạy” tự mở.",
+    "continue": "Tiếp tục như lần trước",
+    "continueHint": "Mở lại các trình duyệt và tab đang mở lúc thoát.",
+    "accounts": "Mở các tài khoản chọn sẵn",
+    "accountsHint": "Mỗi tài khoản mở ở trang chủ.",
+    "listLabel": "Tài khoản mở khi khởi động",
+    "empty": "Chưa chọn tài khoản nào nên Tabby sẽ mở màn chào.",
+    "add": "Thêm tài khoản",
+    "useOpen": "Dùng các tài khoản đang mở",
+    "remove": "Bỏ {{name}} khỏi danh sách"
   }
 }

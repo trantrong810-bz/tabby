@@ -19,6 +19,7 @@ import type {
   TabLifecycleSettings,
   AppBehaviorPatch,
 } from './types'
+import { STARTUP_MODES } from './types'
 import { isAccountColumnKey } from './account-columns'
 
 export class ValidationError extends Error {
@@ -392,13 +393,27 @@ export function validateBoolean(v: unknown, field = 'enabled'): boolean {
   return v
 }
 
+/** Bằng số tài khoản tối đa của app. */
+const MAX_STARTUP_ACCOUNTS = 1000
+
 export function validateAppBehaviorPatch(v: unknown): AppBehaviorPatch {
   if (!isRecord(v)) throw new ValidationError('behavior', 'must be an object')
-  onlyKeys(v, ['closeToTray', 'startWithWindows'], 'behavior')
+  onlyKeys(v, ['closeToTray', 'startWithWindows', 'startupMode', 'startupAccounts'], 'behavior')
   const out: AppBehaviorPatch = {}
   if (v.closeToTray !== undefined) out.closeToTray = validateBoolean(v.closeToTray, 'closeToTray')
   if (v.startWithWindows !== undefined)
     out.startWithWindows = validateBoolean(v.startWithWindows, 'startWithWindows')
+  if (v.startupMode !== undefined) {
+    const mode = STARTUP_MODES.find((m) => m === v.startupMode)
+    if (!mode) throw new ValidationError('startupMode', `must be ${STARTUP_MODES.join(', ')}`)
+    out.startupMode = mode
+  }
+  if (v.startupAccounts !== undefined) {
+    const ids = v.startupAccounts
+    if (!Array.isArray(ids) || ids.length > MAX_STARTUP_ACCOUNTS)
+      throw new ValidationError('startupAccounts', `must be at most ${MAX_STARTUP_ACCOUNTS} ids`)
+    out.startupAccounts = [...new Set(ids.map((id) => validateId(id, 'startupAccounts')))]
+  }
   return out
 }
 

@@ -219,7 +219,7 @@ export class BlankBrowsers {
     return this.stop(record, () => true)
   }
 
-  /** Lúc mở app: trình duyệt của tài khoản không được mở lại, nên coi như vừa đóng hết. */
+  /** Lúc mở app: trình duyệt của tài khoản coi như vừa đóng hết (mở lại lúc khởi động là mở mới). */
   async settle(): Promise<void> {
     const ids = [...this.records.keys()].filter((id) => id > 0)
     await Promise.all(ids.map((id) => this.closed(id)))

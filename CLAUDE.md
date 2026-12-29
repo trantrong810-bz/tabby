@@ -63,6 +63,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-27: **trang phía sau vẫn chạy khi mở bảng chọn, hộp thoại** (`docs/plans/trang-phia-sau.md`): `TabArea` chiếu trực tiếp trang đang xem, `src/main/page-mirror.ts` giới hạn ai xem được; bảng lọc thanh bên nền đặc.
 - 2026-12-27: **khay hệ thống, tự chạy cùng Windows** (`docs/plans/khay-he-thong.md`): X thu xuống khay (`BackgroundMode` ở `src/main/tray.ts`, `win.on('close')` ở `index.ts`), Windows tự mở app bằng cờ `--startup` thì không bật cửa sổ; tool `update_app_settings` (tổng 66).
 - 2026-12-29: **lưu tài khoản ở mọi tab của mọi trình duyệt** (0.69.0, `docs/plans/luu-tai-khoan-moi-tab.md`, sơ đồ `docs/design/luu-tai-khoan/`): `PageSave` cho từng tab (`blank-browsers.ts` nhớ cả trình duyệt của tài khoản), `src/main/save-account.ts`, `save-sign-in.ts`, thứ tự hỏi ở `src/shared/save-steps.ts`; tool `save_browser_account` lưu được mọi trang. Tên loại luôn có icon đứng trước (`TypeText`, `TypeName`).
+- 2026-12-29: **khi khởi động: màn chào, tiếp tục như lần trước (mặc định), tài khoản chọn sẵn** (`docs/plans/khi-khoi-dong.md`): `src/main/startup.ts` nhớ phiên và dựng lại ở lần mở khóa đầu, `StartupSetting`; `update_app_settings` có `on_startup`, `startup_account_ids`.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
