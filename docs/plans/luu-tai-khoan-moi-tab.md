@@ -143,7 +143,7 @@ Kịch bản: `scripts/e2e/luu-tai-khoan-moi-tab.mjs` (các nhánh), `scripts/e2
 | 3 | DeepSeek viết | 25247 |
 | 4 | DeepSeek viết | 57373 |
 | 5 | DeepSeek viết | 22794 |
-| 6 | Dở dang rồi hết số dư, Claude sửa nốt | khoảng 50000 |
+| 6 | Dở dang rồi hết số dư, Claude sửa nốt | 54082 |
 
 Ảnh trước và sau: `docs/screenshots/luu-tai-khoan-moi-tab/`.
 
