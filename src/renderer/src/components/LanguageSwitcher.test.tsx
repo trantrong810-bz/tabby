@@ -28,7 +28,7 @@ describe('LanguageSwitcher', () => {
       </I18nextProvider>,
     )
     const other = screen.getByRole('group', { name: 'Khác' })
-    expect(within(other).getAllByRole('checkbox')).toHaveLength(3)
+    expect(within(other).getAllByRole('checkbox')).toHaveLength(2)
     const startup = screen.getByRole('group', { name: 'Khi khởi động' })
     expect(within(startup).getAllByRole('radio')).toHaveLength(3)
     expect(within(startup).getAllByRole('checkbox')).toHaveLength(1)

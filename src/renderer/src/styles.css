@@ -1276,6 +1276,11 @@ select.input {
   color: var(--sidebar-text-secondary);
 }
 
+/* Tài khoản chung trình duyệt: thụt vào dưới dòng của trình duyệt, icon thẳng với tên dòng đó. */
+.account-item.child .account-row {
+  padding-left: calc(var(--space-2) * 3 + 18px + 24px);
+}
+
 /* Hai trạng thái không lẫn nhau: đang mở ở khung phải = nền đặc; đang chọn = chỉ có viền. Rê chuột chỉ
    đổi nền, không gì trong hàng xê dịch. */
 .account-item .account-row[aria-current='true'] {
@@ -3777,6 +3782,8 @@ select.icon-select.icon-select,
 }
 
 .page-tab-button {
+  /* Giữ chữ .sr-only bên trong, không cho nó nới rộng cửa sổ khi dải tab cuộn. */
+  position: relative;
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -5600,6 +5607,18 @@ details[open] > summary.disclosure > svg {
 
 .account-row[aria-current='true'] .ai-mark {
   color: var(--row-on-ai);
+}
+
+/* Trình duyệt có nhiều tài khoản: icon loại và ID đứng trước tên tab. */
+.page-tab > .type-icon {
+  margin-left: var(--space-2);
+}
+
+.page-tab-owner {
+  flex: none;
+  margin-left: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
 .page-tab > .ai-mark {

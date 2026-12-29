@@ -80,3 +80,14 @@ export function overlayOnTop(app) {
     )
   })
 }
+
+/** Cửa sổ app. `firstWindow()` có khi trả về lớp nổi của AI hoặc lớp khóa. */
+export async function mainWindow(app) {
+  await app.firstWindow()
+  for (let i = 0; i < 80; i++) {
+    const found = app.windows().find((w) => /index\.html$/.test(w.url()))
+    if (found) return found
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  throw new Error('main window not found')
+}

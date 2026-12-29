@@ -144,7 +144,7 @@ describe('Sidebar keyboard and multi-account menu', () => {
     await user.click(row('Chi'))
     await user.keyboard('{/Control}')
     fireEvent.contextMenu(row('Chi'))
-    await user.click(screen.getByText('Đóng 2 trình duyệt'))
+    await user.click(screen.getByText('Đóng 2 tài khoản'))
     expect(spies.onCloseBrowsers).toHaveBeenCalledWith([
       expect.objectContaining({ id: 11 }),
       expect.objectContaining({ id: 13 }),

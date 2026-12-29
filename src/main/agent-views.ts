@@ -28,6 +28,8 @@ export interface AgentAccount {
 export interface AgentTab {
   account_id: number
   browser: 'account' | 'blank'
+  /** Số của trình duyệt trong app; các tài khoản cùng số nằm chung một trình duyệt. */
+  browser_number: number
   type_id?: number
   proxy_id?: number | null
   saved_accounts?: { page_id: number; account_id: number }[]
@@ -113,6 +115,7 @@ export function agentTab(
   const result: AgentTab = {
     account_id: tab.id,
     browser: blank !== null ? 'blank' : 'account',
+    browser_number: tab.slot,
     status: tab.status,
     url: tab.url,
     title: tab.title,

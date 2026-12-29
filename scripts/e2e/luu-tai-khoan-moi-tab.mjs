@@ -9,7 +9,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { startFakeSites } from './fake-sites.mjs'
-import { SANDBOX_ARGS, electronPath, passVault } from './helpers.mjs'
+import { SANDBOX_ARGS, electronPath, passVault, mainWindow } from './helpers.mjs'
 
 const repo = resolve(import.meta.dirname, '../..')
 const work = mkdtempSync(join(tmpdir(), 'tabby-luu-'))
@@ -36,7 +36,7 @@ const start = async () => {
     ],
     env: site.env,
   })
-  page = await app.firstWindow()
+  page = await mainWindow(app)
   page.setDefaultTimeout(8000)
   await passVault(page)
 }

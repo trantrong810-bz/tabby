@@ -41,6 +41,8 @@
     "filterTypes": "Account types",
     "closeTab": "Close tab",
     "slot": "Browser no. {{slot}}",
+    "browserTitle": "Browser {{slot}}: {{name}}, {{count}} accounts",
+    "accountsInside": "{{count}} accounts",
     "filterBrowsers": "Filter open browsers",
     "openBlank": "Open a new browser",
     "blank": "Empty",
@@ -49,8 +51,9 @@
     "menu": {
       "manage": "Go to Manage accounts",
       "close": "Close",
-      "closeMany_one": "Close 1 browser",
-      "closeMany_other": "Close {{count}} browsers"
+      "closeBrowser": "Close browser",
+      "closeMany_one": "Close 1 account",
+      "closeMany_other": "Close {{count}} accounts"
     }
   },
   "main": {
@@ -519,11 +522,11 @@
     "count": "{{active}}/{{matches}}"
   },
   "pages": {
-    "label": "Pages in this account",
+    "label": "Tabs in this browser",
     "home": "Home",
-    "untitled": "New page",
-    "close": "Close page {{title}}",
-    "new": "Open the home page in a new tab"
+    "untitled": "New tab",
+    "close": "Close tab {{title}}",
+    "new": "New tab with the same account"
   },
   "accounts": {
     "title": "Manage accounts",
@@ -605,6 +608,7 @@
     "refreshCookies": "Count cookies again",
     "turnOn": "Turn on",
     "goTo": "Go to",
+    "openHere": "Open in the browser being viewed",
     "notApplicable": "None",
     "resizeColumn": "Resize column {{name}}",
     "resizeHint": "Drag to resize, double-click to reset",
@@ -684,7 +688,7 @@
     }
   },
   "cookies": {
-    "button": "Cookies of this browser",
+    "button": "Cookies of this tab",
     "title": "Cookies: {{name}}",
     "search": "Search cookies",
     "searchPlaceholder": "Search by name, domain, value…",
@@ -1057,31 +1061,24 @@
   },
   "picker": {
     "button": "Switch account: {{name}}",
-    "label": "Choose the account for this browser",
+    "label": "Choose the account for this tab",
     "search": "Search accounts",
     "searchPlaceholder": "Search by ID, name, username…",
     "empty": "No matching accounts.",
     "current": "viewing",
     "openAt": "open as no. {{slot}}",
-    "buttonBlank": "Choose an account for this browser"
+    "openHere": "in this browser",
+    "buttonBlank": "Choose an account for this tab"
   },
   "proxyPicker": {
-    "button": "Proxy of this browser: {{name}}",
+    "button": "Proxy of this tab: {{name}}",
     "none": "No proxy",
-    "label": "Choose a proxy for this browser",
+    "label": "Choose a proxy for this tab",
     "search": "Find a proxy",
     "searchPlaceholder": "Search by ID, name, address…",
     "current": "in use",
     "bad": "failed",
     "manage": "Manage proxies…"
-  },
-  "switchAccount": {
-    "title": "Switch to {{name}}?",
-    "message_one": "1 other tab will be closed.",
-    "message_other": "{{count}} other tabs will be closed.",
-    "dontRemind": "Don't ask again",
-    "confirm": "Switch account",
-    "setting": "Ask before switching accounts when other tabs are open"
   },
   "saveAccount": {
     "button": "Save account",
@@ -1110,7 +1107,7 @@
     "saveMove": "Save and move"
   },
   "unsavedTabs": {
-    "closeTitle": "Close without saving the accounts?",
+    "closeTitle": "Close without saving the account?",
     "switchTitle": "Switch to {{name}} without saving the accounts?",
     "message": "You will lose the sign-ins in these tabs:",
     "close": "Close without saving",

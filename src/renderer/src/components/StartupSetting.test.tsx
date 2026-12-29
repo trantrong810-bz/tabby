@@ -48,6 +48,7 @@ async function setup(patch: Partial<AppBehavior> = {}, fail = false) {
           { id: 1, slot: 2 },
         ] as TabState[],
         activeId: 1,
+        pageOrder: [],
       }),
   })
   render(

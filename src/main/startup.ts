@@ -25,12 +25,15 @@ interface SavedBrowser {
 interface SavedSession {
   browsers: SavedBrowser[]
   activeId: number | null
+  /** Thứ tự các tab trên dải tab (id trang). Phiên của 0.70.0 không có. */
+  pageOrder: number[]
 }
 
 /** Phần TabManager cần để dựng lại. */
 export interface StartupTabs {
   restore(id: number, pages: SavedPage[], activePageId: number, slot?: number): void
-  prepare(accountId: number): void
+  prepare(accountId: number, slot?: number): void
+  arrange(pageOrder: readonly number[]): void
   activate(id: number): void
   has(id: number): boolean
   snapshot(): TabsSnapshot
@@ -68,7 +71,11 @@ function parse(text: string | null): unknown {
 
 /** Phiên đã nhớ; phần hỏng thì bỏ. */
 function readSession(text: string | null): SavedSession {
-  const data = parse(text) as { browsers?: unknown; activeId?: unknown } | null
+  const data = parse(text) as {
+    browsers?: unknown
+    activeId?: unknown
+    pageOrder?: unknown
+  } | null
   const browsers: SavedBrowser[] = []
   for (const item of Array.isArray(data?.browsers) ? (data.browsers as unknown[]) : []) {
     const b = item as Partial<Record<keyof SavedBrowser, unknown>> | null
@@ -78,7 +85,11 @@ function readSession(text: string | null): SavedSession {
     if (!pages[0]?.home) pages.length = 0
     browsers.push({ id: b.id, slot: b.slot, pages, activePageId: b.activePageId })
   }
-  return { browsers, activeId: isId(data?.activeId) ? data.activeId : null }
+  return {
+    browsers,
+    activeId: isId(data?.activeId) ? data.activeId : null,
+    pageOrder: Array.isArray(data?.pageOrder) ? data.pageOrder.filter(isId) : [],
+  }
 }
 
 export class Startup {
@@ -121,8 +132,9 @@ export class Startup {
         // Trang của trình duyệt "Trống" lấy ở nơi nó tự nhớ, ở đây chỉ dùng số thứ tự.
         const from = saved.id < 0 ? blankById.get(saved.id) : saved
         if (from) tabs.restore(saved.id, from.pages, from.activePageId, saved.slot)
-        if (saved.id > 0 && saved.pages.length === 0) tabs.prepare(saved.id)
+        if (saved.id > 0 && saved.pages.length === 0) tabs.prepare(saved.id, saved.slot)
       }
+      tabs.arrange(session.pageOrder)
       wanted = session.activeId
     }
     for (const blank of blanks)
@@ -156,7 +168,7 @@ export class Startup {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     if (!this.pending) return
-    const { tabs, activeId } = this.pending
+    const { tabs, activeId, pageOrder } = this.pending
     this.pending = null
     const session: SavedSession = {
       browsers: tabs.map(({ id, slot, pages, activePageId }) => ({
@@ -166,6 +178,7 @@ export class Startup {
         activePageId,
       })),
       activeId,
+      pageOrder,
     }
     const text = JSON.stringify(session)
     if (text !== this.deps.read(SESSION_KEY)) this.deps.write(SESSION_KEY, text)

@@ -1,42 +1,53 @@
 import { describe, expect, it } from 'vitest'
-import { ClosedPages, MAX_CLOSED_PAGES } from './closed-pages'
+import { ClosedPages, MAX_CLOSED_PAGES, type ClosedPage } from './closed-pages'
 
-const page = (n: number) => ({ url: `https://x.vn/${n}`, title: `Page ${n}`, index: n })
+const page = (n: number, slot = 1, accountId = 1): ClosedPage => ({
+  accountId,
+  slot,
+  url: `https://x.vn/${n}`,
+  title: `Page ${n}`,
+  index: n,
+})
+const at = (slot: number) => (p: ClosedPage) => p.slot === slot
 
 describe('ClosedPages', () => {
   it('gives back the last closed page first', () => {
     const closed = new ClosedPages()
-    closed.push(1, page(1))
-    closed.push(1, page(2))
-    expect(closed.pop(1)).toEqual(page(2))
-    expect(closed.pop(1)).toEqual(page(1))
-    expect(closed.pop(1)).toBeNull()
+    closed.push(page(1))
+    closed.push(page(2))
+    expect(closed.pop(at(1))).toEqual(page(2))
+    expect(closed.pop(at(1))).toEqual(page(1))
+    expect(closed.pop(at(1))).toBeNull()
   })
 
-  it('keeps browsers apart, blank ones (negative id) too', () => {
+  it('finds the last one of a browser, or of one account in it', () => {
     const closed = new ClosedPages()
-    closed.push(1, page(1))
-    closed.push(-1, page(2))
-    expect(closed.pop(2)).toBeNull()
-    expect(closed.pop(-1)).toEqual(page(2))
-    expect(closed.pop(1)).toEqual(page(1))
+    closed.push(page(1, 1, 7))
+    closed.push(page(2, 1, -1))
+    closed.push(page(3, 2, 8))
+    expect(closed.pop(at(3))).toBeNull()
+    expect(closed.pop((p) => p.accountId === 7)).toEqual(page(1, 1, 7))
+    expect(closed.pop(at(1))).toEqual(page(2, 1, -1))
+    expect(closed.pop(at(2))).toEqual(page(3, 2, 8))
   })
 
-  it('drops the oldest pages past the limit', () => {
+  it('drops the oldest pages of a browser past the limit', () => {
     const closed = new ClosedPages()
-    for (let n = 1; n <= MAX_CLOSED_PAGES + 2; n++) closed.push(1, page(n))
+    closed.push(page(0, 2))
+    for (let n = 1; n <= MAX_CLOSED_PAGES + 2; n++) closed.push(page(n))
     const urls: string[] = []
-    for (let p = closed.pop(1); p; p = closed.pop(1)) urls.push(p.url)
+    for (let p = closed.pop(at(1)); p; p = closed.pop(at(1))) urls.push(p.url)
     expect(urls).toHaveLength(MAX_CLOSED_PAGES)
     expect(urls.at(-1)).toBe('https://x.vn/3')
+    expect(closed.pop(at(2))).toEqual(page(0, 2))
   })
 
   it('forgets a closed browser', () => {
     const closed = new ClosedPages()
-    closed.push(1, page(1))
-    closed.push(2, page(2))
-    closed.forget(1)
-    expect(closed.pop(1)).toBeNull()
-    expect(closed.pop(2)).toEqual(page(2))
+    closed.push(page(1))
+    closed.push(page(2, 2))
+    closed.forget(at(1))
+    expect(closed.pop(at(1))).toBeNull()
+    expect(closed.pop(at(2))).toEqual(page(2, 2))
   })
 })

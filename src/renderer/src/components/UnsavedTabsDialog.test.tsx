@@ -39,7 +39,7 @@ async function setup(switchTo: Account | null = null) {
 describe('UnsavedTabsDialog', () => {
   it('lists the tabs by title and site before closing', async () => {
     const { user, onConfirm, onCancel } = await setup()
-    const dialog = screen.getByRole('dialog', { name: 'Đóng trình duyệt khi chưa lưu tài khoản?' })
+    const dialog = screen.getByRole('dialog', { name: 'Đóng khi chưa lưu tài khoản?' })
     expect(dialog.textContent).toContain('Đăng nhập ở các tab này sẽ mất:')
     expect(
       within(dialog)

@@ -212,7 +212,7 @@ describe('TabManager', () => {
     expect(views[1]!.webContents.session.cookies.flushStore).toHaveBeenCalled()
     expect(tabs.snapshot()).toMatchObject({ activeId: 1, tabs: [{ id: 1 }] })
     tabs.close(1)
-    expect(tabs.snapshot()).toEqual({ tabs: [], activeId: null })
+    expect(tabs.snapshot()).toEqual({ tabs: [], activeId: null, pageOrder: [] })
   })
 
   it('publishes a snapshot with page state on page events', () => {
@@ -222,6 +222,7 @@ describe('TabManager', () => {
     views[0]!.webContents.emit('page-title-updated')
     expect(host.publish).toHaveBeenCalledWith({
       activeId: 1,
+      pageOrder: [1],
       tabs: [
         {
           id: 1,
@@ -839,11 +840,10 @@ describe('TabManager private browser numbers', () => {
 })
 
 describe('TabManager.switchAccount', () => {
-  it('replaces every tab with the home page of the other account, in its own partition', () => {
+  it('replaces the only tab with the home page of the other account, in its own partition', () => {
     const { tabs, views, host } = setup()
     tabs.open(2)
     tabs.open(1)
-    tabs.openPage(1, 'https://www.facebook.com/marketplace')
     const area = { x: 0, y: 0, width: 800, height: 600 }
     tabs.setArea(area)
     tabs.switchAccount(1, 3)
@@ -857,12 +857,11 @@ describe('TabManager.switchAccount', () => {
     const view = views.at(-1)!
     expect(view.partition).toBe(`persist:acc-${UID3}`)
     expect(view.setVisible).toHaveBeenLastCalledWith(true)
-    // Hai trang của tài khoản cũ đóng lại, cookie của nó được ghi xuống đĩa chứ không bị xóa.
-    expect(host.removeView).toHaveBeenCalledTimes(2)
-    for (const old of [views[1]!, views[2]!]) {
-      expect(old.webContents.close).toHaveBeenCalledTimes(1)
-      expect(old.webContents.session.cookies.flushStore).toHaveBeenCalled()
-    }
+    // Trang của tài khoản cũ đóng lại, cookie của nó được ghi xuống đĩa chứ không bị xóa.
+    expect(host.removeView).toHaveBeenCalledTimes(1)
+    const old = views[1]!.webContents
+    expect(old.close).toHaveBeenCalledTimes(1)
+    expect(old.session.cookies.flushStore).toHaveBeenCalled()
   })
 
   it('goes to the other browser when the account is already open there', () => {
@@ -968,9 +967,9 @@ describe('TabManager with empty browsers', () => {
     expect(tabs.snapshot().activeId).toBe(-1)
     expect(tabs.has(1)).toBe(true)
     expect(views).toHaveLength(3)
-    // Chọn ngay trong trình duyệt "Trống" đó: nó trở thành trình duyệt của tài khoản.
+    // Chọn ngay ở tab đó: chỉ tab ấy thành của tài khoản, tab kia của "Trống" còn nguyên.
     tabs.switchAccount(-1, 2)
-    expect(tabs.has(-1)).toBe(false)
+    expect(tabs.snapshot().tabs.find((t) => t.id === -1)!.pages).toHaveLength(1)
     expect(tabs.snapshot().activeId).toBe(2)
     expect(views.at(-1)!.partition).toBe(`persist:acc-${UID2}`)
   })
@@ -1015,8 +1014,8 @@ describe('TabManager with empty browsers', () => {
     tabs.prepare(77)
     expect(tabs.snapshot().tabs).toMatchObject([
       { id: 2, slot: 3, status: 'unloaded', url: 'https://muse.ai/x' },
-      { id: 3, slot: 1, status: 'unloaded' },
-      { id: 1, slot: 2, status: 'unloaded', url: FB, pages: [{ id: 6, home: true }] },
+      { id: 3, slot: 3, status: 'unloaded' },
+      { id: 1, slot: 1, status: 'unloaded', url: FB, pages: [{ id: 6, home: true }] },
     ])
     expect(onOpened.mock.calls).toEqual([[2], [3], [1]])
     expect(views).toHaveLength(0)
@@ -1248,5 +1247,206 @@ describe('page shortcuts', () => {
     expect(tabs.runPageShortcut(2, 'reopenPage')).toBe(false)
     tabs.switchAccount(2, 1)
     expect(tabs.runPageShortcut(1, 'reopenPage')).toBe(false)
+  })
+})
+
+describe('several accounts in one browser', () => {
+  /** Trình duyệt 1: tài khoản 1 (trang chủ, một trang phụ) rồi tài khoản 2. Đang xem trang phụ của 1. */
+  function shared() {
+    const s = setup()
+    const { tabs } = s
+    tabs.setArea({ x: 0, y: 0, width: 800, height: 600 })
+    tabs.open(1)
+    const sub = tabs.openPage(1, 'https://www.facebook.com/messages')
+    tabs.openIn(2, 1)
+    tabs.showPage(1, sub)
+    /** Dải tab: tài khoản của từng tab. */
+    const strip = (): number[] => {
+      const { tabs: open, pageOrder } = tabs.snapshot()
+      return pageOrder.map((id) => open.find((t) => t.pages.some((p) => p.id === id))!.id)
+    }
+    const page = (id: number, index = 0): number =>
+      tabs.snapshot().tabs.find((t) => t.id === id)!.pages[index]!.id
+    const now = () => {
+      const { tabs: open, activeId } = tabs.snapshot()
+      return [activeId, open.find((t) => t.id === activeId)?.activePageId]
+    }
+    return { ...s, sub, strip, page, now }
+  }
+
+  it('puts an account in the browser being viewed, in its own partition', () => {
+    const { tabs, views, strip } = shared()
+    expect(tabs.snapshot().tabs.map((t) => [t.id, t.slot])).toEqual([
+      [1, 1],
+      [2, 1],
+    ])
+    expect(strip()).toEqual([1, 1, 2])
+    expect(views.at(-1)!.partition).toBe(`persist:acc-${UID2}`)
+    tabs.open(3)
+    expect(tabs.snapshot().tabs.at(-1)!.slot).toBe(2)
+  })
+
+  it('moves an account that is open elsewhere, without loading it again', () => {
+    const { tabs, views, strip, now } = shared()
+    tabs.open(3)
+    const count = views.length
+    tabs.openIn(3, 1)
+    expect(views).toHaveLength(count)
+    expect(strip()).toEqual([1, 1, 2, 3])
+    expect(now()[0]).toBe(3)
+    // Số 2 trống trở lại.
+    tabs.open(-1)
+    expect(tabs.snapshot().tabs.at(-1)!.slot).toBe(2)
+  })
+
+  it('can add an account without taking the screen', () => {
+    const { tabs, strip } = shared()
+    tabs.openIn(3, 1, true)
+    expect(strip()).toEqual([1, 1, 2, 3])
+    expect(tabs.snapshot().activeId).toBe(1)
+  })
+
+  it('shows only the page of the tab that was clicked', () => {
+    const { tabs, views, page } = shared()
+    tabs.showPage(2, page(2))
+    expect(views.map((v) => v.setVisible.mock.lastCall![0] as boolean)).toEqual([
+      false,
+      false,
+      true,
+    ])
+    expect(tabs.snapshot().tabs.map((t) => t.status)).toEqual(['running', 'active'])
+    // Tài khoản không xem vẫn ngủ được riêng.
+    tabs.sleep(1)
+    expect(tabs.snapshot().tabs.map((t) => t.status)).toEqual(['sleeping', 'active'])
+  })
+
+  it('changes the account of the viewed tab only, at the same place', () => {
+    const { tabs, strip, views, page } = shared()
+    const home = page(1)
+    tabs.switchAccount(1, 3)
+    expect(strip()).toEqual([1, 3, 2])
+    expect(tabs.snapshot().activeId).toBe(3)
+    expect(
+      tabs
+        .snapshot()
+        .tabs.find((t) => t.id === 1)!
+        .pages.map((p) => p.id),
+    ).toEqual([home])
+    expect(views[1]!.webContents.close).toHaveBeenCalled()
+    expect(views[0]!.webContents.close).not.toHaveBeenCalled()
+  })
+
+  it('makes the next tab the main one when the main tab changes account', () => {
+    const { tabs, strip, page, sub, onClosed } = shared()
+    tabs.showPage(1, page(1))
+    tabs.switchAccount(1, 3)
+    expect(strip()).toEqual([3, 1, 2])
+    const left = tabs.snapshot().tabs.find((t) => t.id === 1)!
+    expect(left.pages).toMatchObject([{ id: sub, home: true }])
+    expect(left.activePageId).toBe(sub)
+    expect(onClosed).not.toHaveBeenCalled()
+  })
+
+  it('goes to the tab of an account that is already in this browser', () => {
+    const { tabs, strip, now, page } = shared()
+    tabs.switchAccount(1, 2)
+    expect(strip()).toEqual([1, 1, 2])
+    expect(now()).toEqual([2, page(2)])
+  })
+
+  it('keeps new tabs with the account of the viewed tab', () => {
+    const { tabs, views, strip } = shared()
+    tabs.runPageShortcut(1, 'newPage')
+    expect(strip()).toEqual([1, 1, 2, 1])
+    expect(views.at(-1)!.partition).toBe(`persist:acc-${UID1}`)
+  })
+
+  it('walks through every tab of the browser with the keyboard', () => {
+    const { tabs, now, page, sub } = shared()
+    tabs.runPageShortcut(1, 'nextPage')
+    expect(now()).toEqual([2, page(2)])
+    tabs.runPageShortcut(2, 'nextPage')
+    expect(now()).toEqual([1, page(1)])
+    tabs.runPageShortcut(1, 'previousPage')
+    expect(now()).toEqual([2, page(2)])
+    tabs.runPageShortcut(2, 'page2')
+    expect(now()).toEqual([1, sub])
+    tabs.runPageShortcut(1, 'lastPage')
+    expect(now()).toEqual([2, page(2)])
+    expect(tabs.runPageShortcut(2, 'page4')).toBe(false)
+  })
+
+  it('closes the last tab of an account and brings it back at the same place', () => {
+    const { tabs, strip, now, page, sub, onClosed, views } = shared()
+    tabs.showPage(2, page(2))
+    expect(tabs.runPageShortcut(2, 'closePage')).toBe(true)
+    expect(onClosed.mock.calls).toEqual([[2]])
+    expect(strip()).toEqual([1, 1])
+    expect(now()).toEqual([1, sub])
+    expect(tabs.runPageShortcut(1, 'reopenPage')).toBe(true)
+    expect(strip()).toEqual([1, 1, 2])
+    expect(now()[0]).toBe(2)
+    expect(views.at(-1)!.partition).toBe(`persist:acc-${UID2}`)
+  })
+
+  it('refuses to close a main tab that still has others, or the last tab of the browser', () => {
+    const { tabs, page } = shared()
+    expect(tabs.closeInStrip(1, page(1))).toBe(false)
+    tabs.close(2)
+    tabs.closePage(1, page(1, 1))
+    expect(tabs.closeInStrip(1, page(1))).toBe(false)
+    expect(tabs.has(1)).toBe(true)
+  })
+
+  it('does not close an empty browser with the keyboard: its login would be lost', () => {
+    const { tabs, page } = shared()
+    tabs.openIn(-1, 1)
+    expect(tabs.runPageShortcut(-1, 'closePage')).toBe(false)
+    expect(tabs.closeInStrip(-1, page(-1))).toBe(true)
+    expect(tabs.runPageShortcut(tabs.snapshot().activeId!, 'reopenPage')).toBe(false)
+  })
+
+  it('goes to the tab before the closed one, whoever owns it', () => {
+    const { tabs, now, page } = shared()
+    const last = tabs.openPage(1, 'https://www.facebook.com/shop')
+    tabs.showPage(1, last)
+    tabs.closePage(1, last)
+    expect(now()).toEqual([2, page(2)])
+  })
+
+  it('stays in the browser when one of its accounts closes', () => {
+    const { tabs, now, page } = shared()
+    tabs.open(3)
+    tabs.activate(1)
+    tabs.close(1)
+    expect(now()).toEqual([2, page(2)])
+    expect(tabs.snapshot().tabs.map((t) => t.slot)).toEqual([1, 2])
+  })
+
+  it('reopens closed tabs of the browser in turn, each with its own account', () => {
+    const { tabs, strip, page, sub } = shared()
+    tabs.closeInStrip(2, page(2))
+    tabs.closeInStrip(1, sub)
+    tabs.runPageShortcut(1, 'reopenPage')
+    expect(strip()).toEqual([1, 1])
+    tabs.runPageShortcut(1, 'reopenPage')
+    expect(strip()).toEqual([1, 1, 2])
+    // AI chỉ mở lại được trang của đúng tài khoản nó gọi.
+    tabs.closePage(1, page(1, 1))
+    expect(tabs.reopenPage(2)).toBeNull()
+  })
+
+  it('restores the same tabs in the same order, renumbering pages that clash', () => {
+    const { tabs } = shared()
+    tabs.runPageShortcut(1, 'newPage')
+    const before = tabs.snapshot()
+    const { tabs: next } = setup()
+    for (const t of before.tabs) next.restore(t.id, t.pages, t.activePageId, t.slot)
+    next.arrange(before.pageOrder)
+    expect(next.snapshot().pageOrder).toEqual(before.pageOrder)
+    next.restore(3, [{ id: 1, home: true, url: 'https://x.vn/', title: '' }], 1, 1)
+    const added = next.snapshot().tabs.at(-1)!
+    expect(added.activePageId).toBe(added.pages[0]!.id)
+    expect(new Set(next.snapshot().pageOrder).size).toBe(before.pageOrder.length + 1)
   })
 })

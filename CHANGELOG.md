@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.71.0 — 2026-12-29
+
+### Developer
+
+- `TabManager` lets several `TabEntry` share a `slot`; tab order lives in `strips` and is published as `TabsSnapshot.pageOrder`
+- New `openTabIn`, `showPage`, `closeInStrip`, `reopenInStrip`, `arrange`; `closed-pages.ts` keeps one list with the browser of each page; the startup session stores the tab order
+- Sidebar rows come from `openBrowsers`; `SwitchAccountDialog` and its setting are removed
+- MCP: `list_tabs` returns `browser_number`; `open_account_tab` accepts `in_browser_of`
+- E2E: `scripts/e2e/nhieu-tai-khoan-mot-trinh-duyet.mjs`; shared `mainWindow` helper
+
+### Commits
+
+#### Features
+
+- 03386ab feat(tabs): let one browser hold tabs of several accounts
+
 ## 0.70.0 — 2026-12-29
 
 ### Developer

@@ -118,6 +118,7 @@ function setup(answer: ApprovalResult = 'allowed') {
     goForward: vi.fn(),
     reload: vi.fn(),
     zoom: vi.fn(),
+    openIn: vi.fn((id: number) => void open.add(id)),
     switchAccount: vi.fn((from: number, to: number) => {
       open.delete(from)
       open.add(to)
@@ -222,6 +223,7 @@ function setup(answer: ApprovalResult = 'allowed') {
     tabs: {
       snapshot: () => ({
         activeId: m1.id,
+        pageOrder: [5],
         tabs: [...open].map((id) => ({
           id,
           blank: blankTypes.has(id) ? { typeId: blankTypes.get(id)!, proxyId: null } : null,
@@ -1095,6 +1097,28 @@ describe('MCP management tools', () => {
     const { run, a1, history } = setup()
     await run('update_account', { account_id: a1.id, notes: 'x' })
     expect(history.asAi).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens an account beside another one, only in a browser it may see', async () => {
+    const { run, repo, a1, a2, tabCalls, deps } = setup()
+    repo.setAccountMcp(a2.id, true)
+    deps.tabs.close(a2.id)
+    const beside = { account_id: a2.id, in_browser_of: a1.id }
+    const r = await run('open_account_tab', { ...beside, background: true })
+    expect(tabCalls.openIn).toHaveBeenCalledExactlyOnceWith(a2.id, a1.id, true)
+    expect(r.json()).toMatchObject({ opened: a2.id, loaded: true })
+    repo.setAccountMcp(a1.id, false)
+    expect((await run('open_account_tab', beside)).res.isError).toBe(true)
+    expect(tabCalls.openIn).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not open beside an account where the user stopped AI', async () => {
+    const { run, repo, a1, a2, tabCalls, activity } = setup()
+    repo.setAccountMcp(a2.id, true)
+    activity.stop([a1.id])
+    const r = await run('open_account_tab', { account_id: a2.id, in_browser_of: a1.id })
+    expect(r.res.isError).toBe(true)
+    expect(tabCalls.openIn).not.toHaveBeenCalled()
   })
 
   it('switch the account of an open browser', async () => {

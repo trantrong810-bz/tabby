@@ -81,6 +81,10 @@ export interface AccountsScreenProps {
   memoryFor: (id: number) => number | null
   /** App mở tab và đóng màn. */
   onOpenAccount: (account: Account) => void
+  /** Đưa tài khoản vào trình duyệt đang xem; không có khi chưa xem trình duyệt nào. */
+  onOpenHere?: (account: Account) => void
+  /** Tài khoản đã ở trong trình duyệt đang xem. */
+  isHere?: (accountId: number) => boolean
   /** App mở hộp sửa một tài khoản. */
   onEditAccount: (account: Account) => void
   /** Xóa (chuyển vào Thùng rác, không hỏi lại); App hiện thanh "Hoàn tác". */
@@ -137,6 +141,8 @@ export function AccountsScreen({
   statusFor,
   memoryFor,
   onOpenAccount,
+  onOpenHere,
+  isHere,
   onEditAccount,
   onTrashAccounts,
   onAddAccount,
@@ -886,6 +892,7 @@ export function AccountsScreen({
         menuItems={(list) =>
           accountMenuItems(t, list, (id) => statusFor(id) !== null, {
             onOpen: onOpenAccount,
+            onOpenHere: list[0] && isHere?.(list[0].id) ? undefined : onOpenHere,
             onTurnOn: turnOn,
             onEdit: edit,
             onCloseTab: closeTabs,

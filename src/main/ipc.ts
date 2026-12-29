@@ -116,6 +116,7 @@ import { isZoomAction } from './zoom'
 export type TabController = Pick<
   TabManager,
   | 'switchAccount'
+  | 'openIn'
   | 'show'
   | 'snapshot'
   | 'open'
@@ -129,8 +130,8 @@ export type TabController = Pick<
   | 'goForward'
   | 'reload'
   | 'openHomePage'
-  | 'activatePage'
-  | 'closePage'
+  | 'showPage'
+  | 'closeInStrip'
   | 'runPageShortcut'
   | 'zoom'
   | 'setArea'
@@ -661,6 +662,9 @@ export function registerIpc(
   handle(IPC.tabsSwitchAccount, (fromId, toId) =>
     tabs.switchAccount(validateBrowserId(fromId, 'fromId'), validateId(toId, 'toId')),
   )
+  handle(IPC.tabsOpenIn, (id, browserId) =>
+    tabs.openIn(validateId(id), validateBrowserId(browserId, 'browserId')),
+  )
   handle(IPC.tabsOpenBlank, (typeId) => blanks.open(validateId(typeId, 'typeId')))
   handle(IPC.tabsCheckSave, (browserId, pageId, target) =>
     blanks.check(
@@ -702,11 +706,12 @@ export function registerIpc(
     tabs.openHomePage(validateBrowserId(id))
   })
   handle(IPC.tabsActivatePage, (id, pageId) =>
-    tabs.activatePage(validateBrowserId(id), validateId(pageId)),
+    tabs.showPage(validateBrowserId(id), validateId(pageId)),
   )
-  handle(IPC.tabsClosePage, (id, pageId) =>
-    tabs.closePage(validateBrowserId(id), validateId(pageId)),
-  )
+  handle(IPC.tabsClosePage, (id, pageId) => {
+    if (!tabs.closeInStrip(validateBrowserId(id), validateId(pageId)))
+      throw new Error('the home page of an account cannot be closed')
+  })
   handle(IPC.tabsPageShortcut, (id, action) => {
     const shortcut = PAGE_SHORTCUTS.find((name) => name === action)
     if (!shortcut) throw new ValidationError('action', 'is not a page shortcut')

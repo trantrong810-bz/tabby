@@ -78,7 +78,7 @@ async function openAddForm(user: ReturnType<typeof userEvent.setup>) {
 describe('account forms', () => {
   beforeEach(() => {
     window.api = createMockApi({
-      listTabs: vi.fn().mockResolvedValue({ tabs: [makeTab(10)], activeId: null }),
+      listTabs: vi.fn().mockResolvedValue({ tabs: [makeTab(10)], activeId: null, pageOrder: [] }),
       listAccountTypes: vi.fn().mockResolvedValue([fb]),
       listAccounts: vi.fn().mockResolvedValue([acc(10, 'Tài khoản 1'), acc(11, 'Tài khoản 2')]),
       searchAccounts: vi.fn().mockResolvedValue([]),

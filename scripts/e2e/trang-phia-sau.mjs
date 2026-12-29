@@ -125,7 +125,7 @@ const near = (color, want) => color?.every((c, i) => Math.abs(c - want[i]) < 24)
 const toolbar = page.locator('.toolbar')
 const covers = {
   'tai-khoan': () => page.locator('.picker-button').first().click(),
-  proxy: () => page.getByRole('button', { name: /^Proxy của trình duyệt này/ }).click(),
+  proxy: () => page.getByRole('button', { name: /^Proxy của tab này/ }).click(),
   cookie: () => toolbar.getByRole('button', { name: /cookie/i }).click(),
   'dang-nhap': () => page.locator('.credential-button').click(),
   'tim-nhanh': () => page.locator('.sidebar').getByText('Tìm nhanh').click(),

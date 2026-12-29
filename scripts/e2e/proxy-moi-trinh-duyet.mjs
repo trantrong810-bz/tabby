@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync } from 'node:fs'
 import { createServer, request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { SANDBOX_ARGS, electronPath, passVault } from './helpers.mjs'
+import { SANDBOX_ARGS, electronPath, passVault, mainWindow } from './helpers.mjs'
 
 const repo = resolve(import.meta.dirname, '../..')
 const userData = mkdtempSync(join(tmpdir(), 'tabby-proxy-trong-'))
@@ -23,7 +23,8 @@ const check = (name, ok, detail = '') => {
 let direct = 0
 const site = createServer((req, res) => {
   const via = req.headers['x-via-proxy']
-  if (!via) direct++
+  // `/khong-proxy` là trang của tài khoản không đặt proxy: đi thẳng là đúng.
+  if (!via && req.url !== '/khong-proxy') direct++
   if (req.url.startsWith('/login'))
     res.setHeader('Set-Cookie', 'uid=an; Max-Age=86400; Path=/; HttpOnly')
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
@@ -67,7 +68,7 @@ const start = async () => {
     args: [repo, `--user-data-dir=${userData}`, '--disable-gpu', ...SANDBOX_ARGS],
     env,
   })
-  page = await app.firstWindow()
+  page = await mainWindow(app)
   page.setDefaultTimeout(8000)
 }
 const size = async (w, h) => {
@@ -103,7 +104,7 @@ const go = async (id, url) => {
   })
 }
 const row = (text) => page.locator('.account-item', { hasText: text })
-const proxyButton = () => page.getByRole('button', { name: /^Proxy của trình duyệt này/ })
+const proxyButton = () => page.getByRole('button', { name: /^Proxy của tab này/ })
 const pick = async (name) => {
   await proxyButton().click()
   await page.getByRole('option', { name }).click()
@@ -163,7 +164,7 @@ check('the other browser keeps its own way', (await tab(ids.a)).title === 'đi t
 await shot('trong-proxy')
 
 // 3. Hộp Cookie của trình duyệt "Trống".
-await page.getByRole('button', { name: 'Cookie của trình duyệt này' }).click()
+await page.getByRole('button', { name: 'Cookie của tab này' }).click()
 const cookies = page.getByRole('dialog', { name: 'Cookie: Trống' })
 await cookies.getByText('uid', { exact: true }).waitFor()
 check('the cookie dialog lists its cookies', true)
@@ -190,6 +191,9 @@ check('right click › Sửa opens the full dialog', await page.getByRole('dialo
 await page.keyboard.press('Escape')
 
 // 5. Tắt app rồi mở lại: vẫn proxy đó, lần tải đầu không lộ IP thật.
+// Tài khoản không đặt proxy cũng được mở lại (tiếp tục như lần trước), nên cho nó địa chỉ riêng.
+await go(ids.a, `${HOME}khong-proxy`)
+await page.waitForTimeout(1500)
 await app.close()
 direct = 0
 await start()

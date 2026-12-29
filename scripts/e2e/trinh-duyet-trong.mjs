@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { SANDBOX_ARGS, electronPath, passVault } from './helpers.mjs'
+import { SANDBOX_ARGS, electronPath, passVault, mainWindow } from './helpers.mjs'
 
 const repo = resolve(import.meta.dirname, '../..')
 const userData = mkdtempSync(join(tmpdir(), 'tabby-trong-'))
@@ -46,7 +46,7 @@ const start = async () => {
     args: [repo, `--user-data-dir=${userData}`, '--disable-gpu', ...SANDBOX_ARGS],
     env,
   })
-  page = await app.firstWindow()
+  page = await mainWindow(app)
   page.setDefaultTimeout(8000)
 }
 const shot = async (name) => {
@@ -142,7 +142,7 @@ const closeRow = async () => {
   await page.getByRole('menuitem', { name: 'Đóng' }).click()
 }
 await closeRow()
-const ask = page.getByRole('dialog', { name: 'Đóng trình duyệt khi chưa lưu tài khoản?' })
+const ask = page.getByRole('dialog', { name: 'Đóng khi chưa lưu tài khoản?' })
 await ask.waitFor()
 check('asks and names only the unsaved tab', (await ask.locator('li').count()) === 1)
 await shot('hoi-dong')
@@ -202,14 +202,22 @@ await until(async () => (await blankTab()).status === 'active' && !(await blankT
 await go(again.id, `${WORK}xem`)
 check('and signed in', (await blankTab()).title === '[uid=binh]', (await blankTab()).title)
 
-// Chọn tài khoản đã lưu ngay trong trình duyệt này: hỏi vì tab trang chủ chưa lưu, rồi thành tài khoản.
-await page.getByRole('button', { name: 'Chọn tài khoản cho trình duyệt này' }).click()
+// Chọn tài khoản đã lưu ngay trong trình duyệt này: tới đúng tab đã lưu, không đóng gì.
+// Đóng "Trống" rồi mở tài khoản: đăng nhập mới nhất đã theo sang.
+await page.getByRole('button', { name: 'Chọn tài khoản cho tab này' }).click()
 await shot('o-chon')
 await page.locator('.picker-option', { hasText: `#${second}` }).click()
-await page.getByRole('button', { name: 'Đổi, không lưu' }).click()
+check(
+  'picking its saved account goes to that tab',
+  Boolean(await until(async () => (await blankTab())?.activePageId === shopPage)),
+)
+await closeRow()
+await page.getByRole('button', { name: 'Đóng, không lưu' }).click()
+await until(async () => (await tabs()).tabs.length === 0)
+await page.evaluate((id) => window.api.openTab(id), second)
 await until(async () => (await tabs()).tabs.some((t) => t.id === second && !t.loading))
 const now = (await tabs()).tabs
-check('becomes the account, same number', now.length === 1 && now[0].slot === 1)
+check('the account opens by itself, at the free number', now.length === 1 && now[0].slot === 1)
 check('signed in with the latest cookies', now[0].title === '[uid=chi2]', now[0].title)
 const uids = (await page.evaluate(() => window.api.listAccounts())).map((a) => `acc-${a.uid}`)
 check(

@@ -35,6 +35,15 @@ describe('browserMenuItems', () => {
     expect(h.onSetAlwaysOn).toHaveBeenCalledWith([a], true)
   })
 
+  it('can put one account in the browser being viewed', () => {
+    const h = { ...setup(), onOpenHere: vi.fn() }
+    const item = browserMenuItems(t, [a], h)[2]!
+    expect(item.label).toBe('Mở trong trình duyệt đang xem')
+    item.onSelect()
+    expect(h.onOpenHere).toHaveBeenCalledWith(a)
+    expect(browserMenuItems(t, [a, b], h).map((i) => i.label)).not.toContain(item.label)
+  })
+
   it('turns always-on off when it is on', () => {
     const h = setup()
     const item = browserMenuItems(t, [b], h).at(-1)!
@@ -48,7 +57,7 @@ describe('browserMenuItems', () => {
     const items = browserMenuItems(t, [a, b], h)
     expect(items.map((i) => i.label)).toEqual([
       'Tới quản lý tài khoản',
-      'Đóng 2 trình duyệt',
+      'Đóng 2 tài khoản',
       'Bật luôn chạy',
     ])
     for (const item of items) item.onSelect()

@@ -188,7 +188,7 @@ const PAGE_TOOLS: ToolDef[] = [
   {
     name: 'close_page',
     description:
-      'Close one page of an open tab. The home page cannot be closed: use close_tab. Undo with reopen_closed_page.',
+      'Close one page of an open tab. The home page cannot be closed: use close_tab, which closes only this account. Undo with reopen_closed_page.',
     input: { account_id: browserId, page_id: id },
     run: (a, d) => {
       openTab(d, a.account_id as number, doing('navigate'))
@@ -350,7 +350,7 @@ const BROWSER_TOOLS: ToolDef[] = [
   {
     name: 'switch_browser_account',
     description:
-      'Replace the account shown in an open browser: closes its tab and opens to_account_id in its place. The old account stays signed in; a blank browser is erased.',
+      'Change the account of the active page of an open tab: closes only that page and opens to_account_id at its home page in the same place. Other pages stay, and the old account stays signed in; a blank browser is erased when that was its only page. If to_account_id is already open, only switches to it.',
     input: { account_id: browserId, to_account_id: id, wait },
     run: (a, d) => {
       openTab(d, a.account_id as number)

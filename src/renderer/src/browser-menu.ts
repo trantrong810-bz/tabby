@@ -6,12 +6,14 @@ export interface BrowserMenuHandlers {
   /** Mở màn Quản lý tài khoản, chọn sẵn các tài khoản này. */
   onManage: (accounts: Account[]) => void
   onOpen: (account: Account) => void
+  /** Đưa tài khoản vào trình duyệt đang xem; không có khi nó đã ở đó hoặc chưa xem trình duyệt nào. */
+  onOpenHere?: (account: Account) => void
   onClose: (accounts: Account[]) => void
   onSetAlwaysOn: (accounts: Account[], alwaysOn: boolean) => void
 }
 
 /**
- * Menu chuột phải của trình duyệt ở thanh bên. Chủ dự án chốt 2026-12-23: chỉ bốn mục này; sửa và xóa
+ * Menu chuột phải của trình duyệt ở thanh bên. Chủ dự án chốt 2026-12-23: chỉ bốn mục này (2026-12-29 thêm "Mở trong trình duyệt đang xem"); sửa và xóa
  * tài khoản làm ở màn Quản lý tài khoản. Đang chọn nhiều thì tác dụng lên cả nhóm.
  */
 export function browserMenuItems(
@@ -22,6 +24,7 @@ export function browserMenuItems(
   const first = accounts[0]
   if (!first) return []
   const single = accounts.length === 1
+  const { onOpenHere } = handlers
   const allAlwaysOn = accounts.every((account) => account.alwaysOn)
   const items: MenuEntry[] = [
     {
@@ -34,6 +37,7 @@ export function browserMenuItems(
       label: t('accounts.goTo'),
       onSelect: () => handlers.onOpen(first),
     })
+    if (onOpenHere) items.push({ label: t('accounts.openHere'), onSelect: () => onOpenHere(first) })
   }
   items.push({
     label: single

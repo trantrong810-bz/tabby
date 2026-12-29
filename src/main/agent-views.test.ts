@@ -93,6 +93,7 @@ describe('what an AI agent sees', () => {
     expect(agentTab(tab, null, () => true)).toStrictEqual({
       account_id: 7,
       browser: 'account',
+      browser_number: 1,
       status: 'running',
       url: 'https://b/',
       title: 'B',
