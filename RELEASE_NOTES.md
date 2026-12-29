@@ -1,5 +1,14 @@
 # Ghi chú phát hành
 
+## 0.69.0 — 2026-12-29
+
+- Lưu được tài khoản từ bất cứ tab nào của bất cứ trình duyệt nào. Đang xem Facebook trong trình duyệt của Muse, chỉ cần bấm "Lưu tài khoản Facebook"; lưu xong bạn vẫn ở đúng trang đang xem
+- Tabby tự nhận ra trang thuộc loại tài khoản nào; nhiều loại dùng chung một trang thì hỏi bạn chọn
+- Chưa đăng nhập thì Tabby báo và không lưu. Tài khoản Facebook đã có trong Tabby thì hỏi cập nhật tài khoản cũ hay lưu thành mới
+- Khi trùng loại với tài khoản hoặc tab khác của trình duyệt, trang vừa lưu mở lại ở một trình duyệt riêng mới; Tabby báo trước vì có trang sẽ bắt đăng nhập lại
+- Ô tài khoản cạnh thanh địa chỉ đổi theo tab đang xem, nên luôn biết tab đó là tài khoản nào
+- Tên loại tài khoản ở thông báo, Thùng rác, Tìm nhanh và các hộp hỏi đều có icon đứng trước
+
 ## 0.68.0 — 2026-12-27
 
 - Bấm X thì Tabby thu xuống khay hệ thống (góc phải thanh tác vụ), các tài khoản vẫn chạy và nhận tin nhắn. Muốn thoát hẳn, bấm chuột phải vào icon Tabby ở khay rồi chọn Thoát.
