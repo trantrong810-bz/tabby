@@ -52,6 +52,10 @@ export function makeTab(id: number, patch: Partial<TabState> = {}): TabState {
   return {
     id,
     blank: null,
+    pageSaves: {
+      1:
+        id > 0 ? { kind: 'account', accountId: id } : { kind: 'unsaved', typeIds: [1], own: false },
+    },
     slot: 1,
     status: 'running',
     url,

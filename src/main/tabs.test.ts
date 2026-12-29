@@ -89,7 +89,7 @@ function setup() {
     onFavicon,
     onVisit,
     onTitle,
-    blankState: () => ({ typeId: 1, saved: {}, proxyId: null }),
+    blankState: () => ({ typeId: 1, proxyId: null }),
     savedIn: (id) => saved[id] ?? null,
     onOpened,
     onClosed,
@@ -243,6 +243,7 @@ describe('TabManager', () => {
           activePageId: expect.any(Number) as number,
           slot: 1,
           blank: null,
+          pageSaves: {},
           zoom: 1,
         },
       ],
@@ -901,10 +902,7 @@ describe('TabManager with empty browsers', () => {
     const { tabs, onOpened, onClosed } = setup()
     tabs.open(1)
     tabs.open(-1)
-    expect(tabs.snapshot().tabs.map((t) => t.blank)).toEqual([
-      null,
-      { typeId: 1, saved: {}, proxyId: null },
-    ])
+    expect(tabs.snapshot().tabs.map((t) => t.blank)).toEqual([null, { typeId: 1, proxyId: null }])
     expect(onOpened.mock.calls).toEqual([[1], [-1]])
     tabs.activate(1)
     tabs.unload(-1)
@@ -912,6 +910,45 @@ describe('TabManager with empty browsers', () => {
     tabs.switchAccount(-1, 3)
     tabs.close(1)
     expect(onClosed.mock.calls).toEqual([[-1], [1]])
+  })
+
+  it('moves a saved page to a new browser of the account, at the same address', () => {
+    const { tabs, views } = setup()
+    tabs.open(1)
+    const pageId = tabs.openPage(1, 'https://www.facebook.com/shop')
+    const kept = tabs.openPage(1, 'https://mail.test/', true)
+    const others = tabs.snapshot().tabs[0]!.pages.filter((p) => p.id !== pageId)
+    tabs.moveToAccount(1, pageId, 3, 'https://www.facebook.com/shop')
+    const { tabs: open, activeId } = tabs.snapshot()
+    expect(activeId).toBe(3)
+    const moved = open.find((t) => t.id === 3)!
+    expect(moved.pages.map((p) => p.home)).toEqual([true])
+    expect(views.at(-1)!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/shop')
+    // Các tab khác của trình duyệt cũ còn nguyên.
+    expect(open.find((t) => t.id === 1)!.pages).toEqual(others)
+    expect(others.map((p) => p.id)).toContain(kept)
+    expect(() => tabs.moveToAccount(1, kept, 3, 'https://mail.test/')).toThrow(/already open/)
+    expect(() => tabs.moveToAccount(1, kept, 2, 'file:///x')).toThrow()
+  })
+
+  it('sends the main page back to its home when it was the one moved', () => {
+    const { tabs, views } = setup()
+    tabs.open(-1)
+    const home = tabs.snapshot().tabs[0]!.pages[0]!.id
+    tabs.moveToAccount(-1, home, 3, 'https://www.facebook.com/shop')
+    expect(views[0]!.webContents.loadURL).toHaveBeenLastCalledWith('https://www.facebook.com/')
+    expect(tabs.snapshot().tabs.find((t) => t.id === -1)!.pages).toHaveLength(1)
+    expect(tabs.snapshot().activeId).toBe(3)
+  })
+
+  it('does not take the screen when the user is looking at something else', () => {
+    const { tabs } = setup()
+    tabs.open(1)
+    const pageId = tabs.openPage(1, 'https://www.facebook.com/shop')
+    tabs.open(2)
+    tabs.moveToAccount(1, pageId, 3, 'https://www.facebook.com/shop')
+    expect(tabs.snapshot().activeId).toBe(2)
+    expect(tabs.has(3)).toBe(true)
   })
 
   it('goes to the tab an account was saved from instead of opening it again', () => {

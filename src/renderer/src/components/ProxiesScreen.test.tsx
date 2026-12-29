@@ -104,7 +104,7 @@ describe('ProxiesScreen', () => {
 
   it('names the empty browsers using a proxy before deleting it', async () => {
     const blank = (id: number, slot: number, proxyId: number | null) =>
-      makeTab(id, { slot, blank: { typeId: 1, saved: {}, proxyId } })
+      makeTab(id, { slot, blank: { typeId: 1, proxyId } })
     const { user } = await setup({ blanks: [blank(-1, 4, 2), blank(-2, 5, null)] })
     await user.click(screen.getByText('JP-01'))
     await user.keyboard('{Delete}')

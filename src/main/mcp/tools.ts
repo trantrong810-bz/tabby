@@ -376,15 +376,16 @@ const CORE_TOOLS: ToolDef[] = [
   {
     name: 'list_tabs',
     description:
-      'List open browsers of visible accounts, and blank browsers (negative account_id, not saved as an account yet). Each has its pages (tabs inside the browser), a status (active, running, sleeping, or unloaded = closed to save memory) and load_error when the active page failed to load. stopped_by_user: the user stopped AI in that tab, so every command to it is refused.',
+      'List open browsers of visible accounts, and blank browsers (negative account_id, not saved as an account yet). saved_accounts: pages whose login was saved as another account with save_browser_account. Each has its pages (tabs inside the browser), a status (active, running, sleeping, or unloaded = closed to save memory) and load_error when the active page failed to load. stopped_by_user: the user stopped AI in that tab, so every command to it is refused.',
     input: {},
     run: (_a, d) => {
       const { activeId } = d.tabs.snapshot()
       const tabs = visibleTabs(d)
+      const accounts = new Set(visibleScope(d.repo).accounts.map((x) => x.id))
       return {
         active_account_id: tabs.some((t) => t.id === activeId) ? activeId : null,
         tabs: tabs.map((t) => ({
-          ...agentTab(t, d.tabs.loadError(t.id)?.reason ?? null),
+          ...agentTab(t, d.tabs.loadError(t.id)?.reason ?? null, (x) => accounts.has(x)),
           ...(d.activity.isStopped(t.id) ? { stopped_by_user: true } : {}),
         })),
       }

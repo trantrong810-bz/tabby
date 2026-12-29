@@ -29,6 +29,8 @@ import {
   validateAddressText,
   validateQuery,
   validateRect,
+  validateSaveAnswers,
+  validateSaveTarget,
   validateAuditLimit,
   validateAiNotes,
   validateBoolean,
@@ -50,19 +52,23 @@ import {
   ValidationError,
 } from '../shared/validation'
 import type {
-  AiActivitySnapshot,
-  AiOverlayPart,
   Account,
   AccountColumnKey,
   AccountSecretsPatch,
   AddressSuggestions,
+  AiActivitySnapshot,
+  AiOverlayPart,
+  AppBehavior,
+  AppBehaviorPatch,
   CookieExportFormat,
   CookieImportResult,
   CookieKey,
   CookieRecord,
+  SaveAnswers,
+  SaveCheck,
+  SaveResult,
+  SaveTarget,
   TabLifecycleSettings,
-  AppBehavior,
-  AppBehaviorPatch,
 } from '../shared/types'
 import type { ActivityPage, ActivityQuery } from '../shared/activity'
 import type { AlertKind, AlertsPage } from '../shared/alerts'
@@ -134,7 +140,14 @@ export type TabController = Pick<
 /** Trình duyệt "Trống" (main/blank-browsers.ts). */
 export interface BlankController {
   open(typeId: number): number
-  save(browserId: number, pageId: number, typeId: number): Promise<number>
+  /** Lưu trang của trình duyệt bất kỳ thành tài khoản (main/save-account.ts). */
+  check(browserId: number, pageId: number, target: SaveTarget): Promise<SaveCheck>
+  save(
+    browserId: number,
+    pageId: number,
+    target: SaveTarget,
+    answers: SaveAnswers,
+  ): Promise<SaveResult>
   /** Ném NotFoundError nếu không có trình duyệt hoặc proxy đó. */
   setProxy(browserId: number, proxyId: number | null): Promise<void>
 }
@@ -649,12 +662,26 @@ export function registerIpc(
     tabs.switchAccount(validateBrowserId(fromId, 'fromId'), validateId(toId, 'toId')),
   )
   handle(IPC.tabsOpenBlank, (typeId) => blanks.open(validateId(typeId, 'typeId')))
-  handle(IPC.tabsSaveAccount, (browserId, pageId, typeId) =>
-    blanks.save(
+  handle(IPC.tabsCheckSave, (browserId, pageId, target) =>
+    blanks.check(
       validateBrowserId(browserId, 'browserId'),
       validateId(pageId, 'pageId'),
-      validateId(typeId, 'typeId'),
+      validateSaveTarget(target),
     ),
+  )
+  handle(IPC.tabsSaveAccount, (browserId, pageId, target, answers) =>
+    blanks
+      .save(
+        validateBrowserId(browserId, 'browserId'),
+        validateId(pageId, 'pageId'),
+        validateSaveTarget(target),
+        validateSaveAnswers(answers),
+      )
+      .then((result) => {
+        // Nút Lưu vừa mất: đưa con trỏ về trang đang xem.
+        pageKeys.focusPage()
+        return result
+      }),
   )
   handle(IPC.tabsSetBlankProxy, (browserId, proxyId) =>
     blanks.setProxy(

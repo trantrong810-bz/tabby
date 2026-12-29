@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActivityItem } from '../../shared/activity'
 import type { AlertItem } from '../../shared/alerts'
@@ -20,6 +20,8 @@ import type {
 import { AccountForm } from './components/AccountForm'
 import { AccountPicker } from './components/AccountPicker'
 import { SaveAccount } from './components/SaveAccount'
+import { TypesContext } from './components/TypeName'
+import { TYPE_SLOT, TypeText } from './components/TypeText'
 import { UnsavedTabsDialog } from './components/UnsavedTabsDialog'
 import { SwitchAccountDialog } from './components/SwitchAccountDialog'
 import { AccountTypesDialog } from './components/AccountTypesDialog'
@@ -204,6 +206,12 @@ function UnlockedApp({
   const activeAccount = activeTab
     ? (accounts.find((account) => account.id === activeTab.id) ?? null)
     : null
+  // Trang đang xem có thể đã lưu thành tài khoản khác với tài khoản của trình duyệt.
+  const activeSave = activeTab?.pageSaves[activeTab.activePageId]
+  const pageAccount =
+    activeSave?.kind === 'account'
+      ? (accounts.find((account) => account.id === activeSave.accountId) ?? null)
+      : activeAccount
   const labelFor = (accountId: number): string =>
     accountDisplayName(
       accounts.find((account) => account.id === accountId) ?? {
@@ -223,10 +231,12 @@ function UnlockedApp({
   const [undo, setUndo] = useState<{
     id: number
     message: string
+    /** Câu có icon loại, hiện thay cho `message`. */
+    content?: ReactNode
     restore: () => Promise<unknown>
   } | null>(null)
-  const showUndo = (message: string, restore: () => Promise<unknown>): void =>
-    setUndo((prev) => ({ id: (prev?.id ?? 0) + 1, message, restore }))
+  const showUndo = (message: string, restore: () => Promise<unknown>, content?: ReactNode): void =>
+    setUndo((prev) => ({ id: (prev?.id ?? 0) + 1, message, content, restore }))
   const trashAccounts = async (list: Account[]): Promise<void> => {
     if (list.length === 0) return
     const ids = list.map((a) => a.id)
@@ -246,16 +256,21 @@ function UnlockedApp({
   const trashType = async (type: AccountType): Promise<void> => {
     await window.api.removeAccountType(type.id)
     void reload()
-    showUndo(t('undo.type', { name: type.name }), async () => {
-      await window.api.restoreAccountType(type.id)
-      await reload()
-    })
+    showUndo(
+      t('undo.type', { name: type.name }),
+      async () => {
+        await window.api.restoreAccountType(type.id)
+        await reload()
+      },
+      <TypeText text={t('undo.type', { name: TYPE_SLOT })} type={type} />,
+    )
   }
 
   const undoBar = undo && (
     <UndoBar
       key={undo.id}
       message={undo.message}
+      content={undo.content}
       onUndo={undo.restore}
       onDismiss={() => setUndo(null)}
     />
@@ -475,7 +490,7 @@ function UnlockedApp({
   }
   const blanks = useMemo(() => snapshot.tabs.filter((tab) => tab.blank), [snapshot.tabs])
   const unsavedPages = (tab: TabState): PageState[] =>
-    tab.blank ? tab.pages.filter((page) => tab.blank!.saved[page.id] == null) : []
+    tab.blank ? tab.pages.filter((page) => tab.pageSaves[page.id]?.kind !== 'account') : []
   const leavingTab = leaving ? snapshot.tabs.find((tab) => tab.id === leaving.from) : undefined
   const leavingPages = leavingTab ? unsavedPages(leavingTab) : []
   const closeBrowser = (id: number): void => {
@@ -486,7 +501,11 @@ function UnlockedApp({
     // Đang mở, hoặc được lưu từ trình duyệt "Trống" khác: main chỉ chuyển sang đó, không đóng gì.
     const elsewhere =
       slotFor(to.id) !== null ||
-      blanks.some((b) => b.id !== tab.id && Object.values(b.blank!.saved).includes(to.id))
+      snapshot.tabs.some(
+        (b) =>
+          b.id !== tab.id &&
+          Object.values(b.pageSaves).some((s) => s.kind === 'account' && s.accountId === to.id),
+      )
     if (elsewhere) switchAccount(tab.id, to)
     else if (unsavedPages(tab).length > 0) setLeaving({ from: tab.id, to })
     else if (subTabs(tab) > 0 && loadSwitchWarning(window.localStorage))
@@ -587,467 +606,475 @@ function UnlockedApp({
   }, [findOpen])
 
   return (
-    <div className="app">
-      <ActivityBar
-        active={activeFeature}
-        activeDownloads={activeDownloads}
-        showLock={vault.pinEnabled}
-        unseenNotifications={notificationsOpen ? 0 : unseenNotifications}
-        onSelect={selectFeature}
-      />
-      <aside className="sidebar theme-sidebar">
-        <Sidebar
-          types={types}
-          accounts={accounts}
-          selectedAccountId={snapshot.activeId}
-          slotFor={slotFor}
-          tabStatusFor={tabStatusFor}
-          aiFor={(browserId) => aiById.get(browserId) ?? null}
-          onCloseBrowsers={(list) => {
-            for (const a of list) void window.api.closeTab(a.id)
-          }}
-          onManageAccounts={(list) => manageAccounts(list.map((a) => a.id))}
-          onSetAlwaysOn={(list, alwaysOn) => {
-            void window.api
-              .updateAccounts(
-                list.map((a) => a.id),
-                { alwaysOn },
-              )
-              .then(() => reload())
-              .catch(() => undefined)
-          }}
-          onSelectAccount={(account) => {
-            // = "Bật" + "Đi tới": mở và chuyển sang; rời màn Quản lý tài khoản/proxy nếu đang mở.
-            closeScreens()
-            void window.api.openTab(account.id)
-          }}
-          blanks={blanks}
-          onOpenBlank={(type) => {
-            closeScreens()
-            void window.api.openBlankBrowser(type.id).catch(() => undefined)
-          }}
-          onSelectBlank={(tab) => {
-            closeScreens()
-            void window.api.activateTab(tab.id)
-          }}
-          onCloseBlank={(tab) => {
-            if (unsavedPages(tab).length > 0) setLeaving({ from: tab.id, to: null })
-            else closeBrowser(tab.id)
-          }}
-          filter={filter}
-          onFilterChange={setFilter}
-          selectedIds={pickedSet}
-          onSelectionChange={setPicked}
-          onMatchingChange={setMatching}
-        >
-          <button
-            type="button"
-            className="btn palette-trigger"
-            aria-keyshortcuts="Control+K"
-            onClick={() => setPaletteOpen(true)}
-          >
-            <SearchIcon />
-            <span className="palette-trigger-label">{t('palette.trigger')}</span>
-            <kbd className="kbd">Ctrl K</kbd>
-          </button>
-        </Sidebar>
-        {pickedIds.length > 0 && (
-          <div className="selection-bar" role="region" aria-label={t('selection.label')}>
-            <span className="selection-bar-count" role="status">
-              {t('selection.count', { count: pickedIds.length })}
-            </span>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                for (const id of pickedIds) void window.api.closeTab(id)
-              }}
-            >
-              {t('sidebar.menu.close')}
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setPicked(new Set())}>
-              {t('selection.clear')}
-            </button>
-          </div>
-        )}
-        {!typesOpen && undoBar}
-        <div className="sidebar-footer">
-          <span className="sidebar-ram">
-            {metricsSample
-              ? t('sidebar.ram', { value: formatMemory(metricsSample.appMemoryKB, i18n.language) })
-              : ''}
-          </span>
-        </div>
-      </aside>
-      <main className="main">
-        {accountsScreen ? (
-          <AccountsScreen
-            key={`${accountsScreen.typeId ?? 'first'}:${accountsScreen.proxyId ?? ''}:${accountsScreen.search?.n ?? ''}`}
+    <TypesContext.Provider value={types}>
+      <div className="app">
+        <ActivityBar
+          active={activeFeature}
+          activeDownloads={activeDownloads}
+          showLock={vault.pinEnabled}
+          unseenNotifications={notificationsOpen ? 0 : unseenNotifications}
+          onSelect={selectFeature}
+        />
+        <aside className="sidebar theme-sidebar">
+          <Sidebar
             types={types}
             accounts={accounts}
-            proxies={proxies}
-            initialTypeId={accountsScreen.typeId}
-            initialProxyId={accountsScreen.proxyId ?? null}
-            initialSearch={accountsScreen.search ?? null}
-            onOpenProxy={openProxyScreen}
-            onHistory={(account) => showNotifications(account.id)}
-            statusFor={tabStatusFor}
-            memoryFor={memoryFor}
-            onOpenAccount={(account) => {
-              setAccountsScreen(null)
+            selectedAccountId={snapshot.activeId}
+            slotFor={slotFor}
+            tabStatusFor={tabStatusFor}
+            aiFor={(browserId) => aiById.get(browserId) ?? null}
+            onCloseBrowsers={(list) => {
+              for (const a of list) void window.api.closeTab(a.id)
+            }}
+            onManageAccounts={(list) => manageAccounts(list.map((a) => a.id))}
+            onSetAlwaysOn={(list, alwaysOn) => {
+              void window.api
+                .updateAccounts(
+                  list.map((a) => a.id),
+                  { alwaysOn },
+                )
+                .then(() => reload())
+                .catch(() => undefined)
+            }}
+            onSelectAccount={(account) => {
+              // = "Bật" + "Đi tới": mở và chuyển sang; rời màn Quản lý tài khoản/proxy nếu đang mở.
+              closeScreens()
               void window.api.openTab(account.id)
             }}
-            onEditAccount={(account) => setModal({ kind: 'account', account })}
-            onTrashAccounts={trashAccounts}
-            onAddAccount={(typeId) => setModal({ kind: 'account', typeId: typeId ?? undefined })}
-            onManageTypes={() => setTypesOpen(true)}
-            onDataChanged={reload}
-            onClose={closeAccountsScreen}
-            pinEnabled={vault.pinEnabled}
-          />
-        ) : proxyScreen ? (
-          <ProxiesScreen
-            key={proxyScreen.n}
-            proxies={proxies}
-            accounts={accounts}
             blanks={blanks}
-            initialSelectId={proxyScreen.selectId}
-            pinEnabled={vault.pinEnabled}
-            onShowAccounts={(proxyId) => {
-              setProxyScreen(null)
-              setAccountsScreen({ typeId: null, proxyId })
+            onOpenBlank={(type) => {
+              closeScreens()
+              void window.api.openBlankBrowser(type.id).catch(() => undefined)
             }}
-            onAccountsChanged={() => {
-              void reload()
+            onSelectBlank={(tab) => {
+              closeScreens()
+              void window.api.activateTab(tab.id)
             }}
-            onClose={closeProxyScreen}
-          />
-        ) : notificationsScreen ? (
-          <NotificationsScreen
-            key={notificationsScreen.accountId ?? 'all'}
-            account={
-              notificationsScreen.accountId === null
-                ? null
-                : {
-                    id: notificationsScreen.accountId,
-                    name: accountShortName(
-                      accounts.find((a) => a.id === notificationsScreen.accountId) ?? {
-                        id: notificationsScreen.accountId,
-                        nickname: '',
-                        username: null,
-                      },
-                    ),
-                  }
-            }
-            onClearAccount={() => showNotifications(null)}
-            canOpen={(item) => activityDestination(item, notificationsHere) !== null}
+            onCloseBlank={(tab) => {
+              if (unsavedPages(tab).length > 0) setLeaving({ from: tab.id, to: null })
+              else closeBrowser(tab.id)
+            }}
+            filter={filter}
+            onFilterChange={setFilter}
+            selectedIds={pickedSet}
+            onSelectionChange={setPicked}
+            onMatchingChange={setMatching}
+          >
+            <button
+              type="button"
+              className="btn palette-trigger"
+              aria-keyshortcuts="Control+K"
+              onClick={() => setPaletteOpen(true)}
+            >
+              <SearchIcon />
+              <span className="palette-trigger-label">{t('palette.trigger')}</span>
+              <kbd className="kbd">Ctrl K</kbd>
+            </button>
+          </Sidebar>
+          {pickedIds.length > 0 && (
+            <div className="selection-bar" role="region" aria-label={t('selection.label')}>
+              <span className="selection-bar-count" role="status">
+                {t('selection.count', { count: pickedIds.length })}
+              </span>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  for (const id of pickedIds) void window.api.closeTab(id)
+                }}
+              >
+                {t('sidebar.menu.close')}
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => setPicked(new Set())}>
+                {t('selection.clear')}
+              </button>
+            </div>
+          )}
+          {!typesOpen && undoBar}
+          <div className="sidebar-footer">
+            <span className="sidebar-ram">
+              {metricsSample
+                ? t('sidebar.ram', {
+                    value: formatMemory(metricsSample.appMemoryKB, i18n.language),
+                  })
+                : ''}
+            </span>
+          </div>
+        </aside>
+        <main className="main">
+          {accountsScreen ? (
+            <AccountsScreen
+              key={`${accountsScreen.typeId ?? 'first'}:${accountsScreen.proxyId ?? ''}:${accountsScreen.search?.n ?? ''}`}
+              types={types}
+              accounts={accounts}
+              proxies={proxies}
+              initialTypeId={accountsScreen.typeId}
+              initialProxyId={accountsScreen.proxyId ?? null}
+              initialSearch={accountsScreen.search ?? null}
+              onOpenProxy={openProxyScreen}
+              onHistory={(account) => showNotifications(account.id)}
+              statusFor={tabStatusFor}
+              memoryFor={memoryFor}
+              onOpenAccount={(account) => {
+                setAccountsScreen(null)
+                void window.api.openTab(account.id)
+              }}
+              onEditAccount={(account) => setModal({ kind: 'account', account })}
+              onTrashAccounts={trashAccounts}
+              onAddAccount={(typeId) => setModal({ kind: 'account', typeId: typeId ?? undefined })}
+              onManageTypes={() => setTypesOpen(true)}
+              onDataChanged={reload}
+              onClose={closeAccountsScreen}
+              pinEnabled={vault.pinEnabled}
+            />
+          ) : proxyScreen ? (
+            <ProxiesScreen
+              key={proxyScreen.n}
+              proxies={proxies}
+              accounts={accounts}
+              blanks={blanks}
+              initialSelectId={proxyScreen.selectId}
+              pinEnabled={vault.pinEnabled}
+              onShowAccounts={(proxyId) => {
+                setProxyScreen(null)
+                setAccountsScreen({ typeId: null, proxyId })
+              }}
+              onAccountsChanged={() => {
+                void reload()
+              }}
+              onClose={closeProxyScreen}
+            />
+          ) : notificationsScreen ? (
+            <NotificationsScreen
+              key={notificationsScreen.accountId ?? 'all'}
+              account={
+                notificationsScreen.accountId === null
+                  ? null
+                  : {
+                      id: notificationsScreen.accountId,
+                      name: accountShortName(
+                        accounts.find((a) => a.id === notificationsScreen.accountId) ?? {
+                          id: notificationsScreen.accountId,
+                          nickname: '',
+                          username: null,
+                        },
+                      ),
+                    }
+              }
+              onClearAccount={() => showNotifications(null)}
+              canOpen={(item) => activityDestination(item, notificationsHere) !== null}
+              onOpen={openActivity}
+              onSetRead={setActivityRead}
+              onRemove={removeActivity}
+              onClose={closeScreens}
+            />
+          ) : snapshot.tabs.length === 0 ? (
+            <IntroScreen backgroundCount={0} />
+          ) : (
+            <>
+              {activeTab && (
+                <PageStrip
+                  tab={activeTab}
+                  ai={aiById.get(activeTab.id)}
+                  onActivate={(pageId) => {
+                    void window.api.activatePage(activeTab.id, pageId)
+                  }}
+                  onClose={(pageId) => {
+                    void window.api.closePage(activeTab.id, pageId)
+                  }}
+                  onNewPage={() => {
+                    void window.api.openHomePage(activeTab.id)
+                  }}
+                />
+              )}
+              {activeTab && (
+                <div className="toolbar">
+                  <AddressBar
+                    tab={activeTab}
+                    readOnly={
+                      activeTab.pages.find((p) => p.id === activeTab.activePageId)?.home ?? false
+                    }
+                    accountPicker={
+                      (pageAccount || activeTab.blank) && (
+                        <AccountPicker
+                          types={types}
+                          accounts={accounts}
+                          current={pageAccount}
+                          slotFor={slotFor}
+                          onPick={(account) => pickAccount(activeTab, account)}
+                          onPopupChange={setPickerPopup}
+                        />
+                      )
+                    }
+                    onBack={() => {
+                      void window.api.goBack(activeTab.id)
+                    }}
+                    onForward={() => {
+                      void window.api.goForward(activeTab.id)
+                    }}
+                    onReload={() => {
+                      void window.api.reload(activeTab.id)
+                    }}
+                    onNavigate={(url) => {
+                      void window.api.navigateTab(activeTab.id, url)
+                    }}
+                    suggest={(text) => window.api.suggestAddress(activeTab.id, text)}
+                    onOpenInNewPage={(text) => {
+                      void window.api.openPageFromInput(activeTab.id, text)
+                    }}
+                    onPasteAndGo={() => {
+                      void window.api.pasteAndGo(activeTab.id)
+                    }}
+                    focusSignal={addressFocus}
+                    onPopupChange={setAddressPopup}
+                    onResetZoom={() => {
+                      void window.api.zoomTab(activeTab.id, 'reset')
+                    }}
+                  />
+                  <ProxyPicker
+                    key={activeTab.id}
+                    proxies={proxies}
+                    current={
+                      activeTab.blank ? activeTab.blank.proxyId : (activeAccount?.proxyId ?? null)
+                    }
+                    onPick={(proxyId) => pickProxy(activeTab, proxyId)}
+                    onManage={() => openProxyScreen(null)}
+                    onPopupChange={setProxyPopup}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-icon btn-sm toolbar-cookie"
+                    aria-label={t('cookies.button')}
+                    title={t('cookies.button')}
+                    onClick={() => setCookieFor(activeTab.id)}
+                  >
+                    <CookieIcon />
+                  </button>
+                  {activeSave?.kind === 'unsaved' && (
+                    <SaveAccount
+                      tab={activeTab}
+                      types={types}
+                      accounts={accounts}
+                      onSaved={() => void reload()}
+                      onPopupChange={setSavePopup}
+                    />
+                  )}
+                  {pageAccount && activeSave?.kind !== 'unsaved' && (
+                    <CredentialBar account={pageAccount} onPopupChange={setCredentialPopup} />
+                  )}
+                </div>
+              )}
+              {activeTab && find && (
+                <FindBar
+                  key={find.pageId}
+                  focusSignal={find.n}
+                  result={findResult}
+                  onFind={(text, forward) => {
+                    void window.api.findInPage(find.browserId, text, forward).catch(() => undefined)
+                  }}
+                  onClose={() => {
+                    void window.api.stopFind(true).catch(() => undefined)
+                    setFind(null)
+                  }}
+                />
+              )}
+              {activeTab ? (
+                <TabArea
+                  hidden={pageHidden}
+                  pageKey={`${activeTab.id}:${activeTab.activePageId}`}
+                />
+              ) : (
+                // Chỉ có tab chạy nền (ví dụ tài khoản luôn chạy tự mở), chưa xem tab nào: trước đây vùng
+                // chính trắng trơn (rà soát giao diện đợt 2, mục 17).
+                <IntroScreen backgroundCount={snapshot.tabs.length} />
+              )}
+            </>
+          )}
+        </main>
+
+        {notificationsOpen && (
+          <NotificationPanel
+            items={activityPage?.items ?? null}
+            alerts={alertsPage?.items}
+            onOpenAlert={openAlert}
+            onDismissAlert={(item) => {
+              void window.api.dismissAlert(item.kind, item.targetId).catch(() => undefined)
+            }}
             onOpen={openActivity}
             onSetRead={setActivityRead}
             onRemove={removeActivity}
-            onClose={closeScreens}
+            onSeeAll={() => showNotifications(null)}
+            onClose={() => {
+              setNotificationsOpen(false)
+              document.querySelector<HTMLElement>(BELL)?.focus()
+            }}
           />
-        ) : snapshot.tabs.length === 0 ? (
-          <IntroScreen backgroundCount={0} />
-        ) : (
-          <>
-            {activeTab && (
-              <PageStrip
-                tab={activeTab}
-                ai={aiById.get(activeTab.id)}
-                onActivate={(pageId) => {
-                  void window.api.activatePage(activeTab.id, pageId)
-                }}
-                onClose={(pageId) => {
-                  void window.api.closePage(activeTab.id, pageId)
-                }}
-                onNewPage={() => {
-                  void window.api.openHomePage(activeTab.id)
-                }}
-              />
-            )}
-            {activeTab && (
-              <div className="toolbar">
-                <AddressBar
-                  tab={activeTab}
-                  readOnly={
-                    activeTab.pages.find((p) => p.id === activeTab.activePageId)?.home ?? false
-                  }
-                  accountPicker={
-                    (activeAccount || activeTab.blank) && (
-                      <AccountPicker
-                        types={types}
-                        accounts={accounts}
-                        current={activeAccount}
-                        slotFor={slotFor}
-                        onPick={(account) => pickAccount(activeTab, account)}
-                        onPopupChange={setPickerPopup}
-                      />
-                    )
-                  }
-                  onBack={() => {
-                    void window.api.goBack(activeTab.id)
-                  }}
-                  onForward={() => {
-                    void window.api.goForward(activeTab.id)
-                  }}
-                  onReload={() => {
-                    void window.api.reload(activeTab.id)
-                  }}
-                  onNavigate={(url) => {
-                    void window.api.navigateTab(activeTab.id, url)
-                  }}
-                  suggest={(text) => window.api.suggestAddress(activeTab.id, text)}
-                  onOpenInNewPage={(text) => {
-                    void window.api.openPageFromInput(activeTab.id, text)
-                  }}
-                  onPasteAndGo={() => {
-                    void window.api.pasteAndGo(activeTab.id)
-                  }}
-                  focusSignal={addressFocus}
-                  onPopupChange={setAddressPopup}
-                  onResetZoom={() => {
-                    void window.api.zoomTab(activeTab.id, 'reset')
-                  }}
-                />
-                <ProxyPicker
-                  key={activeTab.id}
-                  proxies={proxies}
-                  current={
-                    activeTab.blank ? activeTab.blank.proxyId : (activeAccount?.proxyId ?? null)
-                  }
-                  onPick={(proxyId) => pickProxy(activeTab, proxyId)}
-                  onManage={() => openProxyScreen(null)}
-                  onPopupChange={setProxyPopup}
-                />
-                <button
-                  type="button"
-                  className="btn btn-icon btn-sm toolbar-cookie"
-                  aria-label={t('cookies.button')}
-                  title={t('cookies.button')}
-                  onClick={() => setCookieFor(activeTab.id)}
-                >
-                  <CookieIcon />
-                </button>
-                {activeTab.blank && (
-                  <SaveAccount
-                    tab={activeTab}
-                    types={types}
-                    onSaved={() => void reload()}
-                    onPopupChange={setSavePopup}
-                  />
-                )}
-                {activeAccount && (
-                  <CredentialBar account={activeAccount} onPopupChange={setCredentialPopup} />
-                )}
-              </div>
-            )}
-            {activeTab && find && (
-              <FindBar
-                key={find.pageId}
-                focusSignal={find.n}
-                result={findResult}
-                onFind={(text, forward) => {
-                  void window.api.findInPage(find.browserId, text, forward).catch(() => undefined)
-                }}
-                onClose={() => {
-                  void window.api.stopFind(true).catch(() => undefined)
-                  setFind(null)
-                }}
-              />
-            )}
-            {activeTab ? (
-              <TabArea hidden={pageHidden} pageKey={`${activeTab.id}:${activeTab.activePageId}`} />
-            ) : (
-              // Chỉ có tab chạy nền (ví dụ tài khoản luôn chạy tự mở), chưa xem tab nào: trước đây vùng
-              // chính trắng trơn (rà soát giao diện đợt 2, mục 17).
-              <IntroScreen backgroundCount={snapshot.tabs.length} />
-            )}
-          </>
         )}
-      </main>
 
-      {notificationsOpen && (
-        <NotificationPanel
-          items={activityPage?.items ?? null}
-          alerts={alertsPage?.items}
-          onOpenAlert={openAlert}
-          onDismissAlert={(item) => {
-            void window.api.dismissAlert(item.kind, item.targetId).catch(() => undefined)
-          }}
-          onOpen={openActivity}
-          onSetRead={setActivityRead}
-          onRemove={removeActivity}
-          onSeeAll={() => showNotifications(null)}
-          onClose={() => {
-            setNotificationsOpen(false)
-            document.querySelector<HTMLElement>(BELL)?.focus()
-          }}
-        />
-      )}
+        {cookieOpen && activeTab && (
+          <CookieDialog
+            accountId={activeTab.id}
+            accountName={activeTab.blank ? t('sidebar.blank') : labelFor(activeTab.id)}
+            pageUrl={activeTab.url}
+            pages={activeTab.pages}
+            activePageId={activeTab.activePageId}
+            onClose={() => {
+              setCookieFor(null)
+              // Cookie vừa sửa thì "Sửa lần cuối" của tài khoản cũng đổi.
+              void reload()
+            }}
+          />
+        )}
 
-      {cookieOpen && activeTab && (
-        <CookieDialog
-          accountId={activeTab.id}
-          accountName={activeTab.blank ? t('sidebar.blank') : labelFor(activeTab.id)}
-          pageUrl={activeTab.url}
-          pages={activeTab.pages}
-          activePageId={activeTab.activePageId}
-          onClose={() => {
-            setCookieFor(null)
-            // Cookie vừa sửa thì "Sửa lần cuối" của tài khoản cũng đổi.
-            void reload()
-          }}
-        />
-      )}
+        {switching && switchTab && (
+          <SwitchAccountDialog
+            account={switching.to}
+            subTabs={subTabs(switchTab)}
+            onConfirm={() => switchAccount(switching.from, switching.to)}
+            onCancel={() => setSwitching(null)}
+          />
+        )}
 
-      {switching && switchTab && (
-        <SwitchAccountDialog
-          account={switching.to}
-          subTabs={subTabs(switchTab)}
-          onConfirm={() => switchAccount(switching.from, switching.to)}
-          onCancel={() => setSwitching(null)}
-        />
-      )}
+        {leaving && leavingPages.length > 0 && (
+          <UnsavedTabsDialog
+            pages={leavingPages}
+            switchTo={leaving.to}
+            onConfirm={() =>
+              leaving.to ? switchAccount(leaving.from, leaving.to) : closeBrowser(leaving.from)
+            }
+            onCancel={() => setLeaving(null)}
+          />
+        )}
 
-      {leaving && leavingPages.length > 0 && (
-        <UnsavedTabsDialog
-          pages={leavingPages}
-          switchTo={leaving.to}
-          onConfirm={() =>
-            leaving.to ? switchAccount(leaving.from, leaving.to) : closeBrowser(leaving.from)
-          }
-          onCancel={() => setLeaving(null)}
-        />
-      )}
+        {settingsOpen && (
+          <SettingsScreen
+            onClose={() => setSettingsOpen(false)}
+            section={section}
+            onSection={setSection}
+            tabs={<TabSettings totalSystemKB={metricsSample?.totalSystemKB ?? null} />}
+            security={<SecurityScreen status={vault} onStatus={onVault} />}
+            mcp={
+              <McpScreen
+                types={types}
+                onDataChanged={() => {
+                  void reload()
+                }}
+              />
+            }
+            updates={
+              <UpdateSettings
+                version={appVersion}
+                state={update}
+                onCheck={() => window.api.checkForUpdates()}
+                onDownload={() => {
+                  void window.api.downloadUpdate()
+                }}
+                onInstall={() => {
+                  void window.api.installUpdate()
+                }}
+              />
+            }
+            metrics={
+              <MetricsPanel
+                sample={metricsSample}
+                tabs={snapshot.tabs}
+                onOpenTestTabs={(n) => window.api.openTestTabs(n)}
+                onExport={() => window.api.exportMetricsCsv()}
+              />
+            }
+          />
+        )}
 
-      {settingsOpen && (
-        <SettingsScreen
-          onClose={() => setSettingsOpen(false)}
-          section={section}
-          onSection={setSection}
-          tabs={<TabSettings totalSystemKB={metricsSample?.totalSystemKB ?? null} />}
-          security={<SecurityScreen status={vault} onStatus={onVault} />}
-          mcp={
-            <McpScreen
-              types={types}
-              onDataChanged={() => {
-                void reload()
-              }}
-            />
-          }
-          updates={
-            <UpdateSettings
-              version={appVersion}
-              state={update}
-              onCheck={() => window.api.checkForUpdates()}
-              onDownload={() => {
-                void window.api.downloadUpdate()
-              }}
-              onInstall={() => {
-                void window.api.installUpdate()
-              }}
-            />
-          }
-          metrics={
-            <MetricsPanel
-              sample={metricsSample}
-              tabs={snapshot.tabs}
-              onOpenTestTabs={(n) => window.api.openTestTabs(n)}
-              onExport={() => window.api.exportMetricsCsv()}
-            />
-          }
-        />
-      )}
-
-      {paletteOpen && (
-        <CommandPalette
-          types={types}
-          accounts={accounts}
-          openAccountIds={openIds}
-          commands={commands}
-          onOpenAccount={(account) => {
-            void window.api.openTab(account.id)
-          }}
-          onSelectResults={(query, found) => {
-            manageAccounts(
-              found.map((account) => account.id),
-              query,
-            )
-          }}
-          onClose={() => setPaletteOpen(false)}
-        />
-      )}
-      {typesOpen && (
-        <AccountTypesDialog
-          types={types}
-          countFor={(typeId) => accounts.filter((a) => a.typeId === typeId).length}
-          onAdd={() => setModal({ kind: 'type' })}
-          onEdit={(type) => setModal({ kind: 'type', type })}
-          onDelete={(type) => {
-            void trashType(type)
-          }}
-          onReorder={(ids) => {
-            void window.api
-              .reorderAccountTypes(ids)
-              .catch(() => undefined)
-              .then(() => reload())
-          }}
-          onClose={() => setTypesOpen(false)}
-          undo={undoBar}
-        />
-      )}
-      {modal?.kind === 'type' && (
-        <AccountTypeForm
-          type={modal.type}
-          onDone={done}
-          onCancel={close}
-          onIconChanged={() => {
-            void reload()
-          }}
-        />
-      )}
-      {modal?.kind === 'account' && (
-        <AccountForm
-          types={types}
-          typeId={modal.typeId}
-          account={modal.account}
-          proxies={proxies}
-          onDone={done}
-          onCancel={close}
-        />
-      )}
-      {downloadsOpen && (
-        <DownloadsDialog downloads={downloads} onClose={() => setDownloadsOpen(false)} />
-      )}
-      {trashOpen && (
-        <TrashDialog
-          onClose={() => setTrashOpen(false)}
-          onChanged={() => {
-            void reload()
-          }}
-        />
-      )}
-      {whatsNew && (
-        <WhatsNewDialog
-          whatsNew={whatsNew}
-          onClose={() => {
-            setWhatsNew(null)
-            void window.api.dismissWhatsNew()
-          }}
-        />
-      )}
-      {showUpdate && (
-        <UpdateDialog
-          state={update}
-          onDownload={() => {
-            void window.api.downloadUpdate()
-          }}
-          onInstall={() => {
-            void window.api.installUpdate()
-          }}
-          onDismiss={() => setDismissedUpdate(updateKey)}
-        />
-      )}
-    </div>
+        {paletteOpen && (
+          <CommandPalette
+            types={types}
+            accounts={accounts}
+            openAccountIds={openIds}
+            commands={commands}
+            onOpenAccount={(account) => {
+              void window.api.openTab(account.id)
+            }}
+            onSelectResults={(query, found) => {
+              manageAccounts(
+                found.map((account) => account.id),
+                query,
+              )
+            }}
+            onClose={() => setPaletteOpen(false)}
+          />
+        )}
+        {typesOpen && (
+          <AccountTypesDialog
+            types={types}
+            countFor={(typeId) => accounts.filter((a) => a.typeId === typeId).length}
+            onAdd={() => setModal({ kind: 'type' })}
+            onEdit={(type) => setModal({ kind: 'type', type })}
+            onDelete={(type) => {
+              void trashType(type)
+            }}
+            onReorder={(ids) => {
+              void window.api
+                .reorderAccountTypes(ids)
+                .catch(() => undefined)
+                .then(() => reload())
+            }}
+            onClose={() => setTypesOpen(false)}
+            undo={undoBar}
+          />
+        )}
+        {modal?.kind === 'type' && (
+          <AccountTypeForm
+            type={modal.type}
+            onDone={done}
+            onCancel={close}
+            onIconChanged={() => {
+              void reload()
+            }}
+          />
+        )}
+        {modal?.kind === 'account' && (
+          <AccountForm
+            types={types}
+            typeId={modal.typeId}
+            account={modal.account}
+            proxies={proxies}
+            onDone={done}
+            onCancel={close}
+          />
+        )}
+        {downloadsOpen && (
+          <DownloadsDialog downloads={downloads} onClose={() => setDownloadsOpen(false)} />
+        )}
+        {trashOpen && (
+          <TrashDialog
+            onClose={() => setTrashOpen(false)}
+            onChanged={() => {
+              void reload()
+            }}
+          />
+        )}
+        {whatsNew && (
+          <WhatsNewDialog
+            whatsNew={whatsNew}
+            onClose={() => {
+              setWhatsNew(null)
+              void window.api.dismissWhatsNew()
+            }}
+          />
+        )}
+        {showUpdate && (
+          <UpdateDialog
+            state={update}
+            onDownload={() => {
+              void window.api.downloadUpdate()
+            }}
+            onInstall={() => {
+              void window.api.installUpdate()
+            }}
+            onDismiss={() => setDismissedUpdate(updateKey)}
+          />
+        )}
+      </div>
+    </TypesContext.Provider>
   )
 }

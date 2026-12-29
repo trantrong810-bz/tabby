@@ -138,10 +138,51 @@ export interface PageState {
 export interface BlankBrowser {
   /** Loại mà trình duyệt nằm dưới ở thanh bên. */
   typeId: number
-  /** Theo id trang: tài khoản đã lưu từ trang đó; null nếu chưa lưu. */
-  saved: Record<number, number | null>
   /** Proxy chọn ở thanh công cụ; null = không dùng. Lưu tài khoản thì tài khoản nhận proxy này. */
   proxyId: number | null
+}
+
+/**
+ * Trang này thuộc tài khoản nào, có lưu được không (docs/design/luu-tai-khoan/flow.drawio).
+ * - `account`: đang dùng tài khoản đó (của trình duyệt, hoặc đã lưu từ trang này).
+ * - `unsaved`: hiện nút Lưu. `typeIds`: các loại khớp địa chỉ, loại của trình duyệt đứng đầu; rỗng = trang lạ.
+ *   `own`: trang của chính loại của trình duyệt, nhưng đã đăng nhập người khác.
+ * - `none`: không lưu được (trang đăng nhập Google, không phải trang web).
+ */
+export type PageSave =
+  | { kind: 'account'; accountId: number }
+  | { kind: 'unsaved'; typeIds: number[]; own: boolean }
+  | { kind: 'none' }
+
+/** Lưu vào loại có sẵn, hoặc tạo loại mới lúc lưu. */
+export type SaveTarget = { typeId: number } | { name: string; homeUrl: string }
+
+/** `out`: chắc chắn chưa đăng nhập. `maybeOut`: có vẻ chưa. `unknown`: không có dấu hiệu gì. */
+export type SaveSignIn = 'in' | 'out' | 'maybeOut' | 'unknown'
+
+/** Tình trạng trước khi lưu; chưa đổi gì. */
+export interface SaveCheck {
+  signIn: SaveSignIn
+  /** Tài khoản đã có cùng cookie nhận dạng. `open`: đang mở ở nơi khác nên không cập nhật được. */
+  existing: { accountId: number; open: boolean } | null
+  /** Phải chuyển sang trình duyệt riêng mới; `warn`: không chắc cookie là đủ để giữ đăng nhập. */
+  move: 'no' | 'sure' | 'warn'
+}
+
+/** Những gì người dùng (hoặc AI) đã đồng ý. */
+export interface SaveAnswers {
+  /** Có vẻ chưa đăng nhập nhưng vẫn lưu. */
+  signIn?: true
+  /** Đã có tài khoản này: `new` là lưu thành mới, số là cập nhật tài khoản đó. */
+  account?: 'new' | number
+  /** Đã xem cảnh báo chuyển trình duyệt. */
+  move?: true
+}
+
+export interface SaveResult {
+  accountId: number
+  /** Đã chuyển sang trình duyệt riêng mới của tài khoản. */
+  moved: boolean
 }
 
 /** Kết quả tìm chữ trong trang (Ctrl+F). */
@@ -156,6 +197,8 @@ export interface TabState {
   id: number
   /** Có khi `id` âm. */
   blank: BlankBrowser | null
+  /** Theo id trang: trang thuộc tài khoản nào, có lưu được không. */
+  pageSaves: Record<number, PageSave>
   /** Số thứ tự trình duyệt riêng ở thanh bên: số trống nhỏ nhất lúc mở, giữ tới khi đóng. */
   slot: number
   status: TabStatus

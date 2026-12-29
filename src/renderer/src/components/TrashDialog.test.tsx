@@ -67,6 +67,17 @@ async function setup(trash: Trash = TRASH) {
 }
 
 describe('TrashDialog', () => {
+  it('shows the type icon before every type name', async () => {
+    await setup()
+    const row = (name: string): HTMLElement => screen.getByText(name).closest('tr')!
+    // Chính loại đã xóa: icon ở cột tên. Tài khoản: icon ở cột loại.
+    expect(row('Muse').querySelector('.trash-name .type-text .type-icon')).toBeTruthy()
+    const kind = row('#7 (Chi)').querySelector('.trash-kind')!
+    expect(kind.querySelector('.type-text .type-icon')).toBeTruthy()
+    expect(kind.textContent).toContain('(loại cũng đã xóa)')
+    expect(row('#5 (An)').querySelector('.trash-kind .type-text .type-icon')).toBeTruthy()
+  })
+
   it('restores the selected type and accounts', async () => {
     const user = userEvent.setup()
     const { onChanged } = await setup()

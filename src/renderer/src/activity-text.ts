@@ -12,6 +12,8 @@ import { normalizeText } from '../../shared/text'
 export interface SentencePart {
   text: string
   bold: boolean
+  /** Đoạn này là tên loại tài khoản: hiện kèm icon. */
+  type?: true
 }
 
 /** Chip "Việc": khôi phục tính là thêm, xóa vĩnh viễn tính là xóa. */
@@ -30,6 +32,7 @@ export type ActivityDestination =
 
 const ACTOR_MARK = '\u0001'
 const TARGET_MARK = '\u0002'
+const TYPE_MARK = '\u0003'
 const MINUTE = 60_000
 const HOUR = 3_600_000
 
@@ -78,10 +81,15 @@ function splitSentence(t: TFunction, item: ActivityItem, raw: string): SentenceP
   const parts: SentencePart[] = []
   let buffer = ''
   for (const ch of raw) {
-    if (ch === ACTOR_MARK || ch === TARGET_MARK) {
+    if (ch === ACTOR_MARK || ch === TARGET_MARK || ch === TYPE_MARK) {
       pushPart(parts, buffer, false)
       buffer = ''
-      pushPart(parts, ch === ACTOR_MARK ? actor : target, true)
+      if (ch === TYPE_MARK) {
+        const typeName = item.typeName ?? ''
+        if (typeName !== '') parts.push({ text: typeName, bold: false, type: true })
+      } else {
+        pushPart(parts, ch === ACTOR_MARK ? actor : target, true)
+      }
     } else {
       buffer += ch
     }
@@ -98,7 +106,7 @@ function sentenceKey(
   if (item.kind === 'account') {
     if (item.action === 'create') {
       if (!many) return { key: 'create', params: {} }
-      if (item.typeName) return { key: 'createManyOfType', params: { type: item.typeName } }
+      if (item.typeName) return { key: 'createManyOfType', params: { type: TYPE_MARK } }
       return { key: 'createMany', params: {} }
     }
     if (item.action === 'update') {

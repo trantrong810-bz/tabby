@@ -8,7 +8,7 @@ import { makeProxy, makeTab } from './test-accounts'
 import { initI18n } from './i18n'
 import type { ActivityItem } from '../../shared/activity'
 import type { AppShortcut } from '../../shared/ipc-contract'
-import type { Account, AccountType, TabsSnapshot, VaultStatus } from '../../shared/types'
+import type { Account, AccountType, PageSave, TabsSnapshot, VaultStatus } from '../../shared/types'
 
 function makeType(overrides: Partial<AccountType> = {}): AccountType {
   return {
@@ -269,6 +269,7 @@ describe('App', () => {
           activePageId: 0,
           slot: 1,
           blank: null,
+          pageSaves: {},
           zoom: 1,
         },
       ],
@@ -304,6 +305,7 @@ describe('App', () => {
           activePageId: 0,
           slot: 1,
           blank: null,
+          pageSaves: {},
           zoom: 1,
         },
       ],
@@ -355,6 +357,7 @@ describe('App', () => {
           activePageId: 0,
           slot: 1,
           blank: null,
+          pageSaves: {},
           zoom: 1,
         },
       ],
@@ -393,6 +396,7 @@ describe('App', () => {
           activePageId: 0,
           slot: 1,
           blank: null,
+          pageSaves: {},
           zoom: 1,
         },
       ],
@@ -427,6 +431,7 @@ describe('App', () => {
           activePageId: 0,
           slot: 1,
           blank: null,
+          pageSaves: {},
           zoom: 1,
         },
       ],
@@ -475,6 +480,7 @@ describe('App', () => {
           activePageId: 0,
           slot: 1,
           blank: null,
+          pageSaves: {},
           zoom: 1,
         },
       ],
@@ -814,7 +820,15 @@ describe('App', () => {
         makeTab(id, {
           slot: 3,
           title: 'Đăng nhập',
-          blank: { typeId: 1, saved, proxyId: null },
+          blank: { typeId: 1, proxyId: null },
+          pageSaves: Object.fromEntries(
+            Object.entries(saved).map(([pageId, accountId]): [string, PageSave] => [
+              pageId,
+              accountId === null
+                ? { kind: 'unsaved', typeIds: [1], own: false }
+                : { kind: 'account', accountId },
+            ]),
+          ),
           pages: [
             { id: 11, home: true, url: FB, title: 'Đăng nhập', loading: false },
             { id: 12, home: false, url: `${FB}2`, title: 'Bảng tin', loading: false },
@@ -826,7 +840,7 @@ describe('App', () => {
         cleanup()
         window.api = createMockApi({
           listAccountTypes: vi.fn().mockResolvedValue([type]),
-          listAccounts: vi.fn().mockResolvedValue([a, b, c]),
+          listAccounts: vi.fn().mockResolvedValue([a, b, { ...c, username: 'chi' }]),
           listTabs: vi
             .fn()
             .mockResolvedValue({ tabs: [...tabs, makeTab(2, { slot: 1 })], activeId }),
@@ -837,7 +851,7 @@ describe('App', () => {
             <App />
           </I18nextProvider>,
         )
-        await screen.findByRole('button', { name: 'Lưu tài khoản' }).catch(() => undefined)
+        await screen.findByRole('button', { name: 'Lưu tài khoản Facebook' }).catch(() => undefined)
         const pick = async (name: RegExp): Promise<void> => {
           await user.click(
             screen.getByRole('button', { name: 'Chọn tài khoản cho trình duyệt này' }),
@@ -869,11 +883,37 @@ describe('App', () => {
         ])
         expect(rows[1]!.getAttribute('aria-current')).toBe('true')
         const loads = vi.mocked(window.api.listAccounts).mock.calls.length
-        await user.click(screen.getByRole('button', { name: 'Lưu tài khoản' }))
-        expect(window.api.saveAccountFromPage).toHaveBeenCalledWith(-1, 11, 1)
+        await user.click(screen.getByRole('button', { name: 'Lưu tài khoản Facebook' }))
+        expect(window.api.saveAccountFromPage).toHaveBeenCalledWith(-1, 11, { typeId: 1 }, {})
         await waitFor(() =>
           expect(vi.mocked(window.api.listAccounts).mock.calls.length).toBeGreaterThan(loads),
         )
+      })
+
+      it('follows the page: its saved account in the picker, no Save button, its own sign-in', async () => {
+        await setupEmpty(
+          [makeTab(1, { slot: 3, pageSaves: { 1: { kind: 'account', accountId: 3 } } })],
+          1,
+        )
+        expect(await screen.findByRole('button', { name: /^Đổi tài khoản: #3/ })).toBeTruthy()
+        expect(screen.queryByRole('button', { name: /^Lưu tài khoản/ })).toBeNull()
+        expect(screen.getByRole('button', { name: /^Đăng nhập/ })).toBeTruthy()
+      })
+
+      it('offers to save a page of an account browser that belongs to nobody', async () => {
+        await setupEmpty(
+          [
+            makeTab(1, {
+              slot: 3,
+              pageSaves: { 1: { kind: 'unsaved', typeIds: [1], own: true } },
+            }),
+          ],
+          1,
+        )
+        expect(await screen.findByRole('button', { name: 'Lưu tài khoản Facebook' })).toBeTruthy()
+        // Chưa lưu thì ô tài khoản vẫn là tài khoản của trình duyệt, và chưa có gì để điền đăng nhập.
+        expect(screen.getByRole('button', { name: /^Đổi tài khoản: #1/ })).toBeTruthy()
+        expect(screen.queryByRole('button', { name: /^Đăng nhập/ })).toBeNull()
       })
 
       it('chooses a proxy for the whole browser and opens its cookies', async () => {

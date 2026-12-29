@@ -14,6 +14,8 @@ import type {
   NewAccount,
   NewAccountType,
   Rect,
+  SaveAnswers,
+  SaveTarget,
   TabLifecycleSettings,
   AppBehaviorPatch,
 } from './types'
@@ -658,5 +660,30 @@ export function validateAccountColumns(v: unknown): AccountColumnKey[] {
   const out: AccountColumnKey[] = []
   for (const item of v) if (isAccountColumnKey(item) && !out.includes(item)) out.push(item)
   if (out.length === 0) throw new ValidationError('columns', 'must contain a known column')
+  return out
+}
+
+/** Lưu trang vào loại có sẵn hoặc loại mới. */
+export function validateSaveTarget(v: unknown): SaveTarget {
+  if (!isRecord(v)) throw new ValidationError('target', 'must be an object')
+  if ('typeId' in v) {
+    onlyKeys(v, ['typeId'], 'target')
+    return { typeId: validateId(v['typeId'], 'typeId') }
+  }
+  onlyKeys(v, ['name', 'homeUrl'], 'target')
+  return { name: text(v['name'], 'name', MAX_NAME), homeUrl: validateHomeUrl(v['homeUrl']) }
+}
+
+export function validateSaveAnswers(v: unknown): SaveAnswers {
+  if (!isRecord(v)) throw new ValidationError('answers', 'must be an object')
+  onlyKeys(v, ['signIn', 'account', 'move'], 'answers')
+  const out: SaveAnswers = {}
+  for (const key of ['signIn', 'move'] as const) {
+    if (v[key] === undefined) continue
+    if (v[key] !== true) throw new ValidationError(key, 'must be true')
+    out[key] = true
+  }
+  if (v['account'] !== undefined)
+    out.account = v['account'] === 'new' ? 'new' : validateId(v['account'], 'account')
   return out
 }

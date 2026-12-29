@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { AccountType } from '../../../shared/types'
+import type { AccountType, SaveTarget } from '../../../shared/types'
 import { Dialog } from './Dialog'
 import { Field } from './Field'
 import { IconSelect } from './IconSelect'
@@ -8,14 +8,14 @@ import { typeOptions } from './icon-options'
 
 export interface SaveTypeDialogProps {
   types: AccountType[]
+  /** Các loại cùng khớp địa chỉ (từ 2): chỉ chọn trong đó, không tạo loại mới. Rỗng: trang lạ. Task 3. */
+  matches: AccountType[]
   /** Địa chỉ trang sắp lưu (http/https). */
   url: string
   /** Lưu vào loại có sẵn (`typeId`) hoặc loại mới; ném lỗi nếu không lưu được. */
-  onSave: (target: { typeId: number } | { name: string; homeUrl: string }) => Promise<void>
+  onSave: (target: SaveTarget) => Promise<void>
   onCancel: () => void
 }
-
-type SaveTarget = { typeId: number } | { name: string; homeUrl: string }
 
 const NEW_TYPE = 'new'
 
@@ -36,12 +36,16 @@ function siteOrigin(url: string): string {
 }
 
 /** Hỏi loại khi địa chỉ trang không thuộc loại tài khoản nào. */
-export function SaveTypeDialog({ types, url, onSave, onCancel }: SaveTypeDialogProps) {
+export function SaveTypeDialog({ types, matches, url, onSave, onCancel }: SaveTypeDialogProps) {
   const { t } = useTranslation()
   const selectId = useId()
   const nameId = useId()
   const host = hostOf(url)
-  const [selection, setSelection] = useState(NEW_TYPE)
+  const several = matches.length > 0
+  const [selection, setSelection] = useState(() => {
+    const first = matches[0]
+    return first ? String(first.id) : NEW_TYPE
+  })
   const [name, setName] = useState(host)
   const [nameError, setNameError] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -73,6 +77,10 @@ export function SaveTypeDialog({ types, url, onSave, onCancel }: SaveTypeDialogP
     void submit({ name: trimmed, homeUrl: siteOrigin(url) })
   }
 
+  const options = several
+    ? typeOptions(matches)
+    : [{ value: NEW_TYPE, label: t('saveAccount.newType') }, ...typeOptions(types)]
+
   return (
     <Dialog
       title={t('saveAccount.title')}
@@ -96,15 +104,19 @@ export function SaveTypeDialog({ types, url, onSave, onCancel }: SaveTypeDialogP
         </>
       }
     >
-      <p>{t('saveAccount.message', { host })}</p>
+      <p>
+        {several
+          ? t('saveAccount.several', { count: matches.length, host })
+          : t('saveAccount.message', { host })}
+      </p>
       <Field id={selectId} label={t('saveAccount.type')}>
         <IconSelect
           value={selection}
-          options={[{ value: NEW_TYPE, label: t('saveAccount.newType') }, ...typeOptions(types)]}
+          options={options}
           onChange={(event) => setSelection(event.target.value)}
         />
       </Field>
-      {selection === NEW_TYPE && (
+      {!several && selection === NEW_TYPE && (
         <Field
           id={nameId}
           label={t('saveAccount.newTypeName')}

@@ -12,6 +12,10 @@ import type {
   CookieRecord,
   DownloadEntry,
   MetricsSample,
+  SaveAnswers,
+  SaveCheck,
+  SaveResult,
+  SaveTarget,
   TabLifecycleSettings,
   TabsSnapshot,
   TabState,
@@ -37,7 +41,13 @@ export interface ManageDeps {
   /** Xóa mọi cookie; trả số đã xóa. */
   clearCookies(browserId: number): Promise<number>
   openBlank(typeId: number): number
-  saveBlank(browserId: number, pageId: number, typeId: number): Promise<number>
+  checkSave(browserId: number, pageId: number, target: SaveTarget): Promise<SaveCheck>
+  savePage(
+    browserId: number,
+    pageId: number,
+    target: SaveTarget,
+    answers: SaveAnswers,
+  ): Promise<SaveResult>
   setBlankProxy(browserId: number, proxyId: number | null): Promise<void>
   proxies: Pick<ProxiesController, 'list' | 'create' | 'update' | 'remove' | 'check'>
   /** Xóa dữ liệu trang web của tài khoản đã xóa vĩnh viễn. */

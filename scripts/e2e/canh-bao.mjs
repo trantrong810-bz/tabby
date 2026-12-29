@@ -341,7 +341,9 @@ await client.close()
 await page.keyboard.press('Escape')
 await settings()
 await shot('cai-dat-1280')
-await page.locator('.alert-toast-setting input').click()
+await page
+  .getByRole('checkbox', { name: en ? 'Show Windows notifications' : 'Hiện thông báo Windows' })
+  .click()
 await sleep(300)
 await page.keyboard.press('Escape')
 const count = (await toasts()).length

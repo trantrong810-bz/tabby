@@ -61,6 +61,7 @@ const viewedType = {
 const tab: TabState = {
   id: 7,
   blank: null,
+  pageSaves: { 11: { kind: 'account', accountId: 7 } },
   slot: 1,
   status: 'running',
   url: 'https://b/',
@@ -89,7 +90,7 @@ describe('what an AI agent sees', () => {
   })
 
   it('shows every page of a tab and marks the active one', () => {
-    expect(agentTab(tab, null)).toStrictEqual({
+    expect(agentTab(tab, null, () => true)).toStrictEqual({
       account_id: 7,
       browser: 'account',
       status: 'running',
@@ -104,12 +105,27 @@ describe('what an AI agent sees', () => {
         { page_id: 12, home: false, active: true, url: 'https://b/', title: 'B', loading: false },
       ],
     })
-    expect(agentTab(tab, 'ERR_FAILED').load_error).toBe('ERR_FAILED')
+    expect(agentTab(tab, 'ERR_FAILED', () => true).load_error).toBe('ERR_FAILED')
+  })
+
+  it('shows pages of an account browser saved as other accounts, only those the AI may see', () => {
+    const pageSaves: TabState['pageSaves'] = {
+      11: { kind: 'account', accountId: 7 },
+      12: { kind: 'account', accountId: 9 },
+    }
+    expect(agentTab({ ...tab, pageSaves }, null, () => true).saved_accounts).toEqual([
+      { page_id: 12, account_id: 9 },
+    ])
+    expect(agentTab({ ...tab, pageSaves }, null, () => false).saved_accounts).toBeUndefined()
   })
 
   it('shows the type, proxy and saved accounts of a blank browser', () => {
-    const blank = { typeId: 2, proxyId: null, saved: { 11: 9, 12: null } }
-    expect(agentTab({ ...tab, id: -1, blank }, null)).toMatchObject({
+    const blank = { typeId: 2, proxyId: null }
+    const pageSaves: TabState['pageSaves'] = {
+      11: { kind: 'account', accountId: 9 },
+      12: { kind: 'unsaved', typeIds: [], own: false },
+    }
+    expect(agentTab({ ...tab, id: -1, blank, pageSaves }, null, () => true)).toMatchObject({
       account_id: -1,
       browser: 'blank',
       type_id: 2,

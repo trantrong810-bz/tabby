@@ -66,7 +66,8 @@ Từ 2026-12-24 AI làm được gần như mọi việc trong app (chủ dự �
 | Nhóm | Tool |
 |---|---|
 | Tab và trang | `open_page`, `switch_page`, `close_page`, `reopen_closed_page` (mở lại tab vừa đóng), `go_back`, `go_forward`, `reload_tab`, `zoom_tab` |
-| Trình duyệt "Trống" | `open_blank_browser`, `save_browser_account`, `switch_browser_account` |
+| Trình duyệt "Trống" | `open_blank_browser`, `switch_browser_account` |
+| Lưu tài khoản từ trang đang mở | `save_browser_account`: trang của bất cứ trình duyệt nào. Tool dừng và nói lý do khi trang chưa đăng nhập, tài khoản đã có trong Tabby (`update_account_id` hoặc `as_new`), hoặc trang phải chuyển sang trình duyệt mới (`move`); trang lạ có vẻ chưa đăng nhập thì cần `even_if_signed_out`. `list_tabs` có `saved_accounts`: trang nào đã lưu thành tài khoản nào |
 | Loại, tài khoản | `update_account_type`, `reorder_account_types`, `update_accounts`, `delete_accounts` |
 | Chỉ ghi, không đọc lại được | `set_account_secrets` (mật khẩu, 2FA), `import_cookies` |
 | Thùng rác | `list_trash`, `restore_from_trash`, `delete_forever` |

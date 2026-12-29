@@ -4,6 +4,7 @@ import type { Account, AccountType } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import { SearchIcon } from './icons'
 import { TypeIcon } from './TypeIcon'
+import { TypeName } from './TypeName'
 
 export interface PaletteCommand {
   id: string
@@ -155,8 +156,6 @@ export function CommandPalette({
 
   const typeOf = (account: Account): AccountType | null =>
     types.find((type) => type.id === account.typeId) ?? null
-  const typeName = (account: Account): string =>
-    types.find((type) => type.id === account.typeId)?.name ?? ''
   const openSet = new Set(openAccountIds)
 
   const headingFor = (item: Item): string =>
@@ -233,7 +232,7 @@ export function CommandPalette({
                     />
                     <span className="nav-row-label">{accountDisplayName(item.account)}</span>
                     <span className="nav-row-meta">
-                      {typeName(item.account)}
+                      <TypeName name={typeOf(item.account)?.name ?? ''} />
                       {openSet.has(item.account.id) && ` · ${t('palette.tabOpen')}`}
                     </span>
                   </>

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.69.0 — 2026-12-29
+
+### Developer
+
+- Add `TabState.pageSaves` (`PageSave`) and drop `BlankBrowser.saved`; `BlankBrowsers` now also tracks saved pages and a changed login in browsers of accounts
+- Add `SaveAccount` (`check`, `save`), `save-sign-in.ts` and the pure `nextSaveStep`; IPC `checkSaveAccount` and `saveAccountFromPage(browserId, pageId, target, answers)`
+- Add `TabManager.moveToAccount`, which reopens a page at the same address in the browser of its new account
+- MCP `save_browser_account` works on any page; new inputs `even_if_signed_out`, `update_account_id`, `as_new`, `move`; `list_tabs` reports `saved_accounts` for every browser
+- Add `TypeText`, `TypeName`, `Sentence` so a type name always has its icon
+- `COOKIE_ONLY_SITES` is empty until sites are tested for real, so every move warns first
+
+### Commits
+
+#### Features
+
+- fd1c82d feat(accounts): save an account from any tab of any browser
+- 50ab511 feat(ui): show the type icon before every account type name
+
+#### Fixes
+
+- 8b85052 fix(ipc): give the page the focus back after saving an account
+
 ## 0.68.0 — 2026-12-27
 
 ### Developer

@@ -11,6 +11,8 @@
 - Claude tự làm mọi thao tác (git, lệnh trên máy), không giao cho chủ dự án; chủ dự án chỉ xác nhận.
 - Báo tiến độ ngắn gọn, tránh để chờ lâu mà không có tin.
 - Giao diện: cho xem ảnh trước khi ghi quyết định và trước khi phát hành. Ảnh kiểm tra luôn là **cặp trước và sau**. **Khoanh đỏ chỗ thay đổi** trong ảnh gửi chủ dự án, đánh số để đối chiếu với lời giải thích (2026-12-23).
+- **Tên loại tài khoản ở bất cứ đâu trong app đều có icon loại đứng trước** (2026-12-29), như tên proxy luôn có chấm trạng thái. Cách làm: `.claude/skills/tabby-ui`.
+- **Vẽ sơ đồ thì đánh số ở mọi nơi** để tiện trao đổi (2026-12-29): mỗi ô một số (1, 2, 3...), mỗi nhánh rẽ là số của ô cộng chữ cái (2a, 2b). Sơ đồ flow vẽ bằng draw.io, gửi kèm ảnh PNG.
 - Rà soát kỹ **trước và sau** mọi thay đổi. Lỗi đã gặp thì thêm kiểm tra tự động để không lặp lại.
 
 ## 2. Code, git, PR
@@ -34,6 +36,7 @@
 - Thử phím tắt bằng phím thật: `xdotool` + `openbox` dưới Xvfb (mẫu `scripts/e2e/phim-tat-chrome.mjs`). Phím do Playwright gửi không đi qua menu của Electron, nên không thấy lỗi như Ctrl+W tắt cả app (2026-12-25).
 - Electron đưa con trỏ vào trang mỗi khi app gọi `loadURL`; muốn giữ con trỏ ở khung app thì phải lấy lại sau sự kiện `focus`, chờ một nhịp (2026-12-25).
 - `scripts/e2e/ui-audit-full.mjs` đi qua mọi màn ở 1280 và 900, có `LANG_UI=en`; chạy cả trên bản cũ để có ảnh trước. Kịch bản xanh chưa đủ: thử thêm trạng thái khó (nhiều tài khoản, thùng rác, tải về, cookie thật, màn khóa, dán proxy).
+- Thử theo tên miền thật khi cloud không vào được trang: `scripts/e2e/fake-sites.mjs` dựng máy chủ HTTPS và trỏ mọi tên miền về đó (2026-12-29). Không chạy song song hai e2e có MCP: chúng dùng chung cổng.
 - Vitest của renderer không đọc được CSS bằng `?raw`; kiểm tra CSS đặt ở `scripts/checks/`.
 - Trang giả trong e2e phải chép đúng thẻ, `role` và các trạng thái (đang tải, trống, ghim sẵn) của trang thật; bản 0.63.0 hỏng vì trang giả dùng `<button>` còn Muse thật dùng `div role=button`. Đọc được một phần thì hiện phần đó và ghi rõ phần thiếu, không bỏ trống cả cột.
 - Thử tạo ảnh/video trên Muse thật: không chờ chữ "Assistant is idle"; dò thẳng phần tử ảnh/video và tải về ngay khi có.

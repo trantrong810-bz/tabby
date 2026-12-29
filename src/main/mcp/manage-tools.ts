@@ -12,11 +12,13 @@ import {
   validateProxyInput,
 } from '../../shared/proxies'
 import { THEME_CHOICES, type ThemeChoice, type ThemeState } from '../../shared/theme'
-import { typeForUrl } from '../../shared/type-match'
+import { nextSaveStep, type SaveStep } from '../../shared/save-steps'
 import type {
   Account,
   AppBehavior,
   ProxyServer,
+  SaveAnswers,
+  SaveCheck,
   TabLifecycleSettings,
   Trash,
 } from '../../shared/types'
@@ -254,6 +256,36 @@ const PAGE_TOOLS: ToolDef[] = [
   },
 ]
 
+/** Loại sẽ lưu: loại AI chọn, hoặc loại duy nhất khớp địa chỉ trang. */
+function typeToSave(d: ToolDeps, typeIds: readonly number[], given: number | undefined): number {
+  if (given !== undefined) return visibleType(d.repo, given).id
+  const types = visibleScope(d.repo).types.filter((t) => typeIds.includes(t.id))
+  if (types.length === 1) return types[0]!.id
+  if (types.length === 0) throw new Error('no account type matches this page: pass type_id')
+  const list = types.map((t) => `${t.id} (${t.name})`).join(', ')
+  throw new Error(`several account types match this page, pass type_id: ${list}`)
+}
+
+/** Nói vì sao chưa lưu và gọi lại thế nào. Tài khoản AI không được thấy thì không lộ id. */
+function saveQuestion(
+  d: ToolDeps,
+  step: Exclude<SaveStep, 'save'>,
+  { existing }: SaveCheck,
+): string {
+  if (step === 'signedOut') return 'not saved: the page is signed out. Sign in first'
+  if (step === 'askSignIn')
+    return 'not saved: the page looks signed out. Sign in first, or pass even_if_signed_out: true'
+  if (step === 'askMove')
+    return 'not saved: another tab of this browser shares this login, so the page has to move to a new browser of the account. Pass move: true to accept'
+  const known = visibleScope(d.repo).accounts.find((x) => x.id === existing?.accountId)
+  if (!existing) return 'not saved: update_account_id is not the account signed in on this page'
+  if (!known)
+    return 'not saved: this login is already saved in Tabby. Pass as_new: true to save a copy'
+  return existing.open
+    ? `not saved: this login is already account ${known.id}, which is open in another browser. Pass as_new: true to save a copy`
+    : `not saved: this login is already account ${known.id}. Pass update_account_id: ${known.id}, or as_new: true to save a copy`
+}
+
 const BROWSER_TOOLS: ToolDef[] = [
   {
     name: 'open_blank_browser',
@@ -271,23 +303,47 @@ const BROWSER_TOOLS: ToolDef[] = [
   {
     name: 'save_browser_account',
     description:
-      'Save the login of a page in a blank browser as a new account. page_id defaults to the active page, type_id to the type whose site matches the page.',
-    input: { account_id: browserId, page_id: id.optional(), type_id: id.optional() },
+      'Save the login of a page in any open browser as an account, for example a page in the browser of account 12 that is signed in to something else. page_id defaults to the active page, type_id to the only type whose site matches the page. Nothing is saved and the reason is returned when the page is signed out, the login is already saved (pass update_account_id or as_new) or the page has to move (pass move). move: the page reopens at the same address in a new browser of the account, because another tab of the browser shares its login; only cookies are copied, so some sites ask to sign in again and unsent input is lost. Returns the account and moved.',
+    input: {
+      account_id: browserId,
+      page_id: id.optional(),
+      type_id: id.optional(),
+      even_if_signed_out: z.boolean().optional(),
+      update_account_id: id.optional(),
+      as_new: z.boolean().optional(),
+      move: z.boolean().optional(),
+    },
     run: async (a, d) => {
       const browser = a.account_id as number
-      const type = openTab(d, browser)
+      openTab(d, browser)
       const tab = visibleTabs(d).find((t) => t.id === browser)
-      if (!tab?.blank) throw new Error('only a blank browser (negative account_id) can be saved')
-      const pageId = (a.page_id as number | undefined) ?? tab.activePageId
-      const page = tab.pages.find((p) => p.id === pageId)
-      if (!page) throw new NotFoundError(`page ${pageId} is not open`)
-      if (tab.blank.saved[pageId]) throw new Error('this page is already saved as an account')
-      const typeId =
-        a.type_id !== undefined
-          ? visibleType(d.repo, a.type_id as number).id
-          : (typeForUrl(visibleScope(d.repo).types, page.url, type.id) ?? type).id
-      const saved = await d.manage.saveBlank(browser, pageId, typeId)
-      return agentAccount(visibleAccount(d.repo, saved))
+      const pageId = (a.page_id as number | undefined) ?? tab?.activePageId
+      const save = pageId === undefined ? undefined : tab?.pageSaves[pageId]
+      if (pageId === undefined || !tab?.pages.some((p) => p.id === pageId))
+        throw new NotFoundError(`page ${pageId} is not open`)
+      if (save?.kind === 'account') throw new Error('this page already belongs to an account')
+      if (save?.kind !== 'unsaved')
+        throw new Error(
+          'this page cannot be saved: finish signing in and wait for the site to open',
+        )
+      const target = { typeId: typeToSave(d, save.typeIds, a.type_id as number | undefined) }
+      const answers: SaveAnswers = {}
+      if (a.even_if_signed_out === true) answers.signIn = true
+      if (a.move === true) answers.move = true
+      if (a.update_account_id !== undefined)
+        answers.account = visibleAccount(d.repo, a.update_account_id as number).id
+      else if (a.as_new === true) answers.account = 'new'
+      const check = await d.manage.checkSave(browser, pageId, target)
+      const step = nextSaveStep(check, answers)
+      if (step !== 'save') throw new Error(saveQuestion(d, step, check))
+      const { accountId, moved: hasMoved } = await d.manage.savePage(
+        browser,
+        pageId,
+        target,
+        answers,
+      )
+      if (hasMoved) d.activity.report(accountId, doing('open'))
+      return { ...agentAccount(visibleAccount(d.repo, accountId)), moved: hasMoved }
     },
   },
   {

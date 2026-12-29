@@ -114,7 +114,7 @@ describe('Sidebar', () => {
     await renderSidebar({
       types: [makeType()],
       accounts: [makeAccount(), makeAccount({ id: 11 })],
-      blanks: [makeTab(-1, { slot: 30, blank: { typeId: 1, saved: {}, proxyId: null } })],
+      blanks: [makeTab(-1, { slot: 30, blank: { typeId: 1, proxyId: null } })],
       tabStatusFor: () => 'running',
       aiFor: (id) => states[id] ?? null,
     })
@@ -140,7 +140,7 @@ describe('Sidebar', () => {
           types={[makeType(), makeType({ id: 2, name: 'Muse' })]}
           accounts={[makeAccount(), makeAccount({ id: 20, typeId: 2 }), makeAccount({ id: 30 })]}
           slotFor={(id) => slots[id] ?? null}
-          blanks={[makeTab(-1, { slot: 3, blank: { typeId: 1, saved: {}, proxyId: null } })]}
+          blanks={[makeTab(-1, { slot: 3, blank: { typeId: 1, proxyId: null } })]}
         />
       </I18nextProvider>,
     )
@@ -173,10 +173,7 @@ describe('Sidebar', () => {
     expect(onManageAccounts).toHaveBeenCalledWith([expect.objectContaining({ id: 10 })])
     rerender(
       <I18nextProvider i18n={await initI18n()}>
-        <Sidebar
-          {...props}
-          blanks={[makeTab(-1, { blank: { typeId: 1, saved: {}, proxyId: null } })]}
-        />
+        <Sidebar {...props} blanks={[makeTab(-1, { blank: { typeId: 1, proxyId: null } })]} />
       </I18nextProvider>,
     )
     await user.pointer({ keys: '[MouseRight]', target: screen.getByText('Trống') })
@@ -271,7 +268,7 @@ describe('Sidebar', () => {
       makeTab(id, {
         slot,
         title: 'Đăng nhập Facebook',
-        blank: { typeId, saved: {}, proxyId: null },
+        blank: { typeId, proxyId: null },
       })
     const { props, rerender } = await renderSidebar({
       types: [type],

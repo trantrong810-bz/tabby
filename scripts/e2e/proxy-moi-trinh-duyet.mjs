@@ -205,8 +205,10 @@ check('with no direct request', direct === 0, String(direct))
 check('the button names it', /Sống 2/.test(await proxyButton().getAttribute('aria-label')))
 
 // 6. Lưu tài khoản: tài khoản mới mang theo proxy.
-await page.getByRole('button', { name: 'Lưu tài khoản' }).click()
-await page.locator('.save-account-done').waitFor()
+await page.getByRole('button', { name: /^Lưu tài khoản/ }).click()
+// Trang giả không đặt cookie nào nên app hỏi lại trước khi lưu.
+await page.getByRole('button', { name: 'Vẫn lưu' }).click()
+await page.locator('.save-account').waitFor({ state: 'detached' })
 const saved = (await page.evaluate(() => window.api.listAccounts())).find((a) => a.id !== ids.a)
 check(
   'the saved account gets the proxy',

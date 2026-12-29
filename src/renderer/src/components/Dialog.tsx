@@ -5,6 +5,8 @@ import { CloseIcon } from './icons'
 
 interface DialogProps {
   title: string
+  /** Tiêu đề có icon (vd `TypeText`); `title` vẫn là tên cho trình đọc màn hình. */
+  heading?: ReactNode
   onClose: () => void
   /** Phím Esc làm việc khác thay cho đóng (hộp Cookie: bỏ chọn hàng trước). */
   onEscape?: () => void
@@ -28,6 +30,7 @@ const FOCUSABLE_ANY = 'input, select, textarea, button'
  */
 export function Dialog({
   title,
+  heading,
   onClose,
   onEscape,
   children,
@@ -99,7 +102,7 @@ export function Dialog({
       }}
     >
       <div className="dialog-header" data-shadow={scrolled.top || undefined}>
-        <h2 className="dialog-title">{title}</h2>
+        <h2 className="dialog-title">{heading ?? title}</h2>
         <button
           type="button"
           className="btn btn-ghost btn-icon btn-sm dialog-close"
