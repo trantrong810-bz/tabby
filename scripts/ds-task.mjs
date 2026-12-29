@@ -51,6 +51,7 @@ const PROTECTED = [
   'src/main/sign-ins.ts',
   'src/main/save-sign-in.ts',
   'src/main/alerts.ts',
+  'native/tabby-mcp.cs',
 ]
 
 /** File chỉ Claude được sửa (đường dẫn tương đối, dấu "/"). */

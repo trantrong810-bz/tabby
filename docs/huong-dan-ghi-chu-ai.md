@@ -90,9 +90,16 @@ Cài đặt › MCP cho AI › tab **Cài đặt MCP cho Claude và AI agent** �
 
 | Agent | Cách nối |
 |---|---|
-| Claude Code | `claude mcp add --scope user tabby -- "<Tabby.exe>" --mcp-stdio`, chạy một lần trong PowerShell. `--scope user`: mọi thư mục, kể cả phiên Remote Control trong `D:\dev\tabby`, đều có Tabby. |
+| Claude Code | `claude mcp add --scope user tabby -- "<tabby-mcp.exe>"`, chạy một lần trong PowerShell. `--scope user`: mọi thư mục, kể cả phiên Remote Control trong `D:\dev\tabby`, đều có Tabby. |
 | Claude Desktop | Thêm đoạn JSON vào `claude_desktop_config.json` rồi mở lại Claude Desktop. |
-| GPT (Codex) | `codex mcp add tabby -- "<Tabby.exe>" --mcp-stdio`. Codex CLI, app desktop và tiện ích IDE của OpenAI dùng chung cấu hình. |
-| Grok (Grok Build) | `grok mcp add tabby -- "<Tabby.exe>" --mcp-stdio`. |
+| GPT (Codex) | `codex mcp add tabby -- "<tabby-mcp.exe>"`. Codex CLI, app desktop và tiện ích IDE của OpenAI dùng chung cấu hình. |
+| Grok (Grok Build) | `grok mcp add tabby -- "<tabby-mcp.exe>"`. |
 
-Mọi lệnh đi qua cầu nối `--mcp-stdio` có sẵn trong Tabby, cầu nối tự đọc mã truy cập trên máy: lệnh **không chứa mã**, đổi mã không phải chạy lại. Đã chạy lệnh Claude Code cũ (HTTP kèm mã) thì chạy `claude mcp remove tabby` rồi chạy lệnh mới. Chỉ liệt kê agent có hỗ trợ MCP trên máy; ChatGPT và Grok bản web không nối được vì chỉ nhận MCP có địa chỉ công khai.
+Mọi lệnh chạy cầu nối `%APPDATA%\Tabby\mcp\tabby-mcp.exe` do Tabby tự đặt vào (màn hình trên ghi sẵn đường dẫn đầy đủ), cầu nối tự đọc mã truy cập trên máy: lệnh **không chứa mã**, đổi mã không phải chạy lại. Đã chạy lệnh Claude Code cũ (HTTP kèm mã) thì chạy `claude mcp remove tabby` rồi chạy lệnh mới. Chỉ liệt kê agent có hỗ trợ MCP trên máy; ChatGPT và Grok bản web không nối được vì chỉ nhận MCP có địa chỉ công khai.
+
+**Đang dùng lệnh cũ có `--mcp-stdio`** (trước 0.74.0): vẫn chạy, nhưng mỗi lần Tabby cập nhật thì mất kết nối tới khi mở lại Claude Desktop, vì bộ cài đóng mọi tiến trình trong thư mục cài. Đổi một lần sang lệnh mới:
+
+- Claude Desktop: thay mục `"tabby"` trong `claude_desktop_config.json` bằng đoạn mới, thoát hẳn rồi mở lại.
+- Claude Code: `claude mcp remove --scope user tabby`, rồi chạy lệnh mới.
+
+Với cầu nối mới, mở Claude trước hay mở Tabby trước đều được. Tabby đang cập nhật thì lệnh đang chờ được gửi lại khi Tabby mở lên (tối đa 45 giây).
