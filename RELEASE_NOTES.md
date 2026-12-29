@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.71.0 — 2026-12-29
+
+- Một trình duyệt riêng chứa được nhiều tài khoản: mỗi tab có đăng nhập và proxy của tài khoản mình, không lẫn nhau. Mở một tài khoản vẫn mở một trình duyệt riêng như trước
+- Thêm tài khoản vào trình duyệt đang xem: bấm + rồi chọn ở ô tài khoản, hoặc chuột phải tài khoản và chọn "Mở trong trình duyệt đang xem"
+- Thanh bên liệt kê các tài khoản của cùng một trình duyệt; tên trình duyệt lấy theo tab đầu tiên
+- Đổi tài khoản ở ô chọn chỉ đổi tab đang xem, các tab khác giữ nguyên
+- AI mở được nhiều tài khoản trong cùng một trình duyệt
+
 ## 0.70.0 — 2026-12-29
 
 - Mở Tabby là tiếp tục đúng chỗ đang làm: các trình duyệt riêng và tab lần trước tự mở lại, đúng số thứ tự và đúng tab đang xem
