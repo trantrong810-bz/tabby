@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.70.0 — 2026-12-29
+
+- Mở Tabby là tiếp tục đúng chỗ đang làm: các trình duyệt riêng và tab lần trước tự mở lại, đúng số thứ tự và đúng tab đang xem
+- Chọn Tabby mở gì khi khởi động ở Cài đặt › Chung › Khi khởi động: màn chào, tiếp tục như lần trước, hoặc các tài khoản bạn chọn sẵn
+- Các tài khoản mở lại được tải lần lượt ở nền nên nhận được tin nhắn ngay, không cần bấm vào từng tài khoản
+- "Tự chạy cùng Windows" chuyển vào nhóm "Khi khởi động"
+
 ## 0.69.1 — 2026-12-29
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
