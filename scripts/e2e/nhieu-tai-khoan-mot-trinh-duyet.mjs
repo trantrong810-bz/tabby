@@ -139,12 +139,30 @@ same('two Facebook accounts side by side, each signed in', await strip(), [
   `#1 ${FBT}: an *`,
 ])
 
-// 1A: nút + theo tài khoản của tab đang xem.
+// Nút +: tab "Trống" ở Google, phiên riêng, chưa thuộc ai (docs/plans/tab-moi-google.md).
 await page.locator('.page-tab', { hasText: 'binh' }).click()
 await activeIs(B)
 await page.locator('.page-new').click()
-await until(async () => (await tab(B)).pages.length === 2 && !(await tab(B)).loading)
-same('+ stays with the account of the viewed tab', (await strip()).at(-1), `#2 ${FBT}: binh *`)
+await until(async () => (await tabs()).activeId < 0)
+const NEW = (await tabs()).activeId
+await until(async () => (await tab(NEW)).title !== '' && !(await tab(NEW)).loading)
+const G = 'www.google.com: khách'
+same('+ opens Google in a tab of no account', (await strip()).at(-1), `${G} *`)
+same('in the browser being viewed', (await tab(NEW)).slot, (await tab(B)).slot)
+check('the address box works there', await page.locator('.address-input').isEditable())
+same(
+  'the picker says Trống',
+  await page.locator('.toolbar .picker-button').first().innerText(),
+  'Trống',
+)
+check(
+  'Google itself is not offered for saving',
+  (await page.locator('.save-account').count()) === 0,
+)
+check('Ctrl+W closes an unused new tab', await call('runPageShortcut', NEW, 'closePage'))
+await until(async () => (await strip()).length === 3)
+check('Ctrl+T opens one too', await call('runPageShortcut', (await tabs()).activeId, 'newPage'))
+await until(async () => (await tabs()).activeId < 0)
 
 // Ô chọn chỉ đổi tab đang xem.
 await pick('Shop D')
@@ -161,6 +179,7 @@ await page.locator('.page-tab', { hasText: 'an' }).last().click()
 await activeIs(A)
 await call('reload', A)
 await until(async () => !(await tab(A)).loading)
+check('the new tab gave its place to the account', (await tabs()).tabs.length === 4)
 same('signing in one tab leaves the others alone', (await strip()).slice(2), [
   `#1 ${FBT}: an *`,
   `#4 ${FBT}: dung`,
@@ -224,6 +243,47 @@ await until(async () => (await tabs()).activeId < 0)
 await page.locator('.browser-item .nav-row').dblclick()
 check('the browser row goes back to the account viewed last', await activeIs(M))
 await until(async () => (await strip()).length === 4)
+
+// Đặt tên trình duyệt: chuột phải hoặc F2; để trống thì về tên mặc định.
+const nameBox = page.getByRole('textbox', { name: /^Tên trình duyệt số/ })
+const rename = async (target, text, end) => {
+  await menu(target, 'Đặt tên trình duyệt')
+  await nameBox.fill(text)
+  await page.keyboard.press(end)
+  await nameBox.waitFor({ state: 'detached' })
+  await page.waitForTimeout(200)
+}
+await rename(page.locator('.browser-item'), 'Bán hàng', 'Enter')
+same('a browser takes the given name', (await rows())[1], '2 Bán hàng')
+await rename(page.locator('.browser-item'), 'Khác', 'Escape')
+same('Esc keeps the old name', (await rows())[1], '2 Bán hàng')
+check(
+  'and the keyboard stays on the row',
+  await page.evaluate(() => document.activeElement.matches('.browser-item .nav-row')),
+)
+await shot('2-dat-ten')
+if (shots) {
+  await menu(page.locator('.browser-item'), 'Đặt tên trình duyệt')
+  await page.waitForTimeout(300)
+  execFileSync('import', [
+    '-window',
+    'root',
+    '-crop',
+    `${900 * scale}x${600 * scale}+0+0`,
+    '+repage',
+    join(shots, '3-dang-sua.png'),
+  ])
+  await page.keyboard.press('Escape')
+}
+const last = page.locator('.account-item').first()
+await rename(last, 'Nháp', 'Enter')
+same('a blank browser too', (await rows())[0], '1 Nháp (Trống)')
+await last.locator('.nav-row').press('F2')
+await nameBox.fill('')
+await page.locator('.sidebar-header').click()
+await nameBox.waitFor({ state: 'detached' })
+await page.waitForTimeout(200)
+same('empty goes back to the default name', (await rows())[0], '1 Trống')
 
 // Tắt mở app: đúng khung, đúng thứ tự.
 const before = [await rows(), await strip()]

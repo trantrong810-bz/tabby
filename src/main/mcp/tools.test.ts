@@ -60,7 +60,7 @@ function setup(answer: ApprovalResult = 'allowed') {
   const m1 = repo.createAccount({ typeId: muse.id, nickname: 'Muse 1', username: null })
   repo.setAccountMcp(a2.id, false)
   const open = new Set<number>([a1.id, a2.id, m1.id])
-  const blankTypes = new Map<number, number>()
+  const blankTypes = new Map<number, number | null>()
   const tabOpen = vi.fn((id: number) => void open.add(id))
   const readText = vi.fn(() =>
     Promise.resolve({ url: 'https://x/', title: 'T', text: 'a'.repeat(MAX_PAGE_TEXT + 5) }),
@@ -139,6 +139,12 @@ function setup(answer: ApprovalResult = 'allowed') {
       Promise.resolve({ imported: records.length, failed: 0 }),
     ),
     clearCookies: vi.fn(() => Promise.resolve(3)),
+    renameBrowser: vi.fn(),
+    openNewTab: vi.fn(() => {
+      blankTypes.set(-2, null)
+      open.add(-2)
+      return -2
+    }),
     openBlank: vi.fn((typeId: number) => {
       blankTypes.set(-1, typeId)
       open.add(-1)
@@ -224,6 +230,7 @@ function setup(answer: ApprovalResult = 'allowed') {
       snapshot: () => ({
         activeId: m1.id,
         pageOrder: [5],
+        browserNames: { 1: 'Shop' },
         tabs: [...open].map((id) => ({
           id,
           blank: blankTypes.has(id) ? { typeId: blankTypes.get(id)!, proxyId: null } : null,
@@ -940,6 +947,34 @@ describe('MCP management tools', () => {
     await run('set_proxy', { account_id: -1, proxy_id: null })
     expect(manage.setBlankProxy).toHaveBeenCalledWith(-1, null)
     expect(repo.listAccounts(fb.id)).toHaveLength(3)
+  })
+
+  it('names a browser, and shows the name in list_tabs', async () => {
+    const { run, a1, a2, manage } = setup()
+    await run('rename_browser', { account_id: a1.id, name: ' Bán  hàng ' })
+    expect(manage.renameBrowser).toHaveBeenCalledWith(a1.id, 'Bán hàng')
+    expect((await run('rename_browser', { account_id: a2.id, name: 'x' })).res.isError).toBe(true)
+    expect(manage.renameBrowser).toHaveBeenCalledTimes(1)
+    const { tabs } = (await run('list_tabs')).json() as { tabs: { browser_name?: string }[] }
+    expect(tabs[0]!.browser_name).toBe('Shop')
+  })
+
+  it('adds a new tab of no type beside an open tab, only when AI may see every type', async () => {
+    const { run, repo, fb, a1, manage, open } = setup()
+    for (const type of repo.listAccountTypes()) repo.setAccountTypeMcp(type.id, true)
+    expect((await run('open_blank_browser')).text).toMatch(/either type_id or in_browser_of/)
+    open.delete(a1.id)
+    expect((await run('open_blank_browser', { in_browser_of: a1.id })).res.isError).toBe(true)
+    open.add(a1.id)
+    const opened = (await run('open_blank_browser', { in_browser_of: a1.id })).json()
+    expect(opened).toMatchObject({ account_id: -2, ai_notes: '' })
+    expect(manage.openNewTab).toHaveBeenCalledWith(a1.id)
+    expect((await run('get_tab_text', { account_id: -2 })).res.isError).toBeUndefined()
+    // Tắt một loại: tab chưa có loại có thể đang ở trang của loại đó, nên AI thôi thấy.
+    const other = repo.listAccountTypes().find((t) => t.id !== fb.id)!
+    repo.setAccountTypeMcp(other.id, false)
+    expect((await run('get_tab_text', { account_id: -2 })).res.isError).toBe(true)
+    expect((await run('open_blank_browser', { in_browser_of: a1.id })).text).toMatch(/hidden/)
   })
 
   it('save_browser_account: any browser, saying why when it did not save', async () => {

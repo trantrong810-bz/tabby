@@ -19,6 +19,14 @@ const a = makeAccount(1)
 const b = makeAccount(2, { alwaysOn: true })
 
 describe('browserMenuItems', () => {
+  it('names the browser of one account when it has no row of its own', () => {
+    const h = { ...setup(), onRename: vi.fn() }
+    const item = browserMenuItems(t, [a], h).find((i) => i.label === 'Đặt tên trình duyệt')!
+    item.onSelect()
+    expect(h.onRename).toHaveBeenCalled()
+    expect(browserMenuItems(t, [a, b], h)).toHaveLength(3)
+  })
+
   it('has exactly the four agreed items for one browser', () => {
     const h = setup()
     const items = browserMenuItems(t, [a], h)

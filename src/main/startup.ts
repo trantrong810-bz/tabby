@@ -18,6 +18,8 @@ type SavedPage = Omit<PageState, 'loading'>
 interface SavedBrowser {
   id: number
   slot: number
+  /** Tên người dùng đặt cho trình duyệt chứa nó. */
+  name?: string
   pages: SavedPage[]
   activePageId: number
 }
@@ -35,6 +37,7 @@ export interface StartupTabs {
   prepare(accountId: number, slot?: number): void
   arrange(pageOrder: readonly number[]): void
   activate(id: number): void
+  renameBrowser(id: number, name: string): void
   has(id: number): boolean
   snapshot(): TabsSnapshot
 }
@@ -83,7 +86,9 @@ function readSession(text: string | null): SavedSession {
     const pages = Array.isArray(b.pages) ? b.pages.filter(isPage) : []
     // Trang chủ luôn đứng đầu; mất trang chủ thì chỉ mở lại ở trang chủ của loại.
     if (!pages[0]?.home) pages.length = 0
-    browsers.push({ id: b.id, slot: b.slot, pages, activePageId: b.activePageId })
+    const saved: SavedBrowser = { id: b.id, slot: b.slot, pages, activePageId: b.activePageId }
+    if (typeof b.name === 'string' && b.name !== '') saved.name = b.name
+    browsers.push(saved)
   }
   return {
     browsers,
@@ -139,6 +144,10 @@ export class Startup {
     }
     for (const blank of blanks)
       if (!tabs.has(blank.id)) tabs.restore(blank.id, blank.pages, blank.activePageId)
+    // Ngoài "tiếp tục như lần trước" thì chỉ trình duyệt "Trống" còn là trình duyệt cũ.
+    for (const { id, name } of session.browsers)
+      if (name && tabs.has(id) && (startupMode === 'continue' || id < 0))
+        tabs.renameBrowser(id, name)
     if (startupMode === 'accounts') {
       for (const id of startupAccounts) tabs.prepare(id)
       wanted = startupAccounts[0] ?? null
@@ -168,12 +177,13 @@ export class Startup {
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
     if (!this.pending) return
-    const { tabs, activeId, pageOrder } = this.pending
+    const { tabs, activeId, pageOrder, browserNames } = this.pending
     this.pending = null
     const session: SavedSession = {
       browsers: tabs.map(({ id, slot, pages, activePageId }) => ({
         id,
         slot,
+        name: browserNames?.[slot],
         pages: pages.map(({ id: pageId, home, url, title }) => ({ id: pageId, home, url, title })),
         activePageId,
       })),

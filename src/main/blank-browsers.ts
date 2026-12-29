@@ -31,7 +31,8 @@ export interface BlankRecord {
   /** Số âm, không trùng id tài khoản; số dương là trình duyệt của tài khoản đó. */
   id: number
   uid: string
-  typeId: number
+  /** null: tab mới, chưa có loại; trang chủ là Google. */
+  typeId: number | null
   pages: BlankPage[]
   activePageId: number
   links: SavedLink[]
@@ -63,7 +64,7 @@ function isRecord(v: unknown): v is BlankRecord {
     Number.isSafeInteger(r.id) &&
     r.id !== 0 &&
     typeof r.uid === 'string' &&
-    Number.isSafeInteger(r.typeId) &&
+    (r.typeId === null || Number.isSafeInteger(r.typeId)) &&
     Number.isSafeInteger(r.activePageId) &&
     Array.isArray(r.pages) &&
     Array.isArray(r.links)
@@ -121,7 +122,7 @@ export class BlankBrowsers {
     return (id < 0 && this.records.get(id)) || null
   }
 
-  create(typeId: number): BlankRecord {
+  create(typeId: number | null): BlankRecord {
     const record: BlankRecord = {
       id: --this.lastId,
       uid: this.deps.newUid(),
@@ -246,7 +247,10 @@ export class BlankBrowsers {
       if (isGoogleSignIn(page.url)) return { kind: 'none' }
       const typeIds = typesForUrl(types, page.url, record.typeId).map((type) => type.id)
       // Trang chủ ở địa chỉ lạ là đang tải, hoặc đang đăng nhập ở trang khác của chính loại đó.
-      if (id > 0 && (typeIds.includes(record.typeId) || (page.home && typeIds.length === 0)))
+      if (
+        id > 0 &&
+        (typeIds.some((typeId) => typeId === record.typeId) || (page.home && typeIds.length === 0))
+      )
         return this.personChanged(id)
           ? { kind: 'unsaved', typeIds, own: true }
           : { kind: 'account', accountId: id }

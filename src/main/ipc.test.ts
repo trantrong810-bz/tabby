@@ -64,6 +64,7 @@ function setup() {
     goForward: vi.fn(),
     reload: vi.fn(),
     openNewTab: vi.fn(),
+    renameBrowser: vi.fn(),
     showPage: vi.fn(),
     closeInStrip: vi.fn(() => true),
     runPageShortcut: vi.fn(() => true),

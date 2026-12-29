@@ -64,7 +64,11 @@ export const LOCKED_MESSAGE = 'Tabby is locked. Ask the user to unlock the app, 
 /** Tab mở của tài khoản mà loại cho AI thao tác trên trang. */
 function controllableTab(deps: ToolDeps, id: number, doing?: AiDoing): void {
   const type = browserType(deps, id)
-  if (!type.mcpPageControl) {
+  // Tab chưa có loại vào được mọi trang: chỉ thao tác khi không loại nào tắt việc này.
+  const allowed = type
+    ? type.mcpPageControl
+    : deps.repo.listAccountTypes().every((t) => t.mcpPageControl)
+  if (!allowed) {
     throw new DeniedError(
       'page control is off for this account type: ask the user to turn on "Let AI act on pages" in Tabby settings',
     )
@@ -376,16 +380,17 @@ const CORE_TOOLS: ToolDef[] = [
   {
     name: 'list_tabs',
     description:
-      'List open browsers of visible accounts, and blank browsers (negative account_id, not saved as an account yet). saved_accounts: pages whose login was saved as another account with save_browser_account. browser_number: the browser the account is in; accounts with the same number are side by side in one browser. Each has its own pages (tabs inside the browser), a status (active, running, sleeping, or unloaded = closed to save memory) and load_error when the active page failed to load. stopped_by_user: the user stopped AI in that tab, so every command to it is refused.',
+      'List open browsers of visible accounts, and blank browsers (negative account_id, not saved as an account yet). saved_accounts: pages whose login was saved as another account with save_browser_account. browser_number: the browser the account is in; accounts with the same number are side by side in one browser. browser_name: the name the user gave that browser, if any. Each has its own pages (tabs inside the browser), a status (active, running, sleeping, or unloaded = closed to save memory) and load_error when the active page failed to load. stopped_by_user: the user stopped AI in that tab, so every command to it is refused.',
     input: {},
     run: (_a, d) => {
-      const { activeId } = d.tabs.snapshot()
+      const { activeId, browserNames } = d.tabs.snapshot()
       const tabs = visibleTabs(d)
       const accounts = new Set(visibleScope(d.repo).accounts.map((x) => x.id))
       return {
         active_account_id: tabs.some((t) => t.id === activeId) ? activeId : null,
         tabs: tabs.map((t) => ({
           ...agentTab(t, d.tabs.loadError(t.id)?.reason ?? null, (x) => accounts.has(x)),
+          ...(browserNames?.[t.slot] ? { browser_name: browserNames[t.slot] } : {}),
           ...(d.activity.isStopped(t.id) ? { stopped_by_user: true } : {}),
         })),
       }
@@ -403,7 +408,7 @@ const CORE_TOOLS: ToolDef[] = [
     },
     run: async (a, d) => {
       const accountId = a.account_id as number
-      const notes = browserType(d, accountId).aiNotes
+      const notes = browserType(d, accountId)?.aiNotes ?? ''
       const beside = a.in_browser_of as number | undefined
       if (beside !== undefined) openTab(d, beside)
       d.activity.report(accountId, control('open'))

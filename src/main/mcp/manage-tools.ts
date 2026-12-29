@@ -28,6 +28,7 @@ import {
   MAX_NOTES,
   validateAccountTypePatch,
   validateAiNotes,
+  validateBrowserName,
   validateBulkAccountPatch,
   validateIconBg,
   validateIdList,
@@ -291,14 +292,35 @@ const BROWSER_TOOLS: ToolDef[] = [
   {
     name: 'open_blank_browser',
     description:
-      'Open a new blank browser at the home page of a type, not tied to any account, to sign in to a new account. Returns its negative account_id; use save_browser_account to keep the login. Closing a blank browser erases what was not saved.',
-    input: { type_id: id, wait },
+      'Open a new blank browser at the home page of a type, not tied to any account, to sign in to a new account. Returns its negative account_id; use save_browser_account to keep the login. Closing a blank browser erases what was not saved. Pass in_browser_of (account_id of an open tab) instead of type_id to add a blank tab at google.com to that browser, like the + button: it has its own session, no account and no proxy; navigate_tab then goes to the site.',
+    input: { type_id: id.optional(), in_browser_of: browserId.optional(), wait },
     run: async (a, d) => {
-      const type = visibleType(d.repo, a.type_id as number)
+      const beside = a.in_browser_of as number | undefined
+      if ((a.type_id === undefined) === (beside === undefined))
+        throw new Error('pass either type_id or in_browser_of')
+      const type = a.type_id === undefined ? null : visibleType(d.repo, a.type_id as number)
       d.activity.assertNotAllStopped()
-      const opened = d.manage.openBlank(type.id)
+      if (beside !== undefined) {
+        openTab(d, beside)
+        if (d.repo.listAccountTypes().some((t) => !t.mcpEnabled))
+          throw new Error('some account types are hidden from AI: pass type_id instead')
+      }
+      const opened = type ? d.manage.openBlank(type.id) : d.manage.openNewTab(beside!)
       d.activity.report(opened, doing('open'))
-      return { ...(await moved(d, { ...a, account_id: opened })), ai_notes: type.aiNotes }
+      return { ...(await moved(d, { ...a, account_id: opened })), ai_notes: type?.aiNotes ?? '' }
+    },
+  },
+  {
+    name: 'rename_browser',
+    description:
+      'Name the browser that account_id is open in, as shown in the sidebar. An empty name goes back to the default: the name of its first tab. The name belongs to the browser, not to the account, and is gone when the browser is closed.',
+    input: { account_id: browserId, name: z.string() },
+    run: (a, d) => {
+      const browser = a.account_id as number
+      openTab(d, browser)
+      const name = validateBrowserName(a.name)
+      d.manage.renameBrowser(browser, name)
+      return { account_id: browser, browser_name: name === '' ? null : name }
     },
   },
   {
@@ -515,7 +537,7 @@ const ACCOUNT_TOOLS: ToolDef[] = [
           : 'một trình duyệt "Trống"'
       await requireApproval(
         d,
-        `Agent muốn xóa mọi cookie của ${name} (loại ${type.name}). Tài khoản sẽ bị đăng xuất.`,
+        `Agent muốn xóa mọi cookie của ${name} (${type ? `loại ${type.name}` : 'chưa có loại'}). Tài khoản sẽ bị đăng xuất.`,
       )
       return { deleted_cookies: await d.manage.clearCookies(browser) }
     },

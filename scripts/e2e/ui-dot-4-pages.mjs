@@ -187,7 +187,7 @@ await app.evaluate(({ BrowserWindow }) => {
 await waitFor(async () => (await windowCount()) === winsBefore)
 
 // 5. Nút + mở trang chủ thành trang mới.
-await page.getByRole('button', { name: 'Mở tab mới cùng tài khoản' }).click()
+await page.getByRole('button', { name: 'Mở tab mới' }).click()
 await waitFor(async () => (await tabsCount()) === 3)
 check('+ opens a third page', (await tabsCount()) === 3)
 check(

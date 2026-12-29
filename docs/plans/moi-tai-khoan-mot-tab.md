@@ -6,7 +6,7 @@ Chủ dự án yêu cầu ngày 2026-12-29 và chọn 1A 2A 3A 4A 5A. Bản 0.71
 
 - Trình duyệt riêng chỉ là khung chứa tab. Mỗi tab thuộc một tài khoản, có đăng nhập và proxy của tài khoản đó.
 - Mở một tài khoản vẫn mở một trình duyệt riêng như trước.
-- **1A**: một tài khoản có nhiều tab được; link mở tab mới và nút + theo tài khoản của tab đang xem.
+- **1A**: một tài khoản có nhiều tab được; link mở tab mới và nút + theo tài khoản của tab đang xem. (Nút + đổi cùng ngày: `tab-moi-google.md`.)
 - **2A**: một tài khoản không mở ở hai trình duyệt cùng lúc; mở lại thì tới chỗ đang mở.
 - **3A**: thêm tài khoản vào trình duyệt bằng nút + rồi chọn ở ô tài khoản, hoặc chuột phải tài khoản › "Mở trong trình duyệt đang xem". Kéo tab giữa hai trình duyệt để sau.
 - **4A**: trình duyệt có từ hai tài khoản thì thanh bên có một dòng cho trình duyệt, các tài khoản thụt vào dưới. Tên dòng đó là tên (icon loại, ID, tên gợi nhớ) của tab đầu tiên, tab đầu đổi thì tên đổi theo (chủ dự án chốt 2026-12-29). Có một tài khoản thì trông như cũ.

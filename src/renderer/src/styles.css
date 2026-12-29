@@ -1276,6 +1276,26 @@ select.input {
   color: var(--sidebar-text-secondary);
 }
 
+/* Đang sửa tên trình duyệt: ô chữ nằm đúng chỗ của tên. */
+.account-row.renaming {
+  cursor: default;
+}
+
+.renaming .cell-editor {
+  flex: 1;
+  min-width: 0;
+}
+
+.renaming .cell-editor > .input {
+  min-width: 0;
+  height: 28px;
+}
+
+.renaming .cell-editor > .input::selection {
+  background: var(--row-on);
+  color: var(--row-on-text);
+}
+
 /* Tài khoản chung trình duyệt: thụt vào dưới dòng của trình duyệt, icon thẳng với tên dòng đó. */
 .account-item.child .account-row {
   padding-left: calc(var(--space-2) * 3 + 18px + 24px);

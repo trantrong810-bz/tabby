@@ -113,6 +113,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     pasteAndGo: vi.fn().mockResolvedValue(undefined),
     openTabIn: vi.fn().mockResolvedValue(undefined),
     switchAccount: vi.fn().mockResolvedValue(undefined),
+    renameBrowser: vi.fn().mockResolvedValue(undefined),
     openBlankBrowser: vi.fn().mockResolvedValue(-1),
     checkSaveAccount: vi.fn().mockResolvedValue({ signIn: 'in', existing: null, move: 'no' }),
     saveAccountFromPage: vi.fn().mockResolvedValue({ accountId: 17, moved: false }),

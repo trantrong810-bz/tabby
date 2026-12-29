@@ -48,7 +48,9 @@
     "blank": "Empty",
     "browsersHeading": "Browsers",
     "noBrowsers": "No browser is open. Click + to open a new one, or open an account in Manage accounts.",
+    "nameLabel": "Name of browser {{slot}}",
     "menu": {
+      "rename": "Name this browser",
       "manage": "Go to Manage accounts",
       "close": "Close",
       "closeBrowser": "Close browser",
@@ -526,7 +528,7 @@
     "home": "Home",
     "untitled": "New tab",
     "close": "Close tab {{title}}",
-    "new": "New tab with the same account"
+    "new": "Open a new tab"
   },
   "accounts": {
     "title": "Manage accounts",

@@ -1,6 +1,7 @@
 // Quản lý tab: mỗi tài khoản một nhóm trang (TabEntry) với partition riêng. Trình duyệt riêng chỉ là khung:
 // các nhóm cùng `slot` nằm chung một dải tab (docs/plans/moi-tai-khoan-mot-tab.md).
 // Phần bảo mật (secureWebContents: popup, điều hướng) CHỈ CLAUDE sửa.
+import { isGoogleSearch } from '../shared/type-match'
 import type { WebContents } from 'electron'
 import { NotFoundError, type PageShortcut } from '../shared/ipc-contract'
 import type {
@@ -66,6 +67,8 @@ export interface TabManagerDeps {
    * trang (không bao giờ đi mạng thật khi chưa áp được proxy).
    */
   prepareLoad?(partition: string, wc: WebContents): Promise<void>
+  /** Tạo tab "Trống" chưa có loại (nút +, Ctrl+T); trả id âm, `resolveAccount` cho trang chủ của nó. */
+  newBlank?(): number
   /** Trình duyệt "Trống" (id âm): loại và proxy. */
   blankState?(browserId: number): BlankBrowser | null
   /** Trang nào thuộc tài khoản nào, có lưu được không. */
@@ -197,6 +200,8 @@ export class TabManager {
   /** Kích thước gần nhất của vùng trang; tab ẩn vẫn giữ cỡ này để MCP chụp ảnh được. */
   private lastArea: Rect = { x: 0, y: 0, width: 1280, height: 800 }
   private nextPageId = 1
+  /** Tên người dùng đặt cho trình duyệt (theo `slot`); đóng trình duyệt thì quên. */
+  private readonly names = new Map<number, string>()
   /** Dải tab của từng trình duyệt (theo `slot`): id trang của mọi tài khoản trong đó, theo thứ tự. */
   private readonly strips = new Map<number, number[]>()
   /** Trang vừa đóng, để mở lại (Ctrl+Shift+T). */
@@ -223,6 +228,7 @@ export class TabManager {
       tabs: [...this.tabs].map(([id, entry]) => this.tabState(id, entry)),
       activeId: this.activeId,
       pageOrder: [...this.strips.values()].flat(),
+      ...(this.names.size > 0 ? { browserNames: Object.fromEntries(this.names) } : {}),
     }
   }
 
@@ -316,6 +322,7 @@ export class TabManager {
     if (strip.length > 0) this.strips.set(entry.slot, strip)
     else {
       this.strips.delete(entry.slot)
+      this.names.delete(entry.slot)
       this.closedPages.forget((page) => page.slot === entry.slot)
     }
   }
@@ -550,9 +557,25 @@ export class TabManager {
     return this.addPage(accountId, entry, url, background)
   }
 
-  /** Nút + và Ctrl+T: mở Google ở trang mới của tài khoản. */
+  /**
+   * Nút + và Ctrl+T: thêm tab "Trống" ở Google vào trình duyệt của `accountId` và chuyển sang. Tab có
+   * phiên riêng, chưa thuộc tài khoản nào. Trả id của nó.
+   */
   openNewTab(accountId: number): number {
-    return this.openPage(accountId, NEW_TAB_URL)
+    const { slot } = this.get(accountId)
+    const id = this.deps.newBlank?.()
+    if (id === undefined) throw new Error('new tabs are not available')
+    this.create(id, slot)
+    this.activate(id)
+    return id
+  }
+
+  /** Đặt tên trình duyệt đang có `browserId`; '' là về tên mặc định (tên tab đầu tiên). */
+  renameBrowser(browserId: number, name: string): void {
+    const { slot } = this.get(browserId)
+    if (name === '') this.names.delete(slot)
+    else this.names.set(slot, name)
+    this.publish()
   }
 
   activatePage(accountId: number, pageId: number): void {
@@ -655,13 +678,17 @@ export class TabManager {
     const index = strip.findIndex((tab) => tab.page.id === activePage(entry).id)
     switch (action) {
       case 'newPage':
-        // Đủ số trang thì openPage tải đè lên trang đang xem: phím tắt không được làm vậy.
-        if (entry.pages.length >= MAX_PAGES) return false
         this.openNewTab(accountId)
         return true
       case 'closePage':
-        // Tab cuối cùng của "Trống" đóng là mất đăng nhập: chỉ đóng bằng nút, có hỏi.
-        if (accountId < 0 && entry.pages.length === 1) return false
+        // Tab cuối cùng của "Trống" đóng là mất đăng nhập: chỉ đóng bằng nút, có hỏi. Đang ở Google như
+        // lúc mới mở thì không có gì để mất.
+        if (
+          accountId < 0 &&
+          entry.pages.length === 1 &&
+          !isGoogleSearch(pageState(activePage(entry)).url)
+        )
+          return false
         return this.closeInStrip(accountId, activePage(entry).id)
       case 'reopenPage':
         return this.reopenInStrip(entry.slot)

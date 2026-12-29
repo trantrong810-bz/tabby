@@ -30,7 +30,8 @@ export interface AgentTab {
   browser: 'account' | 'blank'
   /** Số của trình duyệt trong app; các tài khoản cùng số nằm chung một trình duyệt. */
   browser_number: number
-  type_id?: number
+  /** null: tab mới, chưa có loại. */
+  type_id?: number | null
   proxy_id?: number | null
   saved_accounts?: { page_id: number; account_id: number }[]
   status: TabState['status']

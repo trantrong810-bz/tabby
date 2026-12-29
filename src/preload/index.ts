@@ -169,6 +169,7 @@ const api: AppApi = {
   goForward: (id) => ipcRenderer.invoke(IPC.tabsForward, id),
   reload: (id) => ipcRenderer.invoke(IPC.tabsReload, id),
   openNewTab: (id) => ipcRenderer.invoke(IPC.tabsOpenNewTab, id),
+  renameBrowser: (id, name) => ipcRenderer.invoke(IPC.tabsRenameBrowser, id, name),
   activatePage: (id, pageId) => ipcRenderer.invoke(IPC.tabsActivatePage, id, pageId),
   closePage: (id, pageId) => ipcRenderer.invoke(IPC.tabsClosePage, id, pageId),
   runPageShortcut: (id, action) => ipcRenderer.invoke(IPC.tabsPageShortcut, id, action),

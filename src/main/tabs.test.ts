@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
 import { NotFoundError } from '../shared/ipc-contract'
 import { PAGE_RADIUS } from '../shared/theme'
-import { secureWebContents, TabManager, TabUnloadedError, type TabView } from './tabs'
+import { NEW_TAB_URL, secureWebContents, TabManager, TabUnloadedError, type TabView } from './tabs'
 
 const UID1 = '11111111-1111-4111-8111-111111111111'
 const UID2 = '22222222-2222-4222-8222-222222222222'
@@ -89,6 +89,11 @@ function setup() {
     onFavicon,
     onVisit,
     onTitle,
+    newBlank: () => {
+      const id = Math.min(-1, ...Object.keys(accounts).map(Number)) - 1
+      accounts[id] = { uid: `aaaaaaaa-0000-4000-8000-00000000000${-id}`, homeUrl: NEW_TAB_URL }
+      return id
+    },
     blankState: () => ({ typeId: 1, proxyId: null }),
     savedIn: (id) => saved[id] ?? null,
     onOpened,
@@ -546,13 +551,25 @@ describe('TabManager pages', () => {
     expect(views[1]!.setVisible).toHaveBeenLastCalledWith(false)
   })
 
-  it('opens Google in a new tab', () => {
+  it('opens Google in a new tab of no account, in the same browser', () => {
     const { tabs, views } = setup()
     tabs.open(1)
-    tabs.openNewTab(1)
+    expect(tabs.openNewTab(1)).toBe(-2)
     expect(views[1]!.webContents.loadURL).toHaveBeenCalledWith('https://www.google.com/')
-    const pages = tabs.snapshot().tabs[0]!.pages
-    expect(pages.map((p) => p.home)).toEqual([true, false])
+    // Phiên riêng, không phải phiên của tài khoản đang xem.
+    expect(views[1]!.partition).not.toBe(views[0]!.partition)
+    const { tabs: open, activeId } = tabs.snapshot()
+    expect(activeId).toBe(-2)
+    expect(open.map((t) => [t.id, t.slot, t.pages.length])).toEqual([
+      [1, 1, 1],
+      [-2, 1, 1],
+    ])
+    // Chọn tài khoản cho tab đó: nó thành của tài khoản, đúng chỗ ấy.
+    tabs.switchAccount(-2, 2)
+    expect(tabs.snapshot().tabs.map((t) => [t.id, t.slot])).toEqual([
+      [1, 1],
+      [2, 1],
+    ])
   })
 
   it('closes a page, destroys its view and shows the page before it; the home page cannot be closed', () => {
@@ -1141,14 +1158,21 @@ describe('page shortcuts', () => {
     expect(onClosed).not.toHaveBeenCalled()
   })
 
-  it('Ctrl+T opens Google, and does nothing with 10 pages instead of loading over one', () => {
+  it('Ctrl+T opens Google even when the account has 10 pages, and Ctrl+W closes it unless used', () => {
     const { tabs } = setup()
     tabs.open(1)
+    for (let n = 2; n <= 10; n++) tabs.openPage(1, `https://x.vn/${n}`)
     expect(tabs.runPageShortcut(1, 'newPage')).toBe(true)
-    expect(urls(tabs)).toEqual(['https://www.facebook.com/', 'https://www.google.com/'])
-    for (let n = 3; n <= 10; n++) tabs.openPage(1, `https://x.vn/${n}`)
-    expect(tabs.runPageShortcut(1, 'newPage')).toBe(false)
+    expect(tabs.snapshot().activeId).toBe(-2)
+    expect(tabs.runPageShortcut(-2, 'closePage')).toBe(true)
+    expect(tabs.has(-2)).toBe(false)
+    expect(tabs.snapshot().activeId).toBe(1)
     expect(activeUrl(tabs)).toBe('https://x.vn/10')
+    // Đã vào trang khác: có thể đã đăng nhập, chỉ đóng bằng nút.
+    const used = tabs.openNewTab(1)
+    tabs.navigate(used, 'https://www.facebook.com/')
+    expect(tabs.runPageShortcut(used, 'closePage')).toBe(false)
+    expect(tabs.has(used)).toBe(true)
   })
 
   it('Ctrl+Shift+T reopens closed pages at their old place, newest first', () => {
@@ -1354,10 +1378,30 @@ describe('several accounts in one browser', () => {
     expect(now()).toEqual([2, page(2)])
   })
 
-  it('keeps new tabs with the account of the viewed tab', () => {
+  it('names a browser until it closes', () => {
+    const { tabs } = shared()
+    expect(tabs.snapshot().browserNames).toBeUndefined()
+    tabs.renameBrowser(2, 'Bán hàng')
+    expect(tabs.snapshot().browserNames).toEqual({ 1: 'Bán hàng' })
+    // Đổi tài khoản, bớt tài khoản: vẫn là trình duyệt đó.
+    tabs.close(1)
+    tabs.switchAccount(2, 1)
+    expect(tabs.snapshot().browserNames).toEqual({ 1: 'Bán hàng' })
+    tabs.renameBrowser(1, '')
+    expect(tabs.snapshot().browserNames).toBeUndefined()
+    tabs.renameBrowser(1, 'Cũ')
+    tabs.close(1)
+    tabs.open(1)
+    expect(tabs.snapshot().browserNames).toBeUndefined()
+    expect(() => tabs.renameBrowser(2, 'x')).toThrow()
+  })
+
+  it('adds a new tab at the end, and keeps links with the account of their page', () => {
     const { tabs, views, strip } = shared()
     tabs.runPageShortcut(1, 'newPage')
-    expect(strip()).toEqual([1, 1, 2, 1])
+    expect(strip()).toEqual([1, 1, 2, -2])
+    tabs.openPage(1, 'https://www.facebook.com/link')
+    expect(strip()).toEqual([1, 1, 2, -2, 1])
     expect(views.at(-1)!.partition).toBe(`persist:acc-${UID1}`)
   })
 

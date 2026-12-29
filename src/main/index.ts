@@ -74,7 +74,8 @@ import { Vault } from './vault'
 import { MuseReader } from './muse-reader'
 import { MuseStore } from './muse-store'
 import { MuseWatcher, type MuseAccountState } from './muse-watcher'
-import { secureWebContents, TabManager } from './tabs'
+import { isGoogleSearch } from '../shared/type-match'
+import { NEW_TAB_URL, secureWebContents, TabManager } from './tabs'
 import { isMuseUrl } from '../shared/muse'
 import { createFreezer } from './freeze'
 import { DownloadManager } from './downloads'
@@ -580,6 +581,7 @@ void app.whenReady().then(() => {
       await lastCopies.get(partition)
       await proxyManager.prepare(partition, wc)
     },
+    newBlank: () => blanks.create(null).id,
     blankState: (id) => blanks.state(id),
     pageSaves: (id, pages) => blanks.pageSaves(id, pages),
     savedIn: (accountId) => blanks.locate(accountId),
@@ -667,6 +669,7 @@ void app.whenReady().then(() => {
     resolveAccount: (accountId) => {
       if (accountId < 0) {
         const record = blanks.get(accountId)
+        if (record?.typeId === null) return { uid: record.uid, homeUrl: NEW_TAB_URL }
         const type = repo.listAccountTypes().find((t) => t.id === record?.typeId)
         return record && type ? { uid: record.uid, homeUrl: type.homeUrl } : null
       }
@@ -974,8 +977,14 @@ void app.whenReady().then(() => {
       lockSnapshot.clear()
       // Lần mở khóa đầu: dựng lại trình duyệt "Trống" và phiên trước hoặc tài khoản chọn sẵn. Tài khoản
       // "luôn chạy" mở sẵn ở nền (đã mở rồi thì thôi).
-      for (const { id, uid, pages } of blanks.list())
-        if (pages.length === 0) void blanks.remove(id).then(() => partitionCleaner.clear([uid]))
+      const keepNewTabs = startup.choice().startupMode === 'continue'
+      for (const { id, uid, typeId, pages } of blanks.list())
+        // Tab mới chưa dùng (còn ở Google) chỉ mở lại khi tiếp tục như lần trước.
+        if (
+          pages.length === 0 ||
+          (!keepNewTabs && typeId === null && pages.every((page) => isGoogleSearch(page.url)))
+        )
+          void blanks.remove(id).then(() => partitionCleaner.clear([uid]))
       lifecycle.openAlwaysOn(startup.start(tabs, blanks.list()))
       checkAlerts?.()
       await mcp.unlocked()
@@ -1461,6 +1470,8 @@ void app.whenReady().then(() => {
         return count
       },
       openBlank: (typeId) => blankController.open(typeId),
+      openNewTab: (beside) => tabs.openNewTab(beside),
+      renameBrowser: (browserId, name) => tabs.renameBrowser(browserId, name),
       checkSave: (browserId, pageId, target) => blankController.check(browserId, pageId, target),
       savePage: (browserId, pageId, target, answers) =>
         blankController.save(browserId, pageId, target, answers),
@@ -1618,14 +1629,15 @@ void app.whenReady().then(() => {
       },
       focusAddress: (browserId) => {
         const wc = tabs.webContentsOf(browserId)
-        // Electron đưa con trỏ vào trang khi bắt đầu tải: lấy lại một lần, chữ đang gõ không rơi vào trang.
+        // Electron đưa con trỏ vào trang khi bắt đầu tải (thêm lần nữa khi mất mạng, trang báo lỗi hiện lên):
+        // lấy lại cho tới khi trang hiện, chữ đang gõ không rơi vào trang.
         // Chờ một nhịp: đang chuyển con trỏ thì focus() bị bỏ qua.
         const keep = (): void => {
           setImmediate(() => {
             if (!win.isDestroyed()) win.webContents.focus()
           })
         }
-        wc.once('focus', keep)
+        wc.on('focus', keep)
         wc.once('did-navigate', () => wc.removeListener('focus', keep))
         win.webContents.focus()
       },

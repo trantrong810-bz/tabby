@@ -48,7 +48,9 @@
     "blank": "Trống",
     "browsersHeading": "Trình duyệt riêng",
     "noBrowsers": "Chưa mở trình duyệt nào. Bấm + để mở trình duyệt mới, hoặc mở tài khoản ở Quản lý tài khoản.",
+    "nameLabel": "Tên trình duyệt số {{slot}}",
     "menu": {
+      "rename": "Đặt tên trình duyệt",
       "manage": "Tới quản lý tài khoản",
       "close": "Đóng",
       "closeBrowser": "Đóng trình duyệt",
@@ -526,7 +528,7 @@
     "home": "Trang chủ",
     "untitled": "Tab mới",
     "close": "Đóng tab {{title}}",
-    "new": "Mở tab mới cùng tài khoản"
+    "new": "Mở tab mới"
   },
   "accounts": {
     "title": "Quản lý tài khoản",

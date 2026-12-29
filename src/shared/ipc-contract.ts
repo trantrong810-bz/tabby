@@ -152,6 +152,7 @@ export const IPC = {
   tabsForward: 'tabs:forward',
   tabsReload: 'tabs:reload',
   tabsOpenNewTab: 'tabs:openNewTab',
+  tabsRenameBrowser: 'tabs:renameBrowser',
   tabsActivatePage: 'tabs:activatePage',
   tabsClosePage: 'tabs:closePage',
   tabsPageShortcut: 'tabs:pageShortcut',
@@ -575,8 +576,10 @@ export interface TabsApi {
   goBack: (accountId: number) => Promise<void>
   goForward: (accountId: number) => Promise<void>
   reload: (accountId: number) => Promise<void>
-  /** Mở Google ở tab mới cùng tài khoản và chuyển sang (nút +). */
+  /** Mở Google ở tab "Trống" mới trong trình duyệt của `accountId` và chuyển sang (nút +). */
   openNewTab: (accountId: number) => Promise<void>
+  /** Đặt tên trình duyệt đang có `browserId`; '' là về tên mặc định. */
+  renameBrowser: (browserId: number, name: string) => Promise<void>
   /** Chuyển sang một tab ở dải tab: tài khoản của nó và trang (id lấy từ TabState.pages). */
   activatePage: (accountId: number, pageId: number) => Promise<void>
   /** Đóng một tab. Trang chủ chỉ đóng được khi tài khoản hết tab khác và trình duyệt còn tài khoản khác. */

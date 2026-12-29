@@ -190,6 +190,13 @@ export const GlobeIcon = () => (
   </Icon>
 )
 
+/** Chỗ của icon loại ở tab "Trống" chưa có loại. */
+export const BlankIcon = () => (
+  <span className="type-icon" aria-hidden="true">
+    <GlobeIcon />
+  </span>
+)
+
 /** Chìa khóa: thông tin đăng nhập. */
 export const KeyIcon = () => (
   <Icon>

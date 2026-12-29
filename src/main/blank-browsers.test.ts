@@ -353,6 +353,17 @@ describe('pageSaves of any browser', () => {
     })
   })
 
+  it('keeps a new tab that has no type across restarts', () => {
+    const { blanks, make } = setup()
+    const { id } = blanks.create(null)
+    blanks.remember(id, [page(1, FB, true)], 1)
+    const next = make()
+    expect(next.state(id)).toEqual({ typeId: null, proxyId: null })
+    expect(next.pageSaves(id, [page(1, FB, true)])).toEqual({
+      1: { kind: 'unsaved', typeIds: [1], own: false },
+    })
+  })
+
   it('offers no save on the Google page of a new tab', async () => {
     const { blanks, types } = setup()
     const google = [

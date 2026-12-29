@@ -63,7 +63,7 @@ export function isGoogleSearch(url: string): boolean {
 export function typesForUrl<T extends Pick<AccountType, 'id' | 'homeUrl'>>(
   types: readonly T[],
   url: string,
-  preferredId?: number,
+  preferredId?: number | null,
 ): T[] {
   const host = hostOf(url)
   if (host === null) return []

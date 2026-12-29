@@ -5,7 +5,7 @@ import type { Account, AccountType, AiTabActivity, TabState } from '../../../sha
 import { aiState } from '../ai-text'
 import type { StripTab } from '../browser-list'
 import { AiMark } from './AiMark'
-import { CloseIcon, PlusIcon } from './icons'
+import { BlankIcon, CloseIcon, PlusIcon } from './icons'
 import { TypeIcon } from './TypeIcon'
 
 export interface PageStripProps {
@@ -20,7 +20,7 @@ export interface PageStripProps {
   onActivate: (tabId: number, pageId: number) => void
   /** Chỉ gọi cho tab đóng được (có nút đóng). */
   onClose: (tabId: number, pageId: number) => void
-  /** Nút +: mở trang chủ của tài khoản thành trang mới. */
+  /** Nút +: thêm tab "Trống" ở Google vào trình duyệt đang xem. */
   onNewPage: () => void
 }
 
@@ -121,7 +121,7 @@ export function PageStrip({
               }}
             >
               {aiMark && <AiMark state={aiMark} />}
-              {shared && type && <TypeIcon type={type} />}
+              {shared && (type ? <TypeIcon type={type} /> : !account && <BlankIcon />)}
               {shared && account && (
                 <span className="page-tab-owner" aria-hidden="true">
                   #{account.id}

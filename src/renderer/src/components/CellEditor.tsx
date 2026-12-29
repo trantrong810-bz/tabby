@@ -20,6 +20,8 @@ export interface CellEditorProps {
   onDraft?: (value: string) => void
   options?: IconOption[]
   maxLength?: number
+  /** Chữ mờ khi ô trống. */
+  placeholder?: string
   /** Câu lỗi nếu giá trị sai, null nếu đúng. */
   validate?: (value: string) => string | null
   /** Ném lỗi thì ô vẫn mở và báo lỗi. */
@@ -40,6 +42,7 @@ export function CellEditor({
   onDraft,
   options = [],
   maxLength,
+  placeholder,
   validate,
   onSave,
   errorText,
@@ -186,6 +189,7 @@ export function CellEditor({
           min={kind === 'date' ? '2000-01-01' : undefined}
           max={kind === 'date' ? '2100-12-31' : undefined}
           autoComplete="off"
+          placeholder={placeholder}
           spellCheck={false}
           value={text}
           maxLength={kind === 'date' ? undefined : maxLength}

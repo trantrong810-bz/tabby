@@ -172,7 +172,7 @@ check(
   JSON.stringify(await rows()),
 )
 
-// Chuột phải: đúng 4 mục; "Tới quản lý tài khoản" chọn sẵn tài khoản đó.
+// Chuột phải: đúng các mục đã chốt; "Tới quản lý tài khoản" chọn sẵn tài khoản đó.
 await page.locator('.account-item', { hasText: name('B') }).click({ button: 'right' })
 check(
   'row menu has the agreed items',
@@ -180,6 +180,7 @@ check(
     'Tới quản lý tài khoản',
     'Đi tới',
     'Mở trong trình duyệt đang xem',
+    'Đặt tên trình duyệt',
     'Đóng',
     'Bật luôn chạy',
   ]),
