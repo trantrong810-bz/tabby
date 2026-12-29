@@ -919,7 +919,10 @@ describe('TabManager with empty browsers', () => {
     tabs.open(1)
     tabs.open(-1)
     expect(tabs.snapshot().tabs.map((t) => t.blank)).toEqual([null, { typeId: 1, proxyId: null }])
-    expect(onOpened.mock.calls).toEqual([[1], [-1]])
+    expect(onOpened.mock.calls).toEqual([
+      [1, false],
+      [-1, false],
+    ])
     tabs.activate(1)
     tabs.unload(-1)
     expect(onClosed).not.toHaveBeenCalled()
@@ -928,7 +931,7 @@ describe('TabManager with empty browsers', () => {
     expect(onClosed.mock.calls).toEqual([[-1], [1]])
   })
 
-  it('moves a saved page to a new browser of the account, at the same address', () => {
+  it('turns a saved page into a tab of the account, in the same place and at the same address', () => {
     const { tabs, views } = setup()
     tabs.open(1)
     const pageId = tabs.openPage(1, 'https://www.facebook.com/shop')
@@ -943,8 +946,16 @@ describe('TabManager with empty browsers', () => {
     // Các tab khác của trình duyệt cũ còn nguyên.
     expect(open.find((t) => t.id === 1)!.pages).toEqual(others)
     expect(others.map((p) => p.id)).toContain(kept)
-    expect(() => tabs.moveToAccount(1, kept, 3, 'https://mail.test/')).toThrow(/already open/)
-    expect(() => tabs.moveToAccount(1, kept, 2, 'file:///x')).toThrow()
+    expect(moved.slot).toBe(1)
+    expect(tabs.snapshot().pageOrder).toEqual([others[0]!.id, moved.pages[0]!.id, kept])
+    // Tài khoản đang mở: không mở thêm, tới đó và đóng trang cũ.
+    tabs.activatePage(1, kept)
+    tabs.activate(1)
+    tabs.moveToAccount(1, kept, 3, 'https://mail.test/')
+    expect(tabs.snapshot().activeId).toBe(3)
+    expect(tabs.snapshot().tabs.find((t) => t.id === 3)!.pages).toEqual(moved.pages)
+    expect(tabs.snapshot().pageOrder).toEqual([others[0]!.id, moved.pages[0]!.id])
+    expect(() => tabs.moveToAccount(1, others[0]!.id, 2, 'file:///x')).toThrow()
   })
 
   it('sends the main page back to its home when it was the one moved', () => {
@@ -953,7 +964,11 @@ describe('TabManager with empty browsers', () => {
     const home = tabs.snapshot().tabs[0]!.pages[0]!.id
     tabs.moveToAccount(-1, home, 3, 'https://www.facebook.com/shop')
     expect(views[0]!.webContents.loadURL).toHaveBeenLastCalledWith('https://www.facebook.com/')
-    expect(tabs.snapshot().tabs.find((t) => t.id === -1)!.pages).toHaveLength(1)
+    expect(tabs.snapshot().tabs.map((t) => [t.id, t.slot, t.pages.length])).toEqual([
+      [-1, 1, 1],
+      [3, 1, 1],
+    ])
+    expect(tabs.snapshot().pageOrder[0]).toBe(home)
     expect(tabs.snapshot().activeId).toBe(3)
   })
 
@@ -1034,7 +1049,11 @@ describe('TabManager with empty browsers', () => {
       { id: 3, slot: 3, status: 'unloaded' },
       { id: 1, slot: 1, status: 'unloaded', url: FB, pages: [{ id: 6, home: true }] },
     ])
-    expect(onOpened.mock.calls).toEqual([[2], [3], [1]])
+    expect(onOpened.mock.calls).toEqual([
+      [2, true],
+      [3, true],
+      [1, false],
+    ])
     expect(views).toHaveLength(0)
     tabs.reloadInBackground(2)
     expect(views[0]!.webContents.loadURL).toHaveBeenCalledWith('https://muse.ai/x')

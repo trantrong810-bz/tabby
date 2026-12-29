@@ -71,13 +71,17 @@ describe('SaveQuestionDialog', () => {
     expect(onAnswer).toHaveBeenLastCalledWith({ account: 'new' })
   })
 
-  it('cannot update an account that is open elsewhere', async () => {
+  it('says that updating an open account reloads its tabs', async () => {
     await setup({ step: 'askExisting', check: existing(true), account })
     expect(screen.getByRole('dialog').textContent).toContain(
-      '#1 đang mở ở trình duyệt khác nên không cập nhật được.',
+      '#1 đang mở: cập nhật thì các tab của #1 sẽ tải lại.',
     )
-    expect(buttons()).toEqual(['Hủy', 'Lưu thành mới'])
-    expect(press('Lưu thành mới').className).toContain('btn-primary')
+    expect(buttons()).toEqual(['Hủy', 'Lưu thành mới', 'Cập nhật #1'])
+  })
+
+  it('says it goes to the open account when that is what was chosen', async () => {
+    await setup({ step: 'askMove', check: existing(true), account, updating: true })
+    expect(screen.getByRole('dialog').textContent).toContain('chuyển sang tab của #1 đang mở')
   })
 
   it('names the account by its number when it is not in the list yet', async () => {
@@ -85,12 +89,12 @@ describe('SaveQuestionDialog', () => {
     expect(screen.getByRole('dialog').textContent).toContain('đã được lưu ở #1.')
   })
 
-  it('warns before moving to a new browser', async () => {
+  it('warns before reopening the page as the account', async () => {
     const { user, onAnswer } = await setup({ step: 'askMove' })
-    const dialog = screen.getByRole('dialog', { name: 'Lưu và chuyển sang trình duyệt riêng mới?' })
+    const dialog = screen.getByRole('dialog', { name: 'Lưu và mở lại trang này?' })
     expect(dialog.textContent).toContain('Tabby chỉ chép cookie')
-    expect(buttons()).toEqual(['Hủy', 'Lưu và chuyển'])
-    await user.click(press('Lưu và chuyển'))
+    expect(buttons()).toEqual(['Hủy', 'Lưu và mở lại'])
+    await user.click(press('Lưu và mở lại'))
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith({ move: true })
   })
 

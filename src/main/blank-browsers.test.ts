@@ -469,6 +469,59 @@ describe('browsers of accounts', () => {
     await expect(blanks.closed(99)).resolves.toBeUndefined()
   })
 
+  it('go on after a restart when the browser is brought back', async () => {
+    const { blanks, make, mirror, jar } = setup()
+    const own = [page(1, FB, true), page(2, MUSE)]
+    jar.cookies = [cookie('.facebook.com', 'c_user', 'an')]
+    await blanks.opened(17, 1)
+    blanks.remember(17, own, 1)
+    await blanks.link(17, 2, 2, 19)
+    // Người khác đăng nhập rồi tắt app: mở lại vẫn mời lưu, tab đã lưu vẫn chép cookie.
+    jar.cookies = [cookie('.facebook.com', 'c_user', 'binh'), cookie('muse.ai', 'sid', 'm')]
+    await blanks.sync(17)
+    mirror.mockClear()
+    const next = make()
+    const opening = next.opened(17, 1, true)
+    next.remember(17, own, 1)
+    expect(next.pageSaves(17, own)[1]).toEqual({ kind: 'unsaved', typeIds: [1], own: true })
+    await next.settle()
+    await opening
+    expect(mirror.mock.calls.map((c) => c[0])).toEqual(['uid-19'])
+    expect(next.locate(19)).toEqual({ browserId: 17, pageId: 2 })
+    // Đúng người cũ vào lại thì thôi mời, tắt mở lần nữa cũng vậy.
+    jar.cookies = [cookie('.facebook.com', 'c_user', 'an')]
+    await next.sync(17)
+    expect(next.personChanged(17)).toBe(false)
+    const third = make()
+    await third.opened(17, 1, true)
+    expect(third.personChanged(17)).toBe(false)
+  })
+
+  it('start over with whoever is signed in when opened anew, not brought back', async () => {
+    const { blanks, make, jar, store } = setup()
+    jar.cookies = [cookie('.facebook.com', 'c_user', 'an')]
+    await blanks.opened(17, 1)
+    jar.cookies = [cookie('.facebook.com', 'c_user', 'binh')]
+    await blanks.sync(17)
+    expect(store.value).not.toContain('binh')
+    const next = make()
+    await next.opened(17, 1)
+    expect(next.personChanged(17)).toBe(false)
+    expect(store.value).toBeNull()
+  })
+
+  it('copy only once to an account that is open elsewhere', async () => {
+    const { blanks, jar, mirror } = setup()
+    await blanks.opened(18, 2)
+    blanks.remember(18, pages, 2)
+    jar.cookies = [cookie('.facebook.com', 'c_user', 'an')]
+    await blanks.link(18, 2, 1, 17, true)
+    await blanks.sync(18)
+    expect(mirror).toHaveBeenCalledTimes(1)
+    expect(savedIds(blanks, 18, pages)).toEqual({ 1: 18, 2: 17 })
+    expect(blanks.locate(17)).toBeNull()
+  })
+
   it('settle after the app was quit with the browser open', async () => {
     const { blanks, make, mirror } = setup()
     blanks.create(1)

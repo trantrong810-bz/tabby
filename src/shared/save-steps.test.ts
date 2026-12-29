@@ -30,8 +30,9 @@ describe('nextSaveStep', () => {
     expect(nextSaveStep(all, { signIn: true, account: 'new', move: true })).toBe('save')
   })
 
-  it('only updates the account that was found, and only when it is not open', () => {
-    expect(nextSaveStep(check({ existing: has(true) }), { account: 17 })).toBe('askExisting')
+  it('only updates the account that was found, open or not', () => {
+    expect(nextSaveStep(check({ existing: has(true) }), {})).toBe('askExisting')
+    expect(nextSaveStep(check({ existing: has(true) }), { account: 17 })).toBe('save')
     expect(nextSaveStep(check({ existing: has(true) }), { account: 'new' })).toBe('save')
     expect(nextSaveStep(check({ existing: has(false) }), { account: 18 })).toBe('askExisting')
     expect(nextSaveStep(check(), { account: 17 })).toBe('askExisting')

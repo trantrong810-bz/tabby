@@ -72,6 +72,11 @@ function setup(patch: Partial<SavePage> = {}) {
       log.push('link')
       return Promise.resolve()
     }),
+    detach: vi.fn(() => {
+      log.push('detach')
+      return Promise.resolve()
+    }),
+    reload: vi.fn(() => void log.push('reload')),
     mirror: vi.fn(() => {
       log.push('mirror')
       return Promise.resolve()
@@ -176,7 +181,7 @@ describe('SaveAccount.save', () => {
     const { saver, deps, log } = setup()
     expect(await saver.save(-1, 5, { typeId: 1 }, {})).toEqual({ accountId: 21, moved: false })
     expect(deps.createAccount).toHaveBeenCalledWith(1, 4)
-    expect(deps.link).toHaveBeenCalledWith(-1, 5, 1, 21)
+    expect(deps.link).toHaveBeenCalledWith(-1, 5, 1, 21, false)
     expect(log).toEqual(['createAccount', 'link'])
   })
 
@@ -185,7 +190,7 @@ describe('SaveAccount.save', () => {
     const target = { name: 'Thư', homeUrl: 'https://mail.test/' }
     await saver.save(-1, 5, target, {})
     expect(deps.createType).toHaveBeenCalledWith(target)
-    expect(deps.link).toHaveBeenCalledWith(-1, 5, 9, 21)
+    expect(deps.link).toHaveBeenCalledWith(-1, 5, 9, 21, false)
     expect(log).toEqual(['createType', 'createAccount', 'link'])
   })
 
@@ -196,8 +201,24 @@ describe('SaveAccount.save', () => {
       accountId: 17,
       moved: false,
     })
-    expect(deps.link).toHaveBeenCalledWith(-1, 5, 1, 17)
-    expect(log).toEqual(['link'])
+    expect(deps.link).toHaveBeenCalledWith(-1, 5, 1, 17, false)
+    expect(log).toEqual(['detach', 'link'])
+  })
+
+  it('updates an open account once, then reloads its tabs', async () => {
+    const { saver, deps, jars, log, open } = setup()
+    jars['uid-17'] = [an]
+    open.add(17)
+    await saver.save(-1, 5, { typeId: 1 }, { account: 17 })
+    expect(deps.link).toHaveBeenCalledWith(-1, 5, 1, 17, true)
+    expect(deps.reload).toHaveBeenCalledWith(17)
+    expect(log).toEqual(['detach', 'link', 'reload'])
+    // Trang phải chuyển: chép, tải lại #17 rồi tới đó.
+    const shared = setup({ others: ['https://www.facebook.com/'] })
+    shared.jars['uid-17'] = [an]
+    shared.open.add(17)
+    await shared.saver.save(-1, 5, { typeId: 1 }, { account: 17, move: true })
+    expect(shared.log).toEqual(['detach', 'mirror', 'reload', 'move'])
   })
 
   it('copies only the cookies of the type before moving to the exact address', async () => {

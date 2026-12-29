@@ -97,10 +97,12 @@ const others = async (pageId) =>
   (await call('listTabs')).tabs
     .flatMap((t) => t.pages.map((p) => [t.id, p.id, p.url, p.title]))
     .filter((p) => p[1] !== pageId)
-/** Làm `act`, rồi kiểm tra A và B. `moved`: trang chuyển sang trình duyệt mới. Trả id tài khoản. */
-const saving = async (name, act, { moved, homeReset } = {}) => {
+/** Làm `act`, rồi kiểm tra A và B. `moved`: tab đổi sang tài khoản mới. `reloads`: các trang của tài khoản
+ *  được cập nhật tải lại. Trả id tài khoản. */
+const saving = async (name, act, { moved, homeReset, reloads = [] } = {}) => {
   const was = await active()
   const rest = await others(was.page)
+  const slot = (await tab(was.browser)).slot
   const known = await accountIds()
   loads.length = 0
   await act()
@@ -127,7 +129,12 @@ const saving = async (name, act, { moved, homeReset } = {}) => {
   check(`${name}: B, no other tab changed`, same(kept, rest), JSON.stringify([rest, kept]))
   // Trang ẩn của app tự đọc hạn mức Muse, không phải tab nào của người dùng.
   const loaded = loads.filter((url) => url !== 'https://muse.ai/').sort()
-  const expected = [...(moved ? [was.url] : []), ...(homeReset ? [homeReset] : [])].sort()
+  const expected = [
+    ...(moved ? [was.url] : []),
+    ...(homeReset ? [homeReset] : []),
+    ...reloads,
+  ].sort()
+  check(`${name}: still in the same browser`, (await tab(now.browser)).slot === slot)
   check(`${name}: B, nothing else was loaded`, same(loaded, expected), String(loads))
   check(
     `${name}: the picker follows`,
@@ -195,7 +202,7 @@ check(
   (await cookies(an)).includes('.facebook.com c_user=an'),
 )
 await saveButton().click()
-await dialog('Lưu và chuyển sang trình duyệt riêng mới?').waitFor()
+await dialog('Lưu và mở lại trang này?').waitFor()
 await press('Hủy')
 check(
   '18: Cancel saves nothing',
@@ -205,7 +212,7 @@ const binh = await saving(
   '19',
   async () => {
     await saveButton().click()
-    await press('Lưu và chuyển')
+    await press('Lưu và mở lại')
   },
   { moved: true },
 )
@@ -219,22 +226,26 @@ check('19: the old tab is closed', !(await tab(muse.id)).pages.some((p) => p.id 
 // Đã có trong Tabby, đang mở nơi khác (13a, 14).
 await call('openTab', muse.id)
 await call('activatePage', muse.id, shopPage)
-await saveButton().click()
-await dialog('Tài khoản này đã có trong Tabby').waitFor()
-check(
-  '14: open elsewhere cannot be updated',
-  (await page.locator('dialog .dialog-footer button').allInnerTexts()).join() ===
-    'Hủy,Lưu thành mới',
-)
-await press('Hủy')
-// Đóng nơi kia rồi thì cập nhật được (14a).
-await call('closeTab', binh.id)
-await call('clearCookies', binh.id).catch(() => undefined)
+await go(muse.id, `${FB}shop?u=an`)
 const updated = await saving('14a', async () => {
   await saveButton().click()
-  await press(`Cập nhật #${binh.id}`)
+  await dialog('Tài khoản này đã có trong Tabby').waitFor()
+  await press(`Cập nhật #${an}`)
 })
-check('14a: updates that account', updated.id === binh.id && !updated.created)
+check('14a: updates that account', updated.id === an && !updated.created)
+await go(muse.id, `${FB}shop?u=binh`)
+await until(async () => (await saveOf(muse.id, shopPage))?.kind === 'unsaved')
+const open = await saving(
+  '14a open',
+  async () => {
+    await saveButton().click()
+    const text = await dialog('Tài khoản này đã có trong Tabby').innerText()
+    check('14: says the open tabs reload', text.includes(`các tab của #${binh.id} sẽ tải lại`))
+    await press(`Cập nhật #${binh.id}`)
+  },
+  { reloads: [`${FB}groups?u=binh`] },
+)
+check('14a open: updates that account', open.id === binh.id && !open.created)
 
 // Hai loại cùng trang (6b, 8), trang lạ có vẻ chưa đăng nhập (6a, 7, 11).
 await call('createAccountType', { name: 'Muse phim', homeUrl: 'https://muse.ai/' })
@@ -289,7 +300,7 @@ const chi = await saving(
   '19 main tab',
   async () => {
     await saveButton().click()
-    await press('Lưu và chuyển')
+    await press('Lưu và mở lại')
   },
   { moved: true, homeReset: FB },
 )
@@ -318,6 +329,44 @@ check(
   (await cookies(chi.id)).includes('.facebook.com c_user=chi') &&
     (await cookies(binh.id)).includes('.facebook.com c_user=binh'),
 )
+
+// Tắt app khi tab đã lưu và người mới đăng nhập còn đó: mở lại đúng như lúc tắt (25d, 29).
+await call('activatePage', muse.id, again)
+await go(muse.id, `${FB}shop?u=eva`)
+await until(async () => (await saveOf(muse.id, again))?.kind === 'unsaved')
+const eva = await saving('24 again', () => saveButton().click())
+await call('openTab', chi.id)
+await go(chi.id, `${FB}me?u=dao`)
+await until(async () => (await saveOf(chi.id, (await active()).page))?.kind === 'unsaved')
+await page.waitForTimeout(1500)
+await app.close()
+await start()
+await until(async () => (await active()).browser === chi.id)
+await settled(chi.id)
+check(
+  '29: another person still brings the Save button',
+  await until(async () => (await saveButton().count()) === 1),
+)
+await call('openTab', eva.id)
+await until(async () => (await active()).browser === muse.id)
+check(
+  '29: the saved tab still belongs to its account, and the account leads to it',
+  (await active()).browser === muse.id && (await picker()) === `#${eva.id}`,
+  JSON.stringify(await active()),
+)
+const dao = await (async () => {
+  await call('openTab', chi.id)
+  await settled(chi.id)
+  return saving(
+    '19 after a restart',
+    async () => {
+      await saveButton().click()
+      await press('Lưu và mở lại')
+    },
+    { moved: true, homeReset: FB },
+  )
+})()
+check('29: saved as a new account', dao.created)
 
 await app.close()
 site.close()

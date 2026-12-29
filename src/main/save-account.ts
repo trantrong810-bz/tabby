@@ -39,8 +39,12 @@ export interface SaveAccountDeps {
   types(): SaveType[]
   /** Tài khoản chưa xóa của loại. */
   accounts(typeId: number): { id: number; uid: string }[]
-  /** Đang mở, hoặc đang nhận cookie từ một trình duyệt khác. */
+  /** Đang có tab riêng (kể cả ngủ). */
   isOpen(accountId: number): boolean
+  /** Trình duyệt khác đang chép cookie sang tài khoản thì chép lần cuối rồi thôi. */
+  detach(accountId: number): Promise<void>
+  /** Tải lại các tab đang chạy của tài khoản. */
+  reload(accountId: number): void
   cookies(uid: string): Promise<CookieRecord[]>
   signIn(
     browserId: number,
@@ -53,11 +57,17 @@ export interface SaveAccountDeps {
   createType(input: NewAccountType): SaveType
   /** Tạo tài khoản, dùng đúng proxy đã đăng nhập; trả id. */
   createAccount(typeId: number, proxyId: number | null): number
-  /** Lưu tại chỗ: chép cookie của loại sang tài khoản, từ giờ và về sau. */
-  link(browserId: number, pageId: number, typeId: number, accountId: number): Promise<void>
+  /** Lưu tại chỗ: chép cookie của loại sang tài khoản, từ giờ và về sau. `once`: chỉ lần này. */
+  link(
+    browserId: number,
+    pageId: number,
+    typeId: number,
+    accountId: number,
+    once: boolean,
+  ): Promise<void>
   /** Làm cookie thuộc `site` của phiên `uid` giống hệt `records`. */
   mirror(uid: string, records: CookieRecord[], site: string): Promise<void>
-  /** Mở `url` ở trình duyệt riêng mới của tài khoản, chuyển sang đó, đóng trang cũ. */
+  /** Đổi tab tại chỗ thành của tài khoản, vẫn ở `url`; tài khoản đang mở thì tới đó và đóng trang cũ. */
   move(browserId: number, pageId: number, accountId: number, url: string): void
 }
 
@@ -180,9 +190,13 @@ export class SaveAccount {
       typeof answers.account === 'number'
         ? answers.account
         : this.deps.createAccount(type.id, page.proxyId)
+    // Cập nhật tài khoản đang mở (ô 14): chép một lần, tải lại các tab của nó.
+    const open = check.existing?.accountId === accountId && check.existing.open
+    if (typeof answers.account === 'number') await this.deps.detach(accountId)
     const site = typeSite(type)
     if (check.move === 'no' || site === null) {
-      await this.deps.link(browserId, pageId, type.id, accountId)
+      await this.deps.link(browserId, pageId, type.id, accountId, open)
+      if (open) this.deps.reload(accountId)
       return { accountId, moved: false }
     }
     const account = this.deps.accounts(type.id).find((a) => a.id === accountId)
@@ -190,6 +204,7 @@ export class SaveAccount {
     const session = await this.deps.cookies(page.uid)
     const records = session.filter((c) => belongsToSite(c.domain, site))
     await this.deps.mirror(account.uid, records, site)
+    if (open) this.deps.reload(accountId)
     this.deps.move(browserId, pageId, accountId, page.url)
     return { accountId, moved: true }
   }

@@ -278,13 +278,13 @@ function saveQuestion(
   if (step === 'askSignIn')
     return 'not saved: the page looks signed out. Sign in first, or pass even_if_signed_out: true'
   if (step === 'askMove')
-    return 'not saved: another tab of this browser shares this login, so the page has to move to a new browser of the account. Pass move: true to accept'
+    return 'not saved: another tab of this browser shares this login, so the page has to reopen as a tab of the account, in the same browser. Pass move: true to accept'
   const known = visibleScope(d.repo).accounts.find((x) => x.id === existing?.accountId)
   if (!existing) return 'not saved: update_account_id is not the account signed in on this page'
   if (!known)
     return 'not saved: this login is already saved in Tabby. Pass as_new: true to save a copy'
   return existing.open
-    ? `not saved: this login is already account ${known.id}, which is open in another browser. Pass as_new: true to save a copy`
+    ? `not saved: this login is already account ${known.id}, which is open. Pass update_account_id: ${known.id} to update it (its tabs reload), or as_new: true to save a copy`
     : `not saved: this login is already account ${known.id}. Pass update_account_id: ${known.id}, or as_new: true to save a copy`
 }
 
@@ -326,7 +326,7 @@ const BROWSER_TOOLS: ToolDef[] = [
   {
     name: 'save_browser_account',
     description:
-      'Save the login of a page in any open browser as an account, for example a page in the browser of account 12 that is signed in to something else. page_id defaults to the active page, type_id to the only type whose site matches the page. Nothing is saved and the reason is returned when the page is signed out, the login is already saved (pass update_account_id or as_new) or the page has to move (pass move). move: the page reopens at the same address in a new browser of the account, because another tab of the browser shares its login; only cookies are copied, so some sites ask to sign in again and unsent input is lost. Returns the account and moved.',
+      'Save the login of a page in any open browser as an account, for example a page in the browser of account 12 that is signed in to something else. page_id defaults to the active page, type_id to the only type whose site matches the page. Nothing is saved and the reason is returned when the page is signed out, the login is already saved (pass update_account_id or as_new) or the page has to move (pass move). Updating an account that is open reloads its tabs. move: the page reopens at the same address as a tab of the account, in the same browser, because another tab shares its login; only cookies are copied, so some sites ask to sign in again and unsent input is lost. If the updated account is already open, the page closes and Tabby goes to the open tab of that account instead. Returns the account and moved.',
     input: {
       account_id: browserId,
       page_id: id.optional(),

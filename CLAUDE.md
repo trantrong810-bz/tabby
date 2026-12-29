@@ -66,6 +66,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-29: **khi khởi động: màn chào, tiếp tục như lần trước (mặc định), tài khoản chọn sẵn** (`docs/plans/khi-khoi-dong.md`): `src/main/startup.ts` nhớ phiên và dựng lại ở lần mở khóa đầu, `StartupSetting`; `update_app_settings` có `on_startup`, `startup_account_ids`.
 - 2026-12-29: **mỗi tài khoản là một tab, một trình duyệt chứa được nhiều tài khoản** (0.71.0, `docs/plans/moi-tai-khoan-mot-tab.md`): nhiều `TabEntry` cùng `slot`, thứ tự tab ở `TabManager.strips` và `TabsSnapshot.pageOrder`; `openTabIn`, `showPage`, `closeInStrip`; `list_tabs` có `browser_number`, `open_account_tab` có `in_browser_of`.
 - 2026-12-29: **nút + và Ctrl+T mở tab "Trống" ở Google, đặt tên trình duyệt riêng** (0.72.0, `docs/plans/tab-moi-google.md`): tab mới có phiên riêng, `BlankBrowser.typeId` null; tên ở `TabManager.names`, `TabsSnapshot.browserNames`; tool `rename_browser` (tổng 67).
+- 2026-12-29: **sửa flow lưu tài khoản** (0.73.0, ô 14, 19, 29, `docs/plans/luu-tai-khoan-moi-tab.md`): cập nhật được tài khoản đang mở; `moveToAccount` đổi tab tại chỗ; tắt mở app giữ nút Lưu và việc chép cookie (`BlankRecord.own`, `opened(…, resumed)`).
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
