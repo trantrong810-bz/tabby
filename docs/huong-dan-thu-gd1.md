@@ -123,12 +123,12 @@ Làm trên máy 8 GB và, nếu có, máy 16 GB.
 
 ### 7b. Kết nối Claude Desktop
 
-1. Trên màn MCP, ở dòng "Claude Desktop", bấm **Sao chép**. Đoạn cấu hình trỏ thẳng vào `Tabby.exe --mcp-stdio`, không chứa mã truy cập.
+1. Trên màn MCP, ở dòng "Claude Desktop", bấm **Sao chép**. Đoạn cấu hình trỏ vào cầu nối `tabby-mcp.exe` trong thư mục dữ liệu của Tabby, không chứa mã truy cập.
 2. Trong Claude Desktop: Settings → Developer → Edit Config, mở file `claude_desktop_config.json`.
    - File còn trống: dán nguyên đoạn vừa sao chép.
    - File đã có `mcpServers`: chỉ thêm mục `"tabby": {...}` vào trong đó.
 3. Lưu file, thoát hẳn Claude Desktop (cả ở khay hệ thống), rồi mở lại.
-4. **Tabby phải đang mở** và MCP đang bật. Nếu không, Claude Desktop báo lỗi kèm cách sửa, ví dụ "Tabby is not running…" hoặc "MCP is turned off…".
+4. **Tabby phải đang mở** và MCP đang bật. Nếu không, Claude Desktop chưa thấy tool nào; mở Tabby lên thì tool hiện ra. Lệnh gọi lúc Tabby tắt báo lỗi kèm cách sửa, ví dụ "Tabby is not running…" hoặc "MCP is turned off…".
 
 ### 7c. Kết nối Claude Code (nếu dùng)
 

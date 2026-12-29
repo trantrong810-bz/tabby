@@ -99,6 +99,7 @@ import { AUDIT_PRUNE_INTERVAL_MS, AuditLog } from './mcp/audit'
 import { McpController, Settings } from './mcp/controller'
 import { newMcpServer, startMcpHttp } from './mcp/server'
 import { registerTools, type ToolDeps } from './mcp/tools'
+import { installBridge } from './bridge-install'
 import { isStdioBridge } from './mcp/stdio-bridge'
 import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
 import {
@@ -928,9 +929,16 @@ void app.whenReady().then(() => {
     await writeFile(result.filePath, text, 'utf8')
     return count
   }
+  // Cầu nối MCP nằm ngoài thư mục cài để bộ cài cập nhật không đóng nó (docs/plans/cau-noi-mcp-rieng.md).
+  const standaloneBridge = app.isPackaged
+    ? installBridge(
+        join(process.resourcesPath, 'tabby-mcp.exe'),
+        join(app.getPath('userData'), 'mcp'),
+      )
+    : null
   const mcp = new McpController({
     settings,
-    bridge: bridgeCommand(),
+    bridge: bridgeCommand(standaloneBridge),
     box: vault,
     start: (port, getToken) =>
       startMcpHttp({

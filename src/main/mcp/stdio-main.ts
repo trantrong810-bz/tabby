@@ -32,8 +32,13 @@ export function startStdioBridge(): void {
   }).finally(() => app.exit(0))
 }
 
-/** Lệnh để Claude Desktop chạy cầu nối: exe đang chạy, kèm thư mục app (khi chạy dev) và --user-data-dir nếu có. */
-export function bridgeCommand(): { command: string; args: string[] } {
+/**
+ * Lệnh để Claude Desktop chạy cầu nối. `standalone` là cầu nối riêng ngoài thư mục cài (sống qua cập nhật,
+ * tự tìm data.db ở thư mục cha nên không cần tham số). Không có (chạy dev, chép hỏng) thì dùng exe đang
+ * chạy, kèm thư mục app (khi chạy dev) và --user-data-dir nếu có.
+ */
+export function bridgeCommand(standalone: string | null): { command: string; args: string[] } {
+  if (standalone) return { command: standalone, args: [] }
   const args: string[] = []
   if (!app.isPackaged) args.push(app.getAppPath())
   if (app.commandLine.hasSwitch('user-data-dir')) {

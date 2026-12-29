@@ -10,6 +10,7 @@ files:
   # Mọi thư viện đã được gói vào out/ (electron.vite.config.ts), package.json không còn
   # `dependencies`, nên bộ cài không chép node_modules.
   - out/**
+  - '!out/bridge/**'
   - package.json
 # Chỉ giữ ngôn ngữ Chromium cho giao diện tiếng Việt và tiếng Anh (bỏ ~50 locale khác).
 electronLanguages:
@@ -17,7 +18,12 @@ electronLanguages:
   - en-US
 # Nén mạnh nhất cho cả .exe và .msi (đóng gói chậm hơn, file nhỏ hơn).
 compression: maximum
+# Biên dịch cầu nối MCP (native/tabby-mcp.cs) ra out/bridge/ trước khi đóng gói.
+beforePack: ./scripts/build/bridge.mjs
 extraResources:
+  # App chép ra <userData>/mcp/ lúc mở (src/main/bridge-install.ts).
+  - from: out/bridge/tabby-mcp.exe
+    to: tabby-mcp.exe
   # Màn "Có gì mới" (đợt R3) đọc mục của app.getVersion() từ file này.
   - from: RELEASE_NOTES.md
     to: RELEASE_NOTES.md
