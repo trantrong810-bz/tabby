@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.74.0 — 2026-12-29
+
+- Claude và các AI agent không còn mất kết nối mỗi khi Tabby cập nhật; mở Claude trước hay mở Tabby trước đều được
+- Để dùng cách kết nối mới, vào Cài đặt › MCP cho AI, chép lại lệnh kết nối cho agent của bạn một lần
+
 ## 0.73.0 — 2026-12-29
 
 - Lưu tài khoản không còn mở thêm trình duyệt riêng: tab đang xem chuyển ngay sang tài khoản vừa lưu, vẫn ở chỗ cũ và đúng địa chỉ
