@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.69.1 — 2026-12-29
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.69.0 — 2026-12-29
 
 - Lưu được tài khoản từ bất cứ tab nào của bất cứ trình duyệt nào. Đang xem Facebook trong trình duyệt của Muse, chỉ cần bấm "Lưu tài khoản Facebook"; lưu xong bạn vẫn ở đúng trang đang xem
