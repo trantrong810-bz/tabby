@@ -63,7 +63,7 @@ function setup() {
     goBack: vi.fn(),
     goForward: vi.fn(),
     reload: vi.fn(),
-    openHomePage: vi.fn(),
+    openNewTab: vi.fn(),
     showPage: vi.fn(),
     closeInStrip: vi.fn(() => true),
     runPageShortcut: vi.fn(() => true),
@@ -474,8 +474,8 @@ describe('tab channels', () => {
 
   it('route page commands for an account with validated ids', () => {
     const { call, tabs } = setup()
-    call(IPC.tabsOpenHomePage, 'app://ok', 1)
-    expect(tabs.openHomePage).toHaveBeenCalledWith(1)
+    call(IPC.tabsOpenNewTab, 'app://ok', 1)
+    expect(tabs.openNewTab).toHaveBeenCalledWith(1)
     call(IPC.tabsActivatePage, 'app://ok', 1, 7)
     expect(tabs.showPage).toHaveBeenCalledWith(1, 7)
     call(IPC.tabsClosePage, 'app://ok', 1, 7)

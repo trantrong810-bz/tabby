@@ -816,7 +816,7 @@ function UnlockedApp({
                     else void window.api.closePage(id, pageId).catch(() => undefined)
                   }}
                   onNewPage={() => {
-                    void window.api.openHomePage(activeTab.id)
+                    void window.api.openNewTab(activeTab.id)
                   }}
                 />
               )}

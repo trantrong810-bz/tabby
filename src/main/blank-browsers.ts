@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto'
 import { belongsToSite } from '../shared/cookies'
-import { isGoogleSignIn, typeForUrl, typesForUrl, typeSite } from '../shared/type-match'
+import {
+  isGoogleSearch,
+  isGoogleSignIn,
+  typeForUrl,
+  typesForUrl,
+  typeSite,
+} from '../shared/type-match'
 import type { AccountType, BlankBrowser, CookieRecord, PageSave, PageState } from '../shared/types'
 
 export type BlankPage = Omit<PageState, 'loading'>
@@ -249,9 +255,11 @@ export class BlankBrowsers {
       const link = links.find((l) =>
         typeIds.length > 0 ? typeIds.includes(l.typeId) : l.pageId === page.id,
       )
-      return link
-        ? { kind: 'account', accountId: link.accountId }
-        : { kind: 'unsaved', typeIds, own: false }
+      if (link) return { kind: 'account', accountId: link.accountId }
+      // Tab mới mở Google: không mời lưu, trừ khi có loại lấy đúng trang này làm trang chủ.
+      if (isGoogleSearch(page.url) && !types.some((t) => isGoogleSearch(t.homeUrl)))
+        return { kind: 'none' }
+      return { kind: 'unsaved', typeIds, own: false }
     }
     return Object.fromEntries(pages.map((page) => [page.id, pageSave(page)]))
   }

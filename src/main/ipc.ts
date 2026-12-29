@@ -129,7 +129,7 @@ export type TabController = Pick<
   | 'goBack'
   | 'goForward'
   | 'reload'
-  | 'openHomePage'
+  | 'openNewTab'
   | 'showPage'
   | 'closeInStrip'
   | 'runPageShortcut'
@@ -702,8 +702,8 @@ export function registerIpc(
   handle(IPC.tabsBack, (id) => tabs.goBack(validateBrowserId(id)))
   handle(IPC.tabsForward, (id) => tabs.goForward(validateBrowserId(id)))
   handle(IPC.tabsReload, (id) => tabs.reload(validateBrowserId(id)))
-  handle(IPC.tabsOpenHomePage, (id) => {
-    tabs.openHomePage(validateBrowserId(id))
+  handle(IPC.tabsOpenNewTab, (id) => {
+    tabs.openNewTab(validateBrowserId(id))
   })
   handle(IPC.tabsActivatePage, (id, pageId) =>
     tabs.showPage(validateBrowserId(id), validateId(pageId)),

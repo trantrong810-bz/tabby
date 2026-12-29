@@ -123,7 +123,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     goBack: vi.fn().mockResolvedValue(undefined),
     goForward: vi.fn().mockResolvedValue(undefined),
     reload: vi.fn().mockResolvedValue(undefined),
-    openHomePage: vi.fn().mockResolvedValue(undefined),
+    openNewTab: vi.fn().mockResolvedValue(undefined),
     activatePage: vi.fn().mockResolvedValue(undefined),
     closePage: vi.fn().mockResolvedValue(undefined),
     runPageShortcut: vi.fn().mockResolvedValue(true),

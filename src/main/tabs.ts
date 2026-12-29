@@ -102,6 +102,8 @@ export type OpenPageHandler = (url: string, background: boolean) => void
 
 /** Số trang tối đa mỗi tài khoản; quá thì link mở trong trang đang xem. */
 export const MAX_PAGES = 10
+/** Trang hiện ở tab mới (chủ dự án chốt 2026-12-29). */
+export const NEW_TAB_URL = 'https://www.google.com/'
 
 /**
  * Khóa một webContents của trang tài khoản: không điều hướng ra scheme khác, không gắn webview.
@@ -548,11 +550,9 @@ export class TabManager {
     return this.addPage(accountId, entry, url, background)
   }
 
-  /** Mở trang chủ của tài khoản thành trang mới (nút +). */
-  openHomePage(accountId: number): number {
-    const account = this.deps.resolveAccount(accountId)
-    if (!account) throw new NotFoundError(`account ${accountId} not found`)
-    return this.openPage(accountId, account.homeUrl)
+  /** Nút + và Ctrl+T: mở Google ở trang mới của tài khoản. */
+  openNewTab(accountId: number): number {
+    return this.openPage(accountId, NEW_TAB_URL)
   }
 
   activatePage(accountId: number, pageId: number): void {
@@ -657,7 +657,7 @@ export class TabManager {
       case 'newPage':
         // Đủ số trang thì openPage tải đè lên trang đang xem: phím tắt không được làm vậy.
         if (entry.pages.length >= MAX_PAGES) return false
-        this.openHomePage(accountId)
+        this.openNewTab(accountId)
         return true
       case 'closePage':
         // Tab cuối cùng của "Trống" đóng là mất đăng nhập: chỉ đóng bằng nút, có hỏi.

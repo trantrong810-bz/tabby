@@ -546,11 +546,11 @@ describe('TabManager pages', () => {
     expect(views[1]!.setVisible).toHaveBeenLastCalledWith(false)
   })
 
-  it('opens the home page as a new page', () => {
+  it('opens Google in a new tab', () => {
     const { tabs, views } = setup()
     tabs.open(1)
-    tabs.openHomePage(1)
-    expect(views[1]!.webContents.loadURL).toHaveBeenCalledWith('https://www.facebook.com/')
+    tabs.openNewTab(1)
+    expect(views[1]!.webContents.loadURL).toHaveBeenCalledWith('https://www.google.com/')
     const pages = tabs.snapshot().tabs[0]!.pages
     expect(pages.map((p) => p.home)).toEqual([true, false])
   })
@@ -1141,11 +1141,11 @@ describe('page shortcuts', () => {
     expect(onClosed).not.toHaveBeenCalled()
   })
 
-  it('Ctrl+T opens the home page, and does nothing with 10 pages instead of loading over one', () => {
+  it('Ctrl+T opens Google, and does nothing with 10 pages instead of loading over one', () => {
     const { tabs } = setup()
     tabs.open(1)
     expect(tabs.runPageShortcut(1, 'newPage')).toBe(true)
-    expect(urls(tabs)).toEqual(['https://www.facebook.com/', 'https://www.facebook.com/'])
+    expect(urls(tabs)).toEqual(['https://www.facebook.com/', 'https://www.google.com/'])
     for (let n = 3; n <= 10; n++) tabs.openPage(1, `https://x.vn/${n}`)
     expect(tabs.runPageShortcut(1, 'newPage')).toBe(false)
     expect(activeUrl(tabs)).toBe('https://x.vn/10')
