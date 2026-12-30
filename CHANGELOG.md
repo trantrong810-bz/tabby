@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.77.1 — 2026-12-31
+
+### Developer
+
+- Use a separate AppUserModelID when running from source, so the `Electron.lnk` that Electron creates for notifications no longer gives the installed app the Electron taskbar icon
+
+### Commits
+
+#### Fixes
+
+- 7edcb5c fix(build): give source runs their own Windows app id
+
 ## 0.77.0 — 2026-12-31
 
 ### Developer
