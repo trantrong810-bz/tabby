@@ -1,5 +1,6 @@
 // Mã PIN (mật khẩu duy nhất), khóa/mở app, tự khóa, và thao tác với bí mật của tài khoản. CHỈ CLAUDE sửa file này.
-import { NotFoundError, type Repository } from '../shared/ipc-contract'
+import { NotFoundError } from '../shared/ipc-contract'
+import type { Repository } from '../shared/repository-contract'
 import type {
   Account,
   AccountSecretsPatch,
@@ -27,7 +28,7 @@ export interface SecurityDeps {
   vault: Vault
   settings: VaultStore & { delete(key: string): void }
   secrets: AccountSecrets
-  repo: Pick<Repository, 'listAccounts'>
+  repo: Pick<Repository, 'listAccounts' | 'getAccount'>
   clipboard: ClipboardGuard
   /** Số giây máy không có thao tác chuột/bàn phím (powerMonitor.getSystemIdleTime). */
   idleSeconds(): number
@@ -303,7 +304,7 @@ export class Security {
   }
 
   private account(accountId: number): Account {
-    const account = this.deps.repo.listAccounts().find((a) => a.id === accountId)
+    const account = this.deps.repo.getAccount(accountId)
     if (!account) throw new NotFoundError(`account ${accountId} not found`)
     return account
   }

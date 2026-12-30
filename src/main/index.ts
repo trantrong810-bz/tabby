@@ -1,13 +1,11 @@
 import {
   app,
-  BrowserWindow,
   clipboard,
   dialog,
   ipcMain,
   Menu,
   MenuItem,
   nativeTheme,
-  net,
   powerMonitor,
   safeStorage,
   session,
@@ -33,6 +31,10 @@ import { createFileDialogs } from './file-dialogs'
 import { createToasts } from './toasts'
 import { setupTray, STARTUP_FLAG } from './tray-setup'
 import { setupUpdates } from './updates-setup'
+import { createBrowserLookup } from './browser-lookup'
+import { createCookiesController } from './cookies-controller'
+import { setupMuse } from './muse-setup'
+import { setupAlerts, type AlertsSetup } from './alerts-setup'
 import { openDatabase } from './db'
 import { ActivityLog } from './activity-log'
 import { createActivityRecorder } from './activity-recorder'
@@ -56,15 +58,8 @@ import { createAccountImporter, type AccountImporter } from './account-import'
 import { createAccountExporter } from './account-export'
 import { MAX_IMPORT_FILE_BYTES } from '../shared/account-import'
 import { randomUUID } from 'node:crypto'
-import { formatCookies, parseCookieImport } from '../shared/cookies'
 import { IPC_EVENTS, NotFoundError, type AppShortcut } from '../shared/ipc-contract'
-import type {
-  AiActivitySnapshot,
-  AiOverlayPart,
-  CookieExportFormat,
-  CookieRecord,
-  ProxyServer,
-} from '../shared/types'
+import type { AiActivitySnapshot, AiOverlayPart, CookieRecord, ProxyServer } from '../shared/types'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import {
   cleanUserAgent,
@@ -72,18 +67,15 @@ import {
   orphanPartitionDirs,
   partitionFor,
   setupAccountSession,
+  uidOfPartition,
 } from './partitions'
 import { createRepository } from './repository'
 import { ClipboardGuard } from './clipboard'
 import { AccountSecrets, clearAllSecrets } from './secrets'
 import { Security } from './security'
 import { Vault } from './vault'
-import { MuseReader } from './muse-reader'
-import { MuseStore } from './muse-store'
-import { MuseWatcher, type MuseAccountState } from './muse-watcher'
 import { isGoogleSearch } from '../shared/type-match'
-import { NEW_TAB_URL, secureWebContents, TabManager } from './tabs'
-import { isMuseUrl } from '../shared/muse'
+import { TabManager } from './tabs'
 import { createFreezer } from './freeze'
 import { DownloadManager } from './downloads'
 import { PageControl, withTimeout } from './page-control'
@@ -112,7 +104,6 @@ import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
 import {
   createAiOverlayWebPreferences,
   createLockOverlayWebPreferences,
-  createHiddenPageWebPreferences,
   createTabWebPreferences,
   titleBarOverlay,
 } from './window-options'
@@ -125,25 +116,12 @@ import { LockOverlay } from './lock-overlay'
 import { BLUR_BEHIND_LOCK } from '../shared/lock-options'
 import { accountDisplayName, accountShortName } from '../shared/account-name'
 import { ProxyStore } from './proxy-store'
-import { AlertStore } from './alert-store'
-import { alertToast } from './alert-toast'
-import { Alerts } from './alerts'
-import { ProxyMonitor } from './proxy-monitor'
-import { SignIns } from './sign-ins'
 import { ProxyManager, PROXY_ERROR_CODES } from './proxies'
 import { createProxyService } from './proxy-service'
 import { createProxyChecker } from './proxy-check'
 import { loadErrorPage } from './load-error-page'
 import { proxyErrorPage } from './proxy-error-page'
 
-/** Nhịp xem có tài khoản Muse nào tới lúc đọc lại (main/muse-watcher.ts). */
-const MUSE_TICK_MS = 30_000
-/** Mở app chừng này thì bắt đầu đọc (để cửa sổ và các tab dựng trước). */
-const MUSE_FIRST_MS = 5_000
-/** Tính lại cảnh báo; proxy nào tới hạn 15 phút thì kiểm tra. */
-const ALERT_TICK_MS = 60_000
-/** Trang ẩn chỉ cần đủ vẽ để trang tự dựng: ít khung hình cho nhẹ máy. */
-const HIDDEN_FRAME_RATE = 10
 const IMPORT_MB = MAX_IMPORT_FILE_BYTES / 1024 / 1024
 /** AI nghỉ chừng này thì đóng hai trang nổi báo dấu hiệu AI để trả RAM. */
 const AI_PAGES_IDLE_MS = 60_000
@@ -186,7 +164,7 @@ void app.whenReady().then(() => {
   const startup = new Startup({
     read: (key) => blankSettings.get(key),
     write: (key, value) => blankSettings.set(key, value),
-    accountExists: (id) => repo.listAccounts().some((a) => a.id === id),
+    accountExists: (id) => repo.getAccount(id) !== null,
   })
   const cookieSessions = new WeakSet<Electron.Session>()
   /** Nghe cookie đổi ở mỗi phiên một lần, kể cả phiên chỉ được mở để nhập hay sửa cookie. */
@@ -219,12 +197,13 @@ void app.whenReady().then(() => {
         ? blankSettings.delete('blankBrowsers')
         : blankSettings.set('blankBrowsers', value),
     types: () => repo.listAccountTypes(),
-    accountUid: (accountId) => repo.listAccounts().find((a) => a.id === accountId)?.uid ?? null,
+    accountUid: (accountId) => repo.getAccount(accountId)?.uid ?? null,
     cookies: (uid) => cookieEditor.list(uid),
     mirror: (uid, records, site) => mirrorCookies(uid, records, site),
     onChanged: () => tabs.refresh(),
     newUid: randomUUID,
   })
+  const browsers = createBrowserLookup(repo, blanks)
   sweepOrphanPartitions(
     db
       .prepare('SELECT uid FROM accounts')
@@ -270,7 +249,7 @@ void app.whenReady().then(() => {
     ensureDir: (dir) => mkdirSync(dir, { recursive: true }),
     exists: (path) => existsSync(path),
     accountOf: (partition) => {
-      const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
+      const account = repo.getAccountByUid(uidOfPartition(partition))
       return account ? { id: account.id, label: accountDisplayName(account) } : null
     },
     publish: (list) => {
@@ -409,7 +388,7 @@ void app.whenReady().then(() => {
   const aiActivity = new AiActivity({
     nameOf: (id) => {
       if (id < 0) return blanks.get(id) ? '' : null
-      const account = repo.listAccounts().find((a) => a.id === id)
+      const account = repo.getAccount(id)
       return account ? accountShortName(account) : null
     },
     pageOf: (id) => tabs.activePageOf(id),
@@ -481,27 +460,19 @@ void app.whenReady().then(() => {
   let proxyManager: ProxyManager | null = null
   let proxyStore: ProxyStore | null = null
   const sessionPartitions = new WeakMap<Electron.Session, string>()
-  /** Tài khoản, hoặc trình duyệt "Trống" (id âm), có partition này. */
-  const browserOf = (partition: string): { id: number } | null =>
-    repo.listAccounts().find((a) => partitionFor(a.uid) === partition) ??
-    blanks.list().find((record) => partitionFor(record.uid) === partition) ??
-    null
   const proxyOf = (browserId: number): ProxyServer | null => {
     if (browserId > 0) return proxyStore?.forAccount(browserId) ?? null
     const proxyId = blanks.get(browserId)?.proxyId ?? null
     return proxyStore?.list().find((p) => p.id === proxyId) ?? null
   }
   // Cảnh báo "Cần xử lý" (docs/plans/canh-bao.md), tạo sau khi có proxy và kho mã hóa.
-  let alerts: Alerts | null = null
-  let checkAlerts: (() => void) | null = null
-  let signIns: SignIns | null = null
-  let proxyMonitor: ProxyMonitor | null = null
+  let alerts: AlertsSetup | null = null
   const publishActivity = (): void => {
     appWindow.send(IPC_EVENTS.activityChanged)
   }
   const publishProxies = (): void => {
     // Proxy vừa kiểm tra, sửa, xóa: cảnh báo của nó có thể đã xong.
-    alerts?.sync()
+    alerts?.center.sync()
     appWindow.send(IPC_EVENTS.proxiesChanged)
   }
   const cookieReader = createCookieReader({
@@ -512,19 +483,19 @@ void app.whenReady().then(() => {
   const cookieFlusher = createCookieFlusher({
     flush: (partition) => session.fromPartition(partition).cookies.flushStore(),
     onFlushed: (partition) => {
-      const blank = blanks.list().find((record) => partitionFor(record.uid) === partition)
-      if (blank) {
-        void blanks.sync(blank.id)
+      const browser = browsers.ofPartition(partition)
+      if (!browser) return
+      if (browser.id < 0) {
+        void blanks.sync(browser.id)
         return
       }
-      const account = repo.listAccounts().find((a) => partitionFor(a.uid) === partition)
-      const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
-      if (!account || !type) return
-      void blanks.sync(account.id)
-      void signIns?.changed(account.id)
-      void cookieReader.count(account.uid, type.homeUrl).then(
+      const home = browsers.resolve(browser.id)
+      if (!home) return
+      void blanks.sync(browser.id)
+      void alerts?.signIns.changed(browser.id)
+      void cookieReader.count(home.uid, home.homeUrl).then(
         (count) => {
-          appWindow.send(IPC_EVENTS.cookieCountChanged, account.id, count)
+          appWindow.send(IPC_EVENTS.cookieCountChanged, browser.id, count)
         },
         () => undefined,
       )
@@ -563,7 +534,7 @@ void app.whenReady().then(() => {
     pageSaves: (id, pages) => blanks.pageSaves(id, pages),
     savedIn: (accountId) => blanks.locate(accountId),
     onOpened: (id, resumed) => {
-      const account = id > 0 ? repo.listAccounts().find((a) => a.id === id) : undefined
+      const account = id > 0 ? repo.getAccount(id) : null
       if (!account) return
       void blanks.opened(id, account.typeId, resumed)
       if (blanks.locate(id) === null) return
@@ -579,11 +550,11 @@ void app.whenReady().then(() => {
       if (record) void blanks.remove(id).then(() => partitionCleaner.clear([record.uid]))
     },
     failedLoadPage: (partition, code, url) => {
-      const browser = PROXY_ERROR_CODES.has(code) ? browserOf(partition) : null
+      const browser = PROXY_ERROR_CODES.has(code) ? browsers.ofPartition(partition) : null
       const proxy = browser ? proxyOf(browser.id) : null
       if (!proxy) return loadErrorPage(url, code, uiLanguage)
       proxyManager?.failed(partition)
-      proxyMonitor?.failed(proxy.id)
+      alerts?.monitor.failed(proxy.id)
       publishProxies()
       return proxyErrorPage(url, proxy.name, uiLanguage)
     },
@@ -644,18 +615,7 @@ void app.whenReady().then(() => {
       return view
     },
     setFrozen: (wc, frozen) => void freezer(wc, frozen),
-    resolveAccount: (accountId) => {
-      if (accountId < 0) {
-        const record = blanks.get(accountId)
-        if (record?.typeId === null) return { uid: record.uid, homeUrl: NEW_TAB_URL }
-        const type = repo.listAccountTypes().find((t) => t.id === record?.typeId)
-        return record && type ? { uid: record.uid, homeUrl: type.homeUrl } : null
-      }
-      const account = repo.listAccounts().find((a) => a.id === accountId)
-      if (!account) return null
-      const type = repo.listAccountTypes().find((t) => t.id === account.typeId)
-      return type ? { uid: account.uid, homeUrl: type.homeUrl } : null
-    },
+    resolveAccount: (browserId) => browsers.resolve(browserId),
     // Lịch sử gợi ý và icon loại đi theo tài khoản: trình duyệt "Trống" (id âm) không có.
     onFavicon: (accountId, urls) => {
       if (accountId > 0) typeIcons?.fromPage(accountId, urls)
@@ -812,12 +772,10 @@ void app.whenReady().then(() => {
       accountIds: (id) => [...proxies.accountIds(id), ...blanks.usingProxy(id)],
       markBad: (id) => proxies.markBad(id),
     },
-    accountOf: browserOf,
-    partitionOf: (accountId) => {
-      const blank = blanks.get(accountId)
-      if (blank) return partitionFor(blank.uid)
-      const account = repo.listAccounts().find((a) => a.id === accountId)
-      return account ? partitionFor(account.uid) : null
+    accountOf: (partition) => browsers.ofPartition(partition),
+    partitionOf: (browserId) => {
+      const uid = browsers.uid(browserId)
+      return uid === null ? null : partitionFor(uid)
     },
     session: (partition) => session.fromPartition(partition),
     reloadAccount: (accountId) => tabs.reloadAll(accountId),
@@ -843,47 +801,14 @@ void app.whenReady().then(() => {
   })
   const checkProxy = createProxyChecker({ echoUrl: env.text('TABBY_E2E_PROXY_ECHO_URL') })
   const clipboardGuard = new ClipboardGuard(clipboard)
-  /** Phiên của tài khoản hoặc trình duyệt "Trống" (id âm). */
-  const uidOf = (browserId: number): string => {
-    const found =
-      browserId < 0 ? blanks.get(browserId) : repo.listAccounts().find((a) => a.id === browserId)
-    if (!found) throw new NotFoundError()
-    return found.uid
-  }
-  /** Phiên và trang chủ của tài khoản (nút chép ở cột Cookie chỉ lấy cookie của trang chủ). */
-  const homeOf = (accountId: number): { uid: string; homeUrl: string } => {
-    const account = repo.listAccounts().find((a) => a.id === accountId)
-    const type = account && repo.listAccountTypes().find((t) => t.id === account.typeId)
-    if (!account || !type) throw new NotFoundError()
-    return { uid: account.uid, homeUrl: type.homeUrl }
-  }
-  /** Hộp chọn file cookie (≤ 2 MB); null nếu hủy. */
-  const readCookieFile = async (): Promise<CookieRecord[] | null> => {
-    const text = await files.readText(
-      { name: 'Cookie (JSON, cookies.txt)', extensions: ['json', 'txt'] },
-      2,
-    )
-    return text === null ? null : parseCookieImport(text)
-  }
-  /** Hộp lưu file rồi mới đọc cookie và ghi; trả số cookie, null nếu hủy. */
-  const saveCookieFile = async (
-    name: string,
-    format: CookieExportFormat,
-    read: () => Promise<{ text: string; count: number }>,
-  ): Promise<number | null> => {
-    const ext = format === 'json' ? 'json' : 'txt'
-    let saved = 0
-    const path = await files.saveText(
-      `${name}.${ext}`,
-      { name: format === 'json' ? 'JSON' : 'Text', extensions: [ext] },
-      async () => {
-        const { text, count } = await read()
-        saved = count
-        return text
-      },
-    )
-    return path === null ? null : saved
-  }
+  const cookies = createCookiesController({
+    repo,
+    browsers,
+    reader: cookieReader,
+    editor: cookieEditor,
+    files,
+    copy: (text) => clipboard.writeText(text),
+  })
   // Cầu nối MCP nằm ngoài thư mục cài để bộ cài cập nhật không đóng nó (docs/plans/cau-noi-mcp-rieng.md).
   const standaloneBridge = app.isPackaged
     ? installBridge(
@@ -960,7 +885,7 @@ void app.whenReady().then(() => {
       } finally {
         settle?.()
       }
-      checkAlerts?.()
+      alerts?.check()
       await mcp.unlocked()
     },
     // Tab vẫn chạy (nhận tin nhắn) và vẫn hiện; lớp khóa phủ lên trên cùng (chủ dự án, 2026-12-20).
@@ -1027,8 +952,8 @@ void app.whenReady().then(() => {
     writeClipboard: (text) => clipboardGuard.copy(text),
     // Cookie của dòng: như hộp Cookie của tài khoản, clipboard không tự xóa.
     copyCookieText: (text) => clipboard.writeText(text),
-    readCookieFile,
-    saveCookieFile,
+    readCookieFile: () => cookies.pickFile(),
+    saveCookieFile: (name, format, read) => cookies.saveFile(name, format, read),
     language: () => uiLanguage,
     newSessionId: () => randomUUID(),
     changed: () => notifyDataChanged(),
@@ -1053,7 +978,7 @@ void app.whenReady().then(() => {
       return changed
     },
     check: checkProxy,
-    failed: (id) => proxyMonitor?.failed(id),
+    failed: (id) => alerts?.monitor.failed(id),
     readImportFile: () =>
       files.readText({ name: 'Proxy (.txt)', extensions: ['txt', 'csv', 'list'] }, 1),
     writeExportFile: async (text) => {
@@ -1077,9 +1002,9 @@ void app.whenReady().then(() => {
       const tab = tabs.snapshot().tabs.find((t) => t.id === browserId)
       const page = tab?.pages.find((p) => p.id === pageId)
       if (!tab || !page) return null
-      const account = repo.listAccounts().find((a) => a.id === browserId)
-      const uid = account?.uid ?? blanks.get(browserId)?.uid
-      if (uid === undefined) return null
+      const account = repo.getAccount(browserId)
+      const uid = browsers.uid(browserId)
+      if (uid === null) return null
       return {
         uid,
         url: page.url,
@@ -1119,7 +1044,7 @@ void app.whenReady().then(() => {
   })
   const blankController: BlankController = {
     open: (typeId) => {
-      if (!repo.listAccountTypes().some((t) => t.id === typeId)) throw new NotFoundError()
+      if (!repo.getAccountType(typeId)) throw new NotFoundError()
       const { id } = blanks.create(typeId)
       tabs.open(id)
       return id
@@ -1139,99 +1064,22 @@ void app.whenReady().then(() => {
     },
   }
   // Theo dõi tài khoản Muse (docs/plans/theo-doi-muse.md): đọc ở một cửa sổ không hiện.
-  const museOpen = new Set<() => void>()
-  const museAccounts = (): { id: number; state: MuseAccountState }[] => {
-    const muse = new Set(
-      repo
-        .listAccountTypes()
-        .filter((t) => isMuseUrl(t.homeUrl))
-        .map((t) => t.id),
-    )
-    const states = new Map(tabs.snapshot().tabs.map((t) => [t.id, t.status]))
-    const names = { active: 'viewing', running: 'running', sleeping: 'sleeping' } as const
-    return repo
-      .listAccounts()
-      .filter((a) => muse.has(a.typeId))
-      .map((a) => {
-        const status = states.get(blanks.locate(a.id)?.browserId ?? a.id)
-        // Chưa mở, hoặc tab đã đóng để trả RAM.
-        const closed = status === undefined || status === 'unloaded'
-        return { id: a.id, state: closed ? 'closed' : names[status] }
-      })
-  }
-  const museReader = new MuseReader({
-    open: async (accountId) => {
-      // Tài khoản đang mở trong trình duyệt "Trống": phiên đăng nhập mới nhất nằm ở đó.
-      const uid = uidOf(blanks.locate(accountId)?.browserId ?? accountId)
-      const partition = partitionFor(uid)
-      setupPartition(partition)
-      // Cửa sổ không bao giờ hiện, vẽ vào bộ nhớ: WebContentsView không gắn vào đâu thì không được vẽ.
-      const hidden = new BrowserWindow({
-        show: false,
-        width: 1280,
-        height: 900,
-        webPreferences: createHiddenPageWebPreferences(partition),
-      })
-      const wc = hidden.webContents
-      const close = (): void => {
-        museOpen.delete(close)
-        if (!hidden.isDestroyed()) hidden.destroy()
-      }
-      museOpen.add(close)
-      try {
-        secureWebContents(wc, partition)
-        wc.setWindowOpenHandler(() => ({ action: 'deny' }))
-        wc.setAudioMuted(true)
-        wc.setFrameRate(HIDDEN_FRAME_RATE)
-        await lastCopies.get(partition)
-        await manager.prepare(partition, wc)
-        return { page: wc, close }
-      } catch (err) {
-        close()
-        throw err
-      }
-    },
-  })
-  const muse = new MuseWatcher({
-    store: new MuseStore(db),
-    accounts: museAccounts,
-    locked: () => !security.isUnlocked(),
-    read: (accountId, ask) => museReader.read(accountId, ask),
-    publish: (usage) => {
-      appWindow.send(IPC_EVENTS.museChanged, usage)
-    },
-  })
-  // Cảnh báo "Cần xử lý" (docs/plans/canh-bao.md): proxy lỗi, proxy hết hạn, tài khoản bị đăng xuất.
-  const alertStore = new AlertStore(db, () => {
-    appWindow.send(IPC_EVENTS.alertsChanged)
-  })
-  const openBrowsers = (): Set<number> =>
-    new Set(
-      tabs
-        .snapshot()
-        .tabs.filter((t) => t.status !== 'unloaded')
-        .map((t) => t.id),
-    )
-  const signInWatch = new SignIns({
+  const muse = setupMuse({
     db,
-    accounts: () => {
-      const homes = new Map(repo.listAccountTypes().map((t) => [t.id, t.homeUrl]))
-      const open = openBrowsers()
-      return repo.listAccounts().map((a) => ({
-        id: a.id,
-        uid: a.uid,
-        homeUrl: homes.get(a.typeId) ?? '',
-        open: open.has(a.id),
-      }))
+    repo,
+    tabs: () => tabs.snapshot().tabs,
+    // Tài khoản đang mở trong trình duyệt "Trống": phiên đăng nhập mới nhất nằm ở đó.
+    browserOf: (accountId) => blanks.locate(accountId)?.browserId ?? accountId,
+    uidOf: (browserId) => browsers.uidOf(browserId),
+    setupPartition,
+    prepare: async (partition, wc) => {
+      await lastCopies.get(partition)
+      await manager.prepare(partition, wc)
     },
-    cookies: (uid, url) => session.fromPartition(partitionFor(uid)).cookies.get({ url }),
     locked: () => !security.isUnlocked(),
-    signedIn: (id) => alertCenter.signedIn(id),
-    signedOut: (id) => alertCenter.signedOut(id),
+    publish: (usage) => appWindow.send(IPC_EVENTS.museChanged, usage),
   })
-  signIns = signInWatch
   const toasts = createToasts(() => quitting)
-  const alertToasts = (): boolean => settings.get('alertToasts') !== '0'
   const { background, notify: notifyTray } = setupTray({
     win,
     icon: trayIcon,
@@ -1244,48 +1092,32 @@ void app.whenReady().then(() => {
     lock: () => security.lock(),
     updates,
   })
-  const alertCenter = new Alerts({
-    store: alertStore,
-    proxies: () => proxies.list(),
-    blankUses: (id) => blanks.usingProxy(id).length,
-    accounts: () => repo.listAccounts(),
-    types: () => repo.listAccountTypes(),
-    signInsKnown: () => signInWatch.known(),
+  // Cảnh báo "Cần xử lý" (docs/plans/canh-bao.md): proxy lỗi, proxy hết hạn, tài khoản bị đăng xuất.
+  const alertCenter = setupAlerts({
+    db,
+    repo,
+    settings,
+    proxies,
+    blankUses: (proxyId) => blanks.usingProxy(proxyId).length,
+    openBrowsers: () =>
+      tabs
+        .snapshot()
+        .tabs.filter((t) => t.status !== 'unloaded')
+        .map((t) => t.id),
+    proxyOf,
+    checkProxy,
+    cookies: (uid, url) => session.fromPartition(partitionFor(uid)).cookies.get({ url }),
     locked: () => !security.isUnlocked(),
-    toast: (items) => {
-      if (!alertToasts()) return
-      const only = items.length === 1 ? items[0]! : null
-      toasts.show(alertToast(items, uiLanguage, new Date()), () => {
-        appWindow.show()
-        appWindow.send(IPC_EVENTS.alertsOpen, only && { kind: only.kind, targetId: only.targetId })
-      })
+    language: () => uiLanguage,
+    toasts,
+    onChanged: () => appWindow.send(IPC_EVENTS.alertsChanged),
+    onProxyChecked: () => publishProxies(),
+    onOpen: (alert) => {
+      appWindow.show()
+      appWindow.send(IPC_EVENTS.alertsOpen, alert)
     },
   })
   alerts = alertCenter
-  const monitor = new ProxyMonitor({
-    watched: () => [
-      ...[...openBrowsers()].flatMap((id) => proxyOf(id)?.id ?? []),
-      ...alertStore.ids('proxyDown'),
-    ],
-    probe: async (id) => {
-      const proxy = proxies.withSecret(id)
-      return proxy && checkProxy(proxy)
-    },
-    record: (id, result) => {
-      if (!proxies.list().some((p) => p.id === id)) return
-      proxies.recordCheck(id, result)
-      publishProxies()
-    },
-    online: async () => net.isOnline() && (await checkProxy.direct()),
-    locked: () => !security.isUnlocked(),
-    down: (id) => alertCenter.proxyDown(id),
-  })
-  proxyMonitor = monitor
-  checkAlerts = () => {
-    alertCenter.sync()
-    signInWatch.tick()
-    monitor.tick()
-  }
   const toolDeps: ToolDeps = {
     activity: aiActivity,
     repo,
@@ -1334,7 +1166,7 @@ void app.whenReady().then(() => {
       list: (query) => activityLog.list(query),
       asAi: (fn) => activityRecorder.runAs('ai', fn),
     },
-    alerts: () => alertCenter.page().items,
+    alerts: () => alertCenter.center.page().items,
     manage: {
       updateAccounts: (ids, patch) => {
         const changed = repo.updateAccounts(ids, patch)
@@ -1349,12 +1181,12 @@ void app.whenReady().then(() => {
         activityRecorder.secretsChanged(accountId, patch)
       },
       importCookies: async (browserId, records) => {
-        const result = await cookieEditor.importRecords(uidOf(browserId), records)
+        const result = await cookieEditor.importRecords(browsers.uidOf(browserId), records)
         activityRecorder.cookiesChanged(browserId, 'create', result.imported)
         return result
       },
       clearCookies: async (browserId) => {
-        const uid = uidOf(browserId)
+        const uid = browsers.uidOf(browserId)
         const count = await cookieEditor.remove(uid, await cookieEditor.list(uid))
         // Không để lại bản hoàn tác: người dùng không thấy lần xóa này ở hộp Cookie.
         cookieEditor.forgetRemoved()
@@ -1369,7 +1201,7 @@ void app.whenReady().then(() => {
         blankController.save(browserId, pageId, target, answers),
       setBlankProxy: (browserId, proxyId) => blankController.setProxy(browserId, proxyId),
       proxies: proxyService,
-      muse,
+      muse: muse.watcher,
       clearSiteData: (uids) => partitionCleaner.clear(uids),
       downloads,
       tabSettings: lifecycleController,
@@ -1413,62 +1245,10 @@ void app.whenReady().then(() => {
       get: () => readAccountColumns((key) => settings.get(key)),
       set: (keys) => writeAccountColumns((key, v) => settings.set(key, v), keys),
     },
-    cookies: activityRecorder.cookies({
-      counts: async (typeId) => {
-        const type = repo.listAccountTypes().find((t) => t.id === typeId)
-        if (!type) throw new NotFoundError()
-        const out: Record<number, number> = {}
-        await Promise.all(
-          repo.listAccounts(typeId).map(async (account) => {
-            out[account.id] = await cookieReader.count(account.uid, type.homeUrl).catch(() => 0)
-          }),
-        )
-        return out
-      },
-      copy: async (accountId, format) => {
-        const { uid, homeUrl } = homeOf(accountId)
-        const { text, count } = await cookieReader.read(uid, homeUrl, format)
-        // Chủ dự án chọn (2026-12-20): không cần PIN, clipboard không tự xóa.
-        await clipboard.writeText(text)
-        return count
-      },
-      copyToFile: (accountId, format) => {
-        const { uid, homeUrl } = homeOf(accountId)
-        return saveCookieFile(`tabby-cookies-${accountId}`, format, () =>
-          cookieReader.read(uid, homeUrl, format),
-        )
-      },
-      list: (accountId) => cookieEditor.list(uidOf(accountId)),
-      save: (accountId, cookie, original) => cookieEditor.save(uidOf(accountId), cookie, original),
-      remove: (accountId, keys) => cookieEditor.remove(uidOf(accountId), keys),
-      undoRemove: (accountId) => cookieEditor.undoRemove(uidOf(accountId)),
-      importRecords: (accountId, records) => cookieEditor.importRecords(uidOf(accountId), records),
-      importFile: async (accountId) => {
-        const uid = uidOf(accountId)
-        const records = await readCookieFile()
-        if (records === null) return null
-        return cookieEditor.importRecords(uid, records)
-      },
-      exportText: async (accountId, keys, format) => {
-        const { text, count } = await cookieEditor.exportText(uidOf(accountId), keys, format)
-        await clipboard.writeText(text)
-        return count
-      },
-      pickFile: readCookieFile,
-      saveRecords: (records, format) =>
-        saveCookieFile('tabby-cookies', format, () =>
-          Promise.resolve({ text: formatCookies(records, format), count: records.length }),
-        ),
-      exportFile: async (accountId, keys, format) => {
-        const uid = uidOf(accountId)
-        return saveCookieFile(`tabby-cookies-${accountId}`, format, () =>
-          cookieEditor.exportText(uid, keys, format),
-        )
-      },
-    }),
+    cookies: activityRecorder.cookies(cookies),
     address: {
       suggest: async (accountId, text) => {
-        const ses = session.fromPartition(partitionFor(uidOf(accountId)))
+        const ses = session.fromPartition(partitionFor(browsers.uidOf(accountId)))
         const search = await fetchSearchSuggestions((url, init) => ses.fetch(url, init), text)
         return { history: accountId < 0 ? [] : pageHistory.suggest(accountId, text), search }
       },
@@ -1505,7 +1285,7 @@ void app.whenReady().then(() => {
       movePanel: (dx, dy) => aiOverlay.movePanel(dx, dy),
       raisePanel: (raised) => aiOverlay.update({ raised }),
     },
-    muse,
+    muse: muse.watcher,
     theme,
     pageKeys: {
       find: (browserId, text, forward) =>
@@ -1531,22 +1311,14 @@ void app.whenReady().then(() => {
       list: (query) => activityLog.list(query),
       markSeen: () => {
         activityLog.markSeen()
-        alertStore.markSeen()
+        alertCenter.store.markSeen()
       },
       setRead: (ids, read) => activityLog.setRead(ids, read),
       remove: (id) => activityLog.remove(id),
       asUser: (fn) => activityRecorder.runAs('user', fn),
       secretsChanged: (accountId, patch) => activityRecorder.secretsChanged(accountId, patch),
     },
-    alerts: {
-      page: () => alertCenter.page(),
-      dismiss: (kind, targetId) => alertStore.dismiss(kind, targetId),
-      toasts: alertToasts,
-      setToasts: (enabled) => {
-        settings.set('alertToasts', enabled ? '1' : '0')
-        return alertToasts()
-      },
-    },
+    alerts: alertCenter.controller,
     background,
   })
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
@@ -1563,13 +1335,8 @@ void app.whenReady().then(() => {
     .catch((error: unknown) => console.error('[security] boot failed', error))
   win.webContents.once('did-finish-load', () => recorder.start())
   lifecycle.start()
-  const museTick = env.number('TABBY_E2E_MUSE_TICK_MS')
-  const museFirst = setTimeout(() => muse.tick(), museTick ?? MUSE_FIRST_MS)
-  const museTimer = setInterval(() => muse.tick(), museTick ?? MUSE_TICK_MS)
-  const alertTimer = setInterval(
-    () => checkAlerts?.(),
-    env.number('TABBY_E2E_ALERT_TICK_MS') ?? ALERT_TICK_MS,
-  )
+  muse.start(env.number('TABBY_E2E_MUSE_TICK_MS'))
+  alertCenter.start(env.number('TABBY_E2E_ALERT_TICK_MS'))
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
   win.on('close', (event) => {
@@ -1581,13 +1348,9 @@ void app.whenReady().then(() => {
     }
     recorder.stop()
     lifecycle.stop()
-    clearTimeout(museFirst)
-    clearInterval(museTimer)
-    clearInterval(alertTimer)
-    monitor.stop()
-    signInWatch.stop()
+    muse.stop()
     alertCenter.stop()
-    for (const close of [...museOpen]) close()
+    muse.closePages()
     startup.flush()
     quitting = true
     tabs.closeAll()

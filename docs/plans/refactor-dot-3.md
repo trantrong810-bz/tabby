@@ -79,3 +79,14 @@ export function createE2eEnv(packaged: boolean, env: NodeJS.ProcessEnv): E2eEnv
 ## Ảnh hưởng MCP
 
 Không tool nào đổi: chỉ dời code của `index.ts`.
+
+Kết quả 3a: `index.ts` 1.832 → 1.635 dòng. Token: Sonnet 69 nghìn (task 1), Sonnet 82 nghìn (task 2), Haiku 78 nghìn (task 3), Sonnet rà soát 98 nghìn. Mỗi subagent tốn khoảng 70 nghìn chỉ để đọc bối cảnh, cho một file chừng 100 dòng: việc dời code thì phiên chính làm bằng script rẻ hơn. Vì vậy 3b và 3c chỉ dùng subagent để rà soát.
+
+## PR 3b: `refactor/index-data`
+
+Phiên chính làm hết (cookie, phiên đăng nhập, proxy là phần chỉ Claude được sửa).
+
+- `repo.getAccount`, `getAccountByUid`, `getAccountType` thay mọi chỗ `list…().find(…)` trong `src/main`. Đo với 1.000 tài khoản: 3,50 ms còn 0,018 ms mỗi lần tra.
+- `src/shared/repository-contract.ts` (tách từ `ipc-contract.ts`), `repository-rows.ts` (tách từ `repository.ts`).
+- `browser-lookup.ts`: tra phiên, trang chủ, partition của tài khoản và trình duyệt "Trống" ở một chỗ.
+- `cookies-controller.ts`, `muse-setup.ts`, `alerts-setup.ts`. Bốn biến `null` gán sau của phần cảnh báo gộp còn một.

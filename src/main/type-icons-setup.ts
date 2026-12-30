@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { dialog, nativeImage, session, type BrowserWindow } from 'electron'
-import type { Repository } from '../shared/ipc-contract'
+import type { Repository } from '../shared/repository-contract'
 import { ValidationError } from '../shared/validation'
 import type { TypeIconsController } from './ipc/types'
 import {
@@ -142,7 +142,7 @@ export function setupTypeIcons(
   }
 
   const refresh = (typeId: number): void => {
-    const type = repo.listAccountTypes().find((t) => t.id === typeId)
+    const type = repo.getAccountType(typeId)
     if (!type || pending.has(typeId)) return
     pending.add(typeId)
     void faviconFor(type.homeUrl, fetchDeps)
@@ -171,9 +171,9 @@ export function setupTypeIcons(
       return png
     },
     fromPage(accountId, urls) {
-      const account = repo.listAccounts().find((a) => a.id === accountId)
+      const account = repo.getAccount(accountId)
       if (!account) return
-      const type = repo.listAccountTypes().find((t) => t.id === account.typeId)
+      const type = repo.getAccountType(account.typeId)
       if (!type || type.autoIcon !== null || pending.has(type.id)) return
       pending.add(type.id)
       void faviconFromPage(urls, fetchDeps)

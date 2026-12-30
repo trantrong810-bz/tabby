@@ -6,7 +6,7 @@ import type {
   ActivityEntry,
   ActivityField,
 } from '../shared/activity'
-import type { Repository } from '../shared/ipc-contract'
+import type { Repository } from '../shared/repository-contract'
 import type {
   Account,
   AccountSecretsPatch,
@@ -136,7 +136,7 @@ export function createActivityRecorder(deps: ActivityRecorderDeps): ActivityReco
 
   const cookiesChanged = (browserId: number, action: ActivityAction, amount: number): void => {
     if (!context.getStore() || browserId <= 0 || amount <= 0) return
-    const account = plain.listAccounts().find((a) => a.id === browserId)
+    const account = plain.getAccount(browserId)
     if (!account) return
     plain.touchAccounts([browserId])
     emit({ kind: 'cookie', action, ...accountsEntry([account], typeNames()), amount })
