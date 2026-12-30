@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.77.0 — 2026-12-31
+
+- Bấm chuột phải trong trang web để mở menu như Chrome: quay lại, tải lại, lưu trang, in, xem mã nguồn, kiểm tra
+- Chuột phải vào link hoặc ảnh để mở trong tab mới, lưu hoặc chép địa chỉ; ảnh còn chép được
+- Chuột phải vào chữ đang chọn để chép, tìm trên Google hoặc dịch bằng Google Dịch; trong ô nhập thì có cắt, chép, dán
+- Thêm phím Ctrl+S để lưu trang, Ctrl+P để in, Ctrl+U để xem mã nguồn; mọi thứ lưu thẳng vào thư mục Downloads\Tabby
+
 ## 0.76.0 — 2026-12-31
 
 - Màn Thông báo: bấm vào tiêu đề cột để sắp xếp theo thời gian, người làm, việc, tài khoản/proxy hoặc chi tiết; bấm lần hai để đảo chiều, lần ba để về mới nhất trước
