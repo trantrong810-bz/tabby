@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.76.0 — 2026-12-31
+
+- Màn Thông báo: bấm vào tiêu đề cột để sắp xếp theo thời gian, người làm, việc, tài khoản/proxy hoặc chi tiết; bấm lần hai để đảo chiều, lần ba để về mới nhất trước
+
 ## 0.75.18 — 2026-12-30
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.

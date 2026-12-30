@@ -154,6 +154,55 @@ describe('NotificationsScreen', () => {
     expect(screen.queryByRole('button', { name: 'Hiện thêm' })).toBeNull()
   })
 
+  it('sorts by any column: ascending, descending, then newest first again', async () => {
+    const { user } = await setup([
+      item(10, { at: '2026-12-24T10:00:00.000Z', name: '', fields: ['notes'] }),
+      item(2, { at: '2026-12-23T10:00:00.000Z', name: '', actor: 'user', fields: ['password'] }),
+      item(3, { at: '2026-12-22T10:00:00.000Z', name: '', action: 'restore', fields: [] }),
+    ])
+    const targets = () => bodyRows().map((row) => within(row).getAllByRole('cell')[4]!.textContent)
+    const head = (name: string) => screen.getByRole('columnheader', { name })
+    const press = (name: string) => user.click(within(head(name)).getByRole('button'))
+
+    expect(targets()).toEqual(['#10', '#2', '#3'])
+    await press('Lúc')
+    expect(targets()).toEqual(['#3', '#2', '#10'])
+    expect(head('Lúc').getAttribute('aria-sort')).toBe('ascending')
+    await press('Lúc')
+    expect(targets()).toEqual(['#10', '#2', '#3'])
+    expect(head('Lúc').getAttribute('aria-sort')).toBe('descending')
+    await press('Lúc')
+    expect(head('Lúc').getAttribute('aria-sort')).toBe('none')
+
+    // Số so theo số, không theo chữ.
+    await press('Tài khoản, proxy')
+    expect(targets()).toEqual(['#2', '#3', '#10'])
+    // Bằng nhau thì mới nhất trước.
+    await press('Ai làm')
+    expect(targets()).toEqual(['#10', '#3', '#2'])
+    await press('Việc')
+    expect(targets()).toEqual(['#3', '#10', '#2'])
+    // Ô trống ở cuối, cả hai chiều.
+    await press('Chi tiết')
+    expect(targets()).toEqual(['#10', '#2', '#3'])
+    await press('Chi tiết')
+    expect(targets().at(-1)).toBe('#3')
+    expect(within(head('Chưa đọc')).queryByRole('button')).toBeNull()
+  })
+
+  it('sorts everything that matches, not only the rows drawn', async () => {
+    const total = NOTIFICATIONS_PAGE + 5
+    const { user } = await setup(
+      Array.from({ length: total }, (_, i) =>
+        item(total - i, { at: new Date(Date.UTC(2026, 11, 24) - i * 60_000).toISOString() }),
+      ),
+    )
+    await user.click(screen.getByRole('button', { name: 'Hiện thêm' }))
+    await user.click(screen.getByRole('button', { name: 'Lúc' }))
+    expect(bodyRows()).toHaveLength(NOTIFICATIONS_PAGE)
+    expect(within(bodyRows()[0]!).getByRole('button', { name: '#1 (Shop 1)' })).toBeTruthy()
+  })
+
   it('reloads when something new happens', async () => {
     const { state, notify } = await setup()
     state.items = [item(9), ...LIST]

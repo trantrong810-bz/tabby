@@ -270,6 +270,23 @@
   width: 18px;
 }
 
+/* Bấm chỗ nào trong ô tiêu đề cũng sắp xếp: vùng bấm của nút phủ kín ô, như bảng tài khoản. */
+.notifications-table .col-sortable {
+  position: relative;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.notifications-table .col-sortable:hover {
+  background: var(--color-surface-hover);
+}
+
+.notifications-table .table-sort::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
 .notifications-table td {
   height: var(--table-row-height);
   white-space: nowrap;
