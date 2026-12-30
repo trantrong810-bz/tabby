@@ -42,7 +42,7 @@ Mọi file nằm trong `src/main/mcp/` nên đã được `PROTECTED` che; thêm
 ## Kết quả
 
 - `tabs.ts` 1.226 → 877 dòng: phần còn lại là một lớp điều phối, cắt tiếp chỉ giấu dây nối sang file khác. `tools.ts` 873 → khoảng 100, bỏ `manage-tools.ts`; file tool lớn nhất là `page-tools.ts`, dưới 470 dòng.
-- PR 5a: #130 (0.75.14). DeepSeek không viết phần nào (chủ dự án tạm dừng); Sonnet rà soát 5a 112 nghìn token, không thấy khác biệt hành vi.
+- PR 5a: #130 (0.75.14). DeepSeek không viết phần nào (chủ dự án tạm dừng); Sonnet rà soát 5a 112 nghìn token, 5b 73 nghìn, không thấy khác biệt hành vi.
 - Bài học: soát code đã dời bằng cách so tập dòng cũ và mới (`grep -vxFf`) nhanh và chắc hơn đọc diff; dòng nào chỉ có ở một bên là chỗ phải đọc.
 
 ## Ảnh hưởng MCP
