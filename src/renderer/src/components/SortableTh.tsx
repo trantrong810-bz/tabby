@@ -1,6 +1,8 @@
 // Tiêu đề cột bấm được để sắp xếp (dùng chung cho các bảng nhỏ: nhật ký MCP, cookie, thùng rác, tải về).
 // Bấm lần 1: tăng dần, lần 2: giảm dần, lần 3: về thứ tự mặc định — giống bảng tài khoản và proxy.
 import { useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { ColumnSizing } from '../hooks/useColumnWidths'
 
 export type SortDir = 'asc' | 'desc'
 export type TableSort<K extends string> = { key: K; dir: SortDir } | null
@@ -56,6 +58,10 @@ export interface SortableThProps<K extends string> {
   onSort: (key: K) => void
   className?: string
   children: ReactNode
+  /** Có thì cột kéo được mép phải. */
+  sizing?: ColumnSizing<K>
+  /** Tên cột, cho nhãn của tay nắm kéo. */
+  label?: string
 }
 
 export function SortableTh<K extends string>({
@@ -64,18 +70,41 @@ export function SortableTh<K extends string>({
   onSort,
   className,
   children,
+  sizing,
+  label,
 }: SortableThProps<K>) {
+  const { t } = useTranslation()
   const active = sort?.key === sortKey
   return (
     <th
       scope="col"
       className={`col-sortable${className ? ' ' + className : ''}`}
       aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      // Tên ô chỉ là tên cột, không kèm nhãn của tay nắm kéo.
+      aria-label={sizing ? label : undefined}
+      style={sizing?.style(sortKey)}
+      onClick={() => onSort(sortKey)}
     >
-      <button type="button" className="table-sort" onClick={() => onSort(sortKey)}>
+      {/* Bấm cả ô tiêu đề là sắp xếp; nút để dùng bằng bàn phím (click nổi lên ô). */}
+      <button type="button" className="table-sort">
         {children}
         {active && <span aria-hidden="true">{sort.dir === 'asc' ? ' ↑' : ' ↓'}</span>}
       </button>
+      {sizing && (
+        <span
+          className="col-resize"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t('accounts.resizeColumn', { name: label })}
+          title={t('accounts.resizeHint')}
+          onPointerDown={sizing.startResize(sortKey)}
+          onClick={(event) => event.stopPropagation()}
+          onDoubleClick={(event) => {
+            event.stopPropagation()
+            sizing.reset(sortKey)
+          }}
+        />
+      )}
     </th>
   )
 }

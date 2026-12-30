@@ -1,20 +1,12 @@
 import { proxyOptions, typeOptions } from './icon-options'
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent,
-} from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountColumnKey, AccountType, ProxyServer } from '../../../shared/types'
 import { MUSE_COLUMN_KEYS } from '../../../shared/account-columns'
 import { accountDisplayName } from '../../../shared/account-name'
 import type { RowContext, SortState } from '../accounts-table'
 import { formatMemory } from '../format'
-import { clampColumnWidth, type ColumnWidths } from '../accounts-view-state'
+import type { ColumnWidths } from '../accounts-view-state'
 import {
   accountCellText,
   checkAccountCell,
@@ -22,6 +14,7 @@ import {
   type EditableColumn,
 } from '../account-cells'
 import { rowLayout, visibleRows } from '../row-layout'
+import { useColumnDrag } from '../hooks/useColumnWidths'
 import { MUSE_ROW_HEIGHT, TABLE_ROW_HEIGHT, useRowTable } from '../hooks/useRowTable'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { CellEditor } from './CellEditor'
@@ -136,36 +129,7 @@ export function AccountsTable({
     onDelete: (ids) => onDelete(pick(ids)),
     doubleClick: 'edit',
   })
-  /** Độ rộng đang kéo (chưa lưu). */
-  const [dragging, setDragging] = useState<{ key: AccountColumnKey; width: number } | null>(null)
-  const widthOf = (key: AccountColumnKey): number | undefined =>
-    dragging?.key === key ? dragging.width : widths[key]
-  const sizeStyle = (key: AccountColumnKey) => {
-    const w = widthOf(key)
-    return w === undefined ? undefined : { width: w, minWidth: w, maxWidth: w }
-  }
-
-  const startResize = (key: AccountColumnKey) => (event: PointerEvent<HTMLSpanElement>) => {
-    event.preventDefault()
-    event.stopPropagation()
-    const th = event.currentTarget.closest('th')
-    const startWidth = widthOf(key) ?? th?.getBoundingClientRect().width ?? 0
-    const startX = event.clientX
-    let width = clampColumnWidth(startWidth)
-    const move = (e: globalThis.PointerEvent): void => {
-      width = clampColumnWidth(startWidth + e.clientX - startX)
-      setDragging({ key, width })
-    }
-    const up = (e: globalThis.PointerEvent): void => {
-      width = clampColumnWidth(startWidth + e.clientX - startX)
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      setDragging(null)
-      onResize?.(key, width)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-  }
+  const sizing = useColumnDrag<AccountColumnKey>(widths, onResize)
   const scrollReport = useRef(onScrollChange)
   useEffect(() => {
     scrollReport.current = onScrollChange
@@ -482,7 +446,7 @@ export function AccountsTable({
                 scope="col"
                 aria-sort={ariaSort(key)}
                 className={`col-head${numeric(key) ? ' num' : ''}${key === 'id' ? ' col-id' : ''}${key === 'alwaysOn' || key === 'mcp' ? ' col-check' : ''}`}
-                style={sizeStyle(key)}
+                style={sizing.style(key)}
                 onClick={() => onSort(key)}
                 onMouseEnter={key === 'museVideos' ? () => setVideosTipOpen(true) : undefined}
                 onMouseLeave={key === 'museVideos' ? () => setVideosTipOpen(false) : undefined}
@@ -517,11 +481,11 @@ export function AccountsTable({
                     aria-orientation="vertical"
                     aria-label={t('accounts.resizeColumn', { name: t(`accounts.col.${key}`) })}
                     title={t('accounts.resizeHint')}
-                    onPointerDown={startResize(key)}
+                    onPointerDown={sizing.startResize(key)}
                     onClick={(event) => event.stopPropagation()}
                     onDoubleClick={(event) => {
                       event.stopPropagation()
-                      onResize(key, null)
+                      sizing.reset(key)
                     }}
                   />
                 )}
@@ -550,7 +514,7 @@ export function AccountsTable({
                       key={key}
                       data-col={key}
                       className={`${cellClass(key)}${edit ? ' editable' : ''}${open ? ' editing' : ''}`}
-                      style={sizeStyle(key)}
+                      style={sizing.style(key)}
                       title={open ? undefined : cellTitle(account, key)}
                     >
                       {open ? editor(account, key) : cell(account, key)}

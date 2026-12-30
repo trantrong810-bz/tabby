@@ -79,3 +79,17 @@ Sửa `src/main/page-menu.ts`, `src/main/page-reader.ts` (đã có kiểu và kh
 ## Task 3: Hộp mã QR và hàng tin báo
 
 Sửa `src/renderer/src/components/QrDialog.tsx`, `PageNotice.tsx`, `src/renderer/src/hooks/usePageTools.ts`, `styles/toolbar.css`, `styles/dialogs.css`, `i18n/vi.json`, `i18n/en.json`. Làm xanh `QrDialog.test.tsx`, `PageNotice.test.tsx`, `usePageTools.test.ts`.
+
+## Kết quả bản thử dịch trang (đợt 3, 2026-12-30)
+
+Bergamot WASM (`@browsermt/bergamot-translator` 0.4.9) với model của Firefox, đo trên cloud:
+
+| Mục | Anh sang Việt | Việt sang Anh |
+|---|---|---|
+| Tải về một lần | 26,9 MB | 15,2 MB |
+| Tốc độ | khoảng 220 từ/giây | khoảng 780 từ/giây |
+
+- Phần đang thấy trên màn hình xong sau 1,6 đến 4,1 giây; cả trang 1.039 từ mất 8,2 giây, 2.863 từ mất 29 giây.
+- RAM thêm 305 đến 361 MB lúc dịch, tắt bộ dịch thì trả lại gần hết.
+- Anh sang Việt khá tốt; yếu ở thành ngữ, tên riêng, nút một chữ, và dịch cả lệnh trong đoạn mã. Việt sang Anh kém hơn.
+- Chờ chủ dự án xem rồi quyết định có đưa vào app không.

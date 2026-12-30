@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { McpAuditEntry } from '../../../shared/types'
+import { useColumnWidths } from '../hooks/useColumnWidths'
 import { EmptyState } from './EmptyState'
 import { SortableTh, useTableSort } from './SortableTh'
 
@@ -10,6 +11,7 @@ export interface McpAuditLogProps {
 }
 
 type AuditSortKey = 'at' | 'client' | 'tool' | 'args' | 'result'
+const COLS: readonly AuditSortKey[] = ['at', 'client', 'tool', 'args', 'result']
 const auditSortValue = (e: McpAuditEntry, key: AuditSortKey): string | null => e[key]
 
 /**
@@ -22,7 +24,7 @@ const auditSortValue = (e: McpAuditEntry, key: AuditSortKey): string | null => e
 export function McpAuditLog({ entries, onRefresh }: McpAuditLogProps) {
   const { t, i18n } = useTranslation()
   const { sort, toggle, sorted } = useTableSort(entries, auditSortValue, i18n.language)
-  const cols: AuditSortKey[] = ['at', 'client', 'tool', 'args', 'result']
+  const sizing = useColumnWidths('tabby.auditColumnWidths.v1', COLS)
   const label: Record<AuditSortKey, string> = {
     at: t('mcp.time'),
     client: t('mcp.client'),
@@ -45,30 +47,41 @@ export function McpAuditLog({ entries, onRefresh }: McpAuditLogProps) {
       {entries.length === 0 ? (
         <EmptyState title={t('mcp.auditEmpty')} hint={t('mcp.auditEmptyHint')} />
       ) : (
-        <table>
-          <thead>
-            <tr>
-              {cols.map((key) => (
-                <SortableTh key={key} sortKey={key} sort={sort} onSort={toggle}>
-                  {label[key]}
-                </SortableTh>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((entry) => (
-              <tr key={entry.id} className={entry.result !== 'ok' ? 'mcp-audit-bad' : undefined}>
-                <td>{new Date(entry.at).toLocaleString(i18n.language)}</td>
-                <td>{entry.client ?? '—'}</td>
-                <td>{entry.tool}</td>
-                <td>
-                  <code>{entry.args}</code>
-                </td>
-                <td>{entry.result}</td>
+        <div className="mcp-audit-scroll">
+          <table className="mcp-audit-table">
+            <thead>
+              <tr>
+                {COLS.map((key) => (
+                  <SortableTh
+                    key={key}
+                    sortKey={key}
+                    sort={sort}
+                    onSort={toggle}
+                    sizing={sizing}
+                    label={label[key]}
+                  >
+                    {label[key]}
+                  </SortableTh>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sorted.map((entry) => (
+                <tr key={entry.id} className={entry.result !== 'ok' ? 'mcp-audit-bad' : undefined}>
+                  <td style={sizing.style('at')}>
+                    {new Date(entry.at).toLocaleString(i18n.language)}
+                  </td>
+                  <td style={sizing.style('client')}>{entry.client ?? '—'}</td>
+                  <td style={sizing.style('tool')}>{entry.tool}</td>
+                  <td style={sizing.style('args')}>
+                    <code>{entry.args}</code>
+                  </td>
+                  <td style={sizing.style('result')}>{entry.result}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

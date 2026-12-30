@@ -3,3 +3,5 @@ c9c9b718b1de776034cea9bf29b74a549792ac5c:src/main/security.test.ts:generic-api-k
 08b2203dd5fe25c2633485dc1f842c8849096b48:src/main/security.test.ts:generic-api-key:11
 # Khóa muse.ai giả trong test ở nhánh PR #54 (bước quét xem commit của mọi nhánh), không phải bí mật.
 785c4a0ca5e6852b2b36879fd6c791a88cb3f567:src/main/muse.test.ts:generic-api-key:8
+# Tên mục localStorage trong test (tabby.testWidths.v1), không phải bí mật.
+50a44bd0db8c7f451cbd7b9a1f8b580b41fd6e3c:src/renderer/src/hooks/useColumnWidths.test.tsx:generic-api-key:5

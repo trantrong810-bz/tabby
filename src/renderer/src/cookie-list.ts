@@ -33,7 +33,7 @@ export const EMPTY_COOKIE_FILTER: CookieFilter = {
   validity: new Set(),
 }
 
-export type CookieSortKey = 'name' | 'value' | 'domain' | 'path' | 'expires'
+export type CookieSortKey = 'name' | 'value' | 'domain' | 'path' | 'expires' | 'flags'
 
 /** Có chip nào đang chọn không (không tính ô tìm). */
 export function hasCookieFilter(filter: CookieFilter): boolean {
@@ -105,7 +105,10 @@ export function cookieSites(items: readonly CookieItem[]): Array<{ site: string;
     .sort((a, b) => b.count - a.count || a.site.localeCompare(b.site))
 }
 
-export function cookieSortValue(cookie: CookieItem, key: CookieSortKey): string | number | null {
+export function cookieSortValue(
+  cookie: CookieItem,
+  key: Exclude<CookieSortKey, 'flags'>,
+): string | number | null {
   if (key === 'expires') return cookie.session ? null : (cookie.expirationDate ?? null)
   return cookie[key]
 }

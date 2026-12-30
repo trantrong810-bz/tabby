@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cookieExportItems, type OnCookieExport } from '../cookie-export'
 import { cookieErrorText, cookieFlags, cookieSortValue, type CookieSortKey } from '../cookie-list'
 import type { CookieItem } from '../cookie-source'
+import { useColumnWidths } from '../hooks/useColumnWidths'
 import { useRowTable } from '../hooks/useRowTable'
 import type { RowSelection } from '../row-selection'
 import { CheckIcon } from './icons'
@@ -26,7 +27,7 @@ export interface CookieTableProps {
   onExport: OnCookieExport
 }
 
-const SORTABLE: readonly CookieSortKey[] = ['name', 'value', 'domain', 'path', 'expires']
+const SORTABLE: readonly CookieSortKey[] = ['name', 'value', 'domain', 'path', 'expires', 'flags']
 
 export function CookieTable({
   items,
@@ -39,11 +40,14 @@ export function CookieTable({
 }: CookieTableProps) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
-  const { sort, toggle, sorted } = useTableSort<CookieItem, CookieSortKey>(
-    items,
-    cookieSortValue,
-    lang,
+  // Cột Cờ sắp theo đúng chữ đang hiện.
+  const sortValue = useCallback(
+    (cookie: CookieItem, key: CookieSortKey) =>
+      key === 'flags' ? cookieFlags(t, cookie) : cookieSortValue(cookie, key),
+    [t],
   )
+  const { sort, toggle, sorted } = useTableSort<CookieItem, CookieSortKey>(items, sortValue, lang)
+  const sizing = useColumnWidths('tabby.cookieColumnWidths.v1', SORTABLE)
   const order = useMemo(() => sorted.map((cookie) => cookie.id), [sorted])
   const byId = useMemo(() => new Map(items.map((cookie) => [cookie.id, cookie])), [items])
 
@@ -125,11 +129,17 @@ export function CookieTable({
           <thead>
             <tr>
               {SORTABLE.map((key) => (
-                <SortableTh key={key} sortKey={key} sort={sort} onSort={toggle}>
+                <SortableTh
+                  key={key}
+                  sortKey={key}
+                  sort={sort}
+                  onSort={toggle}
+                  sizing={sizing}
+                  label={t(`cookies.${key}`)}
+                >
                   {t(`cookies.${key}`)}
                 </SortableTh>
               ))}
-              <th scope="col">{t('cookies.flags')}</th>
             </tr>
           </thead>
           <tbody>
@@ -138,20 +148,28 @@ export function CookieTable({
               const flags = cookieFlags(t, cookie)
               return (
                 <tr key={cookie.id} {...rowProps(cookie.id)}>
-                  <td className="cookie-name">
+                  <td className="cookie-name" style={sizing.style('name')}>
                     {selection.ids.has(cookie.id) && <CheckIcon />}
                     <span className="cookie-name-text">{cookie.name}</span>
                     {cookie.error ? (
                       <span className="cookie-error">{cookieErrorText(t, cookie.error)}</span>
                     ) : null}
                   </td>
-                  <td className="cookie-value" title={cookie.value}>
+                  <td className="cookie-value" style={sizing.style('value')} title={cookie.value}>
                     {cookie.value}
                   </td>
-                  <td title={cookie.domain}>{cookie.domain}</td>
-                  <td title={cookie.path}>{cookie.path}</td>
-                  <td title={when.title}>{when.text}</td>
-                  <td title={flags}>{flags}</td>
+                  <td style={sizing.style('domain')} title={cookie.domain}>
+                    {cookie.domain}
+                  </td>
+                  <td style={sizing.style('path')} title={cookie.path}>
+                    {cookie.path}
+                  </td>
+                  <td style={sizing.style('expires')} title={when.title}>
+                    {when.text}
+                  </td>
+                  <td style={sizing.style('flags')} title={flags}>
+                    {flags}
+                  </td>
                 </tr>
               )
             })}

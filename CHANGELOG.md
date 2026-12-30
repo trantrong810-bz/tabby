@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.79.0 — 2026-12-31
+
+### Developer
+
+- Extract column dragging from AccountsTable into hooks/useColumnWidths and use it in CookieTable and McpAuditLog
+- Make the whole SortableTh cell clickable and add an optional resize handle
+- Give the MCP audit log its own scroll area with a sticky header
+- Add the tieu-de-cot e2e scenario
+
+### Commits
+
+#### Features
+
+- 50a44bd feat(ui): resize and sort cookie and audit log columns from the header
+
+#### Reverts
+
+- c715217 revert: chore(release): 0.79.0
+
 ## 0.78.0 — 2026-12-31
 
 ### Developer

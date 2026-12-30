@@ -199,6 +199,45 @@
   word-break: break-all;
 }
 
+/* Chỉ bảng nhật ký cuộn, để tiêu đề cột đứng yên và bảng kéo rộng không đẩy cả trang Cài đặt. */
+.settings-content:has(.mcp-audit-scroll) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:is(.mcp-screen, .mcp-panel, .mcp-audit):has(.mcp-audit-scroll) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+.mcp-audit-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mcp-audit .mcp-audit-table {
+  margin-bottom: 0;
+}
+
+.mcp-audit-table th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: var(--color-surface);
+  vertical-align: middle;
+}
+
+/* Cột kéo hẹp: chữ dài xuống dòng trong ô, không tràn sang cột bên. Cột chưa kéo không ngắt giữa từ. */
+.mcp-audit-table td {
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
 .mcp-audit-bad td {
   color: var(--color-danger);
 }
