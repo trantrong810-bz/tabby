@@ -17,6 +17,8 @@ export type Screen =
 export interface Screens {
   /** null: đang ở vùng trang web. */
   screen: Screen | null
+  /** Tăng mỗi lần mở kèm mục chọn sẵn: làm `key` của màn, để màn đang mở dựng lại với mục mới. */
+  picks: number
   /** Mở màn này, thay màn đang mở. */
   open: (screen: Screen) => void
   /** Về vùng trang web. */
@@ -27,16 +29,23 @@ export interface Screens {
 
 export function useScreens(): Screens {
   const [screen, setScreen] = useState<Screen | null>(null)
+  const [picks, setPicks] = useState(0)
+  const open = useCallback((next: Screen): void => {
+    setScreen(next)
+    const picked =
+      next.kind === 'accounts' ? next.search : next.kind === 'proxies' ? next.selectId : null
+    if (picked != null) setPicks((n) => n + 1)
+  }, [])
   const close = useCallback(() => setScreen(null), [])
   const manageAccounts = useCallback(
     (ids: number[], text = '', only = false) =>
-      setScreen({ kind: 'accounts', search: { text, ids, only } }),
-    [],
+      open({ kind: 'accounts', search: { text, ids, only } }),
+    [open],
   )
   // Các màn bảng có thanh đáy (số đang chọn, "Chọn tất cả"): bảng nổi của AI nằm trên thanh đó.
   const hasBottomBar = screen !== null
   useEffect(() => {
     void window.api.raiseAiPanel(hasBottomBar).catch(() => undefined)
   }, [hasBottomBar])
-  return { screen, open: setScreen, close, manageAccounts }
+  return { screen, picks, open, close, manageAccounts }
 }

@@ -97,7 +97,7 @@ function UnlockedApp({
     [hideDialogs],
   )
   const screens = useScreens()
-  const { screen, open: openScreen, close: closeScreens } = screens
+  const { screen, picks, open: openScreen, close: closeScreens } = screens
   const openProxyScreen = (selectId: number | null): void =>
     openScreen({ kind: 'proxies', selectId })
   const notifications = useNotifications({
@@ -195,7 +195,7 @@ function UnlockedApp({
         <main className="main">
           {screen?.kind === 'accounts' ? (
             <AccountsScreen
-              key={screen.search ? 'search' : (screen.proxyId ?? 'all')}
+              key={screen.search ? `search-${picks}` : (screen.proxyId ?? 'all')}
               types={types}
               accounts={accounts}
               proxies={proxies}
@@ -224,6 +224,7 @@ function UnlockedApp({
             />
           ) : screen?.kind === 'proxies' ? (
             <ProxiesScreen
+              key={picks}
               proxies={proxies}
               accounts={accounts}
               blanks={blanks}

@@ -18,6 +18,15 @@ describe('useScreens', () => {
     expect(result.current.screen).toBeNull()
   })
 
+  it('counts openings that ask for a selection, so an open screen is built again', () => {
+    const { result } = renderHook(() => useScreens())
+    act(() => result.current.open({ kind: 'proxies', selectId: null }))
+    expect(result.current.picks).toBe(0)
+    act(() => result.current.open({ kind: 'proxies', selectId: 3 }))
+    act(() => result.current.open({ kind: 'proxies', selectId: 4 }))
+    expect(result.current.picks).toBe(2)
+  })
+
   it('raises the AI panel above the bottom bar of a screen', () => {
     const { result } = renderHook(() => useScreens())
     expect(window.api.raiseAiPanel).toHaveBeenLastCalledWith(false)

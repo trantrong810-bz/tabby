@@ -36,7 +36,8 @@ type Message = {
 
 const TOKEN = 'secret-tok'
 
-describe.runIf(process.platform === 'win32')('standalone bridge', () => {
+// Mở file .exe thật nên máy CI bận có lúc quá 5 giây; `until` chờ mỗi câu trả lời tới 10 giây.
+describe.runIf(process.platform === 'win32')('standalone bridge', { timeout: 30_000 }, () => {
   let built: string
   let buildDir: string
   let home: string
