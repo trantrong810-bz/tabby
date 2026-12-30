@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.75.1 — 2026-12-30
+
+### Developer
+
+- Add the refactoring roadmap (`docs/plans/refactor.md`): measured hot spots, six batches, e2e baseline, open decisions
+
 ## 0.75.0 — 2026-12-30
 
 ### Developer
