@@ -1,7 +1,7 @@
 /* global window */
 // Cảnh báo "Cần xử lý" trên app thật: proxy lỗi hai lần liền, proxy sắp/đã hết hạn, tài khoản Facebook bị
 // đăng xuất; số trên chuông, thông báo Windows (chặn lại để đọc và bấm thử), tắt/bật ở Cài đặt, tool list_alerts.
-// Chạy: npm run build && npm i --no-save playwright-core && \
+// Chạy: npm run build &&
 //   xvfb-run -a -s "-screen 0 2700x1900x24" node scripts/e2e/canh-bao.mjs [thư mục ảnh]
 // LANG_UI=en: giao diện tiếng Anh. THEME=light|dark|modern. BEFORE=1: bản cũ (TABBY_REPO), chỉ chụp ảnh trước.
 import { _electron as electron } from 'playwright-core'

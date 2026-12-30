@@ -1,7 +1,7 @@
 /* global window */
 // Ảnh 3 tab của Cài đặt › MCP cho AI (cài đặt + chọn agent, tài khoản agent được thấy, nhật ký) và
 // trạng thái "Đã sao chép", vi/en, 1280×860 và 900×600, độ nét 2x.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/mcp-tabs-shots.mjs
+// Chạy: npm run build && node scripts/e2e/mcp-tabs-shots.mjs
 import { _electron as electron } from 'playwright-core'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'

@@ -74,7 +74,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn
-`npm run lint && npm run typecheck && npm test && npm run build` — phải xanh trước mỗi commit và trước khi báo xong. Trước khi mở PR chạy thêm `npm run deepseek:check`.
+`npm run lint && npm run typecheck && npm test && npm run build` — phải xanh trước mỗi commit và trước khi báo xong. Trước khi mở PR chạy thêm `npm run deepseek:check`. CI còn chạy app thật bằng `npm run e2e` (chỉ trên Linux, khoảng 2 phút, `scripts/e2e/run.mjs`).
 
 ## File chỉ Claude được sửa
 DeepSeek hay agent khác **không được sửa** các file này; cần thay đổi thì ghi vào báo cáo để Claude làm:

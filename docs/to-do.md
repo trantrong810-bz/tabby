@@ -9,6 +9,8 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 ## Tiếp theo
 
 - [ ] **Trang mở lúc cửa sổ Tabby bị che thì trống** (thấy trên máy chủ dự án 2026-12-25, bản 0.54.0): muse.ai chỉ dựng trang khi trình duyệt có vẽ, nên AI mở hoặc tải lại tab lúc Tabby bị cửa sổ khác che sẽ thấy trang trống tới khi Tabby hiện ra. Phần đọc hạn mức đã tránh được (vẽ vào bộ nhớ); tab thường thì chưa. Cùng lần đó `scroll_page` báo "Tabby is not running" hai lần dù app đang chạy, chưa rõ vì sao. Từ khi có khay hệ thống (2026-12-27), Tabby thu xuống khay cũng tính là bị che, nên lỗi này dễ gặp hơn.
+- [ ] **Esc trong hộp mã PIN đóng luôn cả Cài đặt** (thấy khi sửa e2e 2026-12-30): sự kiện `cancel` của hộp con nổi lên `onCancel` ở `SettingsScreen.tsx`; chỉ đóng khi `event.target === event.currentTarget`, và cho `scripts/e2e/pin-tuy-chon.mjs` đóng hộp bằng Esc.
+- [ ] **`scripts/e2e/luu-tai-khoan-moi-tab.mjs` lúc đỏ lúc xanh** (2026-12-30, khoảng một nửa số lần chạy, kể cả khi đã chờ lâu hơn), nên chưa vào bộ e2e của CI. Ba dấu hiệu, chưa rõ lỗi ở app hay ở kịch bản: sau khi lưu, trang không nhận tiêu điểm bàn phím; ngay sau khi mở lại app, lưu một tài khoản thì trang chủ Facebook bị tải hai lần thay vì một; một lần `app.close()` không xong trong 3 phút.
 - [ ] **DeepSeek tạm dừng** (chủ dự án, 2026-12-30; số dư -0,02 USD): khi muốn dùng lại thì nạp số dư và bỏ dòng tạm dừng ở đầu `CLAUDE.md`.
 - [ ] **`ds-task.mjs` tự dừng khi DeepSeek hết trần đầu ra mà không có code**, và in số dư trước khi chạy (đề xuất 2026-12-29, chờ chủ dự án đồng ý; bài học ở `docs/chien-luoc-ai.md` mục 5).
 - [ ] Thử **lưu tài khoản ở mọi tab** (`docs/plans/luu-tai-khoan-moi-tab.md`) trên trang thật, cloud chỉ thử được trang giả: (1) loại nào đổi tab sang tài khoản mới mà vẫn đăng nhập thì thêm vào `COOKIE_ONLY_SITES` (`src/main/save-sign-in.ts`) để thôi cảnh báo; (2) tên cookie đăng nhập của Gemini, ChatGPT, Claude và nút đăng nhập của Muse có nhận đúng không; (3) chỉ Facebook có cookie nhận dạng, nên loại khác chưa nhận ra tài khoản trùng hay đổi người.
@@ -20,7 +22,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Chờ chủ dự án trả lời
 
-- [ ] **Refactor** (2026-12-30): duyệt kế hoạch `docs/plans/refactor.md` và chọn làm từ đợt nào.
+- [ ] **Refactor** (`docs/plans/refactor.md`): đợt 0 và 1 đã duyệt 2026-12-30; hỏi lại trước khi làm đợt 2.
 - [ ] **HTTPS cho Tabby** (hỏi 2026-12-21, chưa trả lời): dùng để làm gì? H1 chỉ trong máy; H2 cho ChatGPT web gọi vào qua đường hầm công khai; H3 trong mạng nội bộ.
 
 ## Để xem xét sau

@@ -1,7 +1,7 @@
 /* global window */
 // Cài đặt sửa là lưu luôn, trên app thật: không còn nút Lưu; ô tick, ô chọn áp ngay; ô nhập lưu khi rời ô hoặc
 // Enter; Esc trả lại giá trị đang lưu rồi mới tới lượt đóng hộp; giá trị sai không được lưu.
-// Chạy: npm run build && npm i --no-save playwright-core && \
+// Chạy: npm run build &&
 //   xvfb-run -a -s "-screen 0 2700x1900x24" node scripts/e2e/cai-dat-luu-ngay.mjs [thư mục ảnh]
 // THEME=light|dark|modern. BEFORE=1: bản cũ (TABBY_REPO), chỉ chụp ảnh trước.
 import { _electron as electron } from 'playwright-core'

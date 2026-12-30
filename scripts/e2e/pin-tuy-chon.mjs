@@ -1,8 +1,9 @@
 /* global window */
 // Kiểm tra trên app thật (pin-tuy-chon đợt 1, 2026-12-21): cài mới không dùng mã PIN (mở thẳng, không
 // có nút Khóa app, kho do Windows giữ khóa), bật PIN ở Cài đặt › Bảo mật, mở lại phải nhập PIN, tắt PIN
-// (sai rồi đúng), mở lại mở thẳng và mật khẩu đã lưu vẫn chép được. Chụp ảnh mục Bảo mật vi/en.
-// Thư mục dữ liệu tạm. Chạy: npm run build && npm i --no-save playwright-core &&
+// (sai rồi đúng), mở lại mở thẳng và mật khẩu đã lưu vẫn chép được. Có SHOTS=<thư mục> thì chụp mục Bảo
+// mật vi/en.
+// Thư mục dữ liệu tạm. Chạy: npm run build &&
 // node scripts/e2e/pin-tuy-chon.mjs (Linux: xvfb-run -a node …)
 import { _electron as electron } from 'playwright-core'
 import { mkdirSync, mkdtempSync } from 'node:fs'
@@ -13,8 +14,8 @@ import { electronPath, passVault, SANDBOX_ARGS, typePin } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
 const dataDir = mkdtempSync(join(tmpdir(), 'tabby-pin-opt-'))
-const outDir = join(repo, 'docs/screenshots/pin-tuy-chon')
-mkdirSync(outDir, { recursive: true })
+const shots = process.env.SHOTS
+if (shots) mkdirSync(shots, { recursive: true })
 const env = { ...process.env }
 delete env.ELECTRON_RENDERER_URL
 delete env.ELECTRON_RUN_AS_NODE
@@ -41,6 +42,7 @@ async function launch(size = { width: 1280, height: 860 }) {
     env,
   })
   const page = await app.firstWindow()
+  page.setDefaultTimeout(8000)
   await page.setViewportSize(size)
   return { app, page }
 }
@@ -62,7 +64,10 @@ const closeSettings = async (page, lang = 'vi') => {
     .getByRole('button', { name: lang === 'vi' ? 'Đóng cài đặt' : 'Close settings' })
     .click()
 }
-const shot = (page, name) => page.screenshot({ path: join(outDir, `${name}.png`) })
+const shot = async (page, name) => {
+  if (shots) await page.screenshot({ path: join(shots, `${name}.png`) })
+}
+const pinDialog = (page, name) => page.getByRole('dialog', { name })
 
 // 1. Cài mới: mở thẳng, không có màn PIN, không có nút Khóa app.
 let { app, page } = await launch()
@@ -92,10 +97,11 @@ await shot(page, '01-khong-dung-pin-vi-1280')
 
 // 2. Bật PIN: PIN mới → nhập lại.
 await page.getByRole('button', { name: 'Bật mã PIN' }).click()
-await typePin(page, PIN, page.locator('.use-pin'))
-await page.locator('.use-pin').getByRole('button', { name: 'Tiếp tục' }).click()
-await typePin(page, PIN, page.locator('.use-pin'))
-await page.locator('.use-pin').getByRole('button', { name: 'Bật mã PIN' }).click()
+const enable = pinDialog(page, 'Bật mã PIN')
+await typePin(page, PIN, enable)
+await enable.getByRole('button', { name: 'Tiếp tục' }).click()
+await typePin(page, PIN, enable)
+await enable.getByRole('button', { name: 'Bật mã PIN' }).click()
 await page.getByText('Đã bật mã PIN.').waitFor()
 check('PIN turned on', vaultMode() === 'pin')
 await shot(page, '02-dang-dung-pin-vi-1280')
@@ -115,20 +121,21 @@ check(
 )
 await passVault(page, PIN)
 
-// 4. Tắt PIN: bỏ chọn, PIN sai, rồi PIN đúng.
+// 4. Tắt PIN: mở hộp tắt, PIN sai, rồi PIN đúng.
 await openSecurity(page)
-await page.getByRole('checkbox', { name: 'Dùng mã PIN' }).click()
-await shot(page, '03-tat-pin-vi-1280')
-await typePin(page, '000000', page.locator('.use-pin'))
 await page.getByRole('button', { name: 'Tắt mã PIN' }).click()
-const alert = page.locator('.use-pin [role="alert"]')
+const disable = pinDialog(page, 'Tắt mã PIN')
+await shot(page, '03-tat-pin-vi-1280')
+await typePin(page, '000000', disable)
+await disable.getByRole('button', { name: 'Tắt mã PIN' }).click()
+const alert = disable.getByRole('alert')
 await alert.waitFor()
 check(
   'wrong PIN refused',
   (await alert.innerText()) === 'Mã PIN không đúng.' && vaultMode() === 'pin',
 )
-await typePin(page, PIN, page.locator('.use-pin'))
-await page.getByRole('button', { name: 'Tắt mã PIN' }).click()
+await typePin(page, PIN, disable)
+await disable.getByRole('button', { name: 'Tắt mã PIN' }).click()
 await page.getByText('Đã tắt mã PIN.').waitFor()
 check('PIN turned off', vaultMode() === 'os')
 await closeSettings(page)
@@ -154,8 +161,11 @@ await app.close()
 await page.waitForSelector('.sidebar-content')
 await openSecurity(page)
 await shot(page, '04-khong-dung-pin-vi-900')
-await page.getByRole('checkbox', { name: 'Dùng mã PIN' }).click()
+await page.getByRole('button', { name: 'Bật mã PIN' }).click()
 await shot(page, '05-bat-pin-buoc-1-vi-900')
+// Đóng bằng nút X: Esc ở hộp PIN hiện đóng luôn cả Cài đặt (lỗi app, đã báo).
+await pinDialog(page, 'Bật mã PIN').getByRole('button', { name: 'Đóng', exact: true }).click()
+await pinDialog(page, 'Bật mã PIN').waitFor({ state: 'detached' })
 await closeSettings(page)
 await page.getByRole('button', { name: 'Cài đặt' }).click()
 await page.getByRole('button', { name: 'Chung' }).click()

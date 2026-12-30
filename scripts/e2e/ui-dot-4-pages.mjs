@@ -1,7 +1,7 @@
 // Kiểm tra nhiều trang trong một tài khoản trên app thật (UI đợt 4): link target=_blank mở trang
 // mới cùng tài khoản, window.open có kích thước vẫn là popup, nút +, đóng trang, trang chủ không
 // đóng được và địa chỉ chỉ đọc, trần 10 trang. Thư mục dữ liệu tạm, trang thử trên 127.0.0.1.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/ui-dot-4-pages.mjs
+// Chạy: npm run build && node scripts/e2e/ui-dot-4-pages.mjs
 import { _electron as electron } from 'playwright-core'
 import { mkdirSync, mkdtempSync } from 'node:fs'
 import { createServer } from 'node:http'

@@ -1,7 +1,7 @@
 /* global window, document */
 // Chuông thông báo trên app thật: việc AI làm (client MCP thật) và việc của người dùng, số đỏ, bảng thả xuống,
 // bấm dòng để đi tới tài khoản / proxy / Thùng rác, màn Xem tất cả, Xem lịch sử, cột Ngày thêm và Sửa lần cuối.
-// Chạy: npm run build && npm i --no-save playwright-core && \
+// Chạy: npm run build &&
 //   xvfb-run -a -s "-screen 0 2700x1900x24" node scripts/e2e/chuong-thong-bao.mjs [thư mục ảnh]
 // LANG_UI=en: giao diện tiếng Anh. THEME=light|dark|modern. BEFORE=1: bản cũ (TABBY_REPO), chỉ chụp ảnh trước.
 import { _electron as electron } from 'playwright-core'

@@ -1,7 +1,7 @@
 /* global document */
 // Kiểm tra màn hình đo RAM trên app thật (đợt 5): 10 tài khoản trỏ tới trang thử trên 127.0.0.1,
 // "Mở 10 tab thử", đọc số RAM, xuất CSV. Thư mục dữ liệu tạm; không đăng nhập trang thật.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd1-dot5-metrics.mjs
+// Chạy: npm run build && node scripts/e2e/gd1-dot5-metrics.mjs
 import { _electron as electron } from 'playwright-core'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'

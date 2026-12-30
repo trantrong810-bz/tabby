@@ -1,7 +1,7 @@
 {
   "name": "tabby",
   "productName": "Tabby",
-  "version": "0.75.1",
+  "version": "0.75.2",
   "description": "Tabby: use many web accounts side by side on Windows, each in its own session",
   "author": "Trong Tran",
   "private": true,
@@ -22,7 +22,8 @@
     "release:check": "tsx scripts/release/release-check.ts",
     "release:notes": "tsx scripts/release/notes.ts",
     "release:should-publish": "tsx scripts/release/should-publish.ts",
-    "prepare": "husky"
+    "prepare": "husky",
+    "e2e": "node scripts/e2e/run.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
@@ -48,6 +49,7 @@
     "jsdom": "^31.3.0",
     "lint-staged": "^17.7.0",
     "lucide": "^1.94.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

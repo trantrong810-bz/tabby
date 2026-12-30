@@ -2,7 +2,7 @@
 // Theo dõi tài khoản Muse trên app thật với trang muse.ai giả (chặn https://muse.ai trong phiên của từng
 // tài khoản, không ra mạng): đọc hạn mức, đếm video và yêu cầu theo khung chat, menu chuột phải, hết đăng nhập, không đọc
 // được, hộp Cookie, MCP, mở lại app thì tự đọc.
-// Chạy: npm run build && npm i --no-save playwright-core && xvfb-run -a node scripts/e2e/theo-doi-muse.mjs [thư mục ảnh]
+// Chạy: npm run build && xvfb-run -a node scripts/e2e/theo-doi-muse.mjs [thư mục ảnh]
 import { _electron as electron } from 'playwright-core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'

@@ -1,6 +1,6 @@
 /* global window */
 // Ảnh màn Cài đặt › MCP cho AI có ô "Cho AI thao tác trên trang" (Muse đợt 1), vi/en, 1280×860 và
-// 900×600, độ nét 2x. Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/muse-dot-1-shots.mjs
+// 900×600, độ nét 2x. Chạy: npm run build && node scripts/e2e/muse-dot-1-shots.mjs
 import { _electron as electron } from 'playwright-core'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'

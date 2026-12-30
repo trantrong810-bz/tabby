@@ -2,7 +2,8 @@
 // chuột phải, xóa và hoàn tác, xuất, nút sao chép ở bảng tài khoản, cookie của dòng sắp nhập. Cookie giả.
 //
 // Cách chạy (Linux):
-//   npm run build && xvfb-run -a -s "-screen 0 1400x1000x24" node scripts/e2e/hop-cookie.mjs <thư-mục-ảnh>
+//   npm run build && xvfb-run -a -s "-screen 0 1400x1000x24" node scripts/e2e/hop-cookie.mjs
+// Có SHOTS=<thư mục> thì chụp ảnh; lỗi bố cục luôn được kiểm.
 // Tùy chọn: LANG_UI=en, SIZES=1280x860,900x600. Có bước hỏng hay lỗi bố cục thì thoát mã 1.
 /* global window, document */
 import { _electron as electron } from 'playwright-core'
@@ -15,8 +16,11 @@ import { SANDBOX_ARGS, electronPath, passVault } from './helpers.mjs'
 import { checkLayout } from './layout-checks.mjs'
 
 const repo = resolve(process.env.REPO ?? resolve(import.meta.dirname, '../..'))
-const outDir = resolve(process.argv[2] ?? join(tmpdir(), 'tabby-hop-cookie'))
-mkdirSync(outDir, { recursive: true })
+const shots = process.env.SHOTS
+if (shots) mkdirSync(shots, { recursive: true })
+const capture = async (name) => {
+  if (shots) await page.screenshot({ path: join(shots, `${name}.png`) })
+}
 const SIZES = (process.env.SIZES ?? '1280x860,900x600')
   .split(',')
   .map((s) => s.split('x').map(Number))
@@ -54,6 +58,7 @@ const app = await electron.launch({
   env,
 })
 const page = await app.firstWindow()
+page.setDefaultTimeout(8000)
 const report = []
 let failed = 0
 const wait = (ms = 400) => page.waitForTimeout(ms)
@@ -74,7 +79,7 @@ async function setSize(w, h) {
 async function shot(name) {
   for (const [w, h] of SIZES) {
     await setSize(w, h)
-    await page.screenshot({ path: join(outDir, `${name}-${lang}-${w}.png`) })
+    await capture(`${name}-${lang}-${w}`)
     const problems = await checkLayout(page)
     report.push({ step: name, lang, width: w, problems })
     for (const p of problems) console.log(`  ✗ ${name} ${lang} ${w}: ${p}`)
@@ -89,7 +94,7 @@ async function step(name, fn) {
   } catch (e) {
     failed++
     console.log(`✗ ${name}: ${String(e.message).split('\n').slice(0, 4).join(' | ')}`)
-    await page.screenshot({ path: join(outDir, `loi-${name.replace(/\W+/g, '-')}.png`) })
+    await capture(`loi-${name.replace(/\W+/g, '-')}`)
     for (let i = 0; i < 3; i++) await page.keyboard.press('Escape').catch(() => {})
   }
 }
@@ -111,7 +116,6 @@ if (process.env.LANG_UI === 'en') {
   await btn(T('activity.settings')).click()
   await wait(300)
   await page.selectOption('#language-select', 'en')
-  await btn(T('common.save')).last().click()
   await wait(400)
   lang = 'en'
   await page.keyboard.press('Escape')
@@ -171,7 +175,7 @@ const press = async (...keys) => {
 const stored = () => page.evaluate((id) => window.api.listCookies(id), accountId)
 
 await step('hộp ở tab: trang đang xem chọn sẵn', async () => {
-  await page.locator('.sidebar-content').getByText('Lan').first().dblclick()
+  await page.evaluate((id) => window.api.openTab(id), accountId)
   await wait(1200)
   await btn(T('cookies.button')).click()
   await grid().waitFor()

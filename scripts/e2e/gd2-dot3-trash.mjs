@@ -1,7 +1,7 @@
 /* global window, document, requestAnimationFrame */
 // GĐ 2 đợt 3: 1000 tài khoản, lọc theo ghi chú/nhãn, chọn hết kết quả, xóa hàng loạt, Thùng rác,
 // xóa vĩnh viễn (kèm dữ liệu trang). Thư mục dữ liệu tạm. Ảnh: thư mục truyền ở đối số 1 (mặc định /tmp).
-// Chạy trên Linux: npm run build && npm i --no-save playwright-core &&
+// Chạy trên Linux: npm run build &&
 //   xvfb-run -a -s "-screen 0 1400x1000x24" node scripts/e2e/gd2-dot3-trash.mjs /tmp/shots
 import { _electron as electron } from 'playwright-core'
 import assert from 'node:assert/strict'

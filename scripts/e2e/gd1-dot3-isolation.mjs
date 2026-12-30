@@ -1,16 +1,18 @@
+/* global window */
 // Kiểm tra cách ly tài khoản trên app thật (đợt 3): cookie, popup, đóng/mở lại, khởi động lại,
 // user agent, quyền. Dùng thư mục dữ liệu tạm và một trang thử trên 127.0.0.1; không đăng nhập trang thật.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd1-dot3-isolation.mjs
+// Chạy: npm run build && node scripts/e2e/gd1-dot3-isolation.mjs
 import { _electron as electron } from 'playwright-core'
 import { mkdtempSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { electronPath, passVault } from './helpers.mjs'
+import { SANDBOX_ARGS, electronPath, passVault } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
-const shots = join(repo, 'docs/screenshots')
+// Ảnh chỉ chụp khi có SHOTS=<thư mục>.
+const shots = process.env.SHOTS
 const appData = mkdtempSync(join(tmpdir(), 'accmgr-dot3-'))
 const env = { ...process.env, APPDATA: appData }
 delete env.ELECTRON_RENDERER_URL
@@ -35,12 +37,13 @@ const base = `http://127.0.0.1:${server.address().port}/`
 async function launch() {
   const app = await electron.launch({
     executablePath: electronPath(repo),
-    args: [repo, `--user-data-dir=${appData}`],
+    args: [repo, `--user-data-dir=${appData}`, ...SANDBOX_ARGS],
     env,
   })
   const ud = await app.evaluate(({ app }) => app.getPath('userData'))
   if (!ud.startsWith(appData)) throw new Error('userData not isolated: ' + ud)
   const page = await app.firstWindow()
+  page.setDefaultTimeout(8000)
   await passVault(page)
   await page.waitForSelector('.sidebar-content')
   await app.evaluate(({ BrowserWindow }) => {
@@ -80,6 +83,7 @@ async function waitFor(fn, ms = 15000) {
 }
 
 async function shot(app, name) {
+  if (!shots || process.platform !== 'win32') return // ảnh chụp màn hình chỉ làm trên Windows
   const b = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0]
     w.setAlwaysOnTop(true)
@@ -88,7 +92,6 @@ async function shot(app, name) {
   })
   await new Promise((r) => setTimeout(r, 700))
   const out = join(shots, name).replace(/\//g, '\\')
-  if (process.platform !== 'win32') return // ảnh chụp màn hình chỉ làm trên Windows
   execFileSync('powershell', [
     '-NoProfile',
     '-Command',
@@ -102,33 +105,26 @@ async function shot(app, name) {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setAlwaysOnTop(false))
 }
 
-async function addType(page, name, url) {
-  await page.getByRole('button', { name: 'Thêm loại tài khoản' }).first().click()
-  const d = page.getByRole('dialog')
-  await d.getByLabel('Tên loại').fill(name)
-  await d.getByLabel('Trang chủ').fill(url)
-  await d.getByRole('button', { name: 'Lưu' }).click()
-  await d.waitFor({ state: 'detached' })
-}
-async function addAccount(page, typeName, label) {
-  await page
-    .locator('.type-row', { hasText: typeName })
-    .getByRole('button', { name: 'Thêm tài khoản vào loại' })
-    .click()
-  const d = page.getByRole('dialog')
-  await d.getByLabel('Tên gợi nhớ').fill(label)
-  await d.getByRole('button', { name: 'Lưu' }).click()
-  await d.waitFor({ state: 'detached' })
-}
-const openAccount = (page, label) =>
-  page.locator('.account-item', { hasText: label }).locator('.account-row').click()
+// Mở bằng API (kịch bản không kiểm cú bấm ở thanh bên).
+const openAccount = (page, label) => page.evaluate((id) => window.api.openTab(id), ids[label])
+const row = (page, label) => page.locator('.account-row', { hasText: label })
 
 let { app, page } = await launch()
-await addType(page, 'Trang thử', base)
-await addAccount(page, 'Trang thử', 'Tài khoản A')
-await addAccount(page, 'Trang thử', 'Tài khoản B')
-// Loại Facebook có sẵn từ lần mở đầu (migration 5).
-await addAccount(page, 'Facebook', 'Facebook 1')
+const ids = await page.evaluate(async (base) => {
+  const api = window.api
+  const test = await api.createAccountType({ name: 'Trang thử', homeUrl: base })
+  const other = await api.createAccountType({ name: 'Trang thử 2', homeUrl: `${base}second` })
+  const out = {}
+  for (const [typeId, label] of [
+    [test.id, 'Tài khoản A'],
+    [test.id, 'Tài khoản B'],
+    [other.id, 'Tài khoản C'],
+  ])
+    out[label] = (await api.createAccount({ typeId, nickname: label })).id
+  return out
+}, base)
+await page.reload()
+await page.waitForSelector('.sidebar-content')
 
 // Tab A: đặt cookie
 await openAccount(page, 'Tài khoản A')
@@ -162,7 +158,7 @@ check(
 )
 await run(app, b.id, "document.cookie = 'who=B; max-age=86400; path=/'; location.reload(); 1")
 await waitFor(() => seen.some((s) => s.cookie.includes('who=B')))
-await page.locator('.account-item', { hasText: 'Tài khoản B' }).locator('.status-dot').waitFor()
+await row(page, 'Tài khoản B').locator('.status-dot').waitFor()
 await shot(app, 'gd1-dot3-1-tab-B.png')
 
 // UA và quyền
@@ -182,7 +178,7 @@ const cam = await run(
 check('camera denied', String(cam).startsWith('denied'), String(cam))
 
 // Popup từ tab A mở cùng partition, thấy cookie A
-await page.locator('.account-row', { hasText: 'Tài khoản A' }).click()
+await openAccount(page, 'Tài khoản A')
 const n0 = seen.length
 await run(app, a.id, `window.open('${base}popup', '_blank', 'width=500,height=500'); 1`)
 await waitFor(() => seen.slice(n0).some((s) => s.url === '/popup'))
@@ -198,26 +194,22 @@ const badPopup = await run(app, a.id, "String(window.open('file:///C:/Windows/wi
 check('popup to file:// denied', badPopup === 'null', badPopup)
 await app.evaluate(({ webContents }, id) => webContents.fromId(id).close(), pop.id)
 
-// Facebook (không đăng nhập)
-await openAccount(page, 'Facebook 1')
-const fb = await waitFor(
-  async () => (await webPages(app)).find((p) => p.url.includes('facebook.com')),
-  30000,
-)
-if (fb)
-  await waitFor(async () => (await run(app, fb.id, 'document.readyState')) === 'complete', 30000)
-await new Promise((r) => setTimeout(r, 2500))
-const fbTitle = fb ? await run(app, fb.id, 'document.title') : ''
-check('facebook.com loads in its tab', !!fb, fbTitle)
-await shot(app, 'gd1-dot3-2-facebook.png')
+// Trang thử thứ hai (loại khác) tải được trong tab của nó
+await openAccount(page, 'Tài khoản C')
+const c = await waitFor(async () => (await webPages(app)).find((p) => p.url === `${base}second`))
+if (c) await waitFor(async () => (await run(app, c.id, 'document.readyState')) === 'complete')
+const cTitle = c ? await run(app, c.id, 'document.title') : ''
+check('second test site loads in its tab', cTitle === 'Trang thử /second', cTitle)
+await shot(app, 'gd1-dot3-2-trang-thu-2.png')
 
-// Hộp thoại che trang: trang phải ẩn
-await page.getByRole('button', { name: 'Thêm loại tài khoản' }).first().click()
+// Hộp thoại che trang (chỉ chụp ảnh)
+await page.getByRole('button', { name: 'Cài đặt', exact: true }).click()
 await shot(app, 'gd1-dot3-3-hop-thoai.png')
-await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()
+await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
 
 // Đóng tab A rồi mở lại: vẫn còn cookie
-await page.getByRole('button', { name: /^Đóng tab #\d+ \(Tài khoản A\)/ }).click()
+await row(page, 'Tài khoản A').click({ button: 'right' })
+await page.getByRole('menuitem', { name: 'Đóng', exact: true }).click()
 await waitFor(async () => !(await webPages(app)).some((p) => p.id === a.id))
 check('closing tab A destroys its page', !(await webPages(app)).some((p) => p.id === a.id))
 const n1 = seen.length
@@ -232,18 +224,20 @@ await Promise.race([app.close(), new Promise((r) => setTimeout(r, 10000))])
 console.log('closed')
 
 // Khởi động lại: B vẫn còn cookie
+// Ghi mốc trước khi mở: app "tiếp tục như lần trước" có thể tự tải lại tab B.
+const n2 = seen.length
 ;({ app, page } = await launch())
 console.log('restarted')
-await page.locator('.account-item', { hasText: 'Tài khoản B' }).waitFor({ timeout: 15000 })
-const n2 = seen.length
 await openAccount(page, 'Tài khoản B')
 await waitFor(() => seen.length > n2)
 check(
   'after restart tab B keeps its cookie',
   seen.slice(n2).some((s) => s.cookie.includes('who=B') && !s.cookie.includes('who=A')),
 )
-await page.locator('.account-item', { hasText: 'Tài khoản B' }).locator('.status-dot').waitFor()
+await row(page, 'Tài khoản B').locator('.status-dot').waitFor()
 await shot(app, 'gd1-dot3-4-sau-khoi-dong-lai.png')
 await app.close()
 server.close()
-console.log(`\n${results.filter((r) => r.ok).length}/${results.length} passed`)
+const passed = results.filter((r) => r.ok).length
+console.log(`\n${passed}/${results.length} passed`)
+process.exit(passed === results.length ? 0 : 1)

@@ -2,19 +2,21 @@
 // GĐ 2 đợt 6: tải file. Mọi tab tự lưu vào thư mục Tabby (ở đây là thư mục tạm qua
 // TABBY_E2E_DOWNLOADS_DIR, chỉ khi chạy từ mã nguồn), tên `ID_tên gốc`, trùng thì thêm (1);
 // danh sách tải chung: tạm dừng/tiếp tục/hủy, file chạy được phải xác nhận, lượt dở khi tắt app = lỗi.
-// Chạy trên Linux: npm run build && npm i --no-save playwright-core &&
-//   xvfb-run -a -s "-screen 0 1400x1000x24" node scripts/e2e/gd2-dot6-downloads.mjs /tmp/shots [vi|en]
+// Chạy trên Linux: npm run build &&
+//   xvfb-run -a -s "-screen 0 1400x1000x24" node scripts/e2e/gd2-dot6-downloads.mjs [vi|en]
+// Có SHOTS=<thư mục> thì chụp ảnh.
 import { _electron as electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { SANDBOX_ARGS, electronPath, passVault } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
-const outDir = process.argv[2] ?? tmpdir()
-const lang = process.argv[3] ?? 'vi'
+const shots = process.env.SHOTS
+if (shots) mkdirSync(shots, { recursive: true })
+const lang = process.argv[2] ?? 'vi'
 const dataDir = mkdtempSync(join(tmpdir(), 'tabby-dot6-'))
 const dlDir = mkdtempSync(join(tmpdir(), 'tabby-dot6-dl-'))
 
@@ -85,6 +87,7 @@ async function launch() {
     env,
   })
   const page = await app.firstWindow()
+  page.setDefaultTimeout(8000)
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows()[0]
     win.setPosition(0, 0)
@@ -147,7 +150,9 @@ const byName = (l, name) => l.find((d) => d.fileName === name)
 
 // --- Lần 1 -----------------------------------------------------------------------------------
 let { app, page } = await launch()
-const shot = (name) => page.screenshot({ path: join(outDir, `${name}-${lang}.png`) })
+const shot = async (name) => {
+  if (shots) await page.screenshot({ path: join(shots, `${name}-${lang}.png`) })
+}
 const id = await page.evaluate(async (base) => {
   const type = await window.api.createAccountType({ name: 'Trang tải', homeUrl: `${base}/trang` })
   const acc = await window.api.createAccount({
@@ -165,7 +170,7 @@ await check('a download is saved to the Tabby folder as ID_name without a dialog
   const l = await waitList(page, (l) => byName(l, `${id}_hoadon.pdf`)?.state === 'completed')
   const d = byName(l, `${id}_hoadon.pdf`)
   assert.equal(d.accountId, id)
-  assert.match(d.accountLabel, new RegExp(`^${id} \\(Shop\\) - a@x.vn$`))
+  assert.match(d.accountLabel, new RegExp(`^#${id} \\(Shop\\) - a@x.vn$`))
   assert.equal(d.host, new URL(base).host)
   assert.equal(readFileSync(join(dlDir, `${id}_hoadon.pdf`), 'utf8'), '%PDF-1.4 thu')
 })

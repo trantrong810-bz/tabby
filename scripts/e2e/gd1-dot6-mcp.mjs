@@ -1,8 +1,8 @@
 /* global document, window */
-// Kiểm tra MCP trên app thật (đợt 6–7): bật MCP, client MCP gọi tool bằng token, chặn token sai /
-// Origin lạ / Host lạ, xóa phải duyệt (hết giờ, cho phép, từ chối), nhật ký có dòng đã che.
+// Kiểm tra MCP trên app thật (đợt 6–7): bật/tắt MCP, client MCP gọi tool bằng token, chặn token sai /
+// Origin lạ / Host lạ, xóa vĩnh viễn phải duyệt (hết giờ, từ chối, cho phép), nhật ký có dòng đã che.
 // Thư mục dữ liệu tạm, trang thử trên 127.0.0.1; không đăng nhập trang thật.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd1-dot6-mcp.mjs
+// Chạy: npm run build && node scripts/e2e/gd1-dot6-mcp.mjs
 import { _electron as electron } from 'playwright-core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -11,10 +11,11 @@ import { mkdtempSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { electronPath, passVault } from './helpers.mjs'
+import { SANDBOX_ARGS, electronPath, passVault } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
-const shots = join(repo, 'docs/screenshots')
+// Ảnh chỉ chụp khi có SHOTS=<thư mục>.
+const shots = process.env.SHOTS
 const dataDir = mkdtempSync(join(tmpdir(), 'accmgr-dot6-'))
 const env = { ...process.env }
 delete env.ELECTRON_RENDERER_URL
@@ -37,17 +38,19 @@ const sitePort = site.address().port
 
 const app = await electron.launch({
   executablePath: electronPath(repo),
-  args: [repo, `--user-data-dir=${dataDir}`],
+  args: [repo, `--user-data-dir=${dataDir}`, ...SANDBOX_ARGS],
   env,
 })
 const ud = await app.evaluate(({ app }) => app.getPath('userData'))
 if (!ud.startsWith(dataDir)) throw new Error('userData not isolated: ' + ud)
 const page = await app.firstWindow()
+page.setDefaultTimeout(8000)
 await page.setViewportSize({ width: 1280, height: 860 })
 await passVault(page)
 await page.waitForSelector('.sidebar-content')
 
 async function shot(name) {
+  if (!shots || process.platform !== 'win32') return // ảnh chụp màn hình chỉ làm trên Windows
   const b = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0]
     w.setAlwaysOnTop(true)
@@ -56,7 +59,6 @@ async function shot(name) {
   })
   await new Promise((r) => setTimeout(r, 800))
   const out = join(shots, name).replace(/\//g, '\\')
-  if (process.platform !== 'win32') return // ảnh chụp màn hình chỉ làm trên Windows
   execFileSync('powershell', [
     '-NoProfile',
     '-Command',
@@ -68,41 +70,33 @@ async function shot(name) {
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setAlwaysOnTop(false))
 }
 
-async function addType(name) {
-  await page.getByRole('button', { name: 'Thêm loại tài khoản' }).first().click()
-  const d = page.getByRole('dialog')
-  await d.getByLabel('Tên loại').fill(name)
-  await d.getByLabel('Trang chủ').fill(`http://127.0.0.1:${sitePort}/${name}`)
-  await d.getByRole('button', { name: 'Lưu' }).click()
-  await d.waitFor({ state: 'detached' })
-}
-async function addAccount(type, label) {
-  await page
-    .locator('.type-row', { hasText: type })
-    .getByRole('button', { name: 'Thêm tài khoản vào loại' })
-    .click()
-  const d = page.getByRole('dialog')
-  await d.getByLabel('Tên gợi nhớ').fill(label)
-  await d.getByRole('button', { name: 'Lưu' }).click()
-  await d.waitFor({ state: 'detached' })
-}
-await addType('Hộp thư')
-for (const l of ['Thư 1', 'Thư 2', 'Thư 3']) await addAccount('Hộp thư', l)
-await addType('Riêng tư')
-await addAccount('Riêng tư', 'Bí mật 1')
+await page.evaluate(async (origin) => {
+  const api = window.api
+  const make = async (name, labels) => {
+    const type = await api.createAccountType({ name, homeUrl: `${origin}/${name}` })
+    for (const nickname of labels) await api.createAccount({ typeId: type.id, nickname })
+  }
+  await make('Hộp thư', ['Thư 1', 'Thư 2', 'Thư 3'])
+  await make('Riêng tư', ['Bí mật 1'])
+}, `http://127.0.0.1:${sitePort}`)
+await page.reload()
+await page.waitForSelector('.sidebar-content')
 
-// Màn MCP: mặc định tắt.
-await page.getByRole('button', { name: 'Cài đặt' }).click()
+// Màn MCP: bật sẵn (từ 0.37.0); tắt thì cổng đóng, bật lại thì chạy.
+const portClosed = () =>
+  new Promise((resolve) => {
+    const r = request({ host: '127.0.0.1', port: 47821, path: '/mcp', method: 'POST' })
+    r.on('error', () => resolve(true))
+    r.on('response', () => resolve(false))
+    r.end()
+  })
+await page.getByRole('button', { name: 'Cài đặt', exact: true }).click()
 await page.getByRole('button', { name: 'MCP cho AI' }).click()
+await page.getByText(/^Đang chạy ở/).waitFor()
+check('MCP is on by default', (await page.evaluate(() => window.api.getMcpStatus())).running)
+await page.getByRole('checkbox', { name: 'Bật MCP server' }).click()
 await page.getByText('Đang tắt').waitFor()
-check('MCP is off by default', true)
-const portFree = await new Promise((resolve) => {
-  const r = request({ host: '127.0.0.1', port: 47821, path: '/mcp', method: 'POST' })
-  r.on('error', () => resolve(true))
-  r.on('response', () => resolve(false))
-  r.end()
-})
-check('nothing listens on 47821 while off', portFree)
+check('nothing listens on 47821 while off', await portClosed())
 
 await page.getByRole('checkbox', { name: 'Bật MCP server' }).click()
 await page.getByText(/^Đang chạy ở http:\/\/127\.0\.0\.1:47821\/mcp$/).waitFor()
@@ -182,18 +176,33 @@ const call = async (name, args = {}) => {
   }
 }
 const tools = (await client.listTools()).tools.map((t) => t.name)
-check('28 tools listed', tools.length === 28, tools.join(','))
+check('67 tools listed', tools.length === 67, String(tools.length))
 const instructions = client.getInstructions() ?? ''
 check(
   'server sends usage instructions',
   /ai_notes/.test(instructions) && /run_actions/.test(instructions),
 )
+// Mọi loại bật sẵn: tắt hết thì AI không thấy gì.
+await page.getByRole('tab', { name: 'Tài khoản agent được thấy' }).click()
+const typeSwitches = page.getByRole('checkbox', { name: /^Agent được thấy: / })
+await typeSwitches.first().waitFor()
+// Ô chỉ đổi sau khi main trả lời, nên bấm rồi chờ (uncheck() của Playwright đòi đổi ngay).
+for (const box of await typeSwitches.all()) await box.click()
+await page.waitForFunction(async () =>
+  (await window.api.listAccountTypes()).every((t) => !t.mcpEnabled),
+)
+await page.waitForTimeout(300)
 check('no type enabled → agent sees nothing', (await call('list_accounts')).json().length === 0)
 
 // Bật loại "Hộp thư", tắt riêng "Thư 3". "Riêng tư" vẫn tắt.
-await page.getByRole('tab', { name: 'Tài khoản agent được thấy' }).click()
-await page.getByRole('checkbox', { name: 'Hộp thư', exact: true }).click()
-await page.getByRole('checkbox', { name: 'Thư 3' }).click()
+await page.getByRole('checkbox', { name: 'Agent được thấy: Hộp thư' }).click()
+await page.waitForFunction(async () =>
+  (await window.api.listAccountTypes()).some((t) => t.name === 'Hộp thư' && t.mcpEnabled),
+)
+await page.evaluate(async () => {
+  const third = (await window.api.listAccounts()).find((a) => a.nickname === 'Thư 3')
+  await window.api.setAccountMcp(third.id, false)
+})
 await page.waitForTimeout(300)
 const visible = (await call('list_accounts')).json()
 check(
@@ -240,7 +249,11 @@ check(
 const after = (await visibility()).join(',')
 check('capturing a hidden tab does not change what the page sees', before === after, after)
 // Thao tác trên trang (bật cho loại "Hộp thư"): tìm và chờ phần tử, ảnh nhỏ sau thao tác.
-await page.getByRole('checkbox', { name: 'Cho AI thao tác trên trang: Hộp thư' }).click()
+const pageControl = page.getByRole('checkbox', { name: 'Thao tác trên trang: Hộp thư' })
+if (!(await pageControl.isChecked())) await pageControl.click()
+await page.waitForFunction(async () =>
+  (await window.api.listAccountTypes()).some((t) => t.name === 'Hộp thư' && t.mcpPageControl),
+)
 await page.waitForTimeout(300)
 const found = (
   await call('find_element', { account_id: id('Thư 1'), text: 'HEN 9 GIO', selector: 'p' })
@@ -272,8 +285,9 @@ check(
   batch.content[0].text.slice(0, 120),
 )
 await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
-await page.getByTestId('tab-area').waitFor()
+// Tab mở nền nên chưa có tab đang xem: chuyển sang rồi mới chờ vùng trang.
 await call('switch_tab', { account_id: id('Thư 1') })
+await page.getByTestId('tab-area').waitFor()
 await page.waitForTimeout(800)
 const shotRes = await call('get_tab_screenshot', { account_id: id('Thư 1') })
 check(
@@ -296,54 +310,65 @@ await page.waitForTimeout(5500)
 const mem = (await call('get_memory_metrics')).json()
 check('memory metrics', mem && mem.app_memory_mb > 0, mem && `${mem.app_memory_mb} MB app`)
 
-// Agent thêm tài khoản → thanh bên cập nhật ngay.
+// Agent thêm tài khoản → bảng Quản lý tài khoản đang mở cập nhật ngay.
+await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
+await page.getByRole('button', { name: 'Quản lý tài khoản', exact: true }).first().click()
+const tableRow = (text) => page.locator('.accounts-table tbody tr', { hasText: text })
+await tableRow('Thư 2').waitFor()
 const created = (
   await call('create_account', { type_id: visible[0].type_id, nickname: 'Thư từ agent' })
 ).json()
-await page.locator('.sidebar-content').getByText('Thư từ agent').waitFor({ timeout: 5000 })
-check('agent-created account appears in the sidebar', created.nickname === 'Thư từ agent')
+await tableRow('Thư từ agent').waitFor({ timeout: 5000 })
+check('agent-created account appears in the accounts table', created.nickname === 'Thư từ agent')
 await call('update_account', {
   account_id: created.id,
   username: 'sk-0123456789abcdef0123456789abcdef',
 })
 
-// Xóa: hộp duyệt thật, không bấm → 60 giây tự từ chối.
+// Vào Thùng rác không hỏi (2026-12-24); xóa vĩnh viễn thì hỏi: không bấm → 60 giây tự từ chối.
+const trashed = await call('delete_account', { account_id: id('Thư 2') })
+check('delete_account moves it to trash without asking', !trashed.error, trashed.text)
+await tableRow('Thư 2').waitFor({ state: 'detached', timeout: 5000 })
+check('accounts table drops the deleted account', true)
+const inTrash = async () =>
+  (await call('list_trash')).json().accounts.some((a) => a.nickname === 'Thư 2')
+const forever = () => call('delete_forever', { account_ids: [id('Thư 2')] })
 console.log('waiting 60 s for the approval timeout…')
 const t0 = Date.now()
-const pending = call('delete_account', { account_id: id('Thư 2') })
+const pending = forever()
 await new Promise((r) => setTimeout(r, 2500))
 await shot('gd1-dot6-2-hop-duyet-xoa.png')
 const timedOut = await pending
 const waited = Math.round((Date.now() - t0) / 1000)
 check(
-  'unanswered delete is denied after ~60 s',
+  'unanswered permanent delete is denied after ~60 s',
   timedOut.error && /did not answer/.test(timedOut.text) && waited >= 59 && waited <= 70,
-  `${waited} s`,
+  `${waited} s: ${timedOut.text}`,
 )
-check(
-  'account still there after timeout',
-  (await page.evaluate(() => window.api.listAccounts())).some((a) => a.nickname === 'Thư 2'),
-)
+check('account still in the trash after timeout', await inTrash())
 // Thay hộp thoại bằng câu trả lời có sẵn để thử Từ chối và Cho phép.
 await app.evaluate(({ dialog }) => {
   globalThis.__answer = 0
   dialog.showMessageBox = () =>
     Promise.resolve({ response: globalThis.__answer, checkboxChecked: false })
 })
-const denied = await call('delete_account', { account_id: id('Thư 2') })
-check('denied delete keeps the account', denied.error && /denied/.test(denied.text))
+const denied = await forever()
+check(
+  'denied delete keeps the account',
+  denied.error && /denied/.test(denied.text) && (await inTrash()),
+)
 await app.evaluate(() => {
   globalThis.__answer = 1
 })
-const allowed = await call('delete_account', { account_id: id('Thư 2') })
-check('allowed delete moves it to trash', !allowed.error)
-await page
-  .locator('.sidebar-content')
-  .getByText('Thư 2')
-  .waitFor({ state: 'detached', timeout: 5000 })
-check('sidebar drops the deleted account', true)
+const allowed = await forever()
+check('allowed delete removes it for good', !allowed.error && !(await inTrash()), allowed.text)
 
 // Token mới: mã cũ hết hiệu lực ngay.
+await page.keyboard.press('Escape')
+await page.locator('.accounts-table').waitFor({ state: 'detached' })
+await page.getByRole('button', { name: 'Cài đặt', exact: true }).click()
+await page.getByRole('button', { name: 'MCP cho AI' }).click()
+await page.locator('.mcp-advanced summary').click()
 await page.getByRole('button', { name: 'Tạo mã mới' }).click()
 await page.waitForTimeout(300)
 check(
@@ -358,7 +383,7 @@ const audit = await page.evaluate(() => window.api.listMcpAudit(200))
 const byTool = (t) => audit.filter((e) => e.tool === t)
 check(
   'audit has every call with the agent name',
-  byTool('delete_account')
+  byTool('delete_forever')
     .map((e) => e.result)
     .join(',') === 'ok,denied,denied' &&
     byTool('list_accounts').length >= 2 &&
@@ -374,7 +399,7 @@ check(
 )
 await shot('gd1-dot6-1-man-mcp.png')
 await page.getByRole('tab', { name: 'Nhật ký' }).click()
-await page.locator('.settings-dialog').getByRole('button', { name: 'Tải lại' }).click()
+await page.locator('.settings-dialog').getByRole('button', { name: 'Làm mới' }).click()
 await shot('gd1-dot6-3-nhat-ky.png')
 await page.getByRole('tab', { name: 'Cài đặt MCP cho Claude và AI agent' }).click()
 
@@ -392,4 +417,6 @@ check('port closed after disabling', closed)
 
 await Promise.race([app.close(), new Promise((r) => setTimeout(r, 10000))])
 site.close()
-console.log(`\n${results.filter(Boolean).length}/${results.length} passed`)
+const passed = results.filter(Boolean).length
+console.log(`\n${passed}/${results.length} passed`)
+process.exit(passed === results.length ? 0 : 1)

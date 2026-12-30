@@ -55,6 +55,43 @@ jobs:
         shell: bash
         run: npm run release:notes -- "$(node -p "require('./package.json').version")"
 
+  e2e:
+    name: E2E (app thật)
+    # Mở app thật rồi bấm như người dùng (scripts/e2e/run.mjs): bắt lỗi nối dây ở index.ts, preload, App.tsx
+    # mà test đơn vị không thấy. Chạy trên Linux vì nhanh hơn và có màn hình ảo.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Download Electron
+        # Từ Electron 45 `npm ci` không tự tải bản chạy, mà kịch bản chạy trong mạng không có internet.
+        run: npx install-electron
+      - name: Allow unprivileged network namespaces
+        # Ubuntu 24.04 chặn mặc định; run.mjs cần để mỗi kịch bản có mạng riêng.
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Install xvfb
+        run: which xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
+      - name: Build
+        run: npm run build
+      - name: E2E
+        run: npm run e2e
+        env:
+          E2E_LOGS: ${{ runner.temp }}/e2e-logs
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs
+          path: ${{ runner.temp }}/e2e-logs
+
   deepseek:
     name: DeepSeek check
     # Chặn commit có code mà không ghi dòng "DeepSeek:" (CLAUDE.md, mục "Bắt buộc").

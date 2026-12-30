@@ -1,6 +1,6 @@
 /* global window, document */
 // Cột "Cho AI sử dụng (MCP)" ở Quản lý tài khoản và bảng loại ở Cài đặt › MCP cho AI: thử trên app thật, chụp ảnh.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/cot-mcp-shots.mjs [thư mục ảnh]
+// Chạy: npm run build && node scripts/e2e/cot-mcp-shots.mjs [thư mục ảnh]
 // BEFORE=1: chạy trên bản cũ (chỉ chụp hai màn, không thử cột mới).
 import { _electron as electron } from 'playwright-core'
 import { mkdirSync, mkdtempSync } from 'node:fs'
