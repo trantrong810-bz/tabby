@@ -2,11 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useColumnWidths } from './useColumnWidths'
 
-const KEY = 'tabby.testWidths.v1'
+const STORAGE = 'tabby.testWidths.v1'
 const COLUMNS = ['a', 'b'] as const
 
 function Table() {
-  const sizing = useColumnWidths(KEY, COLUMNS)
+  const sizing = useColumnWidths(STORAGE, COLUMNS)
   return (
     <table>
       <thead>
@@ -32,7 +32,7 @@ const drag = (name: string, by: number, drop = true) => {
   fireEvent.pointerMove(window, { clientX: 100 + by, pointerId: 1 })
   if (drop) fireEvent.pointerUp(window, { clientX: 100 + by, pointerId: 1 })
 }
-const saved = () => JSON.parse(localStorage.getItem(KEY) ?? '{}') as unknown
+const saved = () => JSON.parse(localStorage.getItem(STORAGE) ?? '{}') as unknown
 
 describe('useColumnWidths', () => {
   beforeEach(() => localStorage.clear())
@@ -61,7 +61,7 @@ describe('useColumnWidths', () => {
   })
 
   it('goes back to automatic', () => {
-    localStorage.setItem(KEY, '{"a":200,"b":90}')
+    localStorage.setItem(STORAGE, '{"a":200,"b":90}')
     render(<Table />)
     fireEvent.doubleClick(screen.getByTestId('a'))
     expect(width('a')).toBe('')
@@ -69,12 +69,12 @@ describe('useColumnWidths', () => {
   })
 
   it('ignores a broken value and unknown columns', () => {
-    localStorage.setItem(KEY, '{"a":"x","c":100,"b":1}')
+    localStorage.setItem(STORAGE, '{"a":"x","c":100,"b":1}')
     const { unmount } = render(<Table />)
     expect([width('a'), width('b')]).toEqual(['', '48px'])
     unmount()
     for (const raw of ['{', 'null', '[1]', '5']) {
-      localStorage.setItem(KEY, raw)
+      localStorage.setItem(STORAGE, raw)
       const view = render(<Table />)
       expect(width('a')).toBe('')
       view.unmount()
