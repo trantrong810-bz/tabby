@@ -22,7 +22,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Chờ chủ dự án trả lời
 
-- [ ] **Refactor** (`docs/plans/refactor.md`): đợt 0 và 1 xong, đợt 2 (đường ống IPC) đang làm 2026-12-30; hỏi lại trước khi làm đợt 3.
+- [ ] **Refactor** (`docs/plans/refactor.md`): đợt 0, 1 và 2 xong 2026-12-30; chờ chủ dự án cho làm đợt 3 (chia `index.ts`).
 - [ ] **HTTPS cho Tabby** (hỏi 2026-12-21, chưa trả lời): dùng để làm gì? H1 chỉ trong máy; H2 cho ChatGPT web gọi vào qua đường hầm công khai; H3 trong mạng nội bộ.
 
 ## Để xem xét sau

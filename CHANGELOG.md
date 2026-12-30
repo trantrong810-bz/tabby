@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.75.5 — 2026-12-30
+
+### Developer
+
+- Build `window.api` from the two tables in `src/shared/ipc-api.ts`, checked against `AppApi` by TypeScript, and test the preload with a fake `electron`
+- `createMockApi` gives every function a default, so a new IPC function no longer needs a line there
+
+### Commits
+
+#### Refactors
+
+- d2e19dd refactor: build the preload api from one channel table
+
 ## 0.75.4 — 2026-12-30
 
 ### Developer
