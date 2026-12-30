@@ -2,7 +2,8 @@
 import { z } from 'zod'
 import type { AlertItem } from '../../shared/alerts'
 import type { ActivityPage, ActivityQuery } from '../../shared/activity'
-import { NotFoundError, type Repository } from '../../shared/ipc-contract'
+import { NotFoundError } from '../../shared/ipc-contract'
+import type { Repository } from '../../shared/repository-contract'
 import type {
   Account,
   AccountSecretsPatch,

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
 import { openDatabase } from './db'
 import { createRepository } from './repository'
-import { NotFoundError, type Repository } from '../shared/ipc-contract'
+import { NotFoundError } from '../shared/ipc-contract'
+import type { Repository } from '../shared/repository-contract'
 
 describe('createRepository', () => {
   let db: DatabaseSync

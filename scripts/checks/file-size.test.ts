@@ -11,16 +11,16 @@ const SLACK = 50
 
 const BASELINE: Record<string, number> = {
   'scripts/e2e/theo-doi-muse.mjs': 665,
-  'src/main/index.ts': 1635,
+  'src/main/index.ts': 1398,
   'src/main/mcp/manage-tools.ts': 849,
   'src/main/mcp/tools.ts': 873,
-  'src/main/repository.ts': 682,
+  'src/main/repository.ts': 658,
   'src/main/tabs.ts': 1226,
   'src/renderer/src/App.tsx': 1113,
   'src/renderer/src/components/AccountsScreen.tsx': 1028,
   'src/renderer/src/components/ProxiesScreen.tsx': 713,
   'src/renderer/src/components/Sidebar.tsx': 933,
-  'src/shared/ipc-contract.ts': 827,
+  'src/shared/ipc-contract.ts': 758,
   'src/shared/types.ts': 783,
   'src/shared/validation.ts': 708,
 }

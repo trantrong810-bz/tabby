@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase } from './db'
 import { createRepository } from './repository'
-import type { Repository } from '../shared/ipc-contract'
+import type { Repository } from '../shared/repository-contract'
 
 const NAMES = ['Cáo', 'Ong', 'Gấu trúc']
 

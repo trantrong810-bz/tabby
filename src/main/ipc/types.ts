@@ -34,7 +34,8 @@ import type {
 import type { ActivityPage, ActivityQuery } from '../../shared/activity'
 import type { AlertKind, AlertsPage } from '../../shared/alerts'
 import type { DownloadManager } from '../downloads'
-import type { AccountExportResult, ProxyExportResult, Repository } from '../../shared/ipc-contract'
+import type { AccountExportResult, ProxyExportResult } from '../../shared/ipc-contract'
+import type { Repository } from '../../shared/repository-contract'
 import type { Security } from '../security'
 import type { ThemeController } from '../theme'
 

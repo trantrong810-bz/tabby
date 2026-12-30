@@ -12,6 +12,9 @@ function setup() {
   const repo = {
     suggestNickname: vi.fn(() => 'Cáo'),
     touchAccounts: vi.fn(),
+    getAccount: vi.fn(() => null),
+    getAccountByUid: vi.fn(() => null),
+    getAccountType: vi.fn(() => null),
     fillNicknames: vi.fn(() => 0),
     listAccountTypes: vi.fn(() => []),
     createAccountType: vi.fn((input: { name: string }) => ({ id: 7, ...input }) as never),

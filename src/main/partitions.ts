@@ -13,6 +13,11 @@ export function partitionFor(uid: string): string {
   return `persist:acc-${uid}`
 }
 
+/** Ngược lại `partitionFor`; '' nếu không phải partition của tài khoản. */
+export function uidOfPartition(partition: string): string {
+  return /^persist:acc-([0-9a-f-]{36})$/i.exec(partition)?.[1] ?? ''
+}
+
 /**
  * Bỏ "Electron/x" và tên app khỏi user agent để trang thấy như Chrome thường.
  * Không giả mạo gì thêm (ranh giới "ngoài phạm vi" trong CLAUDE.md), trừ trang đăng nhập Google
