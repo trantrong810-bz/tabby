@@ -794,6 +794,18 @@ describe('App', () => {
       expect([...picked].map((tr) => tr.querySelector('.col-id')!.textContent)).toEqual(['#1'])
     })
 
+    it('selects the account asked for when the account manager is already open', async () => {
+      const { user } = await setup(0)
+      const manage = async (row: string): Promise<(string | null)[]> => {
+        fireEvent.contextMenu(await screen.findByText(row, { selector: '.account-label' }))
+        await user.click(screen.getByRole('menuitem', { name: 'Tới quản lý tài khoản' }))
+        const table = screen.getByRole('region', { name: 'Quản lý tài khoản' })
+        return [...table.querySelectorAll('tbody tr.selected .col-id')].map((el) => el.textContent)
+      }
+      expect(await manage('#1 (Shop 1)')).toEqual(['#1'])
+      expect(await manage('#2 (Shop 2)')).toEqual(['#2'])
+    })
+
     it('closes the selected browsers from the bar under the list, and deletes nothing', async () => {
       const { user } = await setup(0)
       await user.keyboard('{Control>}')
