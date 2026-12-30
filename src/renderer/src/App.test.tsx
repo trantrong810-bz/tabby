@@ -8,7 +8,14 @@ import { makeProxy, makeTab } from './test-accounts'
 import { initI18n } from './i18n'
 import type { ActivityItem } from '../../shared/activity'
 import type { AppShortcut } from '../../shared/ipc-contract'
-import type { Account, AccountType, PageSave, TabsSnapshot, VaultStatus } from '../../shared/types'
+import type {
+  Account,
+  AccountType,
+  PageSave,
+  TabState,
+  TabsSnapshot,
+  VaultStatus,
+} from '../../shared/types'
 
 function makeType(overrides: Partial<AccountType> = {}): AccountType {
   return {
@@ -1003,6 +1010,26 @@ describe('App', () => {
         const shown = vi.mocked(window.api.setTabArea).mock.invocationCallOrder.at(-1)!
         const focused = vi.mocked(window.api.focusPage).mock.invocationCallOrder[0]!
         expect(focused).toBeGreaterThan(shown)
+      })
+
+      it('puts the cursor back even when no tab was shown for a moment while saving', async () => {
+        const { user } = await setupEmpty()
+        const showTabs = (tabs: TabState[], activeId: number | null): void =>
+          act(() => {
+            for (const [listener] of vi.mocked(window.api.onTabsChanged).mock.calls)
+              listener({ tabs, activeId, pageOrder: [] })
+          })
+        let finish = (): void => undefined
+        vi.mocked(window.api.saveAccountFromPage).mockReturnValue(
+          new Promise((resolve) => (finish = () => resolve({ accountId: 3, moved: true }))),
+        )
+        await user.click(screen.getByRole('button', { name: 'Lưu tài khoản Facebook' }))
+        await waitFor(() => expect(window.api.saveAccountFromPage).toHaveBeenCalled())
+        // "Trống" đóng, rồi tài khoản mới mới được xem.
+        showTabs([makeTab(2, { slot: 1 })], null)
+        showTabs([makeTab(2, { slot: 1 }), makeTab(3, { slot: 3 })], 3)
+        finish()
+        await waitFor(() => expect(window.api.focusPage).toHaveBeenCalledTimes(1))
       })
 
       it('follows the page: its saved account in the picker, no Save button, its own sign-in', async () => {

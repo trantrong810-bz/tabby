@@ -22,7 +22,7 @@ Kế hoạch tổng: `docs/plans/refactor.md`. Chủ dự án 2026-12-30: "Làm 
 
 ## PR 4b: `refactor/app-parts`
 
-`App.tsx` 1.046 → 311 dòng: chỉ còn dựng các hook, nối chúng với nhau và chọn màn để hiện.
+`App.tsx` 1.046 → 317 dòng: chỉ còn dựng các hook, nối chúng với nhau và chọn màn để hiện.
 
 | File | Nhận phần nào của `App.tsx` |
 | --- | --- |
@@ -34,6 +34,8 @@ Kế hoạch tổng: `docs/plans/refactor.md`. Chủ dự án 2026-12-30: "Làm 
 | `hooks/useNotifications.ts` | chuông, thông báo Windows |
 | `hooks/useBrowserActions.ts` | đóng, đổi, mở tài khoản trong trình duyệt, hỏi khi còn tab chưa lưu |
 | `hooks/useUndoableTrash.tsx`, `useTabLookups.ts`, `app-data.ts` | xóa và hoàn tác, tra theo tài khoản, kiểu dữ liệu chung |
+
+`usePageFocus` ở lại `App.tsx`: lúc lưu tài khoản có khoảnh khắc không có tab nào đang xem, `BrowserView` bị gỡ rồi dựng lại, trạng thái để trong đó sẽ mất và con trỏ không về trang. E2E ở CI bắt được một lần, giờ có test ở `App.test.tsx`.
 
 Thêm một hộp thoại chỉ mở/đóng: thêm tên vào `DialogName`, vẽ nó ở `AppDialogs`.
 

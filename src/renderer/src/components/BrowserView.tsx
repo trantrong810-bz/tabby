@@ -1,15 +1,15 @@
 import type { AiTabActivity, TabState, TabsSnapshot } from '../../../shared/types'
 import type { OpenBrowser } from '../browser-list'
 import type { AppShortcuts } from '../hooks/useAppShortcuts'
-import { usePageCovers } from '../hooks/usePageCovers'
-import { usePageFocus } from '../hooks/usePageFocus'
 import { BrowserToolbar, type BrowserToolbarProps } from './BrowserToolbar'
 import { FindBar } from './FindBar'
 import { PageStrip } from './PageStrip'
 import { TabArea } from './TabArea'
 
-export interface BrowserViewProps extends Omit<BrowserToolbarProps, 'focusPage' | 'addressFocus'> {
+export interface BrowserViewProps extends Omit<BrowserToolbarProps, 'addressFocus'> {
   tab: TabState
+  /** Có gì đang che trang: ẩn trang web. */
+  hidden: boolean
   snapshot: TabsSnapshot
   /** Dải tab của trình duyệt đang xem. */
   strip: OpenBrowser['strip']
@@ -20,6 +20,7 @@ export interface BrowserViewProps extends Omit<BrowserToolbarProps, 'focusPage' 
 /** Vùng trang web: dải tab, thanh công cụ, thanh tìm và ô chứa trang của trình duyệt đang xem. */
 export function BrowserView({
   tab,
+  hidden,
   snapshot,
   strip,
   aiFor,
@@ -30,8 +31,6 @@ export function BrowserView({
     data: { types, accounts },
     actions,
   } = toolbar
-  const { hidden } = usePageCovers()
-  const focusPage = usePageFocus(hidden)
   return (
     <>
       <PageStrip
@@ -53,7 +52,7 @@ export function BrowserView({
           void window.api.openNewTab(tab.id)
         }}
       />
-      <BrowserToolbar {...toolbar} tab={tab} addressFocus={addressFocus} focusPage={focusPage} />
+      <BrowserToolbar {...toolbar} tab={tab} addressFocus={addressFocus} />
       {find && (
         <FindBar
           key={find.pageId}

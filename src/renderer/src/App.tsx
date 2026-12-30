@@ -24,7 +24,8 @@ import { useBrowserActions } from './hooks/useBrowserActions'
 import { useDownloads } from './hooks/useDownloads'
 import { useMetrics } from './hooks/useMetrics'
 import { useNotifications } from './hooks/useNotifications'
-import { CoversPage, PageCoversProvider } from './hooks/usePageCovers'
+import { CoversPage, PageCoversProvider, usePageCovers } from './hooks/usePageCovers'
+import { usePageFocus } from './hooks/usePageFocus'
 import { useProxies } from './hooks/useProxies'
 import { useScreens } from './hooks/useScreens'
 import { useTabLookups } from './hooks/useTabLookups'
@@ -132,6 +133,9 @@ function UnlockedApp({
     onTrashed: (ids) => setPicked((prev) => new Set([...prev].filter((id) => !ids.includes(id)))),
   })
   const actions = useBrowserActions({ snapshot, activeTab, slotFor, closeScreens, reload })
+  // Ở đây chứ không ở `BrowserView`: lúc lưu tài khoản có khoảnh khắc không có tab nào, vùng trang bị dựng lại.
+  const { hidden: pageHidden } = usePageCovers()
+  const focusPage = usePageFocus(pageHidden)
   const shortcuts = useAppShortcuts({ shownTab: screen ? null : activeTab, openPalette })
 
   const lock = (): void => {
@@ -258,6 +262,8 @@ function UnlockedApp({
           ) : activeTab ? (
             <BrowserView
               tab={activeTab}
+              hidden={pageHidden}
+              focusPage={focusPage}
               snapshot={snapshot}
               strip={viewedBrowser?.strip ?? []}
               aiFor={aiFor}
