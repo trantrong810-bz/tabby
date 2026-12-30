@@ -41,9 +41,24 @@ Thêm một hộp thoại chỉ mở/đóng: thêm tên vào `DialogName`, vẽ 
 
 ## PR 4c: `refactor/big-screens`
 
-- `AccountsScreen`: `useAccountsView` (bộ lọc, sắp xếp, nhớ trạng thái), bảng lọc và hàng chip.
-- `Sidebar`: từng loại hàng, bộ lọc, phần bàn phím.
-- Phần trùng: `useNotice`, khung ô chọn của `AccountPicker` và `ProxyPicker`, hai hộp xuất file.
+`AccountsScreen.tsx` 1.028 → 563 dòng, `Sidebar.tsx` 933 → khoảng 500, `ProxiesScreen.tsx` 713 → 693.
+
+| File | Việc |
+| --- | --- |
+| `hooks/useAccountsView.ts`, `useCookieCounts.ts` | bộ lọc, sắp xếp, nhớ trạng thái của màn Quản lý tài khoản; số cookie |
+| `components/AccountsFilters.tsx`, `AccountsToolbar.tsx`, `FilterChip.tsx` | bảng lọc, hàng chip, thanh công cụ; chip dùng chung với thanh bên |
+| `hooks/useNotice.ts`, `components/FloatingNotice.tsx` | tin báo tự mất, dùng ở hai màn quản lý |
+| `components/SidebarRow.tsx` | khung của một hàng ở thanh bên (bấm, bấm đúp, Enter, menu chuột phải) cho ba loại hàng |
+| `components/SidebarFilters.tsx`, `hooks/useSidebarFilters.ts` | ô lọc, chip, trình duyệt đang khớp |
+| `hooks/useSidebarSelection.ts`, `useVisibleRows.ts` | chọn và duyệt bằng chuột, bàn phím; chỉ vẽ hàng đang thấy |
+| `hooks/usePicker.ts`, `components/PickerFrame.tsx` | ô chọn có ô tìm, dùng ở `AccountPicker` và `ProxyPicker` |
+| `components/PinExportDialog.tsx` | hộp xuất file hỏi PIN, dùng ở `AccountExportDialog` và `ProxyExportDialog` |
+
+## Kết quả
+
+- Ba PR: #126 (0.75.10), #127 (0.75.11), 4c (0.75.12). DeepSeek không viết phần nào (chủ dự án tạm dừng); mỗi PR một lượt rà soát bằng Sonnet, khoảng 100 nghìn token.
+- Lỗi có sẵn, chưa sửa trong refactor, ghi ở `docs/to-do.md`: đang ở màn quản lý mà mở lại chính màn đó với mục chọn sẵn thì không chọn.
+- Bài học: trạng thái phải sống qua lúc không có tab nào đang xem thì để ở `App.tsx`, đừng đưa vào `BrowserView`.
 
 ## Ảnh hưởng MCP
 

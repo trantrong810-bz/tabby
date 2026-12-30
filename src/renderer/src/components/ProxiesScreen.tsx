@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, ProxyServer, TabState } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
@@ -16,7 +16,9 @@ import { ProxyRowMenu } from './ProxyRowMenu'
 import { CellEditor } from './CellEditor'
 import { EmptyState } from './EmptyState'
 import { TableStatusBar } from './TableStatusBar'
+import { useNotice } from '../hooks/useNotice'
 import { useRowTable } from '../hooks/useRowTable'
+import { FloatingNotice } from './FloatingNotice'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import {
   isEditableProxyColumn,
@@ -155,16 +157,7 @@ export function ProxiesScreen({
   )
   const [checking, setChecking] = useState<ReadonlySet<number>>(() => new Set())
   const [modal, setModal] = useState<Modal>(null)
-  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(
-    () => () => {
-      if (noticeTimer.current) clearTimeout(noticeTimer.current)
-    },
-    [],
-  )
-
+  const { notice, showNotice } = useNotice(4000)
   // Menu "Nhập/Xuất" (gom 3 nút để thanh công cụ không xuống dòng ở cửa sổ 900px).
   const [ioMenu, setIoMenu] = useState(false)
 
@@ -176,12 +169,6 @@ export function ProxiesScreen({
     document.addEventListener('mousedown', close)
     return () => document.removeEventListener('mousedown', close)
   }, [ioMenu])
-
-  const showNotice = (kind: 'success' | 'error', message: string): void => {
-    setNotice({ kind, text: message })
-    if (noticeTimer.current) clearTimeout(noticeTimer.current)
-    noticeTimer.current = setTimeout(() => setNotice(null), 4000)
-  }
 
   const rows = useMemo(() => {
     const q = normalizeText(text.trim())
@@ -532,14 +519,7 @@ export function ProxiesScreen({
         )}
       </div>
 
-      {notice && (
-        <p
-          className={`notice notice-${notice.kind} accounts-notice`}
-          role={notice.kind === 'error' ? 'alert' : 'status'}
-        >
-          {notice.text}
-        </p>
-      )}
+      <FloatingNotice notice={notice} />
 
       <TableStatusBar
         total={t('proxies.rowCount', { count: rows.length })}
