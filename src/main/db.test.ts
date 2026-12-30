@@ -409,9 +409,12 @@ describe('ensureColumns (0.32.0 fix)', () => {
       // Giống máy chủ dự án: migration 10 của nhánh khác (bảng muse_usage) đã chạy.
       const old = new DatabaseSync(file)
       old.exec('PRAGMA foreign_keys = ON')
+      // Một giao dịch: ghi đĩa sau từng lệnh có lúc quá 5 giây trên Windows của CI.
+      old.exec('BEGIN')
       for (const m of MIGRATIONS.slice(0, 9)) old.exec(m)
       old.exec('CREATE TABLE muse_usage (account_id INTEGER PRIMARY KEY)')
       old.exec('PRAGMA user_version = 10')
+      old.exec('COMMIT')
       old.close()
       const db = openDatabase(file)
       try {

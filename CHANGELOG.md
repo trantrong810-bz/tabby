@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.75.15 — 2026-12-30
+
+### Developer
+
+- Split the MCP tools into one file per area (src/main/mcp/<area>-tools.ts); tools.ts only joins the lists and runs the tools, and manage-tools.ts is gone.
+- Replace DATA_TOOLS and MANAGE_DATA_TOOLS with a changesData flag on each tool, and pin the tool list agents see with a snapshot test.
+- Write the old database of a migration test in one transaction (it timed out on Windows CI), and print every failed check of an e2e scenario, not only its last lines.
+
+### Commits
+
+#### Refactors
+
+- 0e65a13 refactor(mcp): one file of tools per area
+- a5ceb75 refactor(mcp): flag data-changing tools on the tool itself
+
 ## 0.75.14 — 2026-12-30
 
 ### Developer

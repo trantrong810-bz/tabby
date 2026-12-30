@@ -1,6 +1,6 @@
 # Refactor Tabby: kế hoạch tổng
 
-Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: chủ dự án duyệt 2026-12-30 ("Ok. Làm đi"), **đợt 0 tới 4 xong** cùng ngày (kèm hai lỗi ở `sua-esc-con-tro.md`), tiếp theo là đợt 5. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho từng subagent) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
+Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: chủ dự án duyệt 2026-12-30 ("Ok. Làm đi"), **đợt 0 tới 5 xong** cùng ngày (kèm hai lỗi ở `sua-esc-con-tro.md`), tiếp theo là đợt 6. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho từng subagent) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
 
 **Mục tiêu:** thêm một tính năng thì sửa ít file hơn, file nhỏ để model rẻ viết được, không đổi gì người dùng nhìn thấy.
 
@@ -94,10 +94,14 @@ Kế hoạch: `refactor-dot-4.md`. Làm trước thread "Thêm sắp xếp cột
 
 ### Đợt 5. `tabs.ts` và tool MCP (2 PR)
 
+Kế hoạch và kết quả: `refactor-dot-5.md`.
+
 - `TabManager` giữ nguyên hàm công khai. Tách `browser-strips.ts` (thứ tự tab, tên trình duyệt, tab vừa đóng), `page-events.ts` (nối sự kiện của trang), và `tab-security.ts` (`secureWebContents`, vào `PROTECTED`). Nhờ đó `tabs.ts` không còn là file "một phần chỉ Claude".
 - `mcp/tools.ts` chia theo vùng như `manage-tools.ts`. Cờ `changesData` đặt ngay ở từng tool, bỏ hai danh sách tên `DATA_TOOLS`, `MANAGE_DATA_TOOLS` (quên thêm tên thì giao diện không tải lại). Test chốt: 67 tool, tên, mô tả và tham số không đổi một chữ.
 
 ### Đợt 6. Tài liệu (1 PR, làm lúc nào cũng được)
+
+Merge xong đợt này, thử app một lượt trên Windows rồi mới phát hành (`docs/to-do.md`).
 
 Chuyển nhật ký các đợt trong `CLAUDE.md` sang `docs/lich-su.md`, để lại khoảng 10 dòng "đang ở đâu". Thêm sơ đồ module ngắn sau đợt 3. `CLAUDE.md` giảm khoảng một nửa.
 

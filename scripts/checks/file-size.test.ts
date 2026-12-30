@@ -11,8 +11,6 @@ const SLACK = 50
 
 const BASELINE: Record<string, number> = {
   'scripts/e2e/theo-doi-muse.mjs': 665,
-  'src/main/mcp/manage-tools.ts': 849,
-  'src/main/mcp/tools.ts': 873,
   'src/main/repository.ts': 658,
   'src/main/tabs.ts': 877,
   'src/renderer/src/components/ProxiesScreen.tsx': 693,

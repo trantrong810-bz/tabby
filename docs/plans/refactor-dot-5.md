@@ -30,6 +30,21 @@ Kế hoạch tổng: `docs/plans/refactor.md`. Chủ dự án 2026-12-30: "Làm 
 
 Mọi file nằm trong `src/main/mcp/` nên đã được `PROTECTED` che; thêm vào danh sách ở `CLAUDE.md`.
 
+| File | Tool |
+| --- | --- |
+| `account-tools.ts` | loại tài khoản, tài khoản, mật khẩu và cookie (chỉ ghi) |
+| `tab-tools.ts` | tab của tài khoản, các trang trong tab |
+| `page-tools.ts` | đọc trang, bấm, gõ, chờ, `run_actions`, tải file lên |
+| `browser-tools.ts` | trình duyệt "Trống", tên trình duyệt, lưu tài khoản |
+| `trash-tools.ts`, `proxy-tools.ts`, `download-tools.ts`, `app-tools.ts` | Thùng rác, proxy, file tải về, cài đặt và RAM |
+| `tool-helpers.ts` | hàm nhỏ dùng chung |
+
+## Kết quả
+
+- `tabs.ts` 1.226 → 877 dòng: phần còn lại là một lớp điều phối, cắt tiếp chỉ giấu dây nối sang file khác. `tools.ts` 873 → khoảng 100, bỏ `manage-tools.ts`; file tool lớn nhất là `page-tools.ts`, dưới 470 dòng.
+- PR 5a: #130 (0.75.14). DeepSeek không viết phần nào (chủ dự án tạm dừng); Sonnet rà soát 5a 112 nghìn token, 5b 73 nghìn, không thấy khác biệt hành vi.
+- Bài học: soát code đã dời bằng cách so tập dòng cũ và mới (`grep -vxFf`) nhanh và chắc hơn đọc diff; dòng nào chỉ có ở một bên là chỗ phải đọc.
+
 ## Ảnh hưởng MCP
 
 Không thêm, sửa hay bỏ tool nào: chỉ dời code, có test chốt danh sách tool.

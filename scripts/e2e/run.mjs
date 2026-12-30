@@ -141,7 +141,9 @@ async function main(names) {
   const failed = results.filter((result) => !result.ok)
   for (const { name, log } of failed) {
     const lines = readFileSync(log, 'utf8').trimEnd().split('\n')
-    console.log(`\n--- ${name}: ${log}\n${lines.slice(-TAIL_LINES).join('\n')}`)
+    // Mục hỏng có thể nằm trước phần đuôi, mà ở CI thì không phải lúc nào cũng tải được log.
+    const early = lines.slice(0, -TAIL_LINES).filter((line) => line.startsWith('✗'))
+    console.log(`\n--- ${name}: ${log}\n${[...early, ...lines.slice(-TAIL_LINES)].join('\n')}`)
   }
   console.log(`\n${results.length - failed.length}/${results.length} kịch bản đạt, log ở ${logDir}`)
   return failed.length === 0 ? 0 : 1
