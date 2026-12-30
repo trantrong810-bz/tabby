@@ -6,4 +6,5 @@ bump: patch
 
 ## Developer
 
-- Add the refactoring roadmap (`docs/plans/refactor.md`): measured hot spots, six batches, e2e baseline, open decisions
+- Add the refactoring roadmap (`docs/plans/refactor.md`): measured hot spots, seven batches, e2e baseline
+- Pause DeepSeek and hand tasks to cheaper Claude subagents (owner, 2026-12-30)

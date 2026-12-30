@@ -1,8 +1,8 @@
 # Refactor Tabby: kế hoạch tổng
 
-Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: **chờ duyệt**, chưa sửa dòng code nào. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho DeepSeek) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
+Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: **chờ duyệt**, chưa sửa dòng code nào. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho từng subagent) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
 
-**Mục tiêu:** thêm một tính năng thì sửa ít file hơn, file nhỏ để DeepSeek viết được, không đổi gì người dùng nhìn thấy.
+**Mục tiêu:** thêm một tính năng thì sửa ít file hơn, file nhỏ để model rẻ viết được, không đổi gì người dùng nhìn thấy.
 
 ## 1. Hiện trạng (đo trên 0.75.0, 2026-12-30)
 
@@ -90,7 +90,7 @@ Theo mẫu đã có `type-icons-setup.ts`: mỗi phần là một hàm `setupX(d
 2. Tách `BrowserView` (dải tab, thanh công cụ, thanh tìm, vùng trang), `AppDialogs`, `useAppShortcuts`, `useNotifications`. `App.tsx` còn dưới 350 dòng.
 3. `AccountsScreen`: tách `useAccountsView` (bộ lọc, sắp xếp, nhớ trạng thái) và bảng lọc. `Sidebar`: tách từng loại hàng và phần bàn phím. Gộp phần trùng: `useNotice`, khung ô chọn của `AccountPicker` và `ProxyPicker`, hai hộp xuất file.
 
-Đợt này DeepSeek làm được nhiều nhất. Chụp ảnh trước và sau ở 1280 và 900 như thường lệ, ảnh phải giống nhau.
+Đợt này giao được cho subagent nhiều nhất. Chụp ảnh trước và sau ở 1280 và 900 như thường lệ, ảnh phải giống nhau.
 
 ### Đợt 5. `tabs.ts` và tool MCP (2 PR)
 
@@ -104,21 +104,30 @@ Chuyển nhật ký các đợt trong `CLAUDE.md` sang `docs/lich-su.md`, để 
 ## 4. Cố ý không làm
 
 - Tách `i18n/vi.json`, `en.json`: hay sửa nhưng chỉ thêm dòng, tách ra không giảm lỗi.
-- Chia `src/shared/types.ts`, `validation.ts`: chưa gây lỗi. Xem lại sau đợt 2 nếu token DeepSeek vẫn cao.
+- Chia `src/shared/types.ts`, `validation.ts`: chưa gây lỗi. Xem lại sau đợt 2 nếu token mỗi task vẫn cao.
 - Xếp lại thư mục `src/main`: đổi đường dẫn hàng loạt làm mất dấu `git blame`, và dễ làm sót file trong danh sách bảo vệ.
 - Sửa migration cũ trong `db.ts`.
 
-## 5. Chia việc và quy tắc DeepSeek
+## 5. Chia việc: subagent dùng model rẻ
+
+Chủ dự án 2026-12-30: "Hiện tại đang tạm thời không dùng deepseek. Em sẽ dùng subagent là các model rẻ hơn chứ?" Và về các đợt tốn token trước đây: lỗi là do cách chia việc.
 
 | Ai | Việc |
 |---|---|
-| Claude | Kế hoạch từng đợt, test chốt hành vi viết trước, mọi file bảo mật, cắt dán code từ file lớn, đợt 0, 1, 2, 3c, 6 |
-| DeepSeek | File mới có đề bài rõ, dưới 2.700 ký tự: các hàm của 3a, 3b, phần lớn đợt 4, `browser-strips.ts` ở đợt 5 |
+| Opus (phiên chính) | Chia task, chữ ký hàm, test chốt hành vi viết trước, mọi file "chỉ Claude được sửa", đợt 0, 2, 3c, nối các phần vào `index.ts` và `App.tsx`, review, commit |
+| Sonnet (subagent) | File mới và component có test sẵn: các hàm của 3a, 3b, phần lớn đợt 4, `browser-strips.ts` ở đợt 5 |
+| Haiku (subagent) | Việc máy móc: cắt dán nguyên văn sang file mới, sửa import, đổi đường dẫn, tách `styles.css`, soát class CSS thừa, chuyển nhật ký ở đợt 6 |
 
-Có hai điểm vướng, cần chủ dự án quyết:
+Cách chia để không tốn token:
 
-- **Số dư DeepSeek đang là -0,02 USD** (kiểm tra 2026-12-30). Quy tắc hiện cho Claude tự viết và ghi `no-balance`, nhưng như vậy tốn token Claude hơn.
-- **Chốt DeepSeek đang chặn việc cắt dán.** Chuyển 80 dòng từ `index.ts` sang file mới thì không ghi được `big-file` (file mới nhỏ), cũng không ghi được `small` (quá 30 dòng). Giao cho DeepSeek chép lại nguyên văn thì tốn tiền và dễ sai chữ. Đề xuất thêm mã `move`, do **máy kiểm tra**: script chỉ nhận khi các dòng thêm vào đều là dòng vừa bị xóa trong cùng commit, trừ tối đa 30 dòng nối. Không phải cứ khai là qua.
+1. Mỗi task một việc, một file mới kèm test, đề bài dưới 2.700 ký tự.
+2. Đề bài ghi sẵn file được sửa, file cần đọc (kèm khoảng dòng), chữ ký hàm, lệnh kiểm tra của riêng task. Subagent không tự dò repo.
+3. Chỉ chạy song song các task không chung file. Phiên chính nối phần chung một lần ở cuối.
+4. Hỏng vì đề bài quá to thì chia nhỏ, không chạy lại y nguyên. Hỏng hai lần thì phiên chính tự làm.
+5. File cắt dán: phiên chính so bằng `git diff --color-moved` trước khi commit.
+6. Báo cáo cuối đợt ghi model và token từng task. PR 3a là lần đo đầu tiên; tốn hơn tự làm thì đổi cách.
+
+Trong lúc tạm dừng DeepSeek, commit có code ghi `DeepSeek: skip owner: "tạm thời không dùng deepseek" (2026-12-30)`. Khi dùng lại DeepSeek, việc cắt dán vẫn vướng chốt (file mới nhỏ nên không ghi được `big-file`, quá 30 dòng nên không ghi được `small`), lúc đó mới cần bàn thêm mã riêng.
 
 ## 6. Kết quả chạy thử e2e (2026-12-30, bản 0.75.0)
 
