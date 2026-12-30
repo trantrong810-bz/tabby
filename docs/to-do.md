@@ -20,6 +20,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Chờ chủ dự án trả lời
 
+- [ ] **Refactor** (2026-12-30): duyệt kế hoạch `docs/plans/refactor.md`, và cho phép hay không thêm mã `move` vào chốt DeepSeek (mục 5 của kế hoạch).
 - [ ] **HTTPS cho Tabby** (hỏi 2026-12-21, chưa trả lời): dùng để làm gì? H1 chỉ trong máy; H2 cho ChatGPT web gọi vào qua đường hầm công khai; H3 trong mạng nội bộ.
 
 ## Để xem xét sau
