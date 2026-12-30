@@ -8,6 +8,7 @@ import { createFreezer } from './freeze'
 import { guardGoogleSignIn, type SignInTarget } from './google-signin'
 import { loadErrorPage } from './load-error-page'
 import type { PageHistory } from './page-history'
+import type { PageMenu } from './page-menu-setup'
 import { createPageMirror } from './page-mirror'
 import { PROXY_ERROR_CODES, type ProxyManager } from './proxies'
 import { proxyErrorPage } from './proxy-error-page'
@@ -31,6 +32,8 @@ export interface TabsSetupDeps {
   setupPartition(partition: string): void
   /** Trang web vừa tạo: phím tắt, con trỏ bàn phím. */
   watchPage(wc: WebContents): void
+  /** Menu chuột phải của trang. */
+  watchMenu: PageMenu['watch']
   language(): 'vi' | 'en'
   /** Đang tắt app: đóng tab nhưng giữ trình duyệt "Trống" cho lần sau. */
   quitting(): boolean
@@ -112,6 +115,7 @@ export function setupTabs(deps: TabsSetupDeps): TabManager {
       exitFullScreen: () => win.setFullScreen(false),
     },
     createView,
+    watchMenu: deps.watchMenu,
     setFrozen: (wc, frozen) => void freezer(wc, frozen),
     resolveAccount: (browserId) => browsers.resolve(browserId),
     // Lịch sử gợi ý và icon loại đi theo tài khoản: trình duyệt "Trống" (id âm) không có.

@@ -25,10 +25,12 @@ function create() {
   const win = { webContents: ui, isDestroyed: () => false }
   const state = { unlocked: true }
   const tabs = { exitFullScreen: vi.fn(), zoomActive: vi.fn() }
+  const pageCommand = vi.fn()
   const shortcuts = setupShortcuts({
     win: win as never,
     tabs: () => tabs,
     unlocked: () => state.unlocked,
+    pageCommand,
   })
   const page = new EventEmitter()
   shortcuts.watchTab(page as never)
@@ -46,7 +48,7 @@ function create() {
     target.emit('before-input-event', event, input)
     return event.preventDefault.mock.calls.length > 0
   }
-  return { win, ui, page, send, state, tabs, press }
+  return { win, ui, page, send, state, tabs, press, pageCommand }
 }
 
 describe('setupShortcuts', () => {
@@ -84,5 +86,23 @@ describe('setupShortcuts', () => {
     expect(send).not.toHaveBeenCalled()
     find.click(null, win)
     expect(send).toHaveBeenCalledWith(IPC_EVENTS.shortcut, 'find')
+  })
+
+  it('Ctrl+S, Ctrl+P, Ctrl+U act on the window they are pressed in, never while locked', () => {
+    fake.items.length = 0
+    const { win, state, pageCommand } = create()
+    const popup = {}
+    const [, save, print, source] = fake.items[0]!.submenu
+    save!.click(null, win)
+    print!.click(null, popup)
+    source!.click(null, win)
+    expect(pageCommand.mock.calls).toEqual([
+      ['savePage', win],
+      ['print', popup],
+      ['viewSource', win],
+    ])
+    state.unlocked = false
+    save!.click(null, win)
+    expect(pageCommand).toHaveBeenCalledTimes(3)
   })
 })
