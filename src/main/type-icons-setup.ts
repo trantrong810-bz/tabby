@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { dialog, nativeImage, session, type BrowserWindow } from 'electron'
 import type { Repository } from '../shared/ipc-contract'
 import { ValidationError } from '../shared/validation'
-import type { TypeIconsController } from './ipc'
+import type { TypeIconsController } from './ipc/types'
 import {
   faviconFor,
   faviconFromPage,

@@ -3,7 +3,7 @@ import type { ActivityEntry } from '../shared/activity'
 import type { CookieKey, CookieRecord, ProxyInput, ProxyServer } from '../shared/types'
 import { createActivityRecorder, type CookieEdits } from './activity-recorder'
 import { openDatabase } from './db'
-import type { ProxiesController } from './ipc'
+import type { ProxiesController } from './ipc/types'
 import { createRepository } from './repository'
 
 const base = { fields: [], amount: null }

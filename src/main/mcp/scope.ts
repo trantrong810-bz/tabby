@@ -22,7 +22,7 @@ import type {
 } from '../../shared/types'
 import { validateSecretsPatch } from '../../shared/validation'
 import { usernameHider } from '../hide-usernames'
-import type { AppBehaviorController, DownloadsController, ProxiesController } from '../ipc'
+import type { AppBehaviorController, DownloadsController, ProxiesController } from '../ipc/types'
 import type { MuseWatcher } from '../muse-watcher'
 import type { PageControl } from '../page-control'
 import type { ThemeController } from '../theme'
