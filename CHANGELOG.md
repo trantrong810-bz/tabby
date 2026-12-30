@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.75.13 — 2026-12-30
+
+### Developer
+
+- Rebuild the open management screen when it is opened again with a selection
+
+### Commits
+
+#### Fixes
+
+- 74ae376 fix: select the right rows when a management screen is opened again
+
 ## 0.75.12 — 2026-12-30
 
 ### Developer
