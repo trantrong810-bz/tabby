@@ -246,15 +246,16 @@
   outline: var(--focus-ring);
 }
 
-/* Cả ô tiêu đề bấm được để sắp xếp; mép phải kéo để đổi độ rộng. */
-.accounts-table th.col-head {
+/* Cả ô tiêu đề bấm được để sắp xếp; mép phải kéo để đổi độ rộng. `.col-sortable`: SortableTh. */
+:is(.accounts-table th.col-head, table th.col-sortable) {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
   user-select: none;
 }
 
-.accounts-table th.col-head:hover {
+:is(.accounts-table th.col-head, table th.col-sortable):hover {
   background: var(--color-surface-hover);
 }
 

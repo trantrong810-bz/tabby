@@ -56,7 +56,7 @@ Lớp trên cửa sổ, từ dưới lên: khung app (HTML), trang web, dấu hi
 | 4c | Trạng thái của khung | `useScreens` (đang ở màn nào), `useAppDialogs` (hộp nào đang mở), `usePageCovers` (cái gì đang che trang), `useAppShortcuts`, `useBrowserActions`, `usePageFocus` |
 | 4d | Màn | `AccountsScreen`, `ProxiesScreen`, `NotificationsScreen`, `IntroScreen`, `LockScreen`; Cài đặt: `SettingsScreen` |
 | 4e | Hộp thoại | vẽ ở `AppDialogs`; khung chung `Dialog`, `ConfirmDialog`, `PinExportDialog` |
-| 4f | Dùng chung | `MenuList`, `PickerFrame`, `IconSelect`, `Tooltip`, `InfoTip`, `TypeText`, `TypeName`, `ProxyDot`, `PasswordInput`, `PinInput`; bảng: `useRowTable`, `row-selection.ts`, `CellEditor` |
+| 4f | Dùng chung | `MenuList`, `PickerFrame`, `IconSelect`, `Tooltip`, `InfoTip`, `TypeText`, `TypeName`, `ProxyDot`, `PasswordInput`, `PinInput`; bảng: `SortableTh` (tiêu đề), `useColumnWidths` (kéo cột), `useRowTable`, `row-selection.ts`, `CellEditor` |
 | 4g | Hàm thuần | `*.ts` ở gốc: `accounts-table.ts`, `activity-text.ts`, `muse-format.ts`… |
 | 4h | CSS, chữ | `styles.css` chỉ `@import` các file `styles/<vùng>.css` theo thứ tự; màu ở `styles/tokens.css`; chữ ở `i18n/vi.json`, `en.json` |
 

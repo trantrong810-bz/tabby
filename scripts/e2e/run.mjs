@@ -22,6 +22,7 @@ export const SUITE = [
   'gd2-dot2-pin',
   'gd2-dot1-vault',
   'hop-cookie',
+  'tieu-de-cot',
   'gd1-dot3-isolation',
   'pin-tuy-chon',
   'chuong-thong-bao',

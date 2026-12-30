@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CookieItem } from '../cookie-source'
 import { initI18n } from '../i18n'
 import { EMPTY_SELECTION } from '../row-selection'
@@ -56,6 +56,8 @@ const EXPORTS = [
 ]
 
 describe('CookieTable', () => {
+  beforeEach(() => localStorage.clear())
+
   it('has no action column and no button in its rows', async () => {
     await setup()
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
@@ -130,5 +132,26 @@ describe('CookieTable', () => {
     await user.keyboard('{Delete}{Enter}{F2}')
     await user.pointer({ keys: '[MouseRight]', target: screen.getByText('c_user') })
     expect(menu()).toEqual(['Chép giá trị', ...EXPORTS])
+  })
+
+  it('sorts by flags', async () => {
+    const { user } = await setup()
+    const header = screen.getByRole('columnheader', { name: /Cờ/ })
+    await user.click(header)
+    expect(header.getAttribute('aria-sort')).toBe('ascending')
+    // Theo chữ đang hiện: "Secure" trước "Secure, HttpOnly".
+    expect(names()).toEqual(['xs', 'bad name', 'c_user'])
+    await user.click(header)
+    expect(names()).toEqual(['c_user', 'xs', 'bad name'])
+  })
+
+  it('resizes every column by its edge and remembers it', async () => {
+    await setup()
+    expect(screen.getAllByRole('separator')).toHaveLength(6)
+    const handle = screen.getByRole('separator', { name: 'Đổi độ rộng cột Tên' })
+    fireEvent.pointerDown(handle, { clientX: 0, pointerId: 1 })
+    fireEvent.pointerUp(window, { clientX: 300, pointerId: 1 })
+    expect(rowOf('c_user').querySelector('td')!.style.width).toBe('300px')
+    expect(localStorage.getItem('tabby.cookieColumnWidths.v1')).toBe('{"name":300}')
   })
 })
