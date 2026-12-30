@@ -1,5 +1,11 @@
 # Ghi chú phát hành
 
+## 0.75.0 — 2026-12-30
+
+- Chuột phải vào tài khoản Muse chỉ còn một mục “Đọc lại số liệu Muse”: bấm một lần là đọc lại hạn mức, video và tác vụ của mọi tài khoản đang chọn
+- Khi đọc nhiều tài khoản Muse, kể cả lúc mở app, hạn mức của tất cả hiện ra trước, rồi mới tới video và tác vụ
+- Chú thích trong bảng tài khoản có kiểu mới: hộp nền tối, có mũi nhọn chỉ đúng chỗ được giải thích
+
 ## 0.74.0 — 2026-12-29
 
 - Claude và các AI agent không còn mất kết nối mỗi khi Tabby cập nhật; mở Claude trước hay mở Tabby trước đều được

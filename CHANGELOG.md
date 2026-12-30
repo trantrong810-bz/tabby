@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.75.0 — 2026-12-30
+
+### Developer
+
+- MuseWatcher reads the limits of all accounts before any chat when several accounts are read at once (`phase` on a round); single, periodic and MCP reads still use one visit
+- IPC `muse:read` takes only account ids and always reads both parts; `validateMusePart` removed
+- New `Tooltip` component with an arrow replaces `ColumnTip`, used by `InfoTip`; `MenuEntry.info` adds an (i) to a menu entry
+- New tokens `--tooltip-bg`, `--tooltip-text` in all three themes
+
+### Commits
+
+#### Features
+
+- 2c51430 feat(ui): read all muse numbers with one entry, limits first
+
 ## 0.74.0 — 2026-12-29
 
 ### Developer
