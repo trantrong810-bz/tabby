@@ -60,6 +60,11 @@ interface Round {
   seq: number
   running: boolean
   waiters: Waiter[]
+  /**
+   * Đọc nhiều tài khoản một lúc: hạn mức của tất cả trước, khung chat sau. 'quota': lượt chỉ đọc hạn mức,
+   * lúc bắt đầu thì tách phần chat ra lượt sau. 'chats': chờ tới khi không còn lượt 'quota' nào.
+   */
+  phase: 'quota' | 'chats' | null
 }
 
 interface Track {
@@ -103,10 +108,11 @@ export class MuseWatcher {
     const known = new Set(this.deps.accounts().map((account) => account.id))
     const want = { quota: parts.includes('quota'), chats: parts.includes('chats') }
     if (!want.quota && !want.chats) return
-    for (const id of accountIds) {
-      if (!known.has(id)) continue
+    const ids = accountIds.filter((id) => known.has(id))
+    const quotaFirst = want.quota && want.chats && ids.length > 1
+    for (const id of ids) {
       const before = this.pendingParts(id)
-      this.addRound(id, want, { user: true, full: true })
+      this.addRound(id, want, { user: true, full: true, quotaFirst })
       this.publishIfChanged(id, before)
     }
     this.pump()
@@ -122,6 +128,8 @@ export class MuseWatcher {
 
     const before = this.pendingParts(accountId)
     const round = this.addRound(accountId, want, { user: true, full: true })
+    // Có người đang chờ kết quả của riêng tài khoản này: đọc một lượt, không đợi các tài khoản khác.
+    round.phase = null
     this.publishIfChanged(accountId, before)
     const promise = new Promise<MuseUsage>((resolve, reject) => {
       round.waiters.push({ resolve, reject })
@@ -136,7 +144,11 @@ export class MuseWatcher {
     if (!this.started) {
       this.started = true
       for (const account of accounts) {
-        this.addRound(account.id, { quota: true, chats: true }, { user: false, full: true })
+        this.addRound(
+          account.id,
+          { quota: true, chats: true },
+          { user: false, full: true, quotaFirst: accounts.length > 1 },
+        )
       }
       this.pump()
       return
@@ -177,7 +189,7 @@ export class MuseWatcher {
   private addRound(
     accountId: number,
     parts: { quota: boolean; chats: boolean },
-    options: { user: boolean; full: boolean },
+    options: { user: boolean; full: boolean; quotaFirst?: boolean },
   ): Round {
     const queued = this.rounds.find((round) => round.accountId === accountId && !round.running)
     if (queued !== undefined) {
@@ -185,6 +197,8 @@ export class MuseWatcher {
       queued.chats = queued.chats || parts.chats
       if (queued.chats) queued.full = queued.full || options.full || options.user
       if (options.user) queued.user = true
+      // Đang có người chờ kết quả của lượt này thì giữ nguyên một lượt.
+      if (options.quotaFirst && queued.waiters.length === 0) queued.phase = 'quota'
       return queued
     }
     const round: Round = {
@@ -196,6 +210,7 @@ export class MuseWatcher {
       seq: this.seq++,
       running: false,
       waiters: [],
+      phase: options.quotaFirst ? 'quota' : null,
     }
     this.rounds.push(round)
     return round
@@ -216,13 +231,34 @@ export class MuseWatcher {
       const busy = new Set(running.map((round) => round.accountId))
       let best: Round | undefined
       for (const round of this.rounds) {
-        if (round.running || busy.has(round.accountId)) continue
+        if (round.running || busy.has(round.accountId) || this.held(round)) continue
         if (best === undefined || this.before(round, best, states)) best = round
       }
       if (best === undefined) return
       best.running = true
+      if (best.phase === 'quota' && best.chats) this.splitChats(best)
       void this.run(best)
     }
+  }
+
+  /** Phần chat chờ mọi lượt hạn mức; lượt người dùng bấm thì không chờ các lượt tự động. */
+  private held(round: Round): boolean {
+    return (
+      round.phase === 'chats' &&
+      this.rounds.some((other) => other.phase === 'quota' && (other.user || !round.user))
+    )
+  }
+
+  private splitChats(round: Round): void {
+    round.chats = false
+    this.rounds.push({
+      ...round,
+      quota: false,
+      chats: true,
+      running: false,
+      waiters: [],
+      phase: 'chats',
+    })
   }
 
   private before(a: Round, b: Round, states: Map<number, MuseAccountState>): boolean {

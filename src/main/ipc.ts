@@ -43,7 +43,6 @@ import {
   validateCopyField,
   validatePin,
   validateIdList,
-  validateMusePart,
   validateUsernameAttempt,
   validateAccountLifecyclePatch,
   validateTabLifecycleSettings,
@@ -523,7 +522,7 @@ export function registerIpc(
   handle(IPC.appBehaviorGet, () => background.behavior())
   handle(IPC.appBehaviorSet, (patch) => background.set(validateAppBehaviorPatch(patch)))
   handle(IPC.museList, () => muse.list())
-  handle(IPC.museRead, (ids, part) => muse.request(validateIdList(ids), [validateMusePart(part)]))
+  handle(IPC.museRead, (ids) => muse.request(validateIdList(ids), ['quota', 'chats']))
   handle(IPC.accountsCopyCookies, (id, format) =>
     cookies.copy(validateId(id), validateCookieExportFormat(format)),
   )

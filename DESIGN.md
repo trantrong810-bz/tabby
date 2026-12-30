@@ -29,6 +29,8 @@ colors:
   quota-week: '#27529b'
   quota-week-low: '#e3c000'
   quota-extra: '#6aa3ee'
+  tooltip: '#1f2329'
+  tooltip-text: '#fff'
   light-shell-base: '#f3f5f8'
   light-sidebar-text: '#15181e'
   light-sidebar-text-muted: '#4a5260'
@@ -56,6 +58,8 @@ colors:
   light-quota-week: '#335ca0'
   light-quota-week-low: '#e3c000'
   light-quota-extra: '#6aa3ee'
+  light-tooltip: '#1f2329'
+  light-tooltip-text: '#fff'
   dark-shell-base: '#0c0e12'
   dark-sidebar-text: '#f1f3f6'
   dark-sidebar-text-muted: '#bcc3ce'
@@ -83,6 +87,8 @@ colors:
   dark-quota-week: '#729fe9'
   dark-quota-week-low: '#e3c000'
   dark-quota-extra: '#4a78c0'
+  dark-tooltip: '#e8eaee'
+  dark-tooltip-text: '#16181d'
   running: '#3fb950'
   ai: '#e08a00'
   ai-text: '#1e2126'
@@ -197,6 +203,7 @@ Hai nhóm token, viết CSS chỉ cần biết mình đang ở nhóm nào:
 - **Trạng thái:** `danger` (chữ lỗi), `danger-strong` (nút xóa), `success`, `warning`, mỗi màu có bản `-soft` làm nền thông báo. `running` là chấm "đang chạy".
 - **AI:** `ai` (cam) giống nhau ở mọi theme, dùng cho mọi dấu hiệu AI và không dùng việc khác. `ai-soft`/`ai-ink` là nền và chữ dòng báo, `ai-text` là chữ trên nền cam, `sidebar-ai` là icon trên nền loang, `row-on-ai` là icon trên hàng đang xem.
 - **Số đỏ của chuông:** `noti-badge` (nền), `noti-badge-text` (chữ), giống nhau ở mọi theme; chỉ dùng cho số thông báo mới.
+- **Chú thích nổi:** `tooltip` (nền), `tooltip-text` (chữ): tối trên theme Hiện đại và Sáng, sáng trên theme Tối để không chìm vào menu.
 - **Hạn mức Muse:** `quota-week` là thanh tuần, `quota-week-low` (vàng) là hạn mức tuần còn dưới 20%, `-soft`/`-ink` là nền và chữ "còn …%"; `quota-extra` (xanh dương) là thanh bổ sung. Hết tuần (dù còn bổ sung) và hết cả hai dùng `danger-strong`.
 - **Màu loại tài khoản** do người dùng chọn, chỉ hiện ở ô icon của loại; không dùng làm nền chữ và không nhuộm khung app.
 - Tương phản: chữ thường từ 4,5:1 trên nền của nó ở cả ba theme, test `scripts/checks/theme-contrast.test.ts` tính từ CSS thật. Viền ô nhập dùng `border-strong`; `border`, `border-subtle` chỉ để chia vùng.
@@ -240,7 +247,8 @@ Class dùng chung trong `styles.css` (mục "Thành phần dùng chung"):
 | Bảng                   | `table.table`, cột số `.num`                                                                                                                                                                                                                                      | hover hàng                                                                    |
 | Thông báo              | `.notice` (+ `-success`, `-error`, `-warning`), `role="status"` hoặc `role="alert"`                                                                                                                                                                               |                                                                               |
 | Trống / đang tải       | `<EmptyState>` tạo `.empty-state` (+ `.empty-state-title`, `.empty-state-hint`), `.spinner`                                                                                                                                                                       |                                                                               |
-| Chữ (i) giải thích     | `<InfoTip label text>` (`components/InfoTip.tsx`): câu giải thích hiện khi di chuột, focus hoặc bấm; dùng cạnh tiêu đề cột, nhãn                                                                                                                                  |                                                                               |
+| Chữ (i) giải thích     | `<InfoTip label text>` (`components/InfoTip.tsx`): hiện khi di chuột hoặc focus, bấm thì giữ lại tới khi ấn phím bất kỳ hoặc bấm chỗ khác; cạnh tiêu đề cột, nhãn; trong menu dùng `info` của `MenuEntry`                                                         |                                                                               |
+| Chú thích nổi          | `<Tooltip id text onClose>` (`components/Tooltip.tsx`): hộp nền tối có mũi nhọn trỏ vào phần tử cha, tự lật khi hết chỗ. Không tự vẽ hộp chú thích khác                                                                                                           |                                                                               |
 | Chuông thông báo       | `NotificationPanel`: `.noti-panel` > `.noti-head`, `.noti-tabs`, `.noti-list` > `.noti-row` (+ `.unread`), `.noti-foot`; `AlertGroup`: `.noti-alert` (+ `.noti-alert-warning`); `NotificationIcon`: `.noti-icon` + `.noti-icon-ai`; số đỏ `.activity-badge-alert` | chưa đọc (chữ đậm màu, chấm `.noti-dot` có chữ cho trình đọc màn hình), trống |
 | Phím tắt               | `.kbd`                                                                                                                                                                                                                                                            |                                                                               |
 | Hàng thanh bên         | `.nav-heading`, `.nav-row` (+ `.nav-row-label`, `.nav-row-meta`, `.sleeping`), `.type-mark`, `.status-dot`, `.tab-pin` (icon luôn chạy)                                                                                                                           | hover, `aria-current="true"` (tab đang xem), `aria-selected`                  |

@@ -72,7 +72,7 @@ const api: AppApi = {
     }
   },
   listMuseUsage: () => ipcRenderer.invoke(IPC.museList),
-  readMuseUsage: (ids, part) => ipcRenderer.invoke(IPC.museRead, ids, part),
+  readMuseUsage: (ids) => ipcRenderer.invoke(IPC.museRead, ids),
   onMuseUsage: (listener) => {
     const wrapped = (_event: unknown, usage: MuseUsage): void => listener(usage)
     ipcRenderer.on(IPC_EVENTS.museChanged, wrapped)

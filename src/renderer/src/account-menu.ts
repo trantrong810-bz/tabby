@@ -13,9 +13,8 @@ export interface AccountMenuHandlers {
   onSetAlwaysOn?: (accounts: Account[], alwaysOn: boolean) => void
   /** Cho / không cho AI sử dụng các tài khoản (chỉ bảng). */
   onSetMcp?: (accounts: Account[], enabled: boolean) => void
-  /** Đọc lại hạn mức, hoặc Video và Tác vụ, của các tài khoản Muse trong nhóm đang chọn (chỉ bảng). */
+  /** Đọc lại hạn mức, Video và Tác vụ của các tài khoản Muse trong nhóm đang chọn (chỉ bảng). */
   onReadMuse?: (accounts: Account[]) => void
-  onReadMuseChats?: (accounts: Account[]) => void
   isMuse?: (account: Account) => boolean
   /** Xem lịch sử của một tài khoản (chỉ một tài khoản đang chọn). */
   onHistory?: (account: Account) => void
@@ -76,19 +75,14 @@ export function accountMenuItems(
     onSelect: () => h.onEdit(all),
   }
 
-  const { onReadMuse, onReadMuseChats } = h
+  const { onReadMuse } = h
   const muse = h.isMuse ? all.filter(h.isMuse) : []
   const count = muse.length
   const read: MenuEntry[] = []
-  if (count > 0 && onReadMuseChats)
-    read.push({
-      label:
-        count === 1 ? t('accounts.menu.readChats') : t('accounts.menu.readChatsMany', { count }),
-      onSelect: () => onReadMuseChats(muse),
-    })
   if (count > 0 && onReadMuse)
     read.push({
       label: count === 1 ? t('accounts.menu.readMuse') : t('accounts.menu.readMuseMany', { count }),
+      info: { label: t('accounts.menu.readMuseInfoLabel'), text: t('accounts.menu.readMuseInfo') },
       onSelect: () => onReadMuse(muse),
     })
 

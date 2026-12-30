@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { useFloating, type Point } from '../floating'
 import { ChevronRightIcon } from './icons'
+import { InfoTip } from './InfoTip'
 
 export interface MenuEntry {
   /** Khi hai mục có thể trùng chữ (ví dụ tên loại); mặc định là `label`. */
@@ -26,6 +27,8 @@ export interface MenuEntry {
   shortcut?: string
   /** Mục con, hiện ở bảng con bên cạnh; khi đó `onSelect` không được gọi. */
   children?: MenuEntry[]
+  /** Chữ (i) cuối dòng: rê chuột hoặc bấm thì hiện `text`, không chạy mục đó. */
+  info?: { label: string; text: string }
 }
 
 /** Rê chuột vào mục có bảng con: chờ chừng này rồi mới mở; rê sang mục khác: chờ rồi mới đóng. */
@@ -66,7 +69,8 @@ interface MenuListProps {
 
 /**
  * Menu dùng chung (rà soát giao diện đợt 3): mở là focus mục đầu, ↑/↓/Home/End chọn mục, Enter chọn,
- * Esc hoặc Tab đóng. Mục có `children` mở bảng con bên cạnh (rê chuột, bấm, →; ← hoặc Esc quay lại). Esc không lan ra ngoài (không đóng luôn màn đang mở). Mọi menu mới dùng
+ * Esc hoặc Tab đóng. Mục có `children` mở bảng con bên cạnh (rê chuột, bấm, →; ← hoặc Esc quay lại); mục có
+ * `info` thì → tới chữ (i), ← quay lại. Esc không lan ra ngoài (không đóng luôn màn đang mở). Mọi menu mới dùng
  * component này, không tự viết lại.
  */
 export function MenuList({
@@ -124,9 +128,13 @@ export function MenuList({
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const buttons = [
-      ...(ref.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []),
+      ...(ref.current?.querySelectorAll<HTMLButtonElement>('.menu-item:not(:disabled)') ?? []),
     ].filter((button) => button.closest('.menu-list') === ref.current)
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    // Đang ở chữ (i) thì tính như đang ở mục của nó.
+    const info = document.activeElement?.closest('.info-tip') ?? null
+    const at = buttons.indexOf(
+      (info?.previousElementSibling ?? document.activeElement) as HTMLButtonElement,
+    )
     const move = (i: number): void => {
       event.preventDefault()
       buttons[(i + buttons.length) % buttons.length]?.focus()
@@ -135,7 +143,16 @@ export function MenuList({
     else if (event.key === 'ArrowUp') move(at < 0 ? buttons.length - 1 : at - 1)
     else if (event.key === 'Home') move(0)
     else if (event.key === 'End') move(buttons.length - 1)
+    else if (event.key === 'ArrowLeft' && info) move(at)
     else if (event.key === 'ArrowRight') {
+      const tip = buttons[at]?.parentElement?.querySelector<HTMLButtonElement>(
+        ':scope.menu-row > .info-tip > button',
+      )
+      if (tip) {
+        event.preventDefault()
+        tip.focus()
+        return
+      }
       const parent = items.find((item) => item.children && keyOf(item) === buttons[at]?.dataset.key)
       if (!parent) return
       event.preventDefault()
@@ -160,45 +177,56 @@ export function MenuList({
       {items.map((item) => {
         const key = keyOf(item)
         const expanded = item.children !== undefined && sub?.key === key
+        const button = (
+          <button
+            type="button"
+            role="menuitem"
+            data-key={key}
+            aria-keyshortcuts={item.shortcut}
+            aria-description={item.info?.text}
+            aria-haspopup={item.children ? 'menu' : undefined}
+            aria-expanded={item.children ? expanded : undefined}
+            className={`menu-item${item.danger ? ' menu-item-danger' : ''}`}
+            disabled={item.disabled}
+            onMouseEnter={() => enter(item)}
+            onMouseLeave={() => {
+              // Chỉ rê ngang qua: đừng mở. Bảng con đang mở thì giữ (chuột đang trên đường sang đó).
+              if (!sub) clearTimeout(timer.current)
+            }}
+            onClick={() => {
+              if (item.children) {
+                openSub(key, true)
+                return
+              }
+              onClose()
+              item.onSelect()
+            }}
+          >
+            {item.icon}
+            {item.label}
+            {item.shortcut && (
+              <span className="menu-item-shortcut" aria-hidden="true">
+                {item.shortcut}
+              </span>
+            )}
+            {item.children && (
+              <span className="menu-item-more" aria-hidden="true">
+                <ChevronRightIcon />
+              </span>
+            )}
+          </button>
+        )
         return (
           <Fragment key={key}>
             {item.separator && <div className="menu-separator" role="separator" />}
-            <button
-              type="button"
-              role="menuitem"
-              data-key={key}
-              aria-keyshortcuts={item.shortcut}
-              aria-haspopup={item.children ? 'menu' : undefined}
-              aria-expanded={item.children ? expanded : undefined}
-              className={`menu-item${item.danger ? ' menu-item-danger' : ''}`}
-              disabled={item.disabled}
-              onMouseEnter={() => enter(item)}
-              onMouseLeave={() => {
-                // Chỉ rê ngang qua: đừng mở. Bảng con đang mở thì giữ (chuột đang trên đường sang đó).
-                if (!sub) clearTimeout(timer.current)
-              }}
-              onClick={() => {
-                if (item.children) {
-                  openSub(key, true)
-                  return
-                }
-                onClose()
-                item.onSelect()
-              }}
-            >
-              {item.icon}
-              {item.label}
-              {item.shortcut && (
-                <span className="menu-item-shortcut" aria-hidden="true">
-                  {item.shortcut}
-                </span>
-              )}
-              {item.children && (
-                <span className="menu-item-more" aria-hidden="true">
-                  <ChevronRightIcon />
-                </span>
-              )}
-            </button>
+            {item.info ? (
+              <div className="menu-row" role="none">
+                {button}
+                <InfoTip label={item.info.label} text={item.info.text} tabStop={false} />
+              </div>
+            ) : (
+              button
+            )}
             {expanded && item.children && (
               <Submenu
                 label={item.label}

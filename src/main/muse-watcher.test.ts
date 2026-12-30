@@ -105,11 +105,14 @@ describe('MuseWatcher when the app opens', () => {
     await end(ids[2]!)
     expect(order()).toEqual([ids[4], ids[2], ids[0], ids[1]])
     await endAll()
-    expect(order()).toEqual([ids[4], ids[2], ids[0], ids[1], ids[3]])
-    expect(started.every((s) => parts(s.ask) === 'qc' && s.ask.chats?.full)).toBe(true)
+    // Hạn mức của mọi tài khoản trước, rồi mới tới khung chat, cùng thứ tự.
+    const all = [ids[4], ids[2], ids[0], ids[1], ids[3]]
+    expect(order()).toEqual([...all, ...all])
+    expect(started.map((s) => parts(s.ask)).join('')).toBe('qqqqqccccc')
+    expect(started.slice(5).every((s) => s.ask.chats?.full)).toBe(true)
     // Tài khoản không mở thì không đọc lại nữa.
     state.clear()
-    expect(await tick(AUTO_READ_MS)).toBe(5)
+    expect(await tick(AUTO_READ_MS)).toBe(10)
   })
 
   it('waits until the app is unlocked', async () => {
@@ -189,8 +192,10 @@ describe('MuseWatcher when a part fails', () => {
   it('tries that part again after 2 minutes, three times, even for a closed account', async () => {
     await tick()
     const bad = ids[0]!
-    await end(bad, { bars, chats: null })
-    await endAll()
+    while (running().length > 0) {
+      const next = running()[0]!
+      await end(next.id, next.id === bad && next.ask.chats ? { bars, chats: null } : undefined)
+    }
     started = []
     for (let i = 1; i <= MAX_RETRIES; i++) {
       expect(await tick(RETRY_MS - 1)).toBe(i - 1)
@@ -269,9 +274,8 @@ describe('MuseWatcher when asked', () => {
     watcher.request([ids[4]!], ['chats'])
     await end(ids[0]!)
     expect(order().at(-1)).toBe(ids[4])
-    expect(parts(started.at(-1)!.ask)).toBe('qc')
     await endAll()
-    expect(order()).toEqual([ids[0], ids[1], ids[2], ids[4], ids[3]])
+    expect(order().slice(0, 5)).toEqual([ids[0], ids[1], ids[2], ids[4], ids[3]])
   })
 
   it('reads again after a read that is running, never the same account twice at once', async () => {
@@ -284,6 +288,69 @@ describe('MuseWatcher when asked', () => {
     expect(watcher.usage(ids[0]!).chatsReading).toBe(true)
     await endAll()
     expect(watcher.usage(ids[0]!).chatsReading).toBe(false)
+  })
+
+  it('reads the limits of all picked accounts before any chat', async () => {
+    watcher.request(ids.slice(0, 4), BOTH)
+    expect(started.map((s) => parts(s.ask))).toEqual(['q', 'q', 'q'])
+    expect(watcher.usage(ids[0]!)).toMatchObject({ reading: true, chatsReading: true })
+    await end(ids[0]!)
+    expect(watcher.usage(ids[0]!)).toMatchObject({ reading: false, chatsReading: true })
+    // Một tài khoản hỏng hạn mức không làm kẹt các tài khoản khác.
+    await end(ids[1]!, new Error('boom'))
+    await end(ids[2]!)
+    // Còn hạn mức của tài khoản thứ tư: chưa đọc chat dù có chỗ trống.
+    expect(started.map((s) => parts(s.ask))).toEqual(['q', 'q', 'q', 'q'])
+    await end(ids[3]!)
+    expect(started.slice(4).map((s) => parts(s.ask))).toEqual(['c', 'c', 'c'])
+    await endAll()
+    expect(order()).toEqual([...ids.slice(0, 4), ...ids.slice(0, 4)])
+    expect(watcher.list().every((u) => !u.reading && !u.chatsReading)).toBe(true)
+  })
+
+  it('reads one account in a single visit', async () => {
+    watcher.request([ids[0]!, 999], BOTH)
+    expect(started.map((s) => parts(s.ask))).toEqual(['qc'])
+    await endAll()
+    expect(started).toHaveLength(1)
+  })
+
+  it('does not make picked accounts wait for the limits of the automatic reads', async () => {
+    await tick()
+    watcher.request([ids[3]!, ids[4]!], BOTH)
+    await end(ids[0]!)
+    await end(ids[1]!)
+    await end(ids[3]!)
+    await end(ids[4]!)
+    expect(started.slice(-2).map((s) => [s.id, parts(s.ask)])).toEqual([
+      [ids[3], 'c'],
+      [ids[4], 'c'],
+    ])
+    // Lượt tự động thì vẫn chờ.
+    expect(running().map((s) => s.id)).toContain(ids[2])
+  })
+
+  it('readNow does not wait for the limits of other accounts', async () => {
+    await tick()
+    const p = watcher.readNow(ids[4]!, BOTH)
+    await end(ids[0]!)
+    expect(started.at(-1)!.id).toBe(ids[4])
+    expect(parts(started.at(-1)!.ask)).toBe('qc')
+    await end(ids[4]!)
+    await expect(p).resolves.toMatchObject({ reading: false, chatsReading: false })
+  })
+
+  it('readNow during the limits of its own account waits for the chats too', async () => {
+    watcher.request(ids.slice(0, 2), BOTH)
+    let done = false
+    const p = watcher.readNow(ids[0]!, ['chats']).then(() => (done = true))
+    await end(ids[0]!)
+    expect(done).toBe(false)
+    expect(parts(started.at(-1)!.ask)).toBe('c')
+    await end(ids[0]!)
+    await p
+    await endAll()
+    expect(started).toHaveLength(4)
   })
 
   it('ignores ids that are not Muse accounts, and nothing to read', async () => {

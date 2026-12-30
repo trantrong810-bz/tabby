@@ -44,6 +44,19 @@ describe('InfoTip', () => {
     expect(onOuterKey).toHaveBeenCalledTimes(1)
   })
 
+  it('stays after a click until any key or a click elsewhere', async () => {
+    const { user, button, onOuterKey } = setup()
+    await user.click(button)
+    await user.unhover(button)
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    fireEvent.keyDown(button, { key: 'a' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(onOuterKey).toHaveBeenCalledTimes(1)
+    await user.click(button)
+    fireEvent.mouseDown(document.body)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
   it('does not pass clicks to the column header (which would sort)', async () => {
     const { user, button, onOuterClick } = setup()
     await user.click(button)

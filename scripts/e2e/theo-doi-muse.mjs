@@ -317,43 +317,47 @@ const settled = async () => {
 }
 const row = (name) => page.locator('.accounts-table tbody tr', { hasText: name })
 const MORE = /Hiện thêm lựa chọn|Show more options/
-/** Chọn các hàng rồi bấm "Đọc lại …" trong menu chuột phải. */
-const readAgain = async (what, first, last) => {
+const READ = /^Đọc lại số liệu Muse/
+/** Chọn các hàng rồi bấm "Đọc lại số liệu Muse" trong menu chuột phải. */
+const readAgain = async (first, last) => {
   await row(first).locator('td.col-id').click()
   if (last)
     await row(last)
       .locator('td.col-id')
       .click({ modifiers: ['Shift'] })
   await row(first).locator('td.col-id').click({ button: 'right' })
-  await page.getByRole('menuitem', { name: what }).click()
+  await page.getByRole('menuitem', { name: READ }).click()
 }
-const QUOTA = /^Đọc lại hạn mức/
-const CHATS = /^Đọc lại “Video hôm nay” và “Tác vụ”/
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const counts = (x) => [x.videosToday, x.requestsToday, x.requestsWithVideo]
 const lengths = (x) => [x.videoSecondsToday, x.videosWithoutLength]
 
 await shot('chua-doc')
-await readAgain(QUOTA, 'Video 1', 'Trang lạ')
+// Ghi lại từng lần số liệu đổi để biết phần nào đọc xong trước.
+await page.evaluate(() => {
+  window.museLog = []
+  window.api.onMuseUsage((x) => window.museLog.push([x.accountId, x.reading, x.chatsReading]))
+})
+await readAgain('Video 1', 'Trang lạ')
+await page.waitForTimeout(300)
+await shot('dang-doc')
 let u = await settled()
+const log = await page.evaluate(() => window.museLog)
+const chatsDone = log.findIndex(([, , chats]) => !chats)
+const quotaDone = log.findLastIndex(([, quota, chats]) => !quota && chats)
+check(
+  chatsDone > quotaDone && log.filter(([, quota, chats]) => !quota && chats).length === 5,
+  'đọc hạn mức của cả 5 tài khoản rồi mới tới khung chat',
+  JSON.stringify(log),
+)
 check(
   u[v1.id].quota?.weekUsed === 100 && u[v1.id].quota.extraLeft === 570200000,
   'đọc hạn mức',
   JSON.stringify(u[v1.id]),
 )
 check(/-12-31$/.test(u[v1.id].quota?.weekResetsOn ?? ''), 'ngày đặt lại')
-check(
-  Object.values(u).every((x) => x.chatsReadAt === null && x.chatsError === null),
-  '"Đọc lại hạn mức" không đọc khung chat',
-)
 check(u[odd.id].error === 'unreadable' && u[odd.id].quota === null, 'trang lạ: không đoán')
 
-const readAt = u[v1.id].readAt
-await readAgain(CHATS, 'Video 1', 'Trang lạ')
-await page.waitForTimeout(300)
-await shot('dang-doc')
-u = await settled()
-check(u[v1.id].readAt === readAt, 'đọc "Video" và "Tác vụ" không đọc hạn mức')
 // Main: 1 + 2 + 1 + 1 (Muse tự gửi) video, 4 yêu cầu, 3 có video; chat phụ: 1 video, 1 yêu cầu.
 check(
   same(counts(u[v1.id]), [6, 5, 4]),
@@ -385,7 +389,7 @@ check(hidden === 0, 'trang ẩn đã đóng', String(hidden))
 states[v1.uid].chats[0].items.push(...made('m6', 'a6.mp4'))
 await setMuse(v1.uid, { chats: states[v1.uid].chats })
 await setMuse(v2.uid, { out: true })
-await readAgain(CHATS, 'Video 1', 'Video 2')
+await readAgain('Video 1', 'Video 2')
 u = await settled()
 check(same(counts(u[v1.id]), [7, 6, 5]), 'đếm thêm tin mới', JSON.stringify(u[v1.id]))
 check(same(lengths(u[v1.id]), [42, 0]), 'tổng độ dài 7 video', JSON.stringify(u[v1.id]))
@@ -499,26 +503,49 @@ await shot('hop-cookie')
 await page.keyboard.press('Escape')
 await row('Video 1').locator('td.col-id').click({ button: 'right' })
 await page.waitForTimeout(200)
-const texts = (scope) => scope.locator(':scope > button').allInnerTexts()
+const texts = (scope) =>
+  scope.locator(':scope > button, :scope > .menu-row > .menu-item').allInnerTexts()
 const menu = page.locator('.menu-list:not(.submenu)')
 const sub = page.locator('.submenu')
 check(
   same(
     (await texts(menu)).map((x) => x.trim()),
-    [
-      'Bật',
-      'Đi tới',
-      'Sửa',
-      'Đọc lại “Video hôm nay” và “Tác vụ”',
-      'Đọc lại hạn mức',
-      'Hiện thêm lựa chọn',
-      'Xóa',
-    ],
+    ['Bật', 'Đi tới', 'Sửa', 'Đọc lại số liệu Muse', 'Hiện thêm lựa chọn', 'Xóa'],
   ),
   'menu ngắn, đúng thứ tự',
   (await texts(menu)).join(),
 )
 await shot('chuot-phai')
+/** Chữ (i): rê chuột hoặc bấm thì hiện chú thích có mũi nhọn trỏ vào (i), không đọc, menu vẫn mở. */
+const info = menu.locator('.info-tip-button')
+const pointed = async (what, target = info) => {
+  const [t, a, i] = await Promise.all([
+    tip.boundingBox(),
+    tip.locator('.tooltip-arrow').boundingBox(),
+    target.boundingBox(),
+  ])
+  const win = await page.evaluate(() => window.innerWidth)
+  const middle = Math.abs(a.x + a.width / 2 - (i.x + i.width / 2)) < 1.5
+  const apart = t.y + t.height <= i.y || t.y >= i.y + i.height
+  check(
+    middle && apart && t.x >= 0 && t.x + t.width <= win,
+    `mũi nhọn trỏ đúng chỗ, chú thích không đè (${what})`,
+    JSON.stringify({ t, a, i }),
+  )
+}
+await info.hover()
+check((await tip.innerText()) === 'Đọc hạn mức, video, tác vụ', 'rê vào (i) hiện chú thích')
+await pointed('rê chuột')
+await shot('chu-i')
+await info.click()
+await page.mouse.move(5, 700)
+check(await tip.isVisible(), 'bấm (i) thì chú thích ở lại')
+check(
+  (await usage()).every((x) => !x.reading && !x.chatsReading),
+  'bấm (i) không đọc',
+)
+await page.keyboard.press('Escape')
+check((await tip.count()) === 0 && (await menu.isVisible()), 'Esc chỉ tắt chú thích')
 /** Bảng con nằm trọn trong cửa sổ, không đè chữ của menu lớn (chỉ chồng mép vài px như Windows). */
 const beside = async (what) => {
   const [a, b] = [await menu.boundingBox(), await sub.boundingBox()]
@@ -555,6 +582,14 @@ await page.getByRole('menuitem', { name: MORE }).click()
 await sub.waitFor()
 await shot('chuot-phai-nhieu')
 await page.keyboard.press('Escape')
+await info.hover()
+await shot('chu-i-nhieu')
+for (const theme of ['light', 'dark', 'modern']) {
+  await page.evaluate((x) => window.api.setTheme(x), theme)
+  await page.waitForTimeout(250)
+  await shot(`chu-i-${theme}`)
+}
+await page.keyboard.press('Escape')
 await page.keyboard.press('Escape')
 await page.keyboard.press('Escape')
 if (!(await page.locator('.accounts-table').isVisible())) await openAccounts()
@@ -563,6 +598,9 @@ await shot('sau-900')
 // Bấm chuột phải sát mép phải: bảng con mở sang trái.
 const table = await page.locator('.accounts-table-scroll').boundingBox()
 await page.mouse.click(table.x + table.width - 30, table.y + 120, { button: 'right' })
+await info.hover()
+await pointed('sát mép phải')
+await shot('chu-i-900')
 await page.getByRole('menuitem', { name: MORE }).hover()
 await sub.waitFor()
 await beside('sát mép phải')
@@ -581,6 +619,17 @@ await page.getByRole('menuitem', { name: MORE }).hover()
 await sub.waitFor()
 await beside('en')
 await shot('chuot-phai-en')
+await info.hover()
+await pointed('en')
+await shot('chu-i-en')
+await page.keyboard.press('Escape')
+await page.keyboard.press('Escape')
+await page.keyboard.press('Escape')
+const mcpInfo = page.locator('.accounts-table th .info-tip-button')
+await mcpInfo.scrollIntoViewIfNeeded()
+await mcpInfo.hover()
+await pointed('cột MCP', mcpInfo)
+await shot('chu-i-cot-mcp')
 await app.close()
 
 // Mở lại app: tự đọc mọi tài khoản Muse, không cần bấm; số cũ vẫn còn trong lúc chờ.

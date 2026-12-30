@@ -26,7 +26,6 @@ describe('accountMenuItems (menu chuột phải ở bảng)', () => {
       ...handlers,
       onSetMcp: vi.fn(),
       onReadMuse: vi.fn(),
-      onReadMuseChats: vi.fn(),
       isMuse: () => true,
       onOpenProxy: vi.fn(),
       onHistory: vi.fn(),
@@ -36,8 +35,7 @@ describe('accountMenuItems (menu chuột phải ở bảng)', () => {
       'accounts.turnOn',
       'accounts.goTo',
       '| common.edit',
-      '| accounts.menu.readChats',
-      'accounts.menu.readMuse',
+      '| accounts.menu.readMuse',
       '| accounts.menu.more',
       '| common.delete',
     ])
@@ -139,21 +137,23 @@ describe('accountMenuItems (menu chuột phải ở bảng)', () => {
     expect(onOpenProxy).toHaveBeenCalledWith(4)
   })
 
-  it('reads the limit or the chats again, for the Muse accounts only', () => {
-    const read = { onReadMuse: vi.fn(), onReadMuseChats: vi.fn() }
+  it('reads all Muse numbers again with one entry that explains itself, for the Muse accounts only', () => {
+    const read = { onReadMuse: vi.fn() }
     const muse = { ...handlers, ...read, isMuse: (a: Account) => a.id !== 7 }
     const eight = { ...account, id: 8 }
     const nine = { ...account, id: 9 }
     const one = accountMenuItems(t, [account, eight], () => false, muse)
-    one.find((i) => i.label === 'accounts.menu.readMuse')?.onSelect()
+    const entry = one.find((i) => i.label === 'accounts.menu.readMuse')
+    expect(entry?.info).toEqual({
+      label: 'accounts.menu.readMuseInfoLabel',
+      text: 'accounts.menu.readMuseInfo',
+    })
+    entry?.onSelect()
     expect(read.onReadMuse).toHaveBeenCalledWith([eight])
-    expect(read.onReadMuseChats).not.toHaveBeenCalled()
-    one.find((i) => i.label === 'accounts.menu.readChats')?.onSelect()
-    expect(read.onReadMuseChats).toHaveBeenCalledWith([eight])
     const many = accountMenuItems(t, [account, eight, nine], () => false, muse)
-    many.find((i) => i.label === 'accounts.menu.readChatsMany')?.onSelect()
-    expect(read.onReadMuseChats).toHaveBeenLastCalledWith([eight, nine])
-    expect(many.some((i) => i.label === 'accounts.menu.readMuseMany')).toBe(true)
+    many.find((i) => i.label === 'accounts.menu.readMuseMany')?.onSelect()
+    expect(read.onReadMuse).toHaveBeenLastCalledWith([eight, nine])
+    expect(many.filter((i) => /read/.test(i.label))).toHaveLength(1)
     const none = accountMenuItems(t, [account], () => false, muse)
     expect(none.some((i) => /read/.test(i.label))).toBe(false)
   })

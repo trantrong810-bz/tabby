@@ -630,12 +630,12 @@
       "export_one": "Export 1 account to CSV",
       "export_other": "Export {{count}} accounts to CSV",
       "delete": "Delete {{count}} accounts",
-      "readMuse": "Read the limit again",
-      "readMuseMany": "Read the limit again ({{count}})",
+      "readMuse": "Read Muse numbers again",
+      "readMuseMany": "Read Muse numbers again ({{count}})",
+      "readMuseInfo": "Reads usage limit, videos, tasks",
+      "readMuseInfoLabel": "What reading Muse numbers covers",
       "history": "View history",
-      "more": "Show more options",
-      "readChats": "Read “Videos” and “Tasks” again",
-      "readChatsMany": "Read “Videos” and “Tasks” again ({{count}})"
+      "more": "Show more options"
     },
     "saveCellFailed": "Could not save. Try again.",
     "rowCount_one": "1 account",

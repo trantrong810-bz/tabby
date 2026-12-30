@@ -53,7 +53,8 @@ Tabby đọc ở trang ẩn dùng đúng phiên và proxy của tài khoản, t�
 
 - **Mở app**: đọc mọi tài khoản Muse, tài khoản đang xem trước, rồi đang chạy, rồi phần còn lại.
 - **Đang xem hoặc đang chạy**: đọc lại Video hôm nay, Tác vụ mỗi 5 phút, hạn mức mỗi 30 phút.
-- **Bấm tay**: chuột phải › **Đọc lại “Video hôm nay” và “Tác vụ”**, hoặc **Đọc lại hạn mức**.
+- **Bấm tay**: chuột phải › **Đọc lại số liệu Muse**, đọc cả ba cột cho mọi tài khoản Muse đang chọn.
+- **Đọc nhiều tài khoản một lúc** (bấm tay hoặc mở app): hạn mức của tất cả trước, xong mới tới Video hôm nay và Tác vụ.
 
 Danh sách chat của Muse không ghi giờ, nên Tabby mở từng chat phụ từ trên xuống và dừng khi gặp vài chat liền nhau không có gì mới; chat nằm sâu bên dưới có thể bị sót. Đọc được Main chat mà hỏng ở chat phụ thì cột vẫn hiện số và ghi "Chưa đủ chat phụ". Lần đọc hỏng thì thử lại sau 2 phút, tối đa 3 lần, giữ số cũ và ghi rõ.
 

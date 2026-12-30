@@ -30,7 +30,6 @@ import type {
   McpAuditEntry,
   McpStatus,
   MetricsSample,
-  MusePart,
   MuseUsage,
   NewAccount,
   NewAccountType,
@@ -420,8 +419,8 @@ export type AccApi = {
   getAppBehavior: () => Promise<AppBehavior>
   setAppBehavior: (patch: AppBehaviorPatch) => Promise<AppBehavior>
   listMuseUsage: () => Promise<MuseUsage[]>
-  /** Đọc lại hạn mức, hoặc các khung chat (chạy nền); kết quả tới qua `onMuseUsage`. */
-  readMuseUsage: (accountIds: number[], part: MusePart) => Promise<void>
+  /** Đọc lại hạn mức rồi các khung chat (chạy nền); kết quả tới qua `onMuseUsage`. */
+  readMuseUsage: (accountIds: number[]) => Promise<void>
   /** Trả hàm hủy đăng ký. */
   onMuseUsage: (listener: (usage: MuseUsage) => void) => () => void
   /** Chép cookie của tài khoản vào clipboard theo dạng chọn; trả số cookie đã chép. */
