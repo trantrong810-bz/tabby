@@ -1,9 +1,5 @@
 # Ghi chú phát hành
 
-## 0.75.13 — 2026-12-30
-
-- Sửa lỗi đang ở màn Quản lý tài khoản hoặc Quản lý proxy mà mở mục khác thì bảng vẫn chọn mục cũ
-
 ## 0.75.12 — 2026-12-30
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
