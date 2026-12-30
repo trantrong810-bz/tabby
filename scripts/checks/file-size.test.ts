@@ -21,7 +21,6 @@ const BASELINE: Record<string, number> = {
   'src/renderer/src/components/AccountsScreen.tsx': 1028,
   'src/renderer/src/components/ProxiesScreen.tsx': 713,
   'src/renderer/src/components/Sidebar.tsx': 933,
-  'src/renderer/src/styles.css': 6358,
   'src/shared/ipc-contract.ts': 827,
   'src/shared/types.ts': 783,
   'src/shared/validation.ts': 708,

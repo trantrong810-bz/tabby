@@ -4,7 +4,7 @@
 export const THEME_CHOICES = ['modern', 'light', 'dark', 'system'] as const
 export type ThemeChoice = (typeof THEME_CHOICES)[number]
 
-/** Theme đang hiện, cũng là giá trị `data-theme` trong styles.css. */
+/** Theme đang hiện, cũng là giá trị `data-theme` trong styles/tokens.css. */
 export type Theme = 'modern' | 'light' | 'dark'
 
 export interface ThemeState {
@@ -37,7 +37,7 @@ export const WINDOW_COLORS: Record<Theme, { background: string; symbol: string }
   dark: { background: '#0c0e12', symbol: '#f1f3f6' },
 }
 
-/** Bo góc của trang web trong khung app (trùng `--page-radius` trong styles.css). */
+/** Bo góc của trang web trong khung app (trùng `--page-radius` trong styles/tokens.css). */
 export const PAGE_RADIUS = 14
 /** Cao của vùng nút cửa sổ, bằng dải tab trang. */
 export const TITLE_BAR_HEIGHT = 38

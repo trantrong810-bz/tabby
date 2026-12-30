@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readStyles } from './read-styles'
 
 // Chặn các mẫu giao diện cũ đã gây lỗi (rà soát giao diện đợt 3: "làm sao để không lặp lỗi").
 // Thêm quy tắc mới ở đây mỗi khi một lỗi giao diện được sửa, để lỗi đó không quay lại.
 
 const root = join(import.meta.dirname, '../../src/renderer/src')
-const css = readFileSync(join(root, 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const css = readStyles().replace(/\/\*[\s\S]*?\*\//g, '')
 const components = readdirSync(join(root, 'components'))
   .filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'))
   .map((f) => ({ file: f, src: readFileSync(join(root, 'components', f), 'utf8') }))

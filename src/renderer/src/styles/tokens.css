@@ -1,0 +1,344 @@
+:root {
+  font-family: var(--font-family);
+
+  /* Token chung cho mọi theme: xem DESIGN.md và .claude/skills/tabby-ui/SKILL.md. Màu của từng theme ở
+     ba khối [data-theme] ngay dưới. Mã màu chỉ được viết trong các khối này; mọi chỗ khác dùng
+     var(--...) (test scripts/checks/styles.test.ts kiểm). */
+
+  /* Ô màu của loại tài khoản: TypeIcon ghi đè 4 biến này từ màu người dùng chọn. */
+  --tile-light-bg: var(--color-surface-muted);
+  --tile-light-fg: var(--color-text-muted);
+  --tile-dark-bg: var(--color-surface-muted);
+  --tile-dark-fg: var(--color-text-muted);
+
+  --color-running: #3fb950;
+  --palette-on-text: #fff;
+
+  /* AI đang dùng tab (trùng AI_COLOR ở src/shared/ai-colors.ts), giống nhau ở mọi theme */
+  --color-ai: #e08a00;
+  --color-ai-text: #1e2126;
+  --color-ai-hover: rgb(0 0 0 / 12%);
+
+  /* Số trên chuông thông báo, giống nhau ở mọi theme */
+  --noti-badge: #d3222a;
+  --noti-badge-text: #fff;
+  --shadow-ai-overlay: 0 1px 5px rgb(0 0 0 / 28%);
+
+  /* Lớp tối trên nền mờ của màn khóa: đậm hơn lớp phủ hộp thoại (chủ dự án, 2026-12-21). */
+  --color-overlay-lock: rgb(10 12 15 / 60%);
+
+  /* Chữ */
+  --font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', Consolas, monospace;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-md: 13px;
+  --font-size-lg: 15px;
+  --font-size-xl: 18px;
+  --font-size-2xl: 22px;
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height: 1.4;
+  --line-height-tight: 1.2;
+  --letter-spacing-caps: 0.06em;
+
+  /* Khoảng cách, kích thước, bo góc */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --control-height-sm: 28px;
+  --control-height-md: 32px;
+  --row-height: 30px;
+  /* Hàng thanh bên, gồm khe 2px (trùng ROW_HEIGHT ở Sidebar.tsx) */
+  --sidebar-row-height: 38px;
+  /* Hàng bảng quản lý (trùng TABLE_ROW_HEIGHT ở useRowTable.ts) */
+  --table-row-height: 40px;
+  /* Vùng nút cửa sổ và góc trang web (trùng TITLE_BAR_HEIGHT, PAGE_RADIUS ở src/shared/theme.ts) */
+  --title-bar-height: 38px;
+  --page-radius: 14px;
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 18px;
+  --radius-full: 999px;
+  --border-width: 1px;
+
+  /* Focus và chuyển động */
+  --duration-fast: 120ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Hiện đại (mặc định): khung xanh navy, nội dung sáng */
+:root,
+[data-theme='modern'] {
+  color-scheme: light;
+
+  /* Khung app (nền loang) và những gì nằm trên đó: thanh bên, dải tab, thanh địa chỉ, màn chào */
+  --shell:
+    radial-gradient(60% 70% at 0% 0%, #264b89, transparent 70%),
+    radial-gradient(55% 60% at 100% 0%, #2a396b, transparent 70%),
+    radial-gradient(70% 70% at 10% 100%, #013053, transparent 70%), #132645;
+  --sidebar-bg: #17305c;
+  --sidebar-raised: rgb(255 255 255 / 18%);
+  --sidebar-hover: rgb(255 255 255 / 12%);
+  --sidebar-input: rgb(0 0 0 / 20%);
+  --sidebar-border: transparent;
+  --sidebar-text: #fff;
+  --sidebar-text-secondary: #fff;
+  --sidebar-text-muted: rgb(255 255 255 / 86%);
+  --sidebar-text-disabled: rgb(255 255 255 / 50%);
+  --sidebar-danger: #ffd0ca;
+  --sidebar-selected: #fff;
+  --sidebar-focus: #fff;
+  --sidebar-ai: #ffd699;
+  --sidebar-fill: #fff;
+  --sidebar-fill-hover: #e7effc;
+  --sidebar-fill-text: #193b73;
+  --row-on: #fff;
+  --row-on-text: #193b73;
+  --row-on-ai: #8a5000;
+  --row-on-shadow: 0 4px 10px -2px rgb(0 0 0 / 36%);
+  --field-bg: rgb(0 0 0 / 16%);
+  --field-line: rgb(255 255 255 / 16%);
+  --tab-bg: rgb(255 255 255 / 22%);
+  --tab-shadow: none;
+  --art-1: #4d71ae;
+  --art-2: #6186c5;
+  --art-3: #7f9fd6;
+
+  /* Thẻ nội dung: trang, bảng, hộp thoại, menu. Code dùng tên --color-..., gán ở khối ngay dưới. */
+  --card-bg: #f7f8fb;
+  --card-surface: #fff;
+  --card-popup: #fff;
+  --card-surface-muted: #f3f5f9;
+  --card-surface-hover: #edf0f6;
+  --card-surface-pressed: #e0e4ee;
+  --card-selected: #d9e9ff;
+  --card-text: #14182a;
+  --card-text-muted: #535b73;
+  --card-text-disabled: #8a91a6;
+  --card-border: #d8dcea;
+  --card-border-subtle: #ebeef5;
+  --card-border-strong: #8089a0;
+  --card-danger: #b3261e;
+  --card-accent: #27529b;
+  --tooltip-bg: #1f2329;
+  --tooltip-text: #fff;
+  --card-focus: #27529b;
+  --card-accent-fill: #2c5ba9;
+  --card-accent-fill-hover: #214d95;
+  --card-accent-text: #fff;
+  --card-shadow: 0 20px 60px rgb(0 0 0 / 34%);
+  --palette-on: #2c5ba9;
+  --color-accent-fill-pressed: #1b407d;
+  --color-accent-soft: #d9e9ff;
+  --color-accent-disabled: #a9bddd;
+
+  /* Trạng thái */
+  --color-danger-strong: #c62828;
+  --color-danger-hover: #a91f1f;
+  --color-danger-soft: #fdecea;
+  --color-success: #187a35;
+  --color-success-soft: #e6f4ea;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fff4d6;
+  --color-info-soft: #d9e9ff;
+  --color-ai-soft: #fff3dc;
+  --color-ai-ink: #7a4a00;
+
+  /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
+  --color-quota-week: #27529b;
+  --color-quota-week-low: #e3c000;
+  --color-quota-week-low-soft: #fff6bf;
+  --color-quota-week-low-ink: #6b5a00;
+  --color-quota-extra: #6aa3ee;
+
+  /* Lớp phủ và bóng */
+  --color-overlay: rgb(10 12 30 / 38%);
+  --shadow-menu: 0 0 0 1px rgb(20 26 60 / 6%), 0 16px 44px rgb(20 26 60 / 26%);
+  --shadow-dialog: 0 40px 110px rgb(0 0 0 / 45%);
+}
+
+/* Sáng */
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Khung app (nền loang) và những gì nằm trên đó: thanh bên, dải tab, thanh địa chỉ, màn chào */
+  --shell:
+    radial-gradient(60% 70% at 0% 0%, #cddffc, transparent 70%),
+    radial-gradient(55% 60% at 100% 0%, #e4ebff, transparent 70%),
+    radial-gradient(70% 70% at 10% 100%, #d8eafd, transparent 70%), #f3f5f8;
+  --sidebar-bg: #fff;
+  --sidebar-raised: rgb(20 26 40 / 10%);
+  --sidebar-hover: rgb(255 255 255 / 55%);
+  --sidebar-input: rgb(255 255 255 / 72%);
+  --sidebar-border: transparent;
+  --sidebar-text: #15181e;
+  --sidebar-text-secondary: #2c323d;
+  --sidebar-text-muted: #4a5260;
+  --sidebar-text-disabled: #7d8694;
+  --sidebar-danger: #b3261e;
+  --sidebar-selected: #3a5f9e;
+  --sidebar-focus: #3a5f9e;
+  --sidebar-ai: #8a5000;
+  --sidebar-fill: #15181e;
+  --sidebar-fill-hover: #2b303a;
+  --sidebar-fill-text: #fff;
+  --row-on: #335ca0;
+  --row-on-text: #fff;
+  --row-on-ai: #ffd699;
+  --row-on-shadow: 0 4px 10px -2px #5880c3;
+  --field-bg: rgb(255 255 255 / 78%);
+  --field-line: rgb(20 26 40 / 9%);
+  --tab-bg: #fff;
+  --tab-shadow: 0 1px 3px rgb(20 26 40 / 12%);
+  --art-1: #395d98;
+  --art-2: #4d71ae;
+  --art-3: #6186c5;
+
+  /* Thẻ nội dung: trang, bảng, hộp thoại, menu. Code dùng tên --color-..., gán ở khối ngay dưới. */
+  --card-bg: #f7f8fa;
+  --card-surface: #fff;
+  --card-popup: #fff;
+  --card-surface-muted: #f4f5f8;
+  --card-surface-hover: #eef0f4;
+  --card-surface-pressed: #e2e5eb;
+  --card-selected: #dfecff;
+  --card-text: #15181e;
+  --card-text-muted: #545c69;
+  --card-text-disabled: #8c959f;
+  --card-border: #d8dce3;
+  --card-border-subtle: #ebedf1;
+  --card-border-strong: #858e9b;
+  --card-danger: #b3261e;
+  --card-accent: #15181e;
+  --tooltip-bg: #1f2329;
+  --tooltip-text: #fff;
+  --card-focus: #3a5f9e;
+  --card-accent-fill: #15181e;
+  --card-accent-fill-hover: #2b303a;
+  --card-accent-text: #fff;
+  --card-shadow: 0 0 0 1px rgb(20 26 40 / 6%), 0 12px 36px #97afd7;
+  --palette-on: #335ca0;
+  --color-accent-fill-pressed: #000;
+  --color-accent-soft: #e8ebf0;
+  --color-accent-disabled: #b4bac4;
+
+  /* Trạng thái */
+  --color-danger-strong: #c62828;
+  --color-danger-hover: #a91f1f;
+  --color-danger-soft: #fdecea;
+  --color-success: #187a35;
+  --color-success-soft: #e6f4ea;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fff4d6;
+  --color-info-soft: #e8ebf0;
+  --color-ai-soft: #fff3dc;
+  --color-ai-ink: #7a4a00;
+
+  /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
+  --color-quota-week: #335ca0;
+  --color-quota-week-low: #e3c000;
+  --color-quota-week-low-soft: #fff6bf;
+  --color-quota-week-low-ink: #6b5a00;
+  --color-quota-extra: #6aa3ee;
+
+  /* Lớp phủ và bóng */
+  --color-overlay: rgb(20 26 40 / 34%);
+  --shadow-menu: 0 0 0 1px rgb(20 26 40 / 6%), 0 14px 36px rgb(20 26 40 / 18%);
+  --shadow-dialog: 0 32px 90px rgb(20 26 40 / 34%);
+}
+
+/* Tối */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Khung app (nền loang) và những gì nằm trên đó: thanh bên, dải tab, thanh địa chỉ, màn chào */
+  --shell:
+    radial-gradient(60% 70% at 0% 0%, #203c6b, transparent 70%),
+    radial-gradient(55% 60% at 100% 0%, #1f2648, transparent 70%),
+    radial-gradient(70% 70% at 10% 100%, #06233b, transparent 70%), #0c0e12;
+  --sidebar-bg: #1d2129;
+  --sidebar-raised: rgb(255 255 255 / 14%);
+  --sidebar-hover: rgb(255 255 255 / 8%);
+  --sidebar-input: rgb(8 10 14 / 42%);
+  --sidebar-border: transparent;
+  --sidebar-text: #f1f3f6;
+  --sidebar-text-secondary: #d5d9e0;
+  --sidebar-text-muted: #bcc3ce;
+  --sidebar-text-disabled: #7b8494;
+  --sidebar-danger: #ffada5;
+  --sidebar-selected: #729fe9;
+  --sidebar-focus: #9abffc;
+  --sidebar-ai: #ffb84d;
+  --sidebar-fill: #eceef2;
+  --sidebar-fill-hover: #fff;
+  --sidebar-fill-text: #12151a;
+  --row-on: #3862a7;
+  --row-on-text: #fff;
+  --row-on-ai: #ffdfa8;
+  --row-on-shadow: 0 0 0 1px rgb(255 255 255 / 14%), 0 4px 12px -2px #2e5493;
+  --field-bg: rgb(255 255 255 / 7%);
+  --field-line: rgb(255 255 255 / 9%);
+  --tab-bg: rgb(255 255 255 / 12%);
+  --tab-shadow: none;
+  --art-1: #395d98;
+  --art-2: #4d71ae;
+  --art-3: #6186c5;
+
+  /* Thẻ nội dung: trang, bảng, hộp thoại, menu. Code dùng tên --color-..., gán ở khối ngay dưới. */
+  --card-bg: #14171c;
+  --card-surface: #16191f;
+  --card-popup: #1d2129;
+  --card-surface-muted: #1f232b;
+  --card-surface-hover: #242933;
+  --card-surface-pressed: #2e3440;
+  --card-selected: #24334b;
+  --card-text: #eceef2;
+  --card-text-muted: #a5adba;
+  --card-text-disabled: #6c7482;
+  --card-border: #363c48;
+  --card-border-subtle: #252a33;
+  --card-border-strong: #737c8c;
+  --card-danger: #ff9a90;
+  --card-accent: #eceef2;
+  --tooltip-bg: #e8eaee;
+  --tooltip-text: #16181d;
+  --card-focus: #9abffc;
+  --card-accent-fill: #eceef2;
+  --card-accent-fill-hover: #fff;
+  --card-accent-text: #12151a;
+  --card-shadow: 0 0 0 1px rgb(255 255 255 / 9%), 0 16px 60px #142c55;
+  --palette-on: #3862a7;
+  --color-accent-fill-pressed: #cfd3db;
+  --color-accent-soft: #2a303b;
+  --color-accent-disabled: #4a5160;
+
+  /* Trạng thái */
+  --color-danger-strong: #ff8a80;
+  --color-danger-hover: #ff9f96;
+  --color-danger-soft: #3c2523;
+  --color-success: #6bcf83;
+  --color-success-soft: #1e3626;
+  --color-warning: #e6b45c;
+  --color-warning-soft: #392e1a;
+  --color-info-soft: #242933;
+  --color-ai-soft: #3b2d14;
+  --color-ai-ink: #ffc879;
+
+  /* Hạn mức Muse: hết tuần mà còn bổ sung là vàng (cam đã là màu riêng của AI), bổ sung xanh dương. */
+  --color-quota-week: #729fe9;
+  --color-quota-week-low: #e3c000;
+  --color-quota-week-low-soft: #3a3408;
+  --color-quota-week-low-ink: #f3dc5e;
+  --color-quota-extra: #4a78c0;
+
+  /* Lớp phủ và bóng */
+  --color-overlay: rgb(4 6 10 / 58%);
+  --shadow-menu: 0 0 0 1px rgb(255 255 255 / 9%), 0 16px 40px rgb(0 0 0 / 60%);
+  --shadow-dialog: 0 0 0 1px rgb(255 255 255 / 10%), 0 32px 90px rgb(0 0 0 / 70%);
+}

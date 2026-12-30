@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readStyles, styleFilesOnDisk, styleImports } from './read-styles'
 
-const css = readFileSync(join(import.meta.dirname, '../../src/renderer/src/styles.css'), 'utf8')
+const css = readStyles()
 
 // DESIGN.md: mã màu chỉ được khai báo ở khối token đầu file (:root và mỗi theme một khối [data-theme]).
 
@@ -11,7 +10,13 @@ const TOKEN_BLOCK =
 
 const COLOR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/gi
 
-describe('styles.css tokens', () => {
+describe('styles.css', () => {
+  it('loads every file in styles/, once', () => {
+    expect(styleImports().sort()).toEqual(styleFilesOnDisk())
+  })
+})
+
+describe('tokens', () => {
   it('declares the same tokens for every theme', () => {
     const [, ...themes] = css.match(TOKEN_BLOCK) ?? []
     const names = themes.map((block) =>

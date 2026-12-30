@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readStyles } from './read-styles'
 
 // Tương phản chữ và nền của ba theme (docs/plans/theme.md): chữ thường từ 4,5:1.
 
-const css = readFileSync(join(import.meta.dirname, '../../src/renderer/src/styles.css'), 'utf8')
+const css = readStyles()
 
 type Rgba = [number, number, number, number]
 

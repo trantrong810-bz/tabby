@@ -14,7 +14,7 @@ const ROWS = [
   { y: 54, fade: 0.3, title: 96, text: 120 },
 ] as const
 
-/** Hình màn chào: nhiều cửa sổ tài khoản mở cùng lúc. Màu lấy theo theme (styles.css). */
+/** Hình màn chào: nhiều cửa sổ tài khoản mở cùng lúc. Màu lấy theo theme (styles/app-frame.css). */
 export function IntroArt() {
   return (
     <svg className="main-intro-art" viewBox="0 0 640 270" aria-hidden="true">

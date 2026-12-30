@@ -1,0 +1,91 @@
+/* ===== Cột tính năng bên trái (ql-tai-khoan phần 1) =====
+   Nhóm trên xếp từ trên xuống; nhóm dưới dính đáy (Cài đặt sát đáy). Mỗi nhóm tối đa 5 icon. */
+.activity-bar {
+  width: 48px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+}
+
+.activity-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.activity-button {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--sidebar-text-muted);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.activity-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.activity-button:hover {
+  background: var(--sidebar-hover);
+  color: var(--sidebar-text);
+}
+
+.activity-button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.activity-button.active {
+  color: var(--sidebar-text);
+}
+
+.activity-button.active::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: var(--radius-full);
+  background: var(--sidebar-selected);
+}
+
+.activity-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: var(--radius-full);
+  background: var(--sidebar-selected);
+  color: var(--color-accent-text);
+  font-size: 10px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.activity-badge-alert {
+  top: 2px;
+  right: 1px;
+  min-width: 16px;
+  height: 16px;
+  background: var(--noti-badge);
+  color: var(--noti-badge-text);
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+}

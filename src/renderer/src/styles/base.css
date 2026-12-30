@@ -1,0 +1,99 @@
+/* Màu thẻ là màu mặc định. Menu, hộp nổi mở từ vùng nằm trên nền loang cũng về màu thẻ. */
+:root,
+[data-theme],
+:is(.theme-sidebar, .toolbar, .page-strip, .main-intro)
+  :is(
+    dialog,
+    .menu-list,
+    .filter-panel,
+    .address-menu,
+    .picker-popup,
+    .address-suggestions,
+    .credential-menu
+  ),
+.theme-sidebar.palette {
+  --color-bg: var(--card-bg);
+  --color-surface: var(--card-surface);
+  --color-surface-muted: var(--card-surface-muted);
+  --color-surface-hover: var(--card-surface-hover);
+  --color-surface-pressed: var(--card-surface-pressed);
+  --color-selected: var(--card-selected);
+  --color-text: var(--card-text);
+  --color-text-muted: var(--card-text-muted);
+  --color-text-disabled: var(--card-text-disabled);
+  --color-border: var(--card-border);
+  --color-border-subtle: var(--card-border-subtle);
+  --color-border-strong: var(--card-border-strong);
+  --color-danger: var(--card-danger);
+  --color-accent: var(--card-accent);
+  --color-accent-fill: var(--card-accent-fill);
+  --color-accent-fill-hover: var(--card-accent-fill-hover);
+  --color-accent-text: var(--card-accent-text);
+  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--card-focus);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  /* Mọi ô chọn, nút radio, thanh tiến trình dùng màu nhấn (rà soát giao diện đợt 2, mục 7). */
+  accent-color: var(--color-accent-fill);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height);
+}
+
+::selection {
+  background: var(--color-accent-soft);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.tab-area {
+  flex: 1;
+  min-height: 0;
+  margin: 4px 10px 10px 0;
+  border-radius: var(--page-radius);
+  background: var(--color-surface);
+  box-shadow: var(--card-shadow);
+}
+
+/* Hình trực tiếp của trang khi bảng chọn hay hộp thoại che trang (docs/plans/trang-phia-sau.md). */
+.page-mirror {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: left top;
+  pointer-events: none;
+}
+
+.field-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.release-notes {
+  max-height: 50vh;
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+  overflow-y: auto;
+}
+
+.release-notes li + li {
+  margin-top: var(--space-1);
+}

@@ -1,0 +1,65 @@
+/* Đo RAM */
+/* Hai hàng số liệu dùng chung 4 cột bằng nhau để các ô thẳng hàng (hàng dưới có 3 ô). */
+.metrics-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-5);
+}
+
+.metrics-summary dt {
+  grid-row: 1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.metrics-summary dd {
+  grid-row: 2;
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+}
+
+.metrics-panel td:last-child,
+.metrics-panel th:last-child {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.metrics-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.metrics-actions input {
+  width: 96px;
+}
+
+@media (max-width: 1000px) {
+  .settings-nav {
+    width: 160px;
+  }
+
+  .settings-content {
+    padding: var(--space-4);
+  }
+}
+
+.settings-content .metrics-actions input:not([type='checkbox']) {
+  width: 96px;
+}
+
+.settings-content .mcp-settings input[type='number']:not([type='checkbox']) {
+  width: 100px;
+}
+
+.settings-content label:has(> input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  font-weight: var(--font-weight-regular);
+}
