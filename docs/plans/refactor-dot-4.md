@@ -22,7 +22,20 @@ Kế hoạch tổng: `docs/plans/refactor.md`. Chủ dự án 2026-12-30: "Làm 
 
 ## PR 4b: `refactor/app-parts`
 
-`BrowserView` (dải tab, thanh công cụ, thanh tìm, vùng trang), `AppDialogs`, `useAppShortcuts`, `useNotifications` và phần thanh bên tách khỏi `App.tsx`.
+`App.tsx` 1.046 → 311 dòng: chỉ còn dựng các hook, nối chúng với nhau và chọn màn để hiện.
+
+| File | Nhận phần nào của `App.tsx` |
+| --- | --- |
+| `components/BrowserView.tsx`, `BrowserToolbar.tsx` | dải tab, thanh công cụ, thanh tìm, vùng trang |
+| `components/AppDialogs.tsx` | mọi hộp thoại, lệnh của Ctrl+K, hộp cập nhật và "Có gì mới" |
+| `components/AppSidebar.tsx` | thanh bên, thanh "đã chọn", số RAM |
+| `hooks/useAppDialogs.ts` | hộp nào đang mở |
+| `hooks/useAppShortcuts.ts` | Ctrl+K, Ctrl+L, Ctrl+F và phím tab như Chrome |
+| `hooks/useNotifications.ts` | chuông, thông báo Windows |
+| `hooks/useBrowserActions.ts` | đóng, đổi, mở tài khoản trong trình duyệt, hỏi khi còn tab chưa lưu |
+| `hooks/useUndoableTrash.tsx`, `useTabLookups.ts`, `app-data.ts` | xóa và hoàn tác, tra theo tài khoản, kiểu dữ liệu chung |
+
+Thêm một hộp thoại chỉ mở/đóng: thêm tên vào `DialogName`, vẽ nó ở `AppDialogs`.
 
 ## PR 4c: `refactor/big-screens`
 

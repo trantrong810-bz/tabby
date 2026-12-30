@@ -21,15 +21,22 @@ export interface Screens {
   open: (screen: Screen) => void
   /** Về vùng trang web. */
   close: () => void
+  /** Mở màn Quản lý tài khoản với các tài khoản này được chọn sẵn; bỏ bộ lọc để thấy đủ; `only`: chỉ hiện chúng. */
+  manageAccounts: (ids: number[], text?: string, only?: boolean) => void
 }
 
 export function useScreens(): Screens {
   const [screen, setScreen] = useState<Screen | null>(null)
   const close = useCallback(() => setScreen(null), [])
+  const manageAccounts = useCallback(
+    (ids: number[], text = '', only = false) =>
+      setScreen({ kind: 'accounts', search: { text, ids, only } }),
+    [],
+  )
   // Các màn bảng có thanh đáy (số đang chọn, "Chọn tất cả"): bảng nổi của AI nằm trên thanh đó.
   const hasBottomBar = screen !== null
   useEffect(() => {
     void window.api.raiseAiPanel(hasBottomBar).catch(() => undefined)
   }, [hasBottomBar])
-  return { screen, open: setScreen, close }
+  return { screen, open: setScreen, close, manageAccounts }
 }
