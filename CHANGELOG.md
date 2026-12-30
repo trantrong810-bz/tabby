@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.75.7 — 2026-12-30
+
+### Developer
+
+- Split the leaves of `src/main/index.ts` into `app-window.ts`, `file-dialogs.ts`, `toasts.ts`, `tray-setup.ts`, `updates-setup.ts` and `e2e-env.ts`; events to the UI go through one `appWindow.send`
+
+### Commits
+
+#### Refactors
+
+- cf0af30 refactor: move the leaves of index.ts into their own files
+- 61859e9 refactor: keep the tray icon referenced
+
 ## 0.75.6 — 2026-12-30
 
 ### Developer

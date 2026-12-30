@@ -25,6 +25,7 @@ const PROTECTED = [
   'src/main/ipc.ts',
   'src/main/ipc/',
   'src/main/app-url.ts',
+  'src/main/app-window.ts',
   'src/main/window-options.ts',
   'src/main/partitions.ts',
   'src/main/mcp/',
