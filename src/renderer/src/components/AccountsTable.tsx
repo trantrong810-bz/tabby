@@ -25,7 +25,7 @@ import { rowLayout, visibleRows } from '../row-layout'
 import { MUSE_ROW_HEIGHT, TABLE_ROW_HEIGHT, useRowTable } from '../hooks/useRowTable'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
 import { CellEditor } from './CellEditor'
-import { ColumnTip } from './ColumnTip'
+import { Tooltip } from './Tooltip'
 import { EmptyState } from './EmptyState'
 import { InfoTip } from './InfoTip'
 import { ProxyDot } from './ProxyDot'
@@ -504,7 +504,7 @@ export function AccountsTable({
                   <InfoTip label={t('accounts.mcpInfoLabel')} text={t('accounts.mcpInfo')} />
                 )}
                 {key === 'museVideos' && videosTipOpen && (
-                  <ColumnTip
+                  <Tooltip
                     id={videosTipId}
                     text={t('muse.videosHead')}
                     onClose={() => setVideosTipOpen(false)}

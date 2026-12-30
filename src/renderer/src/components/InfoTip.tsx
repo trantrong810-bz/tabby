@@ -1,58 +1,42 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { useFloating } from '../floating'
+import { useId, useState } from 'react'
 import { InfoIcon } from './icons'
+import { Tooltip } from './Tooltip'
 
 export interface InfoTipProps {
   /** Tên nút cho trình đọc màn hình. */
   label: string
-  /** Câu giải thích hiện khi di chuột hoặc focus. */
+  /** Câu giải thích hiện khi di chuột, focus hoặc bấm. */
   text: string
+  /** false: phím Tab bỏ qua (chữ (i) trong menu, tới bằng phím mũi tên). */
+  tabStop?: boolean
 }
 
-/** Chữ (i) nhỏ cạnh một nhãn: di chuột, focus hoặc bấm thì hiện câu giải thích. */
-export function InfoTip({ label, text }: InfoTipProps) {
-  const [open, setOpen] = useState(false)
+/**
+ * Chữ (i) nhỏ cạnh một nhãn. Di chuột hoặc focus thì hiện, rời đi thì mất; bấm thì giữ lại tới khi ấn phím
+ * bất kỳ hoặc bấm chỗ khác.
+ */
+export function InfoTip({ label, text, tabStop = true }: InfoTipProps) {
+  const [open, setOpen] = useState<'no' | 'hover' | 'pinned'>('no')
   const id = useId()
-  const bubbleRef = useRef<HTMLSpanElement | null>(null)
-  useFloating(bubbleRef, open)
-
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return
-      event.stopPropagation()
-      setOpen(false)
-    }
-    document.addEventListener('keydown', onKeyDown, true)
-    return () => {
-      document.removeEventListener('keydown', onKeyDown, true)
-    }
-  }, [open])
+  const hover = (): void => setOpen((was) => (was === 'pinned' ? was : 'hover'))
 
   return (
     <span
       className="info-tip"
-      onMouseEnter={() => {
-        setOpen(true)
-      }}
-      onMouseLeave={() => {
-        setOpen(false)
-      }}
-      onFocus={() => {
-        setOpen(true)
-      }}
-      onBlur={() => {
-        setOpen(false)
-      }}
+      onMouseEnter={hover}
+      onMouseLeave={() => setOpen((was) => (was === 'pinned' ? was : 'no'))}
+      onFocus={hover}
+      onBlur={() => setOpen('no')}
     >
       <button
         type="button"
         className="info-tip-button"
         aria-label={label}
-        aria-describedby={open ? id : undefined}
+        aria-describedby={open === 'no' ? undefined : id}
+        tabIndex={tabStop ? undefined : -1}
         onClick={(event) => {
           event.stopPropagation()
-          setOpen(true)
+          setOpen('pinned')
         }}
         onDoubleClick={(event) => {
           event.stopPropagation()
@@ -60,11 +44,7 @@ export function InfoTip({ label, text }: InfoTipProps) {
       >
         <InfoIcon />
       </button>
-      {open ? (
-        <span ref={bubbleRef} id={id} role="tooltip" className="info-tip-bubble">
-          {text}
-        </span>
-      ) : null}
+      {open !== 'no' && <Tooltip id={id} text={text} onClose={() => setOpen('no')} />}
     </span>
   )
 }

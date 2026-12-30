@@ -57,7 +57,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-25: **Cài đặt không còn nút Lưu** (0.62.0, `docs/plans/cai-dat-luu-ngay.md`): sửa là lưu luôn, Esc ở ô nhập trả lại giá trị cũ.
 - 2026-12-25: **cột Video, Tác vụ của Muse đếm cả việc tự làm** (`docs/plans/muse-dem-video-tac-vu.md`): Activity đọc ở `muse-reader.ts` (`ACTIVITY_SCRIPT`), bảng `muse_activity`, `muse_reads` (migration 23), `peekMuse` ngó trang đang mở để đọc lại sớm.
 - 2026-12-25: **Video, Tác vụ của Muse đếm theo khung chat, menu chuột phải chia nhóm** (`docs/plans/muse-dem-theo-chat.md`): thay cách đếm ở dòng trên; hiểu tin ở `src/main/muse-chats.ts`, đọc trang ở `muse-reader.ts`, lịch đọc ở `muse-watcher.ts`, bảng `muse_messages`, `muse_chat_reads` (migration 24); bỏ tool `report_muse_result` (tổng 65); `MenuList` có bảng con (`children`).
-- 2026-12-26: **cột "Video hôm nay" (số / tổng độ dài), Hạn mức ghi phần đã dùng, đọc được trang Muse tiếng Việt** (`docs/plans/muse-do-dai-video.md`): độ dài ở cột `muse_messages.seconds`, chú thích nổi `ColumnTip`.
+- 2026-12-26: **cột "Video hôm nay" (số / tổng độ dài), Hạn mức ghi phần đã dùng, đọc được trang Muse tiếng Việt** (`docs/plans/muse-do-dai-video.md`): độ dài ở cột `muse_messages.seconds`.
 - 2026-12-26: **phím tắt lùi, tiến, tải lại, trang chủ, chọn tab** (`docs/plans/phim-tat-dieu-huong.md`): Alt+←/→, F5, Ctrl+R, Ctrl+Shift+R, Alt+Home, Ctrl+1…9, cùng đường `pageShortcut` với đợt 1; `reload_tab` có `ignore_cache`.
 - 2026-12-26: **icon mới** (đuôi mèo cuộn trong hình tròn xanh): bản vẽ gốc `docs/design/icon/icon.svg`, xuất ra `build/icon.ico` và `build/icon.png`.
 - 2026-12-27: **trang phía sau vẫn chạy khi mở bảng chọn, hộp thoại** (`docs/plans/trang-phia-sau.md`): `TabArea` chiếu trực tiếp trang đang xem, `src/main/page-mirror.ts` giới hạn ai xem được; bảng lọc thanh bên nền đặc.
@@ -68,6 +68,7 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 - 2026-12-29: **nút + và Ctrl+T mở tab "Trống" ở Google, đặt tên trình duyệt riêng** (0.72.0, `docs/plans/tab-moi-google.md`): tab mới có phiên riêng, `BlankBrowser.typeId` null; tên ở `TabManager.names`, `TabsSnapshot.browserNames`; tool `rename_browser` (tổng 67).
 - 2026-12-29: **sửa flow lưu tài khoản** (0.73.0, ô 14, 19, 29, `docs/plans/luu-tai-khoan-moi-tab.md`): cập nhật được tài khoản đang mở; `moveToAccount` đổi tab tại chỗ; tắt mở app giữ nút Lưu và việc chép cookie (`BlankRecord.own`, `opened(…, resumed)`).
 - 2026-12-29: **cầu nối MCP riêng, sống qua cập nhật** (`docs/plans/cau-noi-mcp-rieng.md`): `native/tabby-mcp.cs` (C#, biên dịch lúc đóng gói), `src/main/bridge-install.ts` chép ra `<userData>\mcp\tabby-mcp.exe`; `Tabby.exe --mcp-stdio` giữ cho cấu hình cũ.
+- 2026-12-30: **một mục "Đọc lại số liệu Muse", đọc hạn mức của mọi tài khoản trước** (0.75.0, `docs/plans/gop-doc-lai-muse.md`): `phase` ở `muse-watcher.ts`; chú thích nổi dùng chung `Tooltip` (nền tối, mũi nhọn), chữ (i) trong menu là `MenuEntry.info`.
 - 2026-12-19: **bỏ mật khẩu chính** trong code: mã PIN 6 số là mật khẩu duy nhất (khóa mở kho), một hộp thoại PIN dùng chung (`PinInput`, 6 ô số, không nút Hủy); khóa app luôn là khóa tạm.
 
 ## Lệnh kiểm tra chuẩn

@@ -428,7 +428,7 @@ describe('AccountsTable, Muse accounts', () => {
     await user.hover(head)
     const tip = screen.getByRole('tooltip')
     expect(tip.textContent).toBe('Số video hôm nay / Tổng độ dài các video')
-    expect(tip.className).toBe('info-tip-bubble')
+    expect(tip.className).toBe('tooltip')
     expect(button.getAttribute('aria-describedby')).toBe(tip.id)
     await user.unhover(head)
     expect(screen.queryByRole('tooltip')).toBeNull()

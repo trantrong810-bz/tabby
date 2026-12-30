@@ -10,7 +10,7 @@ import {
   shortTime,
   videoLength,
 } from '../muse-format'
-import { ColumnTip } from './ColumnTip'
+import { Tooltip } from './Tooltip'
 
 export interface MuseCellProps {
   usage: MuseUsage
@@ -149,7 +149,7 @@ export function MuseQuotaCell({ usage, now = new Date() }: MuseCellProps) {
           <span style={{ width: extraWidth }} />
         </div>
         {extraDetail !== null && extraTipOpen && (
-          <ColumnTip id={tipId} text={extraDetail} onClose={() => setExtraTipOpen(false)} />
+          <Tooltip id={tipId} text={extraDetail} onClose={() => setExtraTipOpen(false)} />
         )}
       </div>
       {note !== null && <span className="muse-note">{note}</span>}

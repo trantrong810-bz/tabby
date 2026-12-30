@@ -630,12 +630,12 @@
       "export_one": "Xuất 1 tài khoản ra CSV",
       "export_other": "Xuất {{count}} tài khoản ra CSV",
       "delete": "Xóa {{count}} tài khoản",
-      "readMuse": "Đọc lại hạn mức",
-      "readMuseMany": "Đọc lại hạn mức ({{count}})",
+      "readMuse": "Đọc lại số liệu Muse",
+      "readMuseMany": "Đọc lại số liệu Muse ({{count}})",
+      "readMuseInfo": "Đọc hạn mức, video, tác vụ",
+      "readMuseInfoLabel": "Đọc lại số liệu Muse gồm những gì",
       "history": "Xem lịch sử",
-      "more": "Hiện thêm lựa chọn",
-      "readChats": "Đọc lại “Video hôm nay” và “Tác vụ”",
-      "readChatsMany": "Đọc lại “Video hôm nay” và “Tác vụ” ({{count}})"
+      "more": "Hiện thêm lựa chọn"
     },
     "saveCellFailed": "Không lưu được. Thử lại.",
     "rowCount_one": "1 tài khoản",

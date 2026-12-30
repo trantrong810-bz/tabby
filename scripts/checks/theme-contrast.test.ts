@@ -73,6 +73,7 @@ const CARD: [string, string][] = [
   ['--color-warning', '--color-warning-soft'],
   ['--color-ai-ink', '--color-ai-soft'],
   ['--noti-badge-text', '--noti-badge'],
+  ['--tooltip-text', '--tooltip-bg'],
   ['--color-quota-week-low-ink', '--color-quota-week-low-soft'],
   ['--row-on-text', '--row-on'],
   ['--row-on-ai', '--row-on'],

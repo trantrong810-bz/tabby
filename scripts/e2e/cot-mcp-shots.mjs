@@ -103,7 +103,7 @@ if (!before) {
   await page.getByRole('tooltip').waitFor()
   // Câu giải thích phải nằm trên cùng, không bị bảng đè hay cắt.
   const visible = await page.evaluate(() => {
-    const el = document.querySelector('.info-tip-bubble')
+    const el = document.querySelector('.tooltip')
     el.style.pointerEvents = 'auto'
     const r = el.getBoundingClientRect()
     const points = [0.05, 0.5, 0.95].flatMap((x) =>

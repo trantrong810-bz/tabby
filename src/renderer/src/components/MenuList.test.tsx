@@ -51,6 +51,53 @@ describe('MenuList', () => {
   })
 })
 
+describe('MenuList with an (i)', () => {
+  const info = { label: 'Về mục này', text: 'Đọc cả ba số' }
+  const tip = () => screen.queryByRole('tooltip')
+  beforeEach(() => {
+    render(<MenuList items={[entry('A'), entry('B', { info }), entry('C')]} onClose={onClose} />)
+  })
+
+  it('explains the entry on hover and click without running it or closing the menu', () => {
+    const button = screen.getByRole('button', { name: 'Về mục này' })
+    expect(item('B').getAttribute('aria-description')).toBe('Đọc cả ba số')
+    fireEvent.mouseEnter(button.parentElement!)
+    expect(tip()?.textContent).toBe('Đọc cả ba số')
+    fireEvent.mouseLeave(button.parentElement!)
+    expect(tip()).toBeNull()
+    fireEvent.click(button)
+    expect(tip()).toBeTruthy()
+    expect(pick).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    key('Escape')
+    expect(tip()).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    key('Escape')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('runs the entry when the rest of the row is clicked', () => {
+    fireEvent.click(item('B'))
+    expect(pick).toHaveBeenCalledWith('B')
+  })
+
+  it('is skipped by the arrows up and down, reached with → and left with ←', () => {
+    key('ArrowDown')
+    expect(focused()).toBe('B')
+    key('ArrowRight')
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Về mục này')
+    expect(tip()).toBeTruthy()
+    key('ArrowLeft')
+    expect(tip()).toBeNull()
+    expect(focused()).toBe('B')
+    key('ArrowRight')
+    key('ArrowDown')
+    expect(focused()).toBe('C')
+    key('ArrowUp')
+    expect(focused()).toBe('B')
+  })
+})
+
 describe('MenuList with a submenu', () => {
   beforeEach(() => {
     render(<MenuList items={items} onClose={onClose} />)
