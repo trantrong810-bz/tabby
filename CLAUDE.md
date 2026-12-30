@@ -5,6 +5,8 @@
 ## Bắt buộc: DeepSeek viết code, Claude không tự làm hết
 Chủ dự án chốt lại 2026-12-22, sau khi các đợt từ 2026-12-21 bỏ qua quy tắc này. Áp dụng cho **mọi phiên có viết code**, trên cloud hay trên máy chủ dự án.
 
+**Đang tạm dừng từ 2026-12-30** (chủ dự án: "tạm thời không dùng deepseek"): giao việc cho subagent dùng model rẻ hơn (Sonnet, Haiku), cách chia ở `docs/plans/refactor.md` mục 5; commit có code ghi `DeepSeek: skip owner: "tạm thời không dùng deepseek" (2026-12-30)`. File chỉ Claude được sửa vẫn do phiên chính làm.
+
 1. **Trước khi viết code**: đọc `docs/chien-luoc-ai.md`. Kế hoạch `docs/plans/<đợt>.md` phải có bảng chia việc Claude / DeepSeek và các mục `## Task N` cho DeepSeek (file sửa, file đọc, file test). Claude viết kế hoạch, kiểu, test và file chỉ Claude được sửa.
 2. **DeepSeek viết phần còn lại** bằng `node scripts/ds-task.mjs` (cách chạy: `docs/chien-luoc-ai.md` mục 5 và 5a). Cloud không gọi được `api.deepseek.com` thì chạy qua Remote Control ở `D:\dev\tabby`. Cả hai đều không được thì **dừng phần code đó và báo chủ dự án**, không tự viết thay.
 3. **Mỗi commit có code ghi một dòng `DeepSeek:`** ở cuối thân commit (`ds-task.mjs` in sẵn):
