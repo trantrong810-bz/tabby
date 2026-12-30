@@ -1,5 +1,12 @@
 # Ghi chú phát hành
 
+## 0.78.0 — 2026-12-31
+
+- Chuột phải vào trang để tạo mã QR của trang; chép hoặc lưu ảnh mã QR
+- Chuột phải vào ảnh, chọn "Tìm ảnh bằng Google Lens" để tìm ảnh giống hoặc nơi có ảnh đó
+- Mở bài viết ở chế độ đọc: một cửa sổ riêng chỉ có chữ và ảnh, không menu, không quảng cáo
+- Hỏi Gemini về trang hoặc đoạn chữ đang chọn: Tabby chép sẵn và mở Gemini, bạn chỉ cần dán
+
 ## 0.77.1 — 2026-12-31
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
