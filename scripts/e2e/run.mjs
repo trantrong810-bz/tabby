@@ -14,10 +14,10 @@ const TIMEOUT_MS = 180_000
 const TAIL_LINES = 40
 
 /**
- * Lâu nhất đứng trước để cả lượt xong sớm. Chỉ nhận kịch bản chạy nhiều lần đều xanh:
- * `luu-tai-khoan-moi-tab` còn lúc đỏ lúc xanh (docs/to-do.md) nên chưa nằm đây.
+ * Lâu nhất đứng trước để cả lượt xong sớm. Chỉ nhận kịch bản chạy nhiều lần đều xanh.
  */
 export const SUITE = [
+  'luu-tai-khoan-moi-tab',
   'gd1-dot6-mcp',
   'gd2-dot2-pin',
   'gd2-dot1-vault',

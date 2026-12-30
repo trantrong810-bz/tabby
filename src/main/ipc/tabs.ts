@@ -50,18 +50,12 @@ export function registerTabs(
     ),
   )
   handle(IPC.tabsSaveAccount, (browserId, pageId, target, answers) =>
-    blanks
-      .save(
-        validateBrowserId(browserId, 'browserId'),
-        validateId(pageId, 'pageId'),
-        validateSaveTarget(target),
-        validateSaveAnswers(answers),
-      )
-      .then((result) => {
-        // Nút Lưu vừa mất: đưa con trỏ về trang đang xem.
-        pageKeys.focusPage()
-        return result
-      }),
+    blanks.save(
+      validateBrowserId(browserId, 'browserId'),
+      validateId(pageId, 'pageId'),
+      validateSaveTarget(target),
+      validateSaveAnswers(answers),
+    ),
   )
   handle(IPC.tabsSetBlankProxy, (browserId, proxyId) =>
     blanks.setProxy(
@@ -116,6 +110,7 @@ export function registerTabs(
     tabs.zoom(validateBrowserId(id), action)
   })
   handle(IPC.tabsSetArea, (rect) => tabs.setArea(validateRect(rect)))
+  handle(IPC.tabsFocusPage, () => pageKeys.focusPage())
   handle(IPC.tabsLifecycleGet, () => lifecycle.get())
   handle(IPC.tabsLifecycleSet, (settings) => lifecycle.set(validateTabLifecycleSettings(settings)))
   handle(IPC.accountsSetLifecycle, (id, patch) => {

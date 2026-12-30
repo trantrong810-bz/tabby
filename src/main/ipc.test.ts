@@ -877,7 +877,11 @@ describe('update channels', () => {
       call(IPC.tabsSaveAccount, 'app://ok', -1, 5, { typeId: 2 }, { account: 3, move: true }),
     ).resolves.toEqual(saved)
     expect(blanks.save).toHaveBeenCalledWith(-1, 5, { typeId: 2 }, { account: 3, move: true })
+    // Trang còn bị hộp thoại che: khung app gọi `focusPage` khi trang hiện lại.
+    expect(pageKeys.focusPage).not.toHaveBeenCalled()
+    call(IPC.tabsFocusPage, 'app://ok')
     expect(pageKeys.focusPage).toHaveBeenCalledTimes(1)
+    expect(() => call(IPC.tabsFocusPage, 'app://bad')).toThrow()
     const target = { name: 'Thư', homeUrl: 'https://mail.test/' }
     await call(IPC.tabsCheckSave, 'app://ok', 4, 5, target)
     expect(blanks.check).toHaveBeenCalledWith(4, 5, target)

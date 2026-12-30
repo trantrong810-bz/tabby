@@ -986,6 +986,25 @@ describe('App', () => {
         )
       })
 
+      it('puts the cursor back in the page after saving, once the page is shown again', async () => {
+        const { user } = await setupEmpty()
+        vi.mocked(window.api.checkSaveAccount).mockResolvedValue({
+          signIn: 'in',
+          existing: null,
+          move: 'warn',
+        })
+        await user.click(screen.getByRole('button', { name: 'Lưu tài khoản Facebook' }))
+        const save = await screen.findByRole('button', { name: 'Lưu và mở lại' })
+        await waitFor(() => expect(window.api.setTabArea).toHaveBeenLastCalledWith(null))
+        expect(window.api.focusPage).not.toHaveBeenCalled()
+        await user.click(save)
+        await waitFor(() => expect(window.api.focusPage).toHaveBeenCalledTimes(1))
+        expect(window.api.setTabArea).toHaveBeenLastCalledWith(expect.objectContaining({ x: 0 }))
+        const shown = vi.mocked(window.api.setTabArea).mock.invocationCallOrder.at(-1)!
+        const focused = vi.mocked(window.api.focusPage).mock.invocationCallOrder[0]!
+        expect(focused).toBeGreaterThan(shown)
+      })
+
       it('follows the page: its saved account in the picker, no Save button, its own sign-in', async () => {
         await setupEmpty(
           [makeTab(1, { slot: 3, pageSaves: { 1: { kind: 'account', accountId: 3 } } })],

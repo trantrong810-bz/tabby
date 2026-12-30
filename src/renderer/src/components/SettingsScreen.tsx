@@ -63,6 +63,8 @@ export function SettingsScreen({
       className="settings-dialog"
       aria-labelledby="settings-title"
       onCancel={(event) => {
+        // Esc ở hộp thoại bên trong (đặt mã PIN): React báo cả lên đây, chỉ hộp đó đóng.
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         onClose()
       }}
