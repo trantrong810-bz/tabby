@@ -12,6 +12,9 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 - [ ] **`app.close()` có lần không xong trong 3 phút** (thấy một lần, 2026-12-30, ở cuối `scripts/e2e/luu-tai-khoan-moi-tab.mjs`, mọi kiểm tra đã xanh): chưa gặp lại, chưa rõ nguyên nhân. Gặp lại thì ghi bước nào của `close` / `will-quit` ở `src/main/index.ts` đang chờ.
 - [ ] **Theo dõi mục "8: the page has the focus" của kịch bản `luu-tai-khoan-moi-tab`** (đỏ ở CI 2026-12-30, commit `64b16b4`): lúc đó không trang nào giữ con trỏ. Lặp hơn 300 lần trên cloud không gặp lại; đoán là máy CI chậm, đo khi hộp thoại chưa đóng xong. Kịch bản nay chờ con trỏ về trang rồi 300 ms sau xem lại, nên còn đỏ là lỗi thật. Lỗi con trỏ ở mục 19 đã sửa (`docs/plans/sua-esc-con-tro.md`).
 - [ ] **DeepSeek tạm dừng** (chủ dự án, 2026-12-30; số dư -0,02 USD): khi muốn dùng lại thì nạp số dư và bỏ dòng tạm dừng ở đầu `CLAUDE.md`.
+- [ ] **Kịch bản e2e còn đỏ, từ trước refactor** (Linux): `theme` (mở lại app thì `firstWindow()` có lúc bắt nhầm trang web; mục trang tối), `gd2-dot3-trash`, `gd2-dot4-freeze`, `dau-hieu-ai` (2 mục màu viền trên màn hình ảo).
+- [ ] **Sửa 4 kịch bản e2e để chạy được trên Windows** (thử 2026-12-30, app 0.75.17 chạy đúng, chỉ kịch bản hỏng): `gd1-dot3-isolation` (dùng `mainWindow()` thay `firstWindow()`); `trinh-duyet-rieng` (Windows khóa file cookie khi app chạy, phải tắt app rồi mới đọc); `trinh-duyet-trong` (thư mục phiên "Trống" chỉ xóa được ở lần mở app sau); `khi-khoi-dong` (giả lập tắt đột ngột phải diệt đúng tiến trình app, không phải `cmd.exe` bọc ngoài).
+- [ ] **Chưa thử trên Windows** (2026-12-30): cài bằng `.exe`/`.msi`, tự cập nhật thật, bấm icon ở khay, `gd2-dot1-vault`, `pin-tuy-chon`, `hop-cookie` (ba kịch bản này ghi đè clipboard).
 - [ ] **`ds-task.mjs` tự dừng khi DeepSeek hết trần đầu ra mà không có code**, và in số dư trước khi chạy (đề xuất 2026-12-29, chờ chủ dự án đồng ý; bài học ở `docs/chien-luoc-ai.md` mục 5).
 - [ ] Thử **lưu tài khoản ở mọi tab** (`docs/plans/luu-tai-khoan-moi-tab.md`) trên trang thật, cloud chỉ thử được trang giả: (1) loại nào đổi tab sang tài khoản mới mà vẫn đăng nhập thì thêm vào `COOKIE_ONLY_SITES` (`src/main/save-sign-in.ts`) để thôi cảnh báo; (2) tên cookie đăng nhập của Gemini, ChatGPT, Claude và nút đăng nhập của Muse có nhận đúng không; (3) chỉ Facebook có cookie nhận dạng, nên loại khác chưa nhận ra tài khoản trùng hay đổi người.
 - [ ] Chủ dự án thử **khay hệ thống, tự chạy cùng Windows** trên Windows thật (chưa thử được trên cloud): icon và menu ở khay, thông báo lần đầu, bật tự chạy rồi khởi động lại máy, cập nhật bản mới khi Tabby đang ở khay.
@@ -22,7 +25,6 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Chờ chủ dự án trả lời
 
-- [ ] **Refactor** (`docs/plans/refactor.md`): cả 6 đợt xong 2026-12-30. **Trước khi phát hành phải thử app một lượt trên Windows**: các đợt mới chạy app thật trên Linux, trên Windows mới có unit test và đóng gói ở CI. Kịch bản còn đỏ từ trước refactor: `theme` (mở lại app thì `firstWindow()` có lúc bắt nhầm trang web; mục trang tối), `gd2-dot3-trash`, `gd2-dot4-freeze`, `dau-hieu-ai` (2 mục màu viền trên màn hình ảo).
 - [ ] **HTTPS cho Tabby** (hỏi 2026-12-21, chưa trả lời): dùng để làm gì? H1 chỉ trong máy; H2 cho ChatGPT web gọi vào qua đường hầm công khai; H3 trong mạng nội bộ.
 
 ## Để xem xét sau

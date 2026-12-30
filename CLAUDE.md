@@ -33,8 +33,8 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 ## Trạng thái hiện tại
 Cập nhật 2026-12-30. Nhật ký từng đợt ở `docs/lich-su.md`: xong đợt nào thêm một dòng ở đó, mục này chỉ sửa cho đúng, không dài thêm.
 - **Giai đoạn 1 và 2 xong phần code** (`docs/giai-doan-2.md`), sau đó làm thêm nhiều tính năng theo yêu cầu. Chủ dự án đang dùng thật và gửi góp ý.
-- **Bản phát hành gần nhất: 0.75.0.** Các bản 0.75.x sau đó là sửa lỗi nhỏ và refactor, chỉ gắn tag.
-- **Refactor xong cả 6 đợt** (`docs/plans/refactor.md`). Chờ thử app một lượt trên Windows rồi mới phát hành: các đợt mới chạy app thật trên Linux.
+- **Bản phát hành gần nhất: 0.75.18** (refactor và sửa lỗi nhỏ sau 0.75.0).
+- **Refactor xong cả 6 đợt** (`docs/plans/refactor.md`). Đã thử trên Windows 2026-12-30 và phát hành.
 - **DeepSeek đang tạm dừng** (mục đầu file).
 - **Hoãn**: lưới 4–9 ô, thông báo Windows và số tin chưa đọc của trang web. **Chưa làm**: đồng bộ Google Drive.
 - Việc chờ làm, chờ chủ dự án thử hoặc trả lời: `docs/to-do.md`.
