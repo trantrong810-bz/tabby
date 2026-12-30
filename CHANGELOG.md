@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.75.9 — 2026-12-30
+
+### Developer
+
+- Split the core of `src/main/index.ts` (1,398 to 470 lines) into one file per concern: window and overlays (`app-shell.ts`), lock and vault, sessions and cookies, blank browsers, proxies, tabs, tab sleep, downloads, account files and MCP, with tests; `index.ts` keeps only the wiring, start order and shutdown order
+
+### Commits
+
+#### Refactors
+
+- 5bae690 refactor: split the core out of index.ts
+
 ## 0.75.8 — 2026-12-30
 
 ### Developer
