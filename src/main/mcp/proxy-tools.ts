@@ -92,6 +92,7 @@ export const PROXY_TOOLS: ToolDef[] = [
   },
   {
     name: 'delete_proxies',
+    changesData: true,
     description:
       'Delete proxies for good; accounts that used them go back to the real IP. The user must approve in the app.',
     input: { proxy_ids: idList },
@@ -119,6 +120,7 @@ export const PROXY_TOOLS: ToolDef[] = [
   },
   {
     name: 'set_proxy',
+    changesData: true,
     description:
       'Choose the proxy of an account or blank browser and reload its open tab. proxy_id null = no proxy, uses the real IP.',
     input: { account_id: browserId, proxy_id: id.nullable() },

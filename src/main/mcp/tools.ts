@@ -42,27 +42,6 @@ type CallResult = {
   isError?: boolean
 }
 
-/** Tool đổi dữ liệu loại/tài khoản: chạy xong thì báo giao diện tải lại. */
-export const DATA_TOOLS = new Set([
-  'create_account_type',
-  'create_account',
-  'update_account',
-  'delete_account',
-  'delete_account_type',
-  'save_browser_account',
-  'update_account_type',
-  'reorder_account_types',
-  'update_accounts',
-  'delete_accounts',
-  'set_account_secrets',
-  'import_cookies',
-  'clear_cookies',
-  'restore_from_trash',
-  'delete_forever',
-  'delete_proxies',
-  'set_proxy',
-])
-
 /** Chạy một tool, ghi nhật ký (ok / denied / error) và trả kết quả dạng MCP. */
 export async function callTool(
   tool: ToolDef,
@@ -78,7 +57,7 @@ export async function callTool(
       deps.history.asAi(() => tool.run(args, deps)),
     )
     audit({ client, tool: tool.name, args, result: 'ok' })
-    if (DATA_TOOLS.has(tool.name)) onDataChanged()
+    if (tool.changesData) onDataChanged()
     // Tính sau khi chạy, để có cả tài khoản vừa tạo. Ảnh không đi qua bước che.
     const hide = hideUsernames(deps)
     if (value && typeof value === 'object' && 'image' in value && typeof value.image === 'string') {

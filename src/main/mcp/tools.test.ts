@@ -24,7 +24,7 @@ import { AiActivity, STOPPED_MESSAGE } from './activity'
 import type { ApprovalResult } from './approval'
 import type { AuditRecord } from './audit'
 import { MAX_PAGE_TEXT } from './page-tools'
-import { callTool, DATA_TOOLS, TOOLS, type ToolDeps, visibleScope } from './tools'
+import { callTool, TOOLS, type ToolDeps, visibleScope } from './tools'
 
 function proxyRow(id: number, input: Partial<ProxyInput> = {}): ProxyServer {
   return {
@@ -723,7 +723,25 @@ describe('MCP tools', () => {
       names.filter((n) => /cookie|password|secret|session|storage|eval|script/i.test(n)),
     ).toEqual(['set_account_secrets', 'import_cookies', 'clear_cookies'])
     expect(new Set(names).size).toBe(names.length)
-    expect([...DATA_TOOLS].every((n) => TOOLS.some((t) => t.name === n))).toBe(true)
+  })
+
+  it('tell the app to reload its data only when a tool that changes it succeeds', async () => {
+    const { deps, a1 } = setup()
+    const changed = vi.fn()
+    const call = (name: string, args: Record<string, unknown>) =>
+      callTool(
+        TOOLS.find((t) => t.name === name)!,
+        args,
+        deps,
+        () => undefined,
+        null,
+        changed,
+      )
+    await call('list_accounts', {})
+    await call('update_account', { account_id: 9999, notes: 'x' })
+    expect(changed).not.toHaveBeenCalled()
+    await call('update_account', { account_id: a1.id, notes: 'x' })
+    expect(changed).toHaveBeenCalledTimes(1)
   })
 
   it('refuse page actions until the type allows them, and log a denial', async () => {

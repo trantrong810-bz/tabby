@@ -149,6 +149,8 @@ export class DeniedError extends Error {
 export interface ToolDef {
   name: string
   description: string
+  /** Tool đổi dữ liệu loại hay tài khoản: chạy xong thì báo giao diện tải lại. */
+  changesData?: true
   input: z.ZodRawShape
   run(args: Record<string, unknown>, deps: ToolDeps): unknown
 }

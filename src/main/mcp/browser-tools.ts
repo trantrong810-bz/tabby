@@ -85,6 +85,7 @@ export const BROWSER_TOOLS: ToolDef[] = [
   },
   {
     name: 'save_browser_account',
+    changesData: true,
     description:
       'Save the login of a page in any open browser as an account, for example a page in the browser of account 12 that is signed in to something else. page_id defaults to the active page, type_id to the only type whose site matches the page. Nothing is saved and the reason is returned when the page is signed out, the login is already saved (pass update_account_id or as_new) or the page has to move (pass move). Updating an account that is open reloads its tabs. move: the page reopens at the same address as a tab of the account, in the same browser, because another tab shares its login; only cookies are copied, so some sites ask to sign in again and unsent input is lost. If the updated account is already open, the page closes and Tabby goes to the open tab of that account instead. Returns the account and moved.',
     input: {

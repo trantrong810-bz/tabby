@@ -14,7 +14,7 @@ Mục tiêu: DeepSeek viết phần lớn code, Claude chỉ làm những việc
 | **DeepSeek** (Claude Code chạy nền, ưu tiên trên máy chủ dự án, trỏ sang API DeepSeek) | Thực hiện kế hoạch bằng `subagent-driven-development` + `test-driven-development`: viết test trước, viết code, tự chạy lint/typecheck/test tới khi xanh, commit từng task | Phần việc nhiều token nhất (đọc file, sửa, chạy test lặp lại) rơi vào model rẻ |
 | **Code-graph** | Bản đồ code (module, ai gọi ai, ranh giới bảo mật), dựng bằng DeepSeek, cập nhật cuối mỗi đợt | Claude và DeepSeek đọc bản đồ + diff thay vì đọc cả repo |
 
-**File chỉ Claude được sửa** (ghi vào CLAUDE.md để DeepSeek không đụng): `src/main/partitions.ts`, `tab-security.ts`, `page-events.ts`, `src/preload/index.ts`, `ipc.ts` và `ipc/*`, `src/main/mcp/server.ts` (token, chỉ nghe 127.0.0.1), lọc quyền trong `mcp/tools.ts`, `mcp/approval.ts`, che dữ liệu trong `mcp/audit.ts`.
+**File chỉ Claude được sửa** (ghi vào CLAUDE.md để DeepSeek không đụng): `src/main/partitions.ts`, `tab-security.ts`, `page-events.ts`, `src/preload/index.ts`, `ipc.ts` và `ipc/*`, `src/main/mcp/*` (token, chỉ nghe 127.0.0.1, lọc quyền, hỏi duyệt, che dữ liệu).
 
 ## 2. Vòng làm việc mỗi đợt
 

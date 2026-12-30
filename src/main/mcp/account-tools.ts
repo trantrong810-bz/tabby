@@ -77,6 +77,7 @@ export const CATALOG_TOOLS: ToolDef[] = [
   },
   {
     name: 'create_account_type',
+    changesData: true,
     description: 'Create an account type (name and home page URL). It is enabled for MCP.',
     input: {
       name: z.string().max(100),
@@ -92,6 +93,7 @@ export const CATALOG_TOOLS: ToolDef[] = [
   },
   {
     name: 'create_account',
+    changesData: true,
     description:
       'Create an account in a visible type. Without a nickname the app fills in an animal name that was never used before; the result returns it. username, password and totp_secret are write-only: no tool returns them.',
     input: {
@@ -120,6 +122,7 @@ export const CATALOG_TOOLS: ToolDef[] = [
   },
   {
     name: 'update_account',
+    changesData: true,
     description:
       'Change the nickname, username (write-only), notes or tags of a visible account. An empty nickname is replaced with a new animal name. For type, proxy or always-on use update_accounts.',
     input: {
@@ -141,6 +144,7 @@ export const CATALOG_TOOLS: ToolDef[] = [
   },
   {
     name: 'delete_account',
+    changesData: true,
     description:
       'Move an account to the trash and close its tab. restore_from_trash brings it back.',
     input: { account_id: id },
@@ -153,6 +157,7 @@ export const CATALOG_TOOLS: ToolDef[] = [
   },
   {
     name: 'delete_account_type',
+    changesData: true,
     description:
       'Move an account type and all its accounts to the trash. restore_from_trash brings them back. Asks the user first when the type has accounts hidden from you.',
     input: { type_id: id },
@@ -175,6 +180,7 @@ export const CATALOG_TOOLS: ToolDef[] = [
 export const TYPE_TOOLS: ToolDef[] = [
   {
     name: 'update_account_type',
+    changesData: true,
     description:
       'Change an account type: name, home_url, ai_notes (instructions AI agents read for this site), icon ("lucide:<icon-name>", null = site icon), icon_bg (#rrggbb or null), identity_cookie (name of the cookie that tells accounts apart when importing).',
     input: {
@@ -205,6 +211,7 @@ export const TYPE_TOOLS: ToolDef[] = [
   },
   {
     name: 'reorder_account_types',
+    changesData: true,
     description: 'Set the order of the account types: type_ids must be all types you can see.',
     input: { type_ids: idList },
     run: (a, d) => {
@@ -225,6 +232,7 @@ export const TYPE_TOOLS: ToolDef[] = [
 export const ACCOUNT_TOOLS: ToolDef[] = [
   {
     name: 'update_accounts',
+    changesData: true,
     description:
       'Change many accounts at once: tags, notes (replaces them), always_on (keep the tab running), idle (own sleep/close minutes, null = app settings), type or proxy (proxy_id null = no proxy, uses the real IP).',
     input: {
@@ -274,6 +282,7 @@ export const ACCOUNT_TOOLS: ToolDef[] = [
   },
   {
     name: 'delete_accounts',
+    changesData: true,
     description: 'Move accounts to the trash and close their tabs. restore_from_trash undoes it.',
     input: { account_ids: idList },
     run: (a, d) => {
@@ -285,6 +294,7 @@ export const ACCOUNT_TOOLS: ToolDef[] = [
   },
   {
     name: 'set_account_secrets',
+    changesData: true,
     description:
       'Set or clear (null) the saved password or 2FA secret (base32 or otpauth:// link) of an account. Write-only: no tool reads them back.',
     input: {
@@ -302,6 +312,7 @@ export const ACCOUNT_TOOLS: ToolDef[] = [
   },
   {
     name: 'import_cookies',
+    changesData: true,
     description:
       'Add cookies to the session of an account or blank browser: a JSON export, a cookies.txt file or a Cookie header line as text. Write-only: cookies can never be read back. Reload the tab to use them.',
     input: { account_id: browserId, cookies: z.string() },
@@ -312,6 +323,7 @@ export const ACCOUNT_TOOLS: ToolDef[] = [
   },
   {
     name: 'clear_cookies',
+    changesData: true,
     description:
       'Delete every cookie of an account or blank browser, which signs it out. The user must approve in the app.',
     input: { account_id: browserId },

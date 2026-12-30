@@ -51,6 +51,7 @@ export const TRASH_TOOLS: ToolDef[] = [
   },
   {
     name: 'restore_from_trash',
+    changesData: true,
     description:
       'Restore accounts (account_ids; their type comes back too) or an account type with the accounts deleted together with it (type_id).',
     input: { account_ids: idList.optional(), type_id: id.optional() },
@@ -65,6 +66,7 @@ export const TRASH_TOOLS: ToolDef[] = [
   },
   {
     name: 'delete_forever',
+    changesData: true,
     description:
       'Delete accounts (account_ids) or an account type with all its accounts (type_id) in the trash for good, with their logins and passwords. The user must approve in the app.',
     input: { account_ids: idList.optional(), type_id: id.optional() },

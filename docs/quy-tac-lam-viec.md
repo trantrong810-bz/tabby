@@ -22,6 +22,7 @@
 - Dùng skill Superpowers khi lập kế hoạch và code (`writing-plans`, `test-driven-development`, `executing-plans`).
 - Sửa giao diện: đọc `.claude/skills/tabby-ui` trước (ưu tiên cao nhất), rồi `frontend-design`, `ui-ux-pro-max`, `impeccable`, `web-design-guidelines`. Thứ tự: rà soát, thiết kế, làm, rà soát lại.
 - Thêm một hàm IPC (2026-12-30): (1) `src/shared`: khai báo hàm và kênh ở `ipc-contract.ts`, nối tên hàm với kênh ở `ipc-api.ts`; (2) handler ở nhóm hợp với nó trong `src/main/ipc/`; (3) chỗ dùng. Preload và `createMockApi` tự có. Quên bước nào thì typecheck hoặc test đỏ.
+- Thêm một tool MCP (2026-12-30): viết ở file vùng hợp với nó, `src/main/mcp/<vùng>-tools.ts`; tool đổi dữ liệu loại hay tài khoản thì đặt `changesData: true` để giao diện tải lại; chạy `npx vitest run src/main/mcp/tool-list.test.ts -u` rồi đọc lại phần đổi trong file `.snap` (đó là đúng những gì AI thấy) và sửa số tool ở test đó.
 - Tên nhánh theo công việc, không theo mã thread (`docs/quy-dinh-git.md`).
 - Claude tự mở PR và tự merge (merge commit) khi CI xanh, không cần hỏi, trừ khi chủ dự án dặn chờ. **Merge xong xóa nhánh ngay.**
 - commitlint không nhận mô tả bắt đầu bằng chữ hoa (vd "UI-5 ..."), mỗi dòng thân commit tối đa 100 ký tự.
