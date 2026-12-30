@@ -440,3 +440,20 @@ select.icon-select.icon-select,
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
+
+/* Hộp mã QR của trang */
+.qr-image {
+  display: block;
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+}
+
+/* Địa chỉ dài: ngắt ở bất cứ đâu, thấy 3 dòng rồi cuộn. */
+.qr-url {
+  max-height: calc(3 * 1.5em);
+  overflow-y: auto;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+  text-align: center;
+}

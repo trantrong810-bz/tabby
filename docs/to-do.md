@@ -8,7 +8,8 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Tiếp theo
 
-- [ ] **Menu chuột phải trong trang, đợt 2 và 3** (`docs/plans/menu-chuot-phai-trong-trang.md`): mã QR, Google Lens, chế độ đọc, Hỏi Gemini; rồi bản thử dịch trang.
+- [ ] **Menu chuột phải trong trang, đợt 3** (`docs/plans/menu-chuot-phai-trong-trang.md`): bản thử dịch cả trang.
+- [ ] Chủ dự án thử trên trang thật: chế độ đọc với báo hay đọc, dán ảnh vào Google Lens, dán vào Gemini (cloud không vào được Google).
 - [ ] Chủ dự án thử **In…** ở menu chuột phải trên Windows thật (cloud không có máy in nên chưa thử được hộp in).
 - [ ] **Trang mở lúc cửa sổ Tabby bị che thì trống** (thấy trên máy chủ dự án 2026-12-25, bản 0.54.0): muse.ai chỉ dựng trang khi trình duyệt có vẽ, nên AI mở hoặc tải lại tab lúc Tabby bị cửa sổ khác che sẽ thấy trang trống tới khi Tabby hiện ra. Phần đọc hạn mức đã tránh được (vẽ vào bộ nhớ); tab thường thì chưa. Cùng lần đó `scroll_page` báo "Tabby is not running" hai lần dù app đang chạy, chưa rõ vì sao. Từ khi có khay hệ thống (2026-12-27), Tabby thu xuống khay cũng tính là bị che, nên lỗi này dễ gặp hơn.
 - [ ] **`app.close()` có lần không xong trong 3 phút** (thấy một lần, 2026-12-30, ở cuối `scripts/e2e/luu-tai-khoan-moi-tab.mjs`, mọi kiểm tra đã xanh): chưa gặp lại, chưa rõ nguyên nhân. Gặp lại thì ghi bước nào của `close` / `will-quit` ở `src/main/index.ts` đang chờ.

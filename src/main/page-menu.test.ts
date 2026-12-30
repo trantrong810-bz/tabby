@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  googleCanFetch,
+  lensUrl,
   pageFileName,
   pageMenu,
   searchUrl,
@@ -28,7 +30,7 @@ const params = (patch: Partial<PageMenuParams> = {}): PageMenuParams => ({
   editFlags: NO_EDIT,
   ...patch,
 })
-const STATE = { canGoBack: true, canGoForward: false, isWebPage: true }
+const STATE = { canGoBack: true, canGoForward: false, isWebPage: true, canQr: true }
 const names = (items: PageMenuItem[]): string[] =>
   items.map((item) => (item === 'separator' ? '-' : item.action))
 const find = (items: PageMenuItem[], action: string): PageMenuEntry | undefined =>
@@ -49,6 +51,10 @@ describe('pageMenu', () => {
       'savePage',
       'print',
       '-',
+      'qrCode',
+      'reader',
+      'askGemini',
+      '-',
       'viewSource',
       'inspect',
     ])
@@ -58,6 +64,9 @@ describe('pageMenu', () => {
       { action: 'reload', label: 'Tải lại', enabled: true, accelerator: 'Ctrl+R' },
       { action: 'savePage', label: 'Lưu trang', enabled: true, accelerator: 'Ctrl+S' },
       { action: 'print', label: 'In…', enabled: true, accelerator: 'Ctrl+P' },
+      { action: 'qrCode', label: 'Tạo mã QR cho trang này', enabled: true },
+      { action: 'reader', label: 'Mở ở chế độ đọc', enabled: true },
+      { action: 'askGemini', label: 'Hỏi Gemini về trang này', enabled: true },
       { action: 'viewSource', label: 'Xem mã nguồn trang', enabled: true, accelerator: 'Ctrl+U' },
       { action: 'inspect', label: 'Kiểm tra', enabled: true },
     ])
@@ -73,13 +82,19 @@ describe('pageMenu', () => {
       'Save page',
       'Print…',
       '-',
+      'Create QR code for this page',
+      'Open in reading mode',
+      'Ask Gemini about this page',
+      '-',
       'View page source',
       'Inspect',
     ])
   })
 
   it('cannot save or show the source of an error page', () => {
-    const items = menu({}, { ...STATE, isWebPage: false })
+    const items = menu({}, { ...STATE, isWebPage: false, canQr: false })
+    for (const action of ['qrCode', 'reader', 'askGemini'])
+      expect(find(items, action)?.enabled).toBe(false)
     expect(find(items, 'savePage')?.enabled).toBe(false)
     expect(find(items, 'viewSource')?.enabled).toBe(false)
     expect(find(items, 'reload')?.enabled).toBe(true)
@@ -111,6 +126,7 @@ describe('pageMenu', () => {
       'saveMedia',
       'copyImage',
       'copyMediaAddress',
+      'lens',
       '-',
       'inspect',
     ])
@@ -119,6 +135,12 @@ describe('pageMenu', () => {
     expect(find(items, 'copyImage')).toMatchObject({ label: 'Chép ảnh', enabled: true })
     expect(find(items, 'copyMediaAddress')?.label).toBe('Chép địa chỉ ảnh')
     expect(find(menu({ ...IMAGE, hasImageContents: false }), 'copyImage')?.enabled).toBe(false)
+    expect(find(items, 'lens')).toMatchObject({ label: 'Tìm ảnh bằng Google Lens', enabled: true })
+    // Ảnh hỏng không chép được, nhưng địa chỉ web thì Google tự tải.
+    const broken = { ...IMAGE, hasImageContents: false }
+    expect(find(menu(broken), 'lens')?.enabled).toBe(true)
+    expect(find(menu({ ...broken, srcURL: 'blob:https://a.vn/1' }), 'lens')?.enabled).toBe(false)
+    expect(find(menu(IMAGE, STATE, 'en'), 'lens')?.label).toBe('Search image with Google Lens')
   })
 
   it.each(['blob:https://a.vn/1', 'data:image/png;base64,AA'])(
@@ -128,6 +150,7 @@ describe('pageMenu', () => {
         'saveMedia',
         'copyImage',
         'copyMediaAddress',
+        'lens',
         '-',
         'inspect',
       ])
@@ -152,7 +175,7 @@ describe('pageMenu', () => {
       selectionText: '  xin   chào\nbạn ',
       editFlags: { ...NO_EDIT, canCopy: true },
     })
-    expect(names(items)).toEqual(['copy', 'search', 'translateText', '-', 'inspect'])
+    expect(names(items)).toEqual(['copy', 'search', 'translateText', 'askGemini', '-', 'inspect'])
     expect(find(items, 'copy')).toEqual({
       action: 'copy',
       label: 'Chép',
@@ -161,6 +184,10 @@ describe('pageMenu', () => {
     })
     expect(find(items, 'search')?.label).toBe('Tìm “xin chào bạn” trên Google')
     expect(find(items, 'translateText')?.label).toBe('Dịch bằng Google Dịch')
+    expect(find(items, 'askGemini')?.label).toBe('Hỏi Gemini về đoạn này')
+    expect(find(menu({ selectionText: 'x' }, STATE, 'en'), 'askGemini')?.label).toBe(
+      'Ask Gemini about this text',
+    )
   })
 
   it('shortens long selections and keeps ampersands visible in the label', () => {
@@ -220,6 +247,7 @@ describe('pageMenu', () => {
       '-',
       'search',
       'translateText',
+      'askGemini',
       '-',
       'inspect',
     ])
@@ -227,6 +255,7 @@ describe('pageMenu', () => {
     expect(names(menu({ ...box, formControlType: 'input-password' }))).not.toContain(
       'translateText',
     )
+    expect(names(menu({ ...box, formControlType: 'input-password' }))).not.toContain('askGemini')
   })
 })
 
@@ -258,5 +287,32 @@ describe('pageFileName', () => {
   it('falls back to the host', () => {
     expect(pageFileName('  ', 'https://a.vn/x')).toBe('a.vn.mhtml')
     expect(pageFileName('', 'nope')).toBe('page.mhtml')
+  })
+})
+
+describe('Google Lens', () => {
+  it('sends the image address, encoded', () => {
+    expect(lensUrl('https://a.vn/x.png?a=1&b=2')).toBe(
+      'https://lens.google.com/uploadbyurl?url=https%3A%2F%2Fa.vn%2Fx.png%3Fa%3D1%26b%3D2',
+    )
+  })
+
+  it('only for addresses that Google can reach', () => {
+    expect(googleCanFetch('https://a.vn/x.png')).toBe(true)
+    expect(googleCanFetch('http://img.a.vn:8080/x.png')).toBe(true)
+    for (const url of [
+      'blob:https://a.vn/1',
+      'data:image/png;base64,AA',
+      'http://localhost/x.png',
+      'http://printer/x.png',
+      'http://nas.local/x.png',
+      'http://a.localhost/x.png',
+      'http://192.168.1.4/x.png',
+      'http://127.0.0.1:3000/x.png',
+      'http://[::1]/x.png',
+      `https://a.vn/${'x'.repeat(2000)}`,
+      'nope',
+    ])
+      expect(googleCanFetch(url), url).toBe(false)
   })
 })

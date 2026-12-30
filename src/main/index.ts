@@ -155,6 +155,7 @@ void app.whenReady().then(() => {
     unlocked: () => security.isUnlocked(),
     language,
     download: (item, partition) => void downloads.begin(item, partition),
+    show: (event) => shell.send(IPC_EVENTS.pageTool, event),
   })
 
   // Kho mã hóa, proxy riêng từng tài khoản, rồi tới tab.
@@ -420,6 +421,7 @@ void app.whenReady().then(() => {
     muse: muse.watcher,
     theme,
     pageKeys: shell.pageKeys,
+    qr: menus,
     activity: {
       list: (query) => activityLog.list(query),
       markSeen: () => {

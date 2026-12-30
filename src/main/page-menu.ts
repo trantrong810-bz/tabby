@@ -29,6 +29,8 @@ export interface PageMenuState {
   canGoForward: boolean
   /** Trang http/https; trang báo lỗi, cửa sổ mã nguồn thì không lưu, không xem mã nguồn được. */
   isWebPage: boolean
+  /** Địa chỉ trang vừa một mã QR. */
+  canQr: boolean
 }
 
 export type PageMenuAction =
@@ -39,6 +41,7 @@ export type PageMenuAction =
   | 'saveMedia'
   | 'copyImage'
   | 'copyMediaAddress'
+  | 'lens'
   | 'undo'
   | 'redo'
   | 'cut'
@@ -48,11 +51,14 @@ export type PageMenuAction =
   | 'selectAll'
   | 'search'
   | 'translateText'
+  | 'askGemini'
   | 'back'
   | 'forward'
   | 'reload'
   | 'savePage'
   | 'print'
+  | 'qrCode'
+  | 'reader'
   | 'viewSource'
   | 'inspect'
 
@@ -70,6 +76,7 @@ type Translate = (vi: string, en: string) => string
 const SEARCH_LIMIT = 500
 const TRANSLATE_LIMIT = 1500
 const LABEL_LIMIT = 30
+const FETCH_LIMIT = 2000
 
 const entry = (
   action: PageMenuAction,
@@ -114,6 +121,13 @@ function mediaGroup(params: PageMenuParams, t: Translate): PageMenuEntry[] {
     items.push(entry('copyImage', t('Chép ảnh', 'Copy image'), params.hasImageContents))
   }
   items.push(entry('copyMediaAddress', t(`Chép địa chỉ ${vi}`, `Copy ${en} address`)))
+  if (mediaType === 'image') {
+    // Ảnh hỏng không chép được, nhưng địa chỉ web thì Google tự tải.
+    const usable = params.hasImageContents || isWebUrl(srcURL)
+    items.push(
+      entry('lens', t('Tìm ảnh bằng Google Lens', 'Search image with Google Lens'), usable),
+    )
+  }
   return items
 }
 
@@ -146,6 +160,7 @@ function selectionGroup(text: string, t: Translate): PageMenuEntry[] {
   return [
     entry('search', t(`Tìm “${shown}” trên Google`, `Search Google for “${shown}”`)),
     entry('translateText', t('Dịch bằng Google Dịch', 'Translate with Google Translate')),
+    entry('askGemini', t('Hỏi Gemini về đoạn này', 'Ask Gemini about this text')),
   ]
 }
 
@@ -159,6 +174,15 @@ function pageGroups(state: PageMenuState, t: Translate): PageMenuEntry[][] {
     [
       entry('savePage', t('Lưu trang', 'Save page'), state.isWebPage, 'Ctrl+S'),
       entry('print', t('In…', 'Print…'), true, 'Ctrl+P'),
+    ],
+    [
+      entry('qrCode', t('Tạo mã QR cho trang này', 'Create QR code for this page'), state.canQr),
+      entry('reader', t('Mở ở chế độ đọc', 'Open in reading mode'), state.isWebPage),
+      entry(
+        'askGemini',
+        t('Hỏi Gemini về trang này', 'Ask Gemini about this page'),
+        state.isWebPage,
+      ),
     ],
   ]
 }
@@ -206,8 +230,30 @@ export function translateUrl(text: string, lang: Lang): string {
   return `https://translate.google.com/?sl=auto&tl=${lang}&op=translate&text=${encodeURIComponent(query)}`
 }
 
-/** Tên file khi lưu trang: tiêu đề, không có thì tên miền. */
-export function pageFileName(title: string, url: string): string {
+/** Trang kết quả Google Lens cho ảnh ở địa chỉ `src`. */
+export function lensUrl(src: string): string {
+  return `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(src)}`
+}
+
+/**
+ * Máy chủ Google có thể tải địa chỉ này không: http/https, không quá 2.000 ký tự, tên miền thật (không
+ * phải địa chỉ IP, tên máy trong mạng nhà, `.local`, `.localhost`).
+ */
+export function googleCanFetch(src: string): boolean {
+  if (!isWebUrl(src) || src.length > FETCH_LIMIT) return false
+  let host: string
+  try {
+    host = new URL(src).hostname.replace(/\.$/, '')
+  } catch {
+    return false
+  }
+  // URL đã chuẩn hóa mọi dạng viết IPv4 về bốn số.
+  if (!host.includes('.') || host.startsWith('[') || /^\d+(\.\d+){3}$/.test(host)) return false
+  return !/\.(local|localhost|lan|internal)$/.test(host)
+}
+
+/** Tên file khi lưu trang hoặc mã QR: tiêu đề, không có thì tên miền. */
+export function pageFileName(title: string, url: string, ext = 'mhtml'): string {
   let host = ''
   try {
     host = new URL(url).hostname
@@ -215,5 +261,5 @@ export function pageFileName(title: string, url: string): string {
     // Địa chỉ hỏng thì dùng tên mặc định.
   }
   const name = title.trim().replace(/[/\\]+/g, '_') || host || 'page'
-  return `${name}.mhtml`
+  return `${name}.${ext}`
 }

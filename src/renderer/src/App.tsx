@@ -26,6 +26,7 @@ import { useMetrics } from './hooks/useMetrics'
 import { useNotifications } from './hooks/useNotifications'
 import { CoversPage, PageCoversProvider, usePageCovers } from './hooks/usePageCovers'
 import { usePageFocus } from './hooks/usePageFocus'
+import { usePageTools } from './hooks/usePageTools'
 import { useProxies } from './hooks/useProxies'
 import { useScreens } from './hooks/useScreens'
 import { useTabLookups } from './hooks/useTabLookups'
@@ -137,6 +138,9 @@ function UnlockedApp({
   const { hidden: pageHidden } = usePageCovers()
   const focusPage = usePageFocus(pageHidden)
   const shortcuts = useAppShortcuts({ shownTab: screen ? null : activeTab, openPalette })
+
+  // Menu chuột phải trong trang: mã QR, tin báo.
+  const pageTools = usePageTools()
 
   const lock = (): void => {
     void window.api.lockVault().then(onVault)
@@ -269,6 +273,7 @@ function UnlockedApp({
               strip={viewedBrowser?.strip ?? []}
               aiFor={aiFor}
               shortcuts={shortcuts}
+              pageTools={pageTools}
               data={data}
               actions={actions}
               slotFor={slotFor}
@@ -310,6 +315,7 @@ function UnlockedApp({
           screens={screens}
           onShowNotifications={notifications.showAll}
           onTrashType={trashType}
+          pageTools={pageTools}
           undoBar={undoBar}
         />
       </div>

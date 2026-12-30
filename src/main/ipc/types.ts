@@ -91,6 +91,12 @@ export interface PageKeysController {
   focusAddress(browserId: number): void
 }
 
+/** Mã QR đang hiện (main/page-menu-setup.ts). Ném NotFoundError nếu không còn. */
+export interface QrController {
+  copyQr(): Promise<void>
+  saveQr(): Promise<void>
+}
+
 /** Dấu hiệu AI và nút Dừng AI (main/mcp/activity.ts, main/ai-overlay.ts). */
 export interface AiController {
   state(): AiActivitySnapshot
@@ -343,6 +349,7 @@ export interface IpcDeps {
   muse: MuseController
   theme: Pick<ThemeController, 'state' | 'set'>
   pageKeys: PageKeysController
+  qr: QrController
   activity: ActivityController
   alerts: AlertsController
   background: AppBehaviorController
