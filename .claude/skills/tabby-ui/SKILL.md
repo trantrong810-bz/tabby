@@ -119,6 +119,6 @@ Bốn skill ngoài nằm cạnh skill này (nguồn và quy tắc ở `.claude/s
 
 1. `npm run lint && npm run typecheck && npm test && npm run build` xanh.
 2. **Rà soát cả app trước và sau khi sửa** bằng `scripts/e2e/ui-audit-full.mjs` (đi qua mọi màn chính ở 1280×860 và 900×600, `LANG_UI=en` cho tiếng Anh, `THEME=light|dark|modern`; `theme.mjs` chụp cả ba theme; chạy cùng kịch bản trên bản cũ để có ảnh trước). Kịch bản chạy `layout-checks.mjs` ở mỗi ảnh: thanh địa chỉ bị bóp, phần tử đè nhau, cuộn ngang, tab trang quá hẹp, tên bị cắt khi còn chỗ, ô nhập chữ đậm, khoảng trống lạ trong hộp thoại, menu bị đè. Có lỗi thì thoát mã 1. Mỗi lỗi giao diện mới sửa xong: thêm một kiểm tra vào `layout-checks.mjs` hoặc `ui-patterns.test.ts` để lỗi đó không quay lại.
-3. Chụp ảnh màn hình đã sửa: chạy app bằng Playwright `_electron` dưới `xvfb-run -a` như `scripts/e2e/*.mjs` (cài tạm `npm i --no-save playwright-core`), chụp ở 1280×860 và 900×600, xem ảnh và so với mục 1–5. Ảnh cho chủ dự án xem dùng `deviceScaleFactor: 2`.
+3. Chụp ảnh màn hình đã sửa: chạy app bằng Playwright `_electron` dưới `xvfb-run -a` như `scripts/e2e/*.mjs`, chụp ở 1280×860 và 900×600, xem ảnh và so với mục 1–5. Ảnh cho chủ dự án xem dùng `deviceScaleFactor: 2`.
 4. Xem cả hai ngôn ngữ (chữ tiếng Anh thường dài hơn) và trạng thái trống/lỗi.
 5. Nếu e2e ghi đè `docs/screenshots/`, chạy `git checkout docs/screenshots` trừ khi cố ý cập nhật ảnh.

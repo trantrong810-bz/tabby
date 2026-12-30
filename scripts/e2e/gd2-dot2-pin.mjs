@@ -3,7 +3,7 @@
 // Cài đặt, khóa tạm (tab vẫn chạy, IPC và MCP từ chối), mở bằng PIN, bằng 3 tên đăng nhập, tắt đường 3
 // tên, sai 5 lần (PIN và 3 tên cộng dồn) phải chờ, PIN không nằm trên đĩa dạng chữ thường.
 // Thư mục dữ liệu tạm, trang thử trên 127.0.0.1.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd2-dot2-pin.mjs
+// Chạy: npm run build && node scripts/e2e/gd2-dot2-pin.mjs
 import { _electron as electron } from 'playwright-core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -51,6 +51,7 @@ const app = await electron.launch({
   env,
 })
 const page = await app.firstWindow()
+page.setDefaultTimeout(8000)
 await page.setViewportSize({ width: 1280, height: 860 })
 await passVault(page)
 
@@ -70,7 +71,10 @@ await page.evaluate(async (port) => {
 }, sitePort)
 await page.reload()
 await page.waitForSelector('.sidebar-content')
-await page.getByText('TK a').click()
+await page.evaluate(async () => {
+  const [first] = await window.api.listAccounts()
+  await window.api.openTab(first.id)
+})
 await page.waitForTimeout(1500)
 const ticks = () =>
   app.evaluate(async ({ webContents }) => {
@@ -89,10 +93,11 @@ await client.connect(
   }),
 )
 
-// Đổi PIN ở màn Bảo mật: dùng chung ô 6 số, 3 bước; PIN hiện tại sai thì không đổi được.
+// Đổi PIN ở màn Bảo mật: nút mở hộp PIN, ô 6 số, 3 bước; PIN hiện tại sai thì không đổi được.
 await page.getByRole('button', { name: 'Cài đặt' }).click()
 await page.getByRole('button', { name: 'Bảo mật' }).click()
-const pinForm = page.getByRole('form', { name: 'Đổi mã PIN' })
+await page.getByRole('button', { name: 'Đổi mã PIN', exact: true }).click()
+const pinForm = page.getByRole('dialog', { name: 'Đổi mã PIN' })
 const changePin = async (oldPin, newPin) => {
   for (const [value, button] of [
     [oldPin, 'Tiếp tục'],
@@ -111,7 +116,7 @@ await changePin('999999', PIN)
 await pinForm.getByText('Mã PIN hiện tại không đúng.').waitFor()
 check('wrong current PIN cannot change the PIN', true)
 await changePin(E2E_PIN, PIN)
-await pinForm.getByText('Đã đổi mã PIN.').waitFor()
+await page.getByText('Đã đổi mã PIN.').waitFor()
 check('PIN changed with the current PIN', true)
 await page.getByRole('button', { name: 'Đóng cài đặt' }).click()
 

@@ -2,7 +2,7 @@
 // nhập, kiểm tra proxy (IP ra ngoài), proxy chết thì tab bị chặn và KHÔNG có yêu cầu đi thẳng, xóa
 // proxy thì tài khoản về "Không dùng proxy". Chụp ảnh màn Quản lý proxy, bộ lọc, các hộp thoại.
 // Dùng thư mục dữ liệu tạm, một proxy HTTP giả và một trang thử trên 127.0.0.1.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/proxy-dot-1.mjs
+// Chạy: npm run build && node scripts/e2e/proxy-dot-1.mjs
 // (Linux không màn hình: xvfb-run -a node scripts/e2e/proxy-dot-1.mjs)
 /* global window */
 import { _electron as electron } from 'playwright-core'
@@ -13,8 +13,9 @@ import { join } from 'node:path'
 import { SANDBOX_ARGS, electronPath, passVault, typePin, E2E_PIN } from './helpers.mjs'
 
 const repo = join(import.meta.dirname, '../..')
-const shots = join(repo, 'docs/screenshots/proxy')
-mkdirSync(shots, { recursive: true })
+// Ảnh chỉ chụp khi có SHOTS=<thư mục>.
+const shots = process.env.SHOTS
+if (shots) mkdirSync(shots, { recursive: true })
 const appData = mkdtempSync(join(tmpdir(), 'tabby-proxy-'))
 const results = []
 const check = (name, ok, detail = '') => {
@@ -95,6 +96,9 @@ const app = await electron.launch({
   env,
 })
 const page = await app.firstWindow()
+const shot = async (name) => {
+  if (shots) await page.screenshot({ path: join(shots, name) })
+}
 await passVault(page)
 await app.evaluate(({ BrowserWindow }) =>
   BrowserWindow.getAllWindows()[0].setContentSize(1280, 820),
@@ -184,7 +188,8 @@ const blockedPng = await app.evaluate(async ({ webContents }) => {
   const wc = webContents.getAllWebContents().find((w) => w.getURL().startsWith('data:text/html'))
   return wc ? (await wc.capturePage()).toPNG().toString('base64') : null
 })
-if (blockedPng) writeFileSync(join(shots, '01-tab-bi-chan.png'), Buffer.from(blockedPng, 'base64'))
+if (shots && blockedPng)
+  writeFileSync(join(shots, '01-tab-bi-chan.png'), Buffer.from(blockedPng, 'base64'))
 await page.evaluate(
   (ids) => Promise.all(ids.map((id) => window.api.closeTab(id))),
   ids.accounts.slice(0, 3),
@@ -208,7 +213,7 @@ await sleep(300)
 await page.getByRole('button', { name: 'Quản lý tài khoản' }).click()
 await page.waitForSelector('.accounts-table')
 await sleep(300)
-await page.screenshot({ path: join(shots, '02-cot-proxy.png') })
+await shot('02-cot-proxy.png')
 await page.locator('.accounts-toolbar').getByRole('button', { name: 'Bộ lọc' }).click()
 await page.getByRole('button', { name: 'Proxy lỗi', exact: true }).click()
 const badRows = await page.locator('.accounts-table tbody tr[aria-rowindex]').count()
@@ -217,10 +222,10 @@ await page.getByRole('button', { name: 'Proxy lỗi', exact: true }).click()
 await page.getByRole('combobox', { name: 'Tìm proxy để lọc' }).fill('vn')
 await page.getByRole('option', { name: /VN-Viettel-01/ }).click()
 await sleep(200)
-await page.screenshot({ path: join(shots, '03-loc-proxy-dang-tim.png') })
+await shot('03-loc-proxy-dang-tim.png')
 await page.keyboard.press('Escape')
 await sleep(150)
-await page.screenshot({ path: join(shots, '04-loc-proxy-da-chon.png') })
+await shot('04-loc-proxy-da-chon.png')
 const vnRows = await page.locator('.accounts-table tbody tr[aria-rowindex]').count()
 check('filter by a picked proxy', vnRows === 2, `rows=${vnRows}`)
 await page.keyboard.press('Escape')
@@ -241,10 +246,10 @@ await usRow.getByText('US-gate-03').click({ button: 'right' })
 await page.getByRole('menuitem', { name: 'Sửa', exact: true }).click()
 await page.getByRole('dialog', { name: 'Sửa proxy “US-gate-03”' }).waitFor()
 await sleep(200)
-await page.screenshot({ path: join(shots, '05-sua-proxy.png') })
+await shot('05-sua-proxy.png')
 await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()
 await sleep(200)
-await page.screenshot({ path: join(shots, '06-man-quan-ly-proxy.png') })
+await shot('06-man-quan-ly-proxy.png')
 
 // Số tài khoản: về Quản lý tài khoản, lọc theo proxy đó.
 await page
@@ -265,14 +270,14 @@ await page.waitForSelector('.proxies-table')
 // Hộp thêm, xóa, dán nhiều dòng (trùng), xuất file.
 await page.getByRole('button', { name: 'Thêm proxy' }).click()
 await sleep(200)
-await page.screenshot({ path: join(shots, '07-them-proxy.png') })
+await shot('07-them-proxy.png')
 await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()
 await page
   .locator('.proxies-table tr', { hasText: 'Proxy thử' })
   .click({ button: 'right', position: { x: 200, y: 10 } })
 await page.getByRole('menuitem', { name: 'Xóa' }).click()
 await sleep(200)
-await page.screenshot({ path: join(shots, '08-xoa-proxy.png') })
+await shot('08-xoa-proxy.png')
 await page.getByRole('dialog').getByRole('button', { name: 'Xóa' }).click()
 await sleep(300)
 const after = await page.evaluate(
@@ -296,11 +301,11 @@ await page
 await page.getByRole('dialog').getByRole('button', { name: 'Nhập' }).click()
 await page.getByRole('dialog', { name: /Proxy đã có/ }).waitFor()
 await sleep(200)
-await page.screenshot({ path: join(shots, '09-nhap-trung.png') })
+await shot('09-nhap-trung.png')
 await page.getByRole('dialog').getByRole('button', { name: 'Ghi đè', exact: true }).click()
 await page.getByRole('dialog', { name: 'Kết quả nhập proxy' }).waitFor()
 await sleep(200)
-await page.screenshot({ path: join(shots, '10-ket-qua-nhap.png') })
+await shot('10-ket-qua-nhap.png')
 const summary = await page.getByRole('dialog').innerText()
 check(
   'import summary counts added, overwritten and invalid lines',
@@ -313,7 +318,7 @@ await page.getByRole('menuitem', { name: 'Xuất file' }).click()
 const exportDialog = page.getByRole('dialog', { name: 'Xuất danh sách proxy' })
 await exportDialog.waitFor()
 await sleep(200)
-await page.screenshot({ path: join(shots, '11-xuat-file-pin.png') })
+await shot('11-xuat-file-pin.png')
 await typePin(page, '000000', exportDialog)
 await exportDialog.getByRole('alert').waitFor()
 check(

@@ -1,0 +1,130 @@
+#!/usr/bin/env node
+// Chạy các kịch bản e2e với app thật, song song, trên Linux (CI và cloud).
+//   npm run build && npm run e2e              mọi kịch bản trong SUITE
+//   npm run e2e -- trinh-duyet-rieng theme    chỉ các kịch bản này (có thể ngoài SUITE)
+// Mỗi kịch bản có màn hình ảo riêng (xvfb-run) và mạng riêng chỉ có 127.0.0.1 (unshare), nên các app
+// không tranh cổng MCP và không ra internet. Trượt thì in đuôi log và thoát mã 1; không tự chạy lại.
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, createWriteStream } from 'node:fs'
+import { availableParallelism, tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const REPO = resolve(import.meta.dirname, '../..')
+const TIMEOUT_MS = 180_000
+const TAIL_LINES = 40
+
+/**
+ * Lâu nhất đứng trước để cả lượt xong sớm. Chỉ nhận kịch bản chạy nhiều lần đều xanh:
+ * `luu-tai-khoan-moi-tab` còn lúc đỏ lúc xanh (docs/to-do.md) nên chưa nằm đây.
+ */
+export const SUITE = [
+  'gd1-dot6-mcp',
+  'gd2-dot2-pin',
+  'gd2-dot1-vault',
+  'hop-cookie',
+  'gd1-dot3-isolation',
+  'pin-tuy-chon',
+  'chuong-thong-bao',
+  'trang-phia-sau',
+  'khi-khoi-dong',
+  'cai-dat-luu-ngay',
+  'trinh-duyet-trong',
+  'khay-he-thong',
+  'gd1-dot9-single-instance',
+  'muse-dot-1-page-control',
+  'nhieu-tai-khoan-mot-trinh-duyet',
+  'proxy-moi-trinh-duyet',
+  'trinh-duyet-rieng',
+  'proxy-dot-1',
+  'gd2-dot6-downloads',
+  'mcp-toan-quyen',
+  'trang-toan-man-hinh',
+]
+
+// Mạng mới chưa bật 127.0.0.1. Máy không có lệnh `ip` (cloud) thì bật bằng python.
+const LOOPBACK_UP = `ip link set lo up 2>/dev/null || python3 -Ic "
+import fcntl, socket, struct
+fcntl.ioctl(socket.socket(), 0x8914, struct.pack('16sH14s', b'lo', 0x41, bytes(14)))"`
+
+function runOne(name, logDir) {
+  const log = join(logDir, `${name}.log`)
+  const env = { ...process.env }
+  for (const key of Object.keys(env)) if (/^(https?|all)_proxy$/i.test(key)) delete env[key]
+  const startedAt = Date.now()
+  return new Promise((done) => {
+    const child = spawn(
+      'unshare',
+      [
+        '-rn',
+        'bash',
+        '-c',
+        `${LOOPBACK_UP}; exec xvfb-run -a -s "-screen 0 1400x1000x24" node "$1"`,
+        '_',
+        join('scripts/e2e', `${name}.mjs`),
+      ],
+      { cwd: REPO, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    const file = createWriteStream(log)
+    child.stdout.pipe(file, { end: false })
+    child.stderr.pipe(file, { end: false })
+    let timedOut = false
+    const killGroup = () => {
+      try {
+        process.kill(-child.pid, 'SIGKILL')
+      } catch {
+        // Nhóm tiến trình đã thoát hết.
+      }
+    }
+    const timer = setTimeout(() => {
+      timedOut = true
+      killGroup()
+    }, TIMEOUT_MS)
+    child.on('error', (error) => file.write(`${error.message}\n`))
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      killGroup()
+      file.end(() =>
+        done({
+          name,
+          log,
+          ok: code === 0,
+          reason: timedOut ? `quá ${TIMEOUT_MS / 1000}s` : `mã ${code}`,
+          seconds: Math.round((Date.now() - startedAt) / 1000),
+        }),
+      )
+    })
+  })
+}
+
+async function main(names) {
+  if (process.platform !== 'linux') throw new Error('npm run e2e chỉ chạy trên Linux')
+  if (!existsSync(join(REPO, 'out/main/index.js'))) throw new Error('chưa build: npm run build')
+  const queue = names.length > 0 ? [...names] : [...SUITE]
+  const unknown = queue.filter((name) => !existsSync(join(REPO, 'scripts/e2e', `${name}.mjs`)))
+  if (unknown.length > 0) throw new Error(`không có kịch bản: ${unknown.join(', ')}`)
+  const logDir = process.env.E2E_LOGS ?? mkdtempSync(join(tmpdir(), 'tabby-e2e-'))
+  mkdirSync(logDir, { recursive: true })
+  const workers = Number(process.env.E2E_WORKERS) || availableParallelism()
+  const results = []
+  await Promise.all(
+    Array.from({ length: Math.min(workers, queue.length) }, async () => {
+      for (let name = queue.shift(); name; name = queue.shift()) {
+        const result = await runOne(name, logDir)
+        results.push(result)
+        console.log(
+          `${result.ok ? '✓' : '✗'} ${name} (${result.seconds}s)${result.ok ? '' : ` ${result.reason}`}`,
+        )
+      }
+    }),
+  )
+  const failed = results.filter((result) => !result.ok)
+  for (const { name, log } of failed) {
+    const lines = readFileSync(log, 'utf8').trimEnd().split('\n')
+    console.log(`\n--- ${name}: ${log}\n${lines.slice(-TAIL_LINES).join('\n')}`)
+  }
+  console.log(`\n${results.length - failed.length}/${results.length} kịch bản đạt, log ở ${logDir}`)
+  return failed.length === 0 ? 0 : 1
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename)
+  process.exit(await main(process.argv.slice(2)))

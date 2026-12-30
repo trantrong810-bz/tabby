@@ -1,6 +1,6 @@
 # Refactor Tabby: kế hoạch tổng
 
-Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: **chờ duyệt**, chưa sửa dòng code nào. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho từng subagent) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
+Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: chủ dự án duyệt 2026-12-30 ("Ok. Làm đi"), **làm đợt 0 và 1 trước, hỏi lại trước đợt 2**. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho từng subagent) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
 
 **Mục tiêu:** thêm một tính năng thì sửa ít file hơn, file nhỏ để model rẻ viết được, không đổi gì người dùng nhìn thấy.
 
@@ -9,7 +9,7 @@ Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch 
 Phần đang tốt, giữ nguyên:
 
 - 217 file test, 2.215 test xanh trong 55 giây. TypeScript strict, ESLint có kiểm kiểu.
-- Code trùng lặp chỉ 0,46% (`jscpd`), một vòng import (`mcp/activity.ts` và `mcp/scope.ts`).
+- Code trùng lặp chỉ 0,46% (`jscpd`), một vòng import (`mcp/activity.ts` và `mcp/scope.ts`, một chiều chỉ là `import type` nên vô hại lúc chạy).
 - Phần lớn module trong `src/main` nhỏ, nhận phụ thuộc qua tham số và có test riêng.
 
 Vấn đề nằm ở **vài file nối mọi thứ với nhau**, và chúng phình nhanh:
@@ -51,7 +51,7 @@ Thứ tự theo rủi ro và lợi ích: có lưới trước, rồi tới phầ
 - Bộ chọn lọc ban đầu: `trinh-duyet-rieng`, `trinh-duyet-trong`, `nhieu-tai-khoan-mot-trinh-duyet`, `khi-khoi-dong`, `proxy-moi-trinh-duyet`, `proxy-dot-1`, `mcp-toan-quyen`, `luu-tai-khoan-moi-tab`, `khay-he-thong`, `trang-phia-sau`. Mỗi kịch bản mất 6 đến 22 giây.
 - Sửa kịch bản cũ theo giao diện hiện tại: `gd1-dot3-isolation` (cách ly phiên, quan trọng nhất), `gd2-dot1-vault`, `gd2-dot2-pin`, `pin-tuy-chon`, `hop-cookie`. Các kịch bản khác hỏng: sửa hoặc xóa, không để kịch bản chết.
 - Thêm job `e2e` trên `ubuntu-latest` vào CI cho mọi PR. Chạy ổn 10 PR liên tiếp thì mới đặt thành bắt buộc.
-- Chốt kích thước: test ở `scripts/checks/` cho mỗi file code tối đa 600 dòng; file đang vượt ghi mức hiện tại, **chỉ được giảm**. Thêm kiểm tra không có vòng import, và gỡ vòng đang có.
+- Chốt kích thước: test ở `scripts/checks/` cho mỗi file code tối đa 600 dòng; file đang vượt ghi mức hiện tại, **chỉ được giảm**. Thêm kiểm tra không có vòng import lúc chạy.
 - Test hợp đồng IPC: mọi kênh trong `IPC` có đúng một `handle`, và mọi hàm của `AppApi` có trong preload.
 
 **Xong khi:** bộ chọn lọc và năm kịch bản trên xanh ở CI. Cố ý làm hỏng một chỗ nối trong `index.ts` thì `e2e` phải đỏ.

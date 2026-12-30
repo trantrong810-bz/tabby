@@ -2,7 +2,7 @@
 // Kiểm tra cho AI thao tác trên trang (Muse đợt 1) trên app thật, qua client MCP thật:
 // công tắc theo loại, đọc phần tử, gõ, bấm, phím, cuộn, chờ chữ, tải file lên, tải về, tab đang ẩn,
 // tab phóng to. Thư mục dữ liệu và thư mục tải tạm, trang thử trên 127.0.0.1 (giống muse.ai rút gọn).
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/muse-dot-1-page-control.mjs
+// Chạy: npm run build && node scripts/e2e/muse-dot-1-page-control.mjs
 // (Linux không màn hình: xvfb-run -a node …)
 import { _electron as electron } from 'playwright-core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'

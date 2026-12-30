@@ -1,7 +1,7 @@
 /* global window, document */
 // Dấu hiệu AI và nút Dừng AI trên app thật, qua client MCP thật: bảng nổi, thanh bên, khoanh tab trang,
 // viền và dòng báo trên trang, trang không bị đổi cỡ, ảnh cho AI không dính viền, dừng / cho tiếp tục.
-// Chạy: npm run build && npm i --no-save playwright-core && \
+// Chạy: npm run build &&
 //   xvfb-run -a -s "-screen 0 2700x1900x24" node scripts/e2e/dau-hieu-ai.mjs [thư mục ảnh]
 // LANG_UI=en: giao diện tiếng Anh. BEFORE=1: chạy trên bản cũ (TABBY_REPO), chỉ chụp ảnh trước.
 import { _electron as electron } from 'playwright-core'

@@ -3,7 +3,7 @@
 // mà màn "MCP cho AI" đưa ra, liệt kê tài khoản và mở tab qua app đang chạy; app tắt MCP hoặc đã
 // đóng thì nhận lỗi rõ ràng; token không bao giờ xuất hiện ở stdout/stderr của cầu nối.
 // Thư mục dữ liệu tạm, trang thử trên 127.0.0.1; không đăng nhập trang thật.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd1-dot8-stdio.mjs
+// Chạy: npm run build && node scripts/e2e/gd1-dot8-stdio.mjs
 // Bản đóng gói: thêm `--exe release/win-unpacked/Tabby.exe`.
 import { _electron as electron } from 'playwright-core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'

@@ -3,7 +3,7 @@
 // lưu mật khẩu + 2FA, chép, khóa tạm (IPC và MCP từ chối), sai 5 lần phải chờ, dữ liệu trên đĩa không
 // có bí mật chữ thường, mở lại phải nhập PIN.
 // Thư mục dữ liệu tạm, trang thử trên 127.0.0.1; không đăng nhập trang thật.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd2-dot1-vault.mjs
+// Chạy: npm run build && node scripts/e2e/gd2-dot1-vault.mjs
 import { _electron as electron } from 'playwright-core'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import {
   E2E_PIN,
+  SANDBOX_ARGS,
   electronPath,
   lockOverlayPage,
   overlayOnTop,
@@ -46,10 +47,11 @@ const sitePort = site.address().port
 async function launch() {
   const app = await electron.launch({
     executablePath: electronPath(repo),
-    args: [repo, `--user-data-dir=${dataDir}`],
+    args: [repo, `--user-data-dir=${dataDir}`, ...SANDBOX_ARGS],
     env,
   })
   const page = await app.firstWindow()
+  page.setDefaultTimeout(8000)
   await page.setViewportSize({ width: 1280, height: 860 })
   return { app, page }
 }
@@ -76,25 +78,27 @@ await passVault(page)
 check('app opens after setting the PIN', true)
 
 // Loại + tài khoản có mật khẩu, 2FA, ghi chú, nhãn.
-await page.getByRole('button', { name: 'Thêm loại tài khoản' }).first().click()
-let d = page.getByRole('dialog')
-await d.getByLabel('Tên loại').fill('Thu')
-await d.getByLabel('Trang chủ').fill(`http://127.0.0.1:${sitePort}/login`)
-await d.getByRole('button', { name: 'Lưu' }).click()
-await d.waitFor({ state: 'detached' })
-await page
-  .locator('.type-row', { hasText: 'Thu' })
-  .getByRole('button', { name: 'Thêm tài khoản vào loại' })
-  .click()
-d = page.getByRole('dialog')
-await d.getByLabel('Tên gợi nhớ').fill('Tài khoản A')
-await d.getByLabel('Tên đăng nhập', { exact: true }).fill('a@x.vn')
-await d.getByLabel('Ghi chú').fill('ghi chú thử')
-await d.getByLabel('Nhãn (cách nhau bằng dấu phẩy)').fill('vip, shop')
-await d.getByLabel('Mật khẩu', { exact: true }).fill(PASSWORD)
-await d.getByLabel('Khóa 2FA (base32 hoặc link otpauth://)').fill(TOTP.toLowerCase())
-await d.getByRole('button', { name: 'Lưu' }).click()
-await d.waitFor({ state: 'detached' })
+await page.evaluate(
+  async ({ homeUrl, password, totpKey }) => {
+    const api = window.api
+    const type = await api.createAccountType({ name: 'Thu', homeUrl })
+    const a = await api.createAccount({
+      typeId: type.id,
+      nickname: 'Tài khoản A',
+      username: 'a@x.vn',
+      notes: 'ghi chú thử',
+      tags: ['vip', 'shop'],
+    })
+    await api.setAccountSecrets(a.id, { password, totpSecret: totpKey })
+  },
+  {
+    homeUrl: `http://127.0.0.1:${sitePort}/login`,
+    password: PASSWORD,
+    totpKey: TOTP.toLowerCase(),
+  },
+)
+await page.reload()
+await page.waitForSelector('.sidebar-content')
 const accounts = await page.evaluate(() => window.api.listAccounts())
 const acc = accounts[0]
 check(
@@ -107,7 +111,7 @@ check(
 )
 
 // Mở tab: thanh chép hiện, mã 2FA 6 số, chép mật khẩu vào clipboard (main ghi).
-await page.getByText('Tài khoản A').click()
+await page.evaluate((id) => window.api.openTab(id), acc.id)
 const bar = page.getByRole('group', { name: 'Thông tin đăng nhập' })
 await bar.waitFor()
 // Một nút "Đăng nhập ▾"; mã 2FA nằm trong menu (rà soát giao diện đợt 3, mục 15A).
@@ -138,7 +142,16 @@ await client.connect(
   }),
 )
 const listed = await client.callTool({ name: 'list_accounts', arguments: {} })
-check('agent works while unlocked', !listed.isError && !listed.content[0].text.includes('ghi chú'))
+// Từ 2026-12-24 AI được đọc ghi chú; tên đăng nhập, mật khẩu, khóa 2FA thì không bao giờ.
+const listedText = listed.content[0].text
+check(
+  'agent works while unlocked, without login secrets',
+  !listed.isError &&
+    listedText.includes('Tài khoản A') &&
+    !listedText.includes('a@x.vn') &&
+    !listedText.includes(PASSWORD) &&
+    !listedText.toUpperCase().includes(TOTP),
+)
 
 // Khóa: màn khóa, IPC và MCP từ chối, clipboard bị xóa.
 await page.getByRole('button', { name: 'Khóa app' }).click()

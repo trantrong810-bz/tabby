@@ -1,7 +1,7 @@
 /* global window */
 // Chụp mọi màn để rà soát giao diện (đợt UI-1, docs/plans/ui-ux-ke-hoach.md): hai ngôn ngữ, hai cỡ cửa sổ
 // (1280×860 và 900×600 nhỏ nhất). Thư mục dữ liệu tạm, trang thử trên 127.0.0.1. Ảnh: docs/screenshots/ui-audit/.
-// Chạy trên Linux: npm run build && npm i --no-save playwright-core &&
+// Chạy trên Linux: npm run build &&
 //   xvfb-run -a -s "-screen 0 1400x1000x24" node scripts/e2e/ui-audit.mjs
 // Ảnh lấy cả cửa sổ trên màn hình X (ImageMagick `import`), nên có cả trang web của tab.
 import { _electron as electron } from 'playwright-core'

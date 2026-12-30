@@ -2,7 +2,7 @@
 // GĐ 2 đợt 4: tab ngủ (đóng băng thật), đóng để trả RAM rồi tải lại khi bấm, ghim "luôn chạy",
 // trần RAM và chế độ luân phiên. Trang thử chạy trên máy chủ http cục bộ; thư mục dữ liệu tạm.
 // "Một phút" rút còn 2 giây, kiểm tra mỗi 0,5 giây, và RAM máy giả 1000 MB (chỉ khi chạy từ mã nguồn).
-// Chạy trên Linux: npm run build && npm i --no-save playwright-core &&
+// Chạy trên Linux: npm run build &&
 //   xvfb-run -a -s "-screen 0 1400x1000x24" node scripts/e2e/gd2-dot4-lifecycle.mjs /tmp/shots [vi|en]
 import { _electron as electron } from 'playwright-core'
 import assert from 'node:assert/strict'

@@ -1,8 +1,9 @@
 /* global window */
 // Rà soát cuối giai đoạn 1 (đợt 9): chỉ một app chạy trên một thư mục dữ liệu (mở lần hai thì thoát
-// ngay, cửa sổ cũ được đưa lên), và đóng cửa sổ chính thì popup đăng nhập cũng đóng, app thoát hẳn.
+// ngay, cửa sổ cũ được đưa lên); đóng cửa sổ chính khi bật thu xuống khay thì app còn sống, khi tắt thì
+// popup đăng nhập cũng đóng, app thoát hẳn.
 // Thư mục dữ liệu tạm, trang thử trên 127.0.0.1; không đăng nhập trang thật.
-// Chạy: npm run build && npm i --no-save playwright-core && node scripts/e2e/gd1-dot9-single-instance.mjs
+// Chạy: npm run build && node scripts/e2e/gd1-dot9-single-instance.mjs
 import { _electron as electron } from 'playwright-core'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
@@ -32,6 +33,7 @@ const app = await electron.launch({
   env,
 })
 const page = await app.firstWindow()
+page.setDefaultTimeout(8000)
 await passVault(page)
 await page.waitForSelector('.sidebar-content')
 await page.evaluate(async (port) => {
@@ -75,13 +77,29 @@ check(
 )
 const proc = app.process()
 const exited = new Promise((r) => proc.once('exit', () => r(true)))
-await app.evaluate(({ BrowserWindow }) =>
-  BrowserWindow.getAllWindows()
-    .find((w) => w.getTitle() !== 't' && !w.webContents.getURL().includes('/popup'))
-    .close(),
+const closeMain = () =>
+  app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((w) => w.webContents.getURL().endsWith('index.html'))
+      .close(),
+  )
+const quitWithin = (ms) =>
+  Promise.race([exited, new Promise((r) => setTimeout(() => r(false), ms))])
+// Mặc định thu xuống khay: đóng cửa sổ chính chỉ ẩn nó, app còn sống.
+await closeMain()
+const quitEarly = await quitWithin(2000)
+check(
+  'with the tray on, closing the main window keeps the app running',
+  !quitEarly &&
+    (await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.webContents.getURL().endsWith('index.html'))
+        ?.isVisible(),
+    )) === false,
 )
-const gone = await Promise.race([exited, new Promise((r) => setTimeout(() => r(false), 10000))])
-check('closing the main window closes the popup and quits', gone === true)
+await page.evaluate(() => window.api.setAppBehavior({ closeToTray: false }))
+void closeMain().catch(() => undefined)
+check('closing the main window closes the popup and quits', (await quitWithin(10000)) === true)
 site.close()
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED')
 process.exit(bad ? 1 : 0)
