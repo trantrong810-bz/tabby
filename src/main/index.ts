@@ -406,16 +406,12 @@ void app.whenReady().then(() => {
     bounds: windowArea,
     windowFocused: () => !win.isDestroyed() && win.isFocused(),
   })
+  win.on('focus', () => lockOverlay.windowFocused())
   const pageFocus = new PageFocus({
     ui: win.webContents,
-    current: () => tabs.activeWebContents(),
-    shown: () => tabs.visiblePage()?.webContents ?? null,
+    viewed: () => tabs.activeWebContents(),
     active: () => !win.isDestroyed() && win.isFocused() && !lockOverlay.shown,
     later: setImmediate,
-  })
-  win.on('focus', () => {
-    lockOverlay.windowFocused()
-    pageFocus.windowFocused()
   })
   // Dấu hiệu AI (docs/plans/dau-hieu-ai.md): viền là các View màu, dòng báo và bảng nổi là hai trang giao
   // diện nhỏ nền trong suốt. Nằm trên trang web, dưới lớp khóa; chỉ tạo khi AI dùng tab lần đầu.
@@ -1656,7 +1652,10 @@ void app.whenReady().then(() => {
       find: (browserId, text, forward) =>
         pageFinder.find(tabs.webContentsOf(browserId), text, forward),
       stopFind: () => pageFinder.stop(),
-      focusPage: () => pageFocus.focusPage(),
+      focusPage: () => {
+        // Không dùng visiblePage(): danh sách gợi ý của ô địa chỉ đang mở thì trang tạm ẩn.
+        if (tabs.activeBrowserId !== null) tabs.webContentsOf(tabs.activeBrowserId).focus()
+      },
       focusAddress: (browserId) => {
         const wc = tabs.webContentsOf(browserId)
         // Electron đưa con trỏ vào trang khi bắt đầu tải (thêm lần nữa khi mất mạng, trang báo lỗi hiện lên):

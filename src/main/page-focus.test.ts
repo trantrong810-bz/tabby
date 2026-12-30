@@ -3,7 +3,7 @@ import { PageFocus, type FocusTarget } from './page-focus'
 
 /** Trang giả: `take` là lúc trang nhận con trỏ (người dùng bấm vào, hoặc Electron đưa vào khi bắt đầu tải). */
 function setup() {
-  const state = { active: true, viewed: null as string | null, focused: '', covered: false }
+  const state = { active: true, viewed: null as string | null, focused: '' }
   const targets = new Map<string, FocusTarget & { take(): void; destroyed: boolean }>()
   const make = (name: string) => {
     let listener = (): void => undefined
@@ -23,11 +23,9 @@ function setup() {
   }
   const later: (() => void)[] = []
   const ui = make('ui')
-  const viewed = () => (state.viewed === null ? null : targets.get(state.viewed)!)
   const keeper = new PageFocus({
     ui,
-    current: viewed,
-    shown: () => (state.covered ? null : viewed()),
+    viewed: () => (state.viewed === null ? null : targets.get(state.viewed)!),
     active: () => state.active,
     later: (fn) => later.push(fn),
   })
@@ -39,7 +37,7 @@ function setup() {
   const settle = (): void => {
     while (later.length > 0) later.shift()!()
   }
-  return { state, ui, page, settle, keeper }
+  return { state, ui, page, settle }
 }
 
 describe('PageFocus', () => {
@@ -106,49 +104,5 @@ describe('PageFocus', () => {
     background.take()
     settle()
     expect(viewed.focus).not.toHaveBeenCalled()
-  })
-
-  it('keeps the cursor in the app when the viewed page reloads behind a dialog', () => {
-    const { state, ui, page, settle } = setup()
-    const viewed = page('viewed')
-    const background = page('background')
-    state.viewed = 'viewed'
-    ui.take()
-    state.covered = true
-    viewed.take()
-    settle()
-    expect(state.focused).toBe('ui')
-    background.take()
-    settle()
-    expect(state.focused).toBe('ui')
-  })
-
-  it('focusPage reaches the viewed page even while the address suggestions still cover it', () => {
-    const { state, ui, page, settle, keeper } = setup()
-    page('viewed')
-    const background = page('background')
-    state.viewed = 'viewed'
-    state.covered = true
-    ui.take()
-    keeper.focusPage()
-    background.take()
-    settle()
-    expect(state.focused).toBe('viewed')
-  })
-
-  it('repairs a theft that happened while the window was not in use when the user returns', () => {
-    const { state, page, settle, keeper } = setup()
-    const viewed = page('viewed')
-    const background = page('background')
-    state.viewed = 'viewed'
-    viewed.take()
-    state.active = false
-    background.take()
-    settle()
-    expect(state.focused).toBe('background')
-    state.active = true
-    keeper.windowFocused()
-    settle()
-    expect(state.focused).toBe('viewed')
   })
 })

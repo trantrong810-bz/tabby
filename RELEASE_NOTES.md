@@ -1,11 +1,5 @@
 # Ghi chú phát hành
 
-## 0.75.6 — 2026-12-30
-
-- Con trỏ bàn phím ở yên chỗ bạn đang gõ khi các tài khoản khác tải ở nền, kể cả lúc vừa mở app
-- Lưu tài khoản xong là gõ tiếp được ngay vào trang
-- Ở Cài đặt, phím Esc trong hộp đặt mã PIN chỉ đóng hộp đó, không đóng cả Cài đặt
-
 ## 0.75.5 — 2026-12-30
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
