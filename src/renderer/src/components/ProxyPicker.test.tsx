@@ -6,6 +6,7 @@ import type { ProxyServer } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import { makeProxy } from '../test-accounts'
 import { ProxyPicker } from './ProxyPicker'
+import { CoversProbe, pageCovers } from '../test-covers'
 
 const list = [
   makeProxy(1, { name: 'Viettel 1', status: 'ok', latencyMs: 38 }),
@@ -18,21 +19,23 @@ async function setup(current: number | null = 2, proxies: ProxyServer[] = list) 
   const i18n = await initI18n()
   const onPick = vi.fn()
   const onManage = vi.fn()
-  const onPopupChange = vi.fn()
   const view = render(
     <I18nextProvider i18n={i18n}>
-      <ProxyPicker
-        proxies={proxies}
-        current={current}
-        onPick={onPick}
-        onManage={onManage}
-        onPopupChange={onPopupChange}
-      />
-      <button type="button">ngoài</button>
+      <CoversProbe>
+        <ProxyPicker proxies={proxies} current={current} onPick={onPick} onManage={onManage} />
+        <button type="button">ngoài</button>
+      </CoversProbe>
     </I18nextProvider>,
   )
   const button = screen.getByRole('button', { name: /^Proxy của tab này/ })
-  return { ...view, user: userEvent.setup(), button, onPick, onManage, onPopupChange }
+  /** Gỡ ô chọn khỏi màn, phần đếm che trang vẫn còn. */
+  const remove = () =>
+    view.rerender(
+      <I18nextProvider i18n={i18n}>
+        <CoversProbe>{null}</CoversProbe>
+      </I18nextProvider>,
+    )
+  return { ...view, remove, user: userEvent.setup(), button, onPick, onManage }
 }
 
 const options = () => screen.getAllByRole('option').map((o) => o.textContent)
@@ -64,9 +67,9 @@ describe('ProxyPicker', () => {
   })
 
   it('lists no proxy first, then every proxy with its state, starting at the one in use', async () => {
-    const { button, user, onPopupChange } = await setup()
+    const { button, user } = await setup()
     await user.click(button)
-    expect(onPopupChange).toHaveBeenLastCalledWith(true)
+    expect(pageCovers().dialogOpen).toBe(true)
     expect(document.activeElement).toBe(search())
     expect(screen.getByRole('listbox', { name: 'Chọn proxy cho tab này' })).toBeTruthy()
     expect(options()).toEqual([
@@ -102,12 +105,12 @@ describe('ProxyPicker', () => {
   })
 
   it('picks with a click or the keyboard, closes, and gives the focus back', async () => {
-    const { button, user, onPick, onPopupChange } = await setup()
+    const { button, user, onPick } = await setup()
     await user.click(button)
     await user.click(screen.getByRole('option', { name: /Viettel 1/ }))
     expect(onPick).toHaveBeenLastCalledWith(1)
     expect(screen.queryByRole('listbox')).toBeNull()
-    expect(onPopupChange).toHaveBeenLastCalledWith(false)
+    expect(pageCovers().hidden).toBe(false)
     expect(document.activeElement).toBe(button)
     await user.keyboard('{Enter}')
     await user.keyboard('{ArrowUp}{ArrowUp}{Enter}')
@@ -137,7 +140,7 @@ describe('ProxyPicker', () => {
   })
 
   it('closes with Esc (without reaching the window), a click outside or the button', async () => {
-    const { button, user, onPick, onPopupChange, unmount } = await setup()
+    const { button, user, onPick, remove } = await setup()
     const onWindowKey = vi.fn()
     window.addEventListener('keydown', onWindowKey)
     await user.click(button)
@@ -160,8 +163,8 @@ describe('ProxyPicker', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
     await user.click(button)
     expect((search() as HTMLInputElement).value).toBe('')
-    unmount()
-    expect(onPopupChange).toHaveBeenLastCalledWith(false)
+    remove()
+    expect(pageCovers().hidden).toBe(false)
     expect(onPick).not.toHaveBeenCalled()
   })
 })

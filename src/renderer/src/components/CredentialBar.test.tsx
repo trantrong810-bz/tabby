@@ -6,6 +6,7 @@ import type { Account } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import { createMockApi } from '../test-api'
 import { CredentialBar } from './CredentialBar'
+import { CoversProbe, pageCovers } from '../test-covers'
 
 const account = (patch: Partial<Account> = {}): Account => ({
   id: 7,
@@ -50,11 +51,12 @@ describe('CredentialBar', () => {
 
   it('is one Sign-in button; its menu copies username and password, never showing the password', async () => {
     const user = userEvent.setup()
-    const onPopupChange = vi.fn()
     const i18n = await initI18n()
     render(
       <I18nextProvider i18n={i18n}>
-        <CredentialBar account={account()} onPopupChange={onPopupChange} />
+        <CoversProbe>
+          <CredentialBar account={account()} />
+        </CoversProbe>
       </I18nextProvider>,
     )
     expect(screen.getByRole('group', { name: 'Thông tin đăng nhập' })).toBeTruthy()
@@ -62,7 +64,7 @@ describe('CredentialBar', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1)
     const trigger = screen.getByRole('button', { name: /Đăng nhập/ })
     await user.click(trigger)
-    expect(onPopupChange).toHaveBeenLastCalledWith(true)
+    expect(pageCovers().dialogOpen).toBe(true)
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Chép tên đăng nhập',
       'Chép mật khẩu',
@@ -70,7 +72,7 @@ describe('CredentialBar', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Chép tên đăng nhập' }))
     expect(window.api.copyAccountField).toHaveBeenCalledWith(7, 'username')
     expect(screen.queryByRole('menu')).toBeNull()
-    expect(onPopupChange).toHaveBeenLastCalledWith(false)
+    expect(pageCovers().hidden).toBe(false)
     await user.click(trigger)
     await user.click(screen.getByRole('menuitem', { name: 'Chép mật khẩu' }))
     expect(window.api.copyAccountField).toHaveBeenLastCalledWith(7, 'password')

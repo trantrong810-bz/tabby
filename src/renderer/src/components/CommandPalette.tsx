@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountType } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
+import { useCoversPage } from '../hooks/usePageCovers'
 import { SearchIcon } from './icons'
 import { TypeIcon } from './TypeIcon'
 import { TypeName } from './TypeName'
@@ -59,6 +60,7 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
+  useCoversPage(true)
   const inputRef = useRef<HTMLInputElement>(null)
   const listId = useId()
   const [query, setQuery] = useState('')

@@ -6,6 +6,7 @@ import type { AccountType } from '../../../shared/types'
 import { initI18n } from '../i18n'
 import { makeAccount } from '../test-accounts'
 import { AccountPicker } from './AccountPicker'
+import { CoversProbe, pageCovers } from '../test-covers'
 
 const type = (id: number, name: string): AccountType => ({
   id,
@@ -35,23 +36,30 @@ const slots: Record<number, number> = { 1: 1, 11: 3 }
 async function setup() {
   const i18n = await initI18n()
   const onPick = vi.fn()
-  const onPopupChange = vi.fn()
   const view = render(
     <I18nextProvider i18n={i18n}>
-      <AccountPicker
-        types={types}
-        accounts={accounts}
-        current={accounts[0]!}
-        slotFor={(id) => slots[id] ?? null}
-        onPick={onPick}
-        onPopupChange={onPopupChange}
-      />
-      <button type="button">ngoài</button>
+      <CoversProbe>
+        <AccountPicker
+          types={types}
+          accounts={accounts}
+          current={accounts[0]!}
+          slotFor={(id) => slots[id] ?? null}
+          onPick={onPick}
+        />
+        <button type="button">ngoài</button>
+      </CoversProbe>
     </I18nextProvider>,
   )
   const user = userEvent.setup()
   const button = screen.getByRole('button', { name: 'Đổi tài khoản: #1 (Shop A)' })
-  return { ...view, onPick, onPopupChange, user, button }
+  /** Gỡ ô chọn khỏi màn, phần đếm che trang vẫn còn. */
+  const remove = () =>
+    view.rerender(
+      <I18nextProvider i18n={i18n}>
+        <CoversProbe>{null}</CoversProbe>
+      </I18nextProvider>,
+    )
+  return { ...view, remove, onPick, user, button }
 }
 
 const options = () => screen.getAllByRole('option').map((o) => o.textContent)
@@ -69,10 +77,10 @@ describe('AccountPicker', () => {
   })
 
   it('opens a list of every type, says what is being viewed and where others are open', async () => {
-    const { button, user, onPopupChange } = await setup()
+    const { button, user } = await setup()
     await user.click(button)
     expect(button.getAttribute('aria-expanded')).toBe('true')
-    expect(onPopupChange).toHaveBeenLastCalledWith(true)
+    expect(pageCovers().dialogOpen).toBe(true)
     expect(document.activeElement).toBe(search())
     const list = screen.getByRole('listbox', { name: 'Chọn tài khoản cho tab này' })
     const facebook = within(list).getByRole('group', { name: 'Facebook' })
@@ -104,12 +112,12 @@ describe('AccountPicker', () => {
   })
 
   it('picks with a click, closes, and gives the focus back to the button', async () => {
-    const { button, user, onPick, onPopupChange } = await setup()
+    const { button, user, onPick } = await setup()
     await user.click(button)
     await user.click(screen.getByRole('option', { name: /Shop B/ }))
     expect(onPick).toHaveBeenCalledWith(accounts[1])
     expect(screen.queryByRole('listbox')).toBeNull()
-    expect(onPopupChange).toHaveBeenLastCalledWith(false)
+    expect(pageCovers().hidden).toBe(false)
     expect(document.activeElement).toBe(button)
   })
 
@@ -163,13 +171,13 @@ describe('AccountPicker', () => {
   })
 
   it('starts with an empty search every time and tells the app when it goes away while open', async () => {
-    const { button, user, onPopupChange, unmount } = await setup()
+    const { button, user, remove } = await setup()
     await user.click(button)
     await user.type(search(), 'shop')
     await user.keyboard('{Escape}')
     await user.click(button)
     expect((search() as HTMLInputElement).value).toBe('')
-    unmount()
-    expect(onPopupChange).toHaveBeenLastCalledWith(false)
+    remove()
+    expect(pageCovers().hidden).toBe(false)
   })
 })

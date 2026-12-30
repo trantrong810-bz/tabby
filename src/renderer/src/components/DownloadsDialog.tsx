@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DownloadEntry } from '../../../shared/types'
 import { formatBytes } from '../format'
+import { useCoversPage } from '../hooks/usePageCovers'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CloseIcon, FolderIcon, PauseIcon, PlayIcon } from './icons'
 
@@ -19,6 +20,7 @@ export interface DownloadsDialogProps {
 export function DownloadsDialog({ downloads, onClose }: DownloadsDialogProps) {
   const { t, i18n } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
+  useCoversPage(true)
   const [confirm, setConfirm] = useState<DownloadEntry | null>(null)
   const [error, setError] = useState<string | null>(null)
 

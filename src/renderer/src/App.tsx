@@ -59,9 +59,11 @@ import { useVault } from './hooks/useVault'
 import { useAccountData } from './hooks/useAccountData'
 import { useFindResult } from './hooks/useFindResult'
 import { usePageFocus } from './hooks/usePageFocus'
+import { CoversPage, PageCoversProvider, usePageCovers } from './hooks/usePageCovers'
 import { useProxies } from './hooks/useProxies'
 import { useMetrics } from './hooks/useMetrics'
 import { useAiActivity } from './hooks/useAiActivity'
+import { useScreens } from './hooks/useScreens'
 import { useTabs } from './hooks/useTabs'
 import { useUpdateState } from './hooks/useUpdateState'
 import { accountDisplayName, accountShortName } from '../../shared/account-name'
@@ -96,7 +98,11 @@ export default function App() {
       />
     )
   }
-  return <UnlockedApp vault={vault} onVault={setVault} />
+  return (
+    <PageCoversProvider>
+      <UnlockedApp vault={vault} onVault={setVault} />
+    </PageCoversProvider>
+  )
 }
 
 function UnlockedApp({
@@ -147,25 +153,11 @@ function UnlockedApp({
   // Màn Quản lý tài khoản (thay vùng trang web); typeId null = loại đầu tiên.
   /** Hộp Cookie đang mở cho tài khoản này (đổi tab thì tự ẩn). */
   const [cookieFor, setCookieFor] = useState<number | null>(null)
-  // proxyId: mở từ số tài khoản ở màn Quản lý proxy (lọc sẵn theo proxy đó).
-  const [accountsScreen, setAccountsScreen] = useState<{
-    typeId: number | null
-    proxyId?: number
-    /** "Chọn tất cả kết quả" ở Ctrl+K, "Tới quản lý tài khoản" ở thanh bên; n đổi mỗi lần để màn dựng lại với lựa chọn mới. */
-    search?: { text: string; ids: number[]; only: boolean; n: number }
-  } | null>(null)
   /** Hộp Loại tài khoản (mở từ màn Quản lý tài khoản). */
   const [typesOpen, setTypesOpen] = useState(false)
-  // Màn Quản lý proxy; selectId: mở từ proxy của một tài khoản (chọn sẵn dòng đó).
-  const [proxyScreen, setProxyScreen] = useState<{ selectId: number | null; n: number } | null>(
-    null,
-  )
-
-  // Chuông thông báo: bảng thả xuống, và màn "Xem tất cả" (accountId: "Xem lịch sử" của một tài khoản).
+  const { screen, open: openScreen, close: closeScreens } = useScreens()
+  // Chuông thông báo: bảng thả xuống.
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [notificationsScreen, setNotificationsScreen] = useState<{
-    accountId: number | null
-  } | null>(null)
   const activityPage = useActivity(PANEL_ITEMS)
   const alertsPage = useAlerts()
   /** Số trên chuông: cảnh báo mới và việc AI làm từ lần mở bảng trước. */
@@ -280,16 +272,10 @@ function UnlockedApp({
   const [paletteOpen, setPaletteOpen] = useState(false)
   // Ctrl+L / F6 / Alt+D: tăng để AddressBar nhảy vào ô địa chỉ.
   const [addressFocus, setAddressFocus] = useState(0)
-  // Gợi ý hoặc menu chuột phải của ô địa chỉ đang mở: ẩn trang web để nó không che.
-  const [addressPopup, setAddressPopup] = useState(false)
   /** Thanh tìm đang mở cho trang nào; `n` tăng mỗi lần bấm Ctrl+F. */
   const [find, setFind] = useState<{ browserId: number; pageId: number; n: number } | null>(null)
-  const [credentialPopup, setCredentialPopup] = useState(false)
-  const [pickerPopup, setPickerPopup] = useState(false)
-  const [proxyPopup, setProxyPopup] = useState(false)
   /** Đang hỏi trước khi bỏ "Trống" còn tab chưa lưu; `to` null là đóng mọi tài khoản ở `from`. */
   const [leaving, setLeaving] = useState<{ from: number[]; to: Account | null } | null>(null)
-  const [savePopup, setSavePopup] = useState(false)
 
   // Ctrl+K: trong giao diện bắt bằng keydown, trong trang web thì main chuyển qua onShortcut.
   useEffect(() => {
@@ -353,12 +339,6 @@ function UnlockedApp({
     (accountId: number): number | null => memoryById.get(accountId) ?? null,
     [memoryById],
   )
-  /** Về vùng trang web: đóng mọi màn đang thay chỗ nó. */
-  const closeScreens = useCallback(() => {
-    setAccountsScreen(null)
-    setProxyScreen(null)
-    setNotificationsScreen(null)
-  }, [])
   // Bảng nổi "AI đang dùng N tab": bấm tên thì về vùng trang web và tới tab đó.
   useEffect(
     () =>
@@ -374,25 +354,11 @@ function UnlockedApp({
       }),
     [closeScreens],
   )
-  // Các màn bảng có thanh đáy (số đang chọn, "Chọn tất cả"): bảng nổi nằm trên thanh đó.
-  const hasBottomBar =
-    accountsScreen !== null || proxyScreen !== null || notificationsScreen !== null
-  useEffect(() => {
-    void window.api.raiseAiPanel(hasBottomBar).catch(() => undefined)
-  }, [hasBottomBar])
-  const closeAccountsScreen = useCallback(() => setAccountsScreen(null), [])
-  const closeProxyScreen = useCallback(() => setProxyScreen(null), [])
-  const openProxyScreen = (selectId: number | null): void => {
-    closeScreens()
-    setProxyScreen((prev) => ({ selectId, n: (prev?.n ?? 0) + 1 }))
-  }
+  const openProxyScreen = (selectId: number | null): void =>
+    openScreen({ kind: 'proxies', selectId })
   /** Mở màn Quản lý tài khoản với các tài khoản này được chọn sẵn; bỏ bộ lọc để thấy đủ; `only`: chỉ hiện chúng. */
   const manageAccounts = (ids: number[], text = '', only = false): void => {
-    closeScreens()
-    setAccountsScreen((prev) => ({
-      typeId: null,
-      search: { text, ids, only, n: (prev?.search?.n ?? 0) + 1 },
-    }))
+    openScreen({ kind: 'accounts', search: { text, ids, only } })
   }
   // Chuông thông báo (docs/plans/chuong-thong-bao.md).
   const notificationsHere = {
@@ -443,8 +409,7 @@ function UnlockedApp({
   )
   const showNotifications = (accountId: number | null): void => {
     setNotificationsOpen(false)
-    closeScreens()
-    setNotificationsScreen({ accountId })
+    openScreen({ kind: 'notifications', accountId })
   }
   const activeFeature: Feature | null = notificationsOpen
     ? 'notifications'
@@ -454,22 +419,14 @@ function UnlockedApp({
         ? 'downloads'
         : trashOpen
           ? 'trash'
-          : accountsScreen
-            ? 'accounts'
-            : proxyScreen
-              ? 'proxies'
-              : notificationsScreen
-                ? 'notifications'
-                : null
+          : (screen?.kind ?? null)
   const selectFeature = (feature: Feature): void => {
     if (feature === 'notifications') return toggleNotifications()
     setNotificationsOpen(false)
-    if (feature === 'accounts') {
-      setProxyScreen(null)
-      setNotificationsScreen(null)
-      setAccountsScreen((prev) => (prev ? null : { typeId: null }))
-    } else if (feature === 'proxies') {
-      if (proxyScreen) setProxyScreen(null)
+    // Bấm lại nút của màn đang mở là đóng nó.
+    if (feature === 'accounts' || feature === 'proxies') {
+      if (screen?.kind === feature) closeScreens()
+      else if (feature === 'accounts') openScreen({ kind: 'accounts' })
       else openProxyScreen(null)
     } else if (feature === 'downloads') setDownloadsOpen(true)
     else if (feature === 'trash') setTrashOpen(true)
@@ -577,27 +534,11 @@ function UnlockedApp({
   ]
 
   const cookieOpen = activeTab !== null && cookieFor === activeTab.id
-  const dialogOpen =
-    modal !== null ||
-    typesOpen ||
-    whatsNew !== null ||
-    showUpdate ||
-    paletteOpen ||
-    settingsOpen ||
-    trashOpen ||
-    downloadsOpen ||
-    notificationsOpen ||
-    credentialPopup ||
-    pickerPopup ||
-    proxyPopup ||
-    leavingPages.length > 0 ||
-    savePopup ||
-    cookieOpen
-  const pageHidden = dialogOpen || addressPopup
+  const { hidden: pageHidden, dialogOpen } = usePageCovers()
   const focusPage = usePageFocus(pageHidden)
 
   // Phím tắt như Chrome (docs/plans/phim-tat-chrome.md): chỉ khi đang ở vùng trang web, không có hộp nào mở.
-  const shownTab = accountsScreen || proxyScreen || notificationsScreen ? null : activeTab
+  const shownTab = screen ? null : activeTab
   const shortcutTab = dialogOpen ? null : shownTab
   const shortcutId = shortcutTab?.id ?? null
   const shortcutPage = shortcutTab?.activePageId ?? null
@@ -730,21 +671,21 @@ function UnlockedApp({
           </div>
         </aside>
         <main className="main">
-          {accountsScreen ? (
+          {screen?.kind === 'accounts' ? (
             <AccountsScreen
-              key={`${accountsScreen.typeId ?? 'first'}:${accountsScreen.proxyId ?? ''}:${accountsScreen.search?.n ?? ''}`}
+              key={screen.search ? 'search' : (screen.proxyId ?? 'all')}
               types={types}
               accounts={accounts}
               proxies={proxies}
-              initialTypeId={accountsScreen.typeId}
-              initialProxyId={accountsScreen.proxyId ?? null}
-              initialSearch={accountsScreen.search ?? null}
+              initialTypeId={null}
+              initialProxyId={screen.proxyId ?? null}
+              initialSearch={screen.search ?? null}
               onOpenProxy={openProxyScreen}
               onHistory={(account) => showNotifications(account.id)}
               statusFor={tabStatusFor}
               memoryFor={memoryFor}
               onOpenAccount={(account) => {
-                setAccountsScreen(null)
+                closeScreens()
                 void window.api.openTab(account.id)
               }}
               onOpenHere={openHere}
@@ -754,37 +695,33 @@ function UnlockedApp({
               onAddAccount={(typeId) => setModal({ kind: 'account', typeId: typeId ?? undefined })}
               onManageTypes={() => setTypesOpen(true)}
               onDataChanged={reload}
-              onClose={closeAccountsScreen}
+              onClose={closeScreens}
               pinEnabled={vault.pinEnabled}
             />
-          ) : proxyScreen ? (
+          ) : screen?.kind === 'proxies' ? (
             <ProxiesScreen
-              key={proxyScreen.n}
               proxies={proxies}
               accounts={accounts}
               blanks={blanks}
-              initialSelectId={proxyScreen.selectId}
+              initialSelectId={screen.selectId}
               pinEnabled={vault.pinEnabled}
-              onShowAccounts={(proxyId) => {
-                setProxyScreen(null)
-                setAccountsScreen({ typeId: null, proxyId })
-              }}
+              onShowAccounts={(proxyId) => openScreen({ kind: 'accounts', proxyId })}
               onAccountsChanged={() => {
                 void reload()
               }}
-              onClose={closeProxyScreen}
+              onClose={closeScreens}
             />
-          ) : notificationsScreen ? (
+          ) : screen ? (
             <NotificationsScreen
-              key={notificationsScreen.accountId ?? 'all'}
+              key={screen.accountId ?? 'all'}
               account={
-                notificationsScreen.accountId === null
+                screen.accountId === null
                   ? null
                   : {
-                      id: notificationsScreen.accountId,
+                      id: screen.accountId,
                       name: accountShortName(
-                        accounts.find((a) => a.id === notificationsScreen.accountId) ?? {
-                          id: notificationsScreen.accountId,
+                        accounts.find((a) => a.id === screen.accountId) ?? {
+                          id: screen.accountId,
                           nickname: '',
                           username: null,
                         },
@@ -840,7 +777,6 @@ function UnlockedApp({
                           slotFor={slotFor}
                           viewedSlot={activeTab.slot}
                           onPick={(account) => pickAccount(activeTab, account)}
-                          onPopupChange={setPickerPopup}
                         />
                       )
                     }
@@ -864,7 +800,6 @@ function UnlockedApp({
                       void window.api.pasteAndGo(activeTab.id)
                     }}
                     focusSignal={addressFocus}
-                    onPopupChange={setAddressPopup}
                     onResetZoom={() => {
                       void window.api.zoomTab(activeTab.id, 'reset')
                     }}
@@ -877,7 +812,6 @@ function UnlockedApp({
                     }
                     onPick={(proxyId) => pickProxy(activeTab, proxyId)}
                     onManage={() => openProxyScreen(null)}
-                    onPopupChange={setProxyPopup}
                   />
                   <button
                     type="button"
@@ -897,11 +831,10 @@ function UnlockedApp({
                         focusPage()
                         void reload()
                       }}
-                      onPopupChange={setSavePopup}
                     />
                   )}
                   {pageAccount && activeSave?.kind !== 'unsaved' && (
-                    <CredentialBar account={pageAccount} onPopupChange={setCredentialPopup} />
+                    <CredentialBar account={pageAccount} />
                   )}
                 </div>
               )}
@@ -933,6 +866,7 @@ function UnlockedApp({
           )}
         </main>
 
+        {notificationsOpen && <CoversPage />}
         {notificationsOpen && (
           <NotificationPanel
             items={activityPage?.items ?? null}

@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import type { Trash } from '../../../shared/types'
 import { accountDisplayName } from '../../../shared/account-name'
 import { accountMatches, normalizeText } from '../../../shared/text'
+import { useCoversPage } from '../hooks/usePageCovers'
 import { ConfirmDialog } from './ConfirmDialog'
 import { CloseIcon } from './icons'
 import { SortableTh, useTableSort } from './SortableTh'
@@ -51,6 +52,7 @@ export function TrashDialog({ onClose, onChanged }: TrashDialogProps) {
   const { t, i18n } = useTranslation()
   const knownTypes = useContext(TypesContext)
   const ref = useRef<HTMLDialogElement>(null)
+  useCoversPage(true)
   const [trash, setTrash] = useState<Trash | null>(null)
   const [failed, setFailed] = useState(false)
   const [filter, setFilter] = useState('')

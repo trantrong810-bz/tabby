@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, CopyField, TotpCode } from '../../../shared/types'
+import { useCoversPage } from '../hooks/usePageCovers'
 import { ChevronDownIcon, KeyIcon } from './icons'
 import { MenuList, type MenuEntry } from './MenuList'
 
 export interface CredentialBarProps {
   /** Tài khoản của tab đang xem. */
   account: Account
-  /** Menu mở/đóng (để ẩn trang trong lúc menu đè lên vùng trang). */
-  onPopupChange?: (open: boolean) => void
 }
 
 /**
@@ -20,9 +19,9 @@ export interface CredentialBarProps {
  * - Mã 2FA chỉ lấy khi menu đang mở: gọi getTotpCode lúc mở và mỗi giây, dọn khi đóng/đổi tài khoản.
  *   Lỗi khi lấy mã thì bỏ qua (giữ mã cũ).
  * - Chép xong: hiện "Đã chép…" (role=status) nổi dưới nút trong 3 giây, không chiếm chỗ thanh công cụ.
- * - Menu thả xuống đè lên vùng trang (WebContentsView vẽ trên HTML) nên báo onPopupChange để ẩn trang.
+ * - Menu thả xuống đè lên vùng trang (WebContentsView vẽ trên HTML) nên phải ẩn trang.
  */
-export function CredentialBar({ account, onPopupChange }: CredentialBarProps) {
+export function CredentialBar({ account }: CredentialBarProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [totp, setTotp] = useState<TotpCode | null>(null)
@@ -65,13 +64,7 @@ export function CredentialBar({ account, onPopupChange }: CredentialBarProps) {
     setTotp(null)
   }
 
-  useEffect(() => {
-    onPopupChange?.(open)
-  }, [open, onPopupChange])
-
-  useEffect(() => {
-    return () => onPopupChange?.(false)
-  }, [onPopupChange])
+  useCoversPage(open)
 
   useEffect(() => {
     if (!open) return
