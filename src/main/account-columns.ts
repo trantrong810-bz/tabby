@@ -2,6 +2,7 @@
 // (Trước 0.28 mỗi loại một bộ, khóa `accountColumns.<id>`; bảng không còn chia theo loại nên bỏ qua.)
 import { DEFAULT_ACCOUNT_COLUMNS, savedColumnKey } from '../shared/account-columns'
 import type { AccountColumnKey } from '../shared/types'
+import type { AccountColumnsController } from './ipc/types'
 
 const KEY = 'accountColumns'
 
@@ -93,4 +94,21 @@ export function addMuseColumnsOnce(
   addColumnOnce(get, set, 'accountColumns.museQuotaAdded', 'museQuota', 'proxy')
   addColumnOnce(get, set, 'accountColumns.museVideosAdded', 'museVideos', 'museQuota')
   addColumnOnce(get, set, 'accountColumns.museTasksAdded', 'museTasks', 'museVideos')
+}
+
+/** Cột của bảng quản lý tài khoản; thêm các cột mới cho bảng đã lưu cột riêng. */
+export function createAccountColumns(settings: {
+  get(key: string): string | null
+  set(key: string, value: string): void
+}): AccountColumnsController {
+  const get = (key: string): string | null => settings.get(key)
+  const set = (key: string, value: string): void => settings.set(key, value)
+  addProxyColumnOnce(get, set)
+  addMcpColumnOnce(get, set)
+  addCreatedColumnOnce(get, set)
+  addMuseColumnsOnce(get, set)
+  return {
+    get: () => readAccountColumns(get),
+    set: (keys) => writeAccountColumns(set, keys),
+  }
 }

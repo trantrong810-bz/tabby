@@ -1,5 +1,5 @@
 // Cửa sổ chính của app: tạo, đưa lên trước, gửi sự kiện cho giao diện.
-import { BrowserWindow, type WebContents } from 'electron'
+import { BrowserWindow, WebContentsView, type WebContents, type WebPreferences } from 'electron'
 import { join } from 'node:path'
 import type { Rect } from '../shared/types'
 import type { Theme } from '../shared/theme'
@@ -19,6 +19,16 @@ export function lockToAppPage(wc: WebContents): void {
   wc.on('will-navigate', (event, url) => {
     if (!isAppPage(url)) event.preventDefault()
   })
+}
+
+/** Trang giao diện của app trong một view riêng, nền trong suốt (lớp khóa, dấu hiệu AI). */
+export function createOverlayPage(hash: string, webPreferences: WebPreferences): WebContentsView {
+  const view = new WebContentsView({ webPreferences })
+  view.setBackgroundColor('#00000000')
+  lockToAppPage(view.webContents)
+  if (rendererUrl) void view.webContents.loadURL(`${rendererUrl}#${hash}`)
+  else void view.webContents.loadFile(rendererFile, { hash })
+  return view
 }
 
 export interface AppWindow {

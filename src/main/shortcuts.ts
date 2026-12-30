@@ -1,6 +1,6 @@
 import type { PageShortcut } from '../shared/ipc-contract'
 
-/** Phím tắt app bắt từ trang web của tab (before-input-event), xem src/main/index.ts. */
+/** Phím tắt app bắt từ trang web của tab (before-input-event), xem src/main/shortcuts-setup.ts. */
 export interface ShortcutInput {
   type: string
   key: string

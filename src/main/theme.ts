@@ -1,5 +1,5 @@
 // Theme của app: nhớ lựa chọn, đặt sáng/tối cho Electron, báo cho các trang giao diện
-// (docs/plans/theme.md). Không phụ thuộc Electron để test được; index.ts nối `nativeTheme`.
+// (docs/plans/theme.md). Không phụ thuộc Electron để test được; theme-setup.ts nối `nativeTheme`.
 import {
   DEFAULT_THEME,
   DEFAULT_THEME_CHOICE,

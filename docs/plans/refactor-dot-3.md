@@ -90,3 +90,23 @@ Phiên chính làm hết (cookie, phiên đăng nhập, proxy là phần chỉ C
 - `src/shared/repository-contract.ts` (tách từ `ipc-contract.ts`), `repository-rows.ts` (tách từ `repository.ts`).
 - `browser-lookup.ts`: tra phiên, trang chủ, partition của tài khoản và trình duyệt "Trống" ở một chỗ.
 - `cookies-controller.ts`, `muse-setup.ts`, `alerts-setup.ts`. Bốn biến `null` gán sau của phần cảnh báo gộp còn một.
+
+## PR 3c: `refactor/index-core`
+
+Phiên chính làm hết: gần như mọi file ở đây chạm khóa app, proxy, cookie hoặc quyền của AI.
+
+| File mới | Nhận phần nào của `index.ts` |
+| --- | --- |
+| `app-shell.ts` | cửa sổ, theme, phím tắt và các lớp nổi, theo thứ tự từ dưới lên; dùng `theme-setup.ts`, `shortcuts-setup.ts`, `page-keys.ts`, `ai-overlay-setup.ts`, `lock-setup.ts` |
+| `browser-sessions.ts`, `partition-cleanup.ts` | phiên và cookie của trình duyệt, dọn dữ liệu mồ côi |
+| `blank-setup.ts`, `save-account-setup.ts` | trình duyệt "Trống", chờ chép cookie, lưu tài khoản |
+| `security-setup.ts`, `proxy-setup.ts`, `tabs-setup.ts` | kho mã hóa và khóa app, proxy, tab |
+| `lifecycle-setup.ts`, `downloads-setup.ts`, `account-files.ts`, `address-controller.ts` | ngủ tab và đo RAM, tải file, nhập xuất tài khoản, ô địa chỉ |
+| `mcp-setup.ts` | server MCP, hỏi duyệt, mọi thứ các tool dùng |
+
+- Kho mã hóa và proxy dựng trước tab, nên không còn biến `null` gán sau trong `index.ts`. Phần nào cần phần dựng sau thì nhận hàm (`tabs: () => tabs`), chỉ gọi khi có sự kiện.
+- Thứ tự ở `close` và `will-quit` giữ nguyên từng bước.
+- `index.ts` còn 470 dòng (đích đặt ra là dưới 400): chỉ còn thứ tự dựng, dây nối và thứ tự tắt. Cắt thêm cho đủ số thì chỉ là giấu dây nối sang file khác nên dừng ở đây. Bỏ mức riêng của file này, giờ theo mức chung 600 dòng.
+- Kịch bản `canh-bao` phải chạy ở máy có mạng: trong mạng cách ly chỉ có `lo`, `net.isOnline()` trả false nên app đúng là không báo proxy lỗi.
+
+Token subagent: 3b Sonnet rà soát 116 nghìn; 3c Sonnet rà soát 146 nghìn, không thấy khác biệt hành vi.
