@@ -30,6 +30,8 @@ export class PageFocus {
   private wanted: FocusTarget | null = null
   /** Trang giành con trỏ lúc cửa sổ không được dùng: trả lại khi người dùng quay về. */
   private stolen: FocusTarget | null = null
+  /** Trang nhận con trỏ lúc đang ẩn: Chromium lấy lại khi hình chiếu của trang tắt (`TabArea`). */
+  private tookHidden: FocusTarget | null = null
 
   constructor(private readonly deps: PageFocusDeps) {
     deps.ui.on('focus', () => {
@@ -41,6 +43,7 @@ export class PageFocus {
   /** Theo dõi một trang web của tab. */
   watch(page: FocusTarget): void {
     page.on('focus', () => {
+      this.tookHidden = page === this.deps.shown() ? null : page
       if (this.mayHold(page)) this.inPage = true
       else this.deps.later(() => this.giveBack(page))
     })
@@ -49,6 +52,8 @@ export class PageFocus {
   /** Đưa con trỏ về trang đang xem, kể cả khi nó còn bị danh sách gợi ý của ô địa chỉ che. */
   focusPage(): void {
     const page = this.deps.current()
+    // `focus()` không làm gì với trang đang giữ con trỏ, nên phải rời ra rồi vào lại lúc trang đã hiện.
+    if (page && page === this.tookHidden && page.isFocused()) this.deps.ui.focus()
     this.wanted = page
     page?.focus()
   }

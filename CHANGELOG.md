@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.75.17 — 2026-12-30
+
+### Developer
+
+- PageFocus.focusPage re-takes the cursor when the page got it while hidden: Chromium dropped it once the page mirror stopped, which made the luu-tai-khoan-moi-tab e2e scenario fail now and then
+
+### Commits
+
+#### Fixes
+
+- 82b1ce9 fix(tabs): keep the cursor in the page after saving an account
+
 ## 0.75.16 — 2026-12-30
 
 ### Developer
