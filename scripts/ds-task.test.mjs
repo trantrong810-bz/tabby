@@ -59,7 +59,6 @@ describe('ds-task', () => {
     const section = md.split('## File chỉ Claude được sửa')[1].split('\n## ')[0]
     const paths = [...section.matchAll(/`(src\/[^`]+)`/g)].map((m) => m[1].replace(/\*$/, ''))
     expect(paths.length).toBeGreaterThan(20)
-    // tabs.ts chỉ có một phần dành cho Claude nên DeepSeek vẫn sửa được phần còn lại.
-    expect(paths.filter((p) => !isProtected(p))).toEqual(['src/main/tabs.ts'])
+    expect(paths.filter((p) => !isProtected(p))).toEqual([])
   })
 })

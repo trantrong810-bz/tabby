@@ -8,7 +8,7 @@ import { MuseReader } from './muse-reader'
 import { MuseStore } from './muse-store'
 import { MuseWatcher, type MuseAccountState } from './muse-watcher'
 import { partitionFor } from './partitions'
-import { secureWebContents } from './tabs'
+import { secureWebContents } from './tab-security'
 import { createHiddenPageWebPreferences } from './window-options'
 
 /** Nhịp xem có tài khoản Muse nào tới lúc đọc lại (main/muse-watcher.ts). */

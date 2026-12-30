@@ -23,7 +23,7 @@ vi.mock('electron', () => ({
     }
   },
 }))
-vi.mock('./tabs', () => ({ secureWebContents: vi.fn() }))
+vi.mock('./tab-security', () => ({ secureWebContents: vi.fn() }))
 vi.mock('./muse-store', () => ({ MuseStore: class {} }))
 vi.mock('./muse-reader', () => ({
   MuseReader: class {

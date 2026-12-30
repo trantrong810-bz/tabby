@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.75.14 — 2026-12-30
+
+### Developer
+
+- Split tabs.ts: tab-security.ts and page-events.ts (locking and loading a page, Claude-only), browser-strips.ts (tab order, browser names, closed pages), page-stage.ts (which page is on screen, full screen), tab-pages.ts and tab-types.ts. TabManager keeps its public methods.
+
+### Commits
+
+#### Refactors
+
+- a9d8a7c refactor(tabs): split the tab manager by concern
+
 ## 0.75.13 — 2026-12-30
 
 ### Developer

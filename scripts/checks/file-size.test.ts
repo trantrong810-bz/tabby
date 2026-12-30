@@ -14,7 +14,7 @@ const BASELINE: Record<string, number> = {
   'src/main/mcp/manage-tools.ts': 849,
   'src/main/mcp/tools.ts': 873,
   'src/main/repository.ts': 658,
-  'src/main/tabs.ts': 1226,
+  'src/main/tabs.ts': 877,
   'src/renderer/src/components/ProxiesScreen.tsx': 693,
   'src/shared/ipc-contract.ts': 758,
   'src/shared/types.ts': 783,
