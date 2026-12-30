@@ -395,6 +395,26 @@ describe('registerIpc', () => {
       if (!IPC_WHEN_LOCKED.has(ch)) expect(() => call(ch, 'app://ok'), ch).toThrow(LockedError)
   })
 
+  // Thêm kênh vào đây nghĩa là ai cầm máy đang khóa cũng gọi được: cân nhắc kỹ rồi mới sửa danh sách này.
+  it('opens only these channels while locked', () => {
+    expect([...IPC_WHEN_LOCKED].sort()).toEqual([
+      'app:setLanguage',
+      'theme:get',
+      'updates:download',
+      'updates:install',
+      'updates:state',
+      'vault:lock',
+      'vault:lockSnapshot',
+      'vault:reset',
+      'vault:setup',
+      'vault:status',
+      'vault:unlock',
+      'vault:unlockUsernames',
+      'whatsNew:dismiss',
+      'whatsNew:get',
+    ])
+  })
+
   it('validates input before reaching the repository', () => {
     const { call, repo } = setup()
     expect(() =>
