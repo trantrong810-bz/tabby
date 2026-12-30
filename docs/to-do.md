@@ -21,11 +21,12 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Chờ chủ dự án trả lời
 
-- [ ] **Refactor** (`docs/plans/refactor.md`): đợt 0 tới 3 xong 2026-12-30, đợt 4 đang làm; xong cả đợt 6 mới phát hành, trước đó thử một lượt trên Windows (các đợt mới chạy thử trên Linux). Kịch bản còn đỏ từ trước refactor: `theme` (mở lại app thì `firstWindow()` có lúc bắt nhầm trang web; mục trang tối), `gd2-dot3-trash`, `gd2-dot4-freeze`, `dau-hieu-ai` (2 mục màu viền trên màn hình ảo).
+- [ ] **Refactor** (`docs/plans/refactor.md`): đợt 0 tới 4 xong 2026-12-30, tiếp theo là đợt 5; xong cả đợt 6 mới phát hành, trước đó thử một lượt trên Windows (các đợt mới chạy thử trên Linux). Kịch bản còn đỏ từ trước refactor: `theme` (mở lại app thì `firstWindow()` có lúc bắt nhầm trang web; mục trang tối), `gd2-dot3-trash`, `gd2-dot4-freeze`, `dau-hieu-ai` (2 mục màu viền trên màn hình ảo).
 - [ ] **HTTPS cho Tabby** (hỏi 2026-12-21, chưa trả lời): dùng để làm gì? H1 chỉ trong máy; H2 cho ChatGPT web gọi vào qua đường hầm công khai; H3 trong mạng nội bộ.
 
 ## Để xem xét sau
 
+- [ ] **Mở lại màn quản lý đang mở thì không chọn sẵn** (lỗi có từ trước, thấy lúc refactor đợt 4): đang ở Quản lý tài khoản mà bấm "Tới quản lý tài khoản" ở thanh bên lần thứ hai, hoặc đang ở Quản lý proxy mà mở proxy khác từ cảnh báo, thì bảng giữ lựa chọn cũ.
 - [ ] Chủ dự án thử **cảnh báo "Cần xử lý"** (0.61.0) trên Windows thật: thông báo Windows hiện và bấm vào mở đúng chỗ; đăng xuất Facebook, Gmail thì khoảng 15 giây sau có cảnh báo.
 - [ ] **Cảnh báo, phần chưa làm** (`docs/plans/canh-bao.md`): nhập ngày hết hạn từ file proxy; lịch sử cảnh báo đã xử lý; theo dõi đăng xuất cho loại khác ngoài Facebook, Gmail, YouTube.
 

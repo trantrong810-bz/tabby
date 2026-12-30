@@ -1,10 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Account, AccountType } from '../../../shared/types'
 import { accountDisplayName, accountShortName } from '../../../shared/account-name'
 import { pickerGroups } from '../browser-list'
-import { useCoversPage } from '../hooks/usePageCovers'
-import { ChevronDownIcon } from './icons'
+import { usePicker, type PickerValue } from '../hooks/usePicker'
+import { PickerFrame, PickerOption } from './PickerFrame'
 import { TypeIcon } from './TypeIcon'
 
 export interface AccountPickerProps {
@@ -47,14 +47,8 @@ export function AccountPicker({
   buttonText,
 }: AccountPickerProps) {
   const { t } = useTranslation()
-  const listId = useId()
-  const rootRef = useRef<HTMLDivElement>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState('')
-  /** Tài khoản đang được chỉ tới; null = mục mặc định. */
-  const [pointed, setPointed] = useState<number | null>(null)
+  const picker = usePicker()
+  const { open, query, pointed } = picker
 
   const groups = useMemo(
     () => (open ? pickerGroups(types, accounts, query) : []),
@@ -62,58 +56,12 @@ export function AccountPicker({
   )
   const shown = groups.flatMap((group) => group.accounts)
   const wanted = pointed ?? (query.trim() === '' ? (current?.id ?? null) : null)
-  const active = shown.find((a) => a.id === wanted) ?? shown[0]
-  const activeId = active?.id
-  const optionId = (id: number): string => `${listId}-${id}`
+  const activeId = (shown.find((a) => a.id === wanted) ?? shown[0])?.id
 
-  useCoversPage(open)
-  useEffect(() => {
-    if (!open) return
-    inputRef.current?.focus()
-    const onPointer = (event: PointerEvent): void => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointer, true)
-    return () => document.removeEventListener('pointerdown', onPointer, true)
-  }, [open])
-  useEffect(() => {
-    if (activeId === undefined) return
-    const option = document.getElementById(`${listId}-${activeId}`)
-    // jsdom không có scrollIntoView.
-    option?.scrollIntoView?.({ block: 'nearest' })
-  }, [listId, activeId])
-
-  const toggle = (): void => {
-    setQuery('')
-    setPointed(null)
-    setOpen((prev) => !prev)
-  }
-  const closeToButton = (): void => {
-    setOpen(false)
-    buttonRef.current?.focus()
-  }
-  const pick = (account: Account): void => {
-    closeToButton()
-    if (account.id !== current?.id) onPick(account)
-  }
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      event.nativeEvent.stopImmediatePropagation()
-      closeToButton()
-    } else if (event.key === 'Tab') {
-      setOpen(false)
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      if (active) pick(active)
-    } else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && active) {
-      event.preventDefault()
-      const step = event.key === 'ArrowDown' ? 1 : -1
-      const index = (shown.indexOf(active) + step + shown.length) % shown.length
-      setPointed(shown[index]!.id)
-    }
+  const pick = (id: PickerValue): void => {
+    picker.closeToButton()
+    const account = shown.find((a) => a.id === id)
+    if (account && account.id !== current?.id) onPick(account)
   }
 
   const type = types.find((item) => item.id === current?.typeId)
@@ -128,93 +76,54 @@ export function AccountPicker({
   }
 
   return (
-    <div className="picker" ref={rootRef}>
-      <button
-        ref={buttonRef}
-        type="button"
-        className="btn btn-sm picker-button"
-        aria-label={buttonLabel}
-        title={buttonLabel}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={toggle}
-      >
-        {type && <TypeIcon type={type} />}
-        {buttonText !== undefined ? (
-          buttonText
-        ) : current ? (
-          <AccountName account={current} />
-        ) : (
-          <span className="picker-id">{t('sidebar.blank')}</span>
-        )}
-        <ChevronDownIcon />
-      </button>
-      {open && (
-        <div className="picker-popup menu-list">
-          <input
-            ref={inputRef}
-            type="text"
-            role="combobox"
-            className="input"
-            aria-label={t('picker.search')}
-            placeholder={t('picker.searchPlaceholder')}
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={activeId === undefined ? undefined : optionId(activeId)}
-            autoComplete="off"
-            spellCheck={false}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setPointed(null)
-            }}
-            onKeyDown={onKeyDown}
-          />
-          <div
-            id={listId}
-            className="picker-list"
-            role="listbox"
-            aria-label={buttonText ?? t('picker.label')}
-          >
-            {groups.map((group) => (
-              <div key={group.type.id} role="group" aria-label={group.type.name}>
-                <div className="picker-group" aria-hidden="true">
-                  <TypeIcon type={group.type} />
-                  <span className="picker-name">{group.type.name}</span>
-                </div>
-                {group.accounts.map((account) => {
-                  const meta = metaFor(account)
-                  return (
-                    <div
-                      key={account.id}
-                      id={optionId(account.id)}
-                      role="option"
-                      aria-selected={account.id === activeId}
-                      className="picker-option"
-                      title={accountDisplayName(account)}
-                      onMouseMove={(event) => {
-                        // Danh sách cuộn dưới con trỏ đứng yên cũng nổ mousemove.
-                        if (event.movementX === 0 && event.movementY === 0) return
-                        setPointed(account.id)
-                      }}
-                      onClick={() => pick(account)}
-                    >
-                      <AccountName account={account} />
-                      {meta !== null && <span className="picker-meta">{meta}</span>}
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
-          </div>
-          {shown.length === 0 && (
-            <p className="picker-empty" role="status">
-              {t('picker.empty')}
-            </p>
+    <PickerFrame
+      picker={picker}
+      label={buttonLabel}
+      face={
+        <>
+          {type && <TypeIcon type={type} />}
+          {buttonText !== undefined ? (
+            buttonText
+          ) : current ? (
+            <AccountName account={current} />
+          ) : (
+            <span className="picker-id">{t('sidebar.blank')}</span>
           )}
+        </>
+      }
+      searchLabel={t('picker.search')}
+      searchPlaceholder={t('picker.searchPlaceholder')}
+      listLabel={buttonText ?? t('picker.label')}
+      emptyText={t('picker.empty')}
+      values={shown.map((account) => account.id)}
+      active={activeId}
+      onPick={pick}
+      closeOnTab
+    >
+      {groups.map((group) => (
+        <div key={group.type.id} role="group" aria-label={group.type.name}>
+          <div className="picker-group" aria-hidden="true">
+            <TypeIcon type={group.type} />
+            <span className="picker-name">{group.type.name}</span>
+          </div>
+          {group.accounts.map((account) => {
+            const meta = metaFor(account)
+            return (
+              <PickerOption
+                key={account.id}
+                picker={picker}
+                value={account.id}
+                selected={account.id === activeId}
+                title={accountDisplayName(account)}
+                onPick={pick}
+              >
+                <AccountName account={account} />
+                {meta !== null && <span className="picker-meta">{meta}</span>}
+              </PickerOption>
+            )
+          })}
         </div>
-      )}
-    </div>
+      ))}
+    </PickerFrame>
   )
 }

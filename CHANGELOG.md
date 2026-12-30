@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.75.12 — 2026-12-30
+
+### Developer
+
+- Split AccountsScreen and Sidebar into filters, toolbar, row and selection hooks; both are now under 600 lines
+- Share PickerFrame/usePicker between the account and proxy pickers, PinExportDialog between the two export dialogs, and useNotice between the two management screens
+
+### Commits
+
+#### Refactors
+
+- d9efa3e refactor: split the accounts screen and sidebar, share pickers and export dialogs
+
 ## 0.75.11 — 2026-12-30
 
 ### Developer
