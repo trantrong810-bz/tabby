@@ -1,0 +1,218 @@
+/* Tên loại trong một câu: icon đứng ngay trước tên, không xuống dòng giữa hai thứ */
+.type-text {
+  white-space: nowrap;
+}
+
+.type-text .type-icon {
+  position: relative;
+  top: -1px;
+  margin-right: 0.3em;
+  vertical-align: middle;
+}
+
+.table-type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.table-type > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.table-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.table-status-dot {
+  width: 8px;
+  height: 8px;
+  border: var(--border-width) solid var(--color-text-muted);
+  border-radius: var(--radius-full);
+}
+
+.table-status.status-active .table-status-dot,
+.table-status.status-running .table-status-dot {
+  border-color: var(--color-running);
+  background: var(--color-running);
+}
+
+.bulk-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.bulk-section {
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.bulk-section:last-of-type {
+  border-bottom: 0;
+}
+
+.bulk-change {
+  font-weight: var(--font-weight-semibold);
+}
+
+.bulk-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-1);
+  padding-left: calc(16px + var(--space-2));
+}
+
+.radio-row {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.radio-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.bulk-idle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.bulk-idle .field-error {
+  grid-column: 1 / -1;
+}
+
+/* Cột Cookie (ql-tai-khoan phần 2): menu copy phải tràn ra ngoài ô. */
+.accounts-table td.col-cookies {
+  overflow: visible;
+}
+
+.table-cookies {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.table-cookies .row-menu {
+  display: inline-block;
+}
+
+/* Cột Hạn mức, Video, Tác vụ của tài khoản Muse (docs/plans/theo-doi-muse.md). Hàng Muse cao
+   MUSE_ROW_HEIGHT (92px); chiều cao đặt ở hàng để bảng 1000 dòng tính được vị trí cuộn. */
+.accounts-table tr.tall > td {
+  height: 92px;
+}
+
+.muse-cell {
+  display: grid;
+  gap: 2px;
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+}
+
+.muse-cell strong {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.muse-quota {
+  gap: 3px;
+  width: 200px;
+}
+
+/* Dòng và thanh Bổ sung: rê vào hiện chi tiết. */
+.muse-extra {
+  display: grid;
+  gap: 3px;
+}
+
+.muse-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.muse-value {
+  font-weight: var(--font-weight-semibold);
+}
+
+.muse-value.week-low {
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: var(--color-quota-week-low-soft);
+  color: var(--color-quota-week-low-ink);
+}
+
+.muse-value.used-up,
+.muse-signed-out {
+  color: var(--color-danger);
+}
+
+.muse-signed-in {
+  color: var(--color-success);
+}
+
+.muse-signed-out {
+  font-weight: var(--font-weight-semibold);
+}
+
+.muse-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-pressed);
+}
+
+.muse-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-quota-week);
+}
+
+.muse-bar.extra > span {
+  background: var(--color-quota-extra);
+}
+
+.muse-bar.week-low > span {
+  background: var(--color-quota-week-low);
+}
+
+.muse-bar.used-up > span {
+  background: var(--color-danger-strong);
+}
+
+.muse-note {
+  color: var(--color-text-muted);
+}
+
+.muse-unread {
+  color: var(--color-warning);
+}
+
+/* Số cũ: mờ thanh và màu, chữ vẫn đủ tương phản để đọc. */
+.muse-old {
+  color: var(--color-text-muted);
+}
+
+.muse-old .muse-value.week-low {
+  background: none;
+}
+
+.muse-old .muse-bar {
+  opacity: 0.5;
+}
+
+.accounts-notice {
+  margin: 0 var(--space-3) var(--space-2);
+}
+
+.accounts-columns + .accounts-columns {
+  margin-left: 0;
+}

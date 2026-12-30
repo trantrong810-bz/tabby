@@ -1,5 +1,5 @@
 // Áp theme cho trang giao diện (cửa sổ chính, lớp khóa, dấu hiệu AI): `data-theme` ở <html>, màu của
-// từng theme nằm trong styles.css (docs/plans/theme.md).
+// từng theme nằm trong styles/tokens.css (docs/plans/theme.md).
 import { DEFAULT_THEME, type Theme } from '../../shared/theme'
 
 export function applyTheme(theme: Theme): void {

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.75.3 — 2026-12-30
+
+### Developer
+
+- Split `styles.css` into 32 files under `src/renderer/src/styles/`, loaded in the same order; the built CSS is unchanged
+- Remove CSS classes that no component uses any more
+
+### Commits
+
+#### Refactors
+
+- 026d060 refactor: split styles.css into one file per area
+- 19a8f40 refactor: remove CSS classes nothing uses any more
+
 ## 0.75.2 — 2026-12-30
 
 ### Developer

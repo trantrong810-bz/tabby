@@ -1,0 +1,475 @@
+/* ===== Thành phần dùng chung (UI-3) =====
+   Code mới dùng các class này; class cũ ở trên được thay dần ở UI-4. Xem DESIGN.md. */
+
+/* Vùng nằm trên nền loang của khung app (thanh bên, thanh địa chỉ, dải tab, màn chào): đặt một trong các
+   class này, mọi thành phần bên trong tự đổi sang màu đọc được trên nền đó. */
+.theme-sidebar,
+.toolbar,
+.page-strip,
+.main-intro {
+  --color-bg: var(--sidebar-bg);
+  --color-surface: var(--sidebar-input);
+  --color-surface-muted: var(--sidebar-raised);
+  --color-surface-hover: var(--sidebar-hover);
+  --color-surface-pressed: var(--sidebar-raised);
+  --color-selected: var(--sidebar-selected);
+  --color-text: var(--sidebar-text);
+  --color-text-muted: var(--sidebar-text-muted);
+  --color-text-disabled: var(--sidebar-text-disabled);
+  --color-border: var(--sidebar-border);
+  --color-border-subtle: var(--sidebar-border);
+  --color-danger: var(--sidebar-danger);
+  --color-accent: var(--sidebar-focus);
+  --color-accent-fill: var(--sidebar-fill);
+  --color-accent-fill-hover: var(--sidebar-fill-hover);
+  --color-accent-text: var(--sidebar-fill-text);
+  --focus-ring: 0 0 0 2px var(--sidebar-focus);
+
+  color: var(--sidebar-text);
+  scrollbar-color: var(--sidebar-raised) transparent;
+}
+
+:is(.theme-sidebar, .toolbar, .page-strip, .main-intro)
+  :is(
+    dialog,
+    .menu-list,
+    .filter-panel,
+    .address-menu,
+    .picker-popup,
+    .address-suggestions,
+    .credential-menu
+  ) {
+  background: var(--card-popup);
+  color: var(--card-text);
+}
+
+/* Chữ gợi ý trong ô nhập trên nền loang: mặc định của trình duyệt quá mờ. */
+:is(.theme-sidebar, .toolbar) input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+/* Nút */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.btn:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-surface-hover);
+}
+
+.btn:active:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-surface-pressed);
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.btn-primary {
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-text);
+}
+
+.btn-primary:hover:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--color-accent-fill-hover);
+  background: var(--color-accent-fill-hover);
+}
+
+.btn-primary:active:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--color-accent-fill-pressed);
+  background: var(--color-accent-fill-pressed);
+}
+
+.btn-primary:disabled,
+.btn-primary[aria-disabled='true'] {
+  border-color: var(--color-accent-disabled);
+  background: var(--color-accent-disabled);
+  color: var(--color-accent-text);
+}
+
+.btn-danger {
+  border-color: var(--color-danger-strong);
+  background: var(--color-danger-strong);
+  color: var(--color-accent-text);
+}
+
+.btn-danger:hover:not(:disabled, [aria-disabled='true']),
+.btn-danger:active:not(:disabled, [aria-disabled='true']) {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
+.btn-danger:disabled,
+.btn-danger[aria-disabled='true'] {
+  border-color: var(--color-danger-soft);
+  background: var(--color-danger-soft);
+  color: var(--color-text-disabled);
+}
+
+.btn-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.btn-sm {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.btn-icon {
+  width: var(--control-height-md);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.btn-icon.btn-sm {
+  width: var(--control-height-sm);
+}
+
+.btn-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+
+.btn[aria-busy='true']::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentcolor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  animation: spin 700ms linear infinite;
+}
+
+/* Ô nhập, ô chọn, ô nhiều dòng */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field-label {
+  font-weight: var(--font-weight-semibold);
+}
+
+:is(.field-label, .form-login legend) .optional {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.input {
+  width: 100%;
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.input:hover:not(:disabled, :focus) {
+  border-color: var(--color-text-muted);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-accent-fill);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.input:disabled {
+  background: var(--color-surface-muted);
+  color: var(--color-text-disabled);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.input[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+textarea.input {
+  height: auto;
+  min-height: 72px;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}
+
+select.input {
+  padding-right: var(--space-6);
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 50%,
+    calc(100% - 11px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* Ô tích và nút gạt */
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent-fill);
+}
+
+.check:has(input:disabled) {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+/* Menu */
+.menu-list {
+  min-width: 180px;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:hover,
+.menu-item[aria-selected='true'] {
+  background: var(--color-surface-hover);
+}
+
+.menu-item-shortcut {
+  margin-left: auto;
+  padding-left: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.menu-item-danger {
+  color: var(--color-danger);
+}
+
+/* Mục mở bảng con bên cạnh. */
+.menu-item[aria-expanded='true'] {
+  background: var(--color-surface-hover);
+}
+
+.menu-item-more {
+  display: inline-flex;
+  margin-left: auto;
+  padding-left: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+/* Mục có chữ (i) cuối dòng: (i) nằm trên nút của mục, rê vào thì cả dòng vẫn sáng. */
+.menu-row {
+  position: relative;
+}
+
+.menu-row > .menu-item {
+  padding-right: 40px;
+}
+
+.menu-row:hover > .menu-item {
+  background: var(--color-surface-hover);
+}
+
+.menu-row > .info-tip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+
+.menu-row .info-tip-button {
+  width: var(--control-height-md);
+  height: var(--control-height-md);
+}
+
+.submenu {
+  position: fixed;
+  z-index: 1;
+}
+
+.menu-separator {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--color-border-subtle);
+}
+
+/* Bảng */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+
+.table td {
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.table tbody tr:hover {
+  background: var(--color-surface-muted);
+}
+
+.table .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Thông báo trong trang */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-info-soft);
+}
+
+.notice-success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.notice-error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.notice-warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+/* Trạng thái trống và đang tải */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.empty-state-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.empty-state-hint {
+  margin: 0;
+  max-width: 420px;
+}
+
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-accent-fill);
+  border-radius: var(--radius-full);
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .btn[aria-busy='true']::before {
+    animation-duration: 2s;
+  }
+}
+
+/* Phím tắt */
+.kbd {
+  display: inline-block;
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  white-space: nowrap;
+}

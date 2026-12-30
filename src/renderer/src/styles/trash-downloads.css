@@ -1,0 +1,232 @@
+/* Hộp Thùng rác: khung như hộp Cài đặt */
+.trash-dialog {
+  width: min(760px, 94vw);
+  height: min(600px, 90vh);
+}
+
+.trash-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.trash-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.trash-toolbar .input {
+  flex: 1;
+  min-width: 120px;
+}
+
+.trash-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--space-3);
+}
+
+.trash-list .table {
+  width: 100%;
+}
+
+.trash-list th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface);
+}
+
+.trash-list .col-check {
+  width: 32px;
+}
+
+.trash-list tbody tr {
+  cursor: pointer;
+}
+
+.trash-list tr[aria-selected='true'] td {
+  background: var(--color-accent-soft);
+}
+
+.trash-name {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trash-kind {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.trash-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.trash-footer-count {
+  flex: 1;
+  color: var(--color-text-muted);
+}
+
+.trash-empty {
+  margin: auto;
+}
+
+/* Thùng rác / Tải về trống: hộp co theo nội dung thay vì cao 600px trống trơn (rà soát giao diện đợt 2, mục 14). */
+/* fit-content, không dùng auto: dialog modal có inset 0 nên height:auto sẽ giãn kín màn. */
+:is(.trash-dialog, .downloads-dialog).is-empty {
+  height: fit-content;
+}
+
+:is(.trash-dialog, .downloads-dialog).is-empty .trash-body {
+  flex: none;
+}
+
+:is(.trash-dialog, .downloads-dialog).is-empty .trash-empty {
+  padding: var(--space-6) var(--space-5);
+}
+
+/* Hộp Tải về: khung như Thùng rác */
+.downloads-dialog {
+  width: min(760px, 94vw);
+  height: min(600px, 90vh);
+}
+
+.downloads-error {
+  margin: var(--space-3) var(--space-5) 0;
+}
+
+.downloads-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.downloads-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.downloads-row:hover {
+  background: var(--color-surface-hover);
+}
+
+.downloads-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.downloads-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--font-weight-semibold);
+}
+
+.downloads-name-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.downloads-name-link:hover {
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.downloads-row:is([data-state='cancelled'], [data-state='missing']) .downloads-name {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.downloads-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.downloads-row[data-state='interrupted'] .downloads-meta {
+  color: var(--color-danger);
+}
+
+.downloads-warning {
+  margin-right: var(--space-2);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-weight: var(--font-weight-semibold);
+}
+
+.downloads-progress {
+  width: 100%;
+  height: 4px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  appearance: none;
+  background: var(--color-surface-pressed);
+  accent-color: var(--color-accent-fill);
+}
+
+.downloads-progress::-webkit-progress-bar {
+  background: var(--color-surface-pressed);
+}
+
+.downloads-progress::-webkit-progress-value {
+  background: var(--color-accent-fill);
+}
+
+.downloads-row[data-state='paused'] .downloads-progress::-webkit-progress-value {
+  background: var(--color-text-disabled);
+}
+
+.downloads-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.mcp-audit-head .mcp-audit-hint {
+  margin: 0;
+}
+
+.mcp-audit-head {
+  margin-bottom: var(--space-2);
+}
+
+.mcp-audit-hint {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

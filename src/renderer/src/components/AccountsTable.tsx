@@ -421,7 +421,7 @@ export function AccountsTable({
   }
 
   const numeric = (key: AccountColumnKey): boolean => key === 'id' || key === 'memory'
-  // Mỗi cột có class col-<khóa> để đặt độ rộng mặc định trong styles.css (9A, rà soát giao diện đợt 3).
+  // Mỗi cột có class col-<khóa> để đặt độ rộng mặc định trong styles/manage-table.css (9A, rà soát giao diện đợt 3).
   const cellClass = (key: AccountColumnKey): string => {
     if (key === 'id') return 'num col-id'
     if (key === 'memory') return 'num col-memory'

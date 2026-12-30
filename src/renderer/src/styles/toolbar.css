@@ -1,0 +1,510 @@
+/* Thanh tìm chữ trong trang (Ctrl+F): một hàng của khung app, trang web lùi xuống dưới. */
+.find-bar {
+  justify-content: flex-end;
+  gap: var(--space-1);
+  height: 40px;
+  /* Thẳng mép phải của thẻ trang web. */
+  padding-right: 10px;
+}
+
+.find-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 320px;
+}
+
+.find-field > svg {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.find-field .find-input {
+  width: 100%;
+  padding: 0 96px 0 34px;
+  border-color: var(--field-line);
+  border-radius: var(--radius-full);
+  background: var(--field-bg);
+}
+
+.find-count {
+  position: absolute;
+  right: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.find-count.none {
+  color: var(--color-danger);
+}
+
+.address-bar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Ô chọn tài khoản: tên dài hay cửa sổ hẹp thì chỉ cắt tên, ID luôn thấy đủ */
+.picker {
+  position: relative;
+  flex: none;
+  margin: 0 var(--space-1);
+}
+
+.picker-button {
+  max-width: 210px;
+  justify-content: flex-start;
+}
+
+.picker-button > svg {
+  flex: none;
+}
+
+.picker-id {
+  flex: none;
+}
+
+.picker-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-popup {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 30;
+  width: 320px;
+}
+
+.picker-popup > .input {
+  width: 100%;
+  margin-bottom: var(--space-1);
+}
+
+.picker-list {
+  max-height: min(420px, calc(100vh - 150px));
+  overflow-y: auto;
+}
+
+.picker-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.picker-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--row-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+
+.picker-option[aria-selected='true'] {
+  background: var(--color-surface-hover);
+}
+
+.picker-meta {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.save-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.save-account .btn {
+  gap: var(--space-2);
+  max-width: 280px;
+}
+
+/* Cắt "…" ở tên loại dài, không cắt chữ "Lưu tài khoản" */
+.save-account-full {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Cửa sổ hẹp: chỉ còn icon loại và "Lưu tài khoản" (tên đủ ở title) */
+.save-account-short {
+  display: none;
+}
+
+/* Icon chữ cái trên nút xanh hoặc trắng: lấy màu chữ của nút */
+.save-account .btn .type-icon-letter:not(.type-icon-tile) {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  color: inherit;
+}
+
+.save-account-error {
+  max-width: 180px;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+}
+
+.unsaved-tabs {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.unsaved-tabs li {
+  overflow-wrap: anywhere;
+}
+
+/* Trình duyệt chưa thuộc tài khoản nào */
+.blank-label {
+  font-style: italic;
+}
+
+/* Nút chọn proxy ở cuối thanh công cụ: danh sách neo mép phải để không tràn cửa sổ */
+.proxy-picker .picker-button {
+  max-width: 160px;
+}
+
+.proxy-picker .picker-popup {
+  right: 0;
+  left: auto;
+  width: 300px;
+}
+
+.proxy-dot,
+.proxy-dot-gap {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: var(--space-1);
+}
+
+.proxy-dot {
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+}
+
+.proxy-dot.ok {
+  background: var(--color-running);
+}
+
+.proxy-dot.bad {
+  background: var(--color-danger);
+}
+
+.proxy-picker-manage {
+  width: 100%;
+  min-height: var(--row-height);
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  border: none;
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.proxy-picker-manage:hover {
+  background: var(--color-surface-hover);
+}
+
+.proxy-picker-manage:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.picker-empty {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .picker-button .picker-name {
+    display: none;
+  }
+
+  .save-account-full {
+    display: none;
+  }
+
+  .save-account-short {
+    display: inline;
+  }
+
+  /* Đang dùng proxy (có chấm): giữ tên, cắt ngắn hơn. Không dùng thì chỉ còn quả địa cầu. */
+  .proxy-picker .picker-button {
+    max-width: 120px;
+  }
+
+  .picker-button .proxy-dot + .picker-name {
+    display: inline;
+  }
+
+  /* Có thêm nút Lưu tài khoản thì hết chỗ cho tên. */
+  .toolbar:has(.save-account) .proxy-picker .picker-button .picker-name {
+    display: none;
+  }
+
+  .toolbar:has(.save-account) .proxy-picker .proxy-dot {
+    margin-right: 0;
+  }
+}
+
+/* Ô địa chỉ kiểu Chrome: ổ khóa / "Không an toàn", tên miền nổi, gợi ý khi gõ */
+.address-field {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-left: 14px;
+  border: var(--border-width) solid transparent;
+}
+
+.address-security {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.address-zoom {
+  flex: none;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.address-zoom:hover {
+  color: var(--color-text);
+}
+
+.address-zoom:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.address-insecure > svg {
+  display: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* Cửa sổ hẹp: chỉ còn dấu cảnh báo (chữ vẫn có ở chú thích và cho trình đọc màn hình). */
+@media (max-width: 1100px) {
+  .address-insecure > svg {
+    display: block;
+  }
+
+  .address-insecure-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.settings-saved {
+  color: var(--color-success);
+  font-weight: var(--font-weight-semibold);
+}
+
+.address-insecure {
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.address-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.address-input {
+  height: var(--control-height-sm);
+  padding-left: var(--space-1);
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text);
+}
+
+/* Khi không gõ: chữ thật trong suốt, lớp hiển thị vẽ tên miền đậm, phần còn lại mờ. */
+.address-input.is-display {
+  color: transparent;
+}
+
+.address-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--space-1) + var(--border-width));
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.address-dim {
+  color: var(--color-text-muted);
+}
+
+.address-host {
+  color: var(--color-text);
+}
+
+.address-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 60vh;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  list-style: none;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+}
+
+.address-suggestion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.address-suggestion[aria-selected='true'] {
+  background: var(--color-surface-hover);
+}
+
+.address-suggestion svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.address-suggestion-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.address-suggestion-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+}
+
+.address-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+
+.address-menu {
+  position: fixed;
+  z-index: 31;
+}
+
+.credential-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.credential-button {
+  gap: var(--space-1);
+}
+
+.credential-menu {
+  top: calc(100% + var(--space-1));
+  z-index: 32;
+  min-width: 260px;
+}
+
+/* "Đã chép" nổi dưới nút, không chiếm chỗ của thanh địa chỉ (rà soát giao diện đợt 3, mục 15A). */
+.credential-copied {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 32;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+/* Thanh địa chỉ luôn đủ rộng để đọc được địa chỉ (trước đây bị bóp còn ~25px). */
+.address-bar {
+  min-width: 240px;
+}
+
+.palette-empty {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.palette-results .nav-heading {
+  padding-left: var(--space-3);
+}
+
+.account-item > .nav-row {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.palette-search input:focus-visible {
+  box-shadow: none;
+}
+
+.account-item > .row-menu {
+  position: absolute;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}

@@ -175,7 +175,7 @@ components:
 
 # Tabby — design system "Navy"
 
-Nguồn đúng của giá trị: bốn khối token đầu `src/renderer/src/styles.css` (token chung ở `:root`, màu từng theme ở `[data-theme='modern'|'light'|'dark']`); frontmatter ở trên chép lại để các skill đọc, màu không có tiền tố là theme Hiện đại. Chủ dự án chọn ngày 2026-12-25 (1A, 2A), thay hẳn "Than chì" (2026-12-19). Kế hoạch: `docs/plans/theme.md`. Trang mẫu `docs/design/ui-3/gallery.html` là của "Than chì", chỉ còn để tham khảo cấu trúc class.
+Nguồn đúng của giá trị: bốn khối token ở `src/renderer/src/styles/tokens.css` (token chung ở `:root`, màu từng theme ở `[data-theme='modern'|'light'|'dark']`); frontmatter ở trên chép lại để các skill đọc, màu không có tiền tố là theme Hiện đại. Chủ dự án chọn ngày 2026-12-25 (1A, 2A), thay hẳn "Than chì" (2026-12-19). Kế hoạch: `docs/plans/theme.md`. Trang mẫu `docs/design/ui-3/gallery.html` là của "Than chì", chỉ còn để tham khảo cấu trúc class.
 
 ## Overview
 
@@ -231,7 +231,7 @@ Bo góc `xs` 2 px (ô vuông màu loại 8 px), `sm` 6 px (ô tích, phím tắt
 
 ## Components
 
-Class dùng chung trong `styles.css` (mục "Thành phần dùng chung"):
+Class dùng chung trong `src/renderer/src/styles/components.css`:
 
 | Thành phần             | Class                                                                                                                                                                                                                                                             | Trạng thái có sẵn                                                             |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |

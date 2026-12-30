@@ -1,0 +1,204 @@
+/* MCP */
+.mcp-screen {
+  display: flex;
+  flex-direction: column;
+}
+
+.mcp-settings > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.mcp-settings > div > label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mcp-settings input[type='number'] {
+  width: 100px;
+}
+
+.mcp-state {
+  color: var(--color-text-muted);
+}
+
+.mcp-audit code {
+  font-family: var(--font-mono);
+}
+
+/* Mã truy cập: khối mã co theo chữ, nút Hiện/Tạo mã mới bên cạnh. */
+.mcp-advanced {
+  margin-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  padding-top: var(--space-3);
+}
+
+.mcp-advanced > summary {
+  cursor: pointer;
+  width: fit-content;
+  font-weight: var(--font-weight-semibold);
+  border-radius: var(--radius-sm);
+}
+
+.mcp-advanced > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.mcp-advanced > .field-hint {
+  margin: var(--space-2) 0;
+}
+
+.mcp-advanced > div.mcp-token-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.mcp-token-row .code-block {
+  flex: 0 1 420px;
+  min-width: 0;
+}
+
+.mcp-token-actions {
+  display: flex;
+  gap: var(--space-2);
+  padding-top: calc(var(--font-size-sm) * var(--line-height) + var(--space-1));
+}
+
+.mcp-settings > div.tabs-segmented {
+  display: inline-flex;
+  margin-bottom: var(--space-2);
+}
+
+.mcp-settings > div.mcp-agent-panel {
+  display: block;
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.mcp-agent-panel .field-hint {
+  margin: 0 0 var(--space-2);
+}
+
+.mcp-panel {
+  padding-top: var(--space-4);
+}
+
+/* Bảng "Tài khoản agent được thấy": một hàng mỗi loại, ghi chú mở ra ở hàng ngay dưới. */
+.mcp-scope {
+  width: 100%;
+  margin-bottom: var(--space-3);
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.mcp-scope :is(th, td) {
+  height: 36px;
+  padding: 0 var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  text-align: left;
+}
+
+.mcp-scope th {
+  border-bottom-color: var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mcp-scope th:first-child {
+  width: 44px;
+}
+
+.mcp-scope :is(th, td).col-check {
+  width: 138px;
+  text-align: center;
+}
+
+.mcp-scope-notes {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mcp-scope-notes:disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.mcp-scope .mcp-notes-row > td {
+  padding: var(--space-2);
+  background: var(--color-surface-muted);
+}
+
+.mcp-ai-notes {
+  margin: 0;
+}
+
+.mcp-ai-notes textarea {
+  resize: vertical;
+}
+
+.mcp-page-control-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.mcp-note,
+.metrics-panel .metrics-note {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.mcp-audit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mcp-audit table,
+.metrics-panel table {
+  width: 100%;
+  margin-bottom: var(--space-4);
+  border-collapse: collapse;
+}
+
+.mcp-audit th,
+.mcp-audit td,
+.metrics-panel th,
+.metrics-panel td {
+  height: var(--control-height-md);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.mcp-audit th,
+.metrics-panel th {
+  border-bottom-color: var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mcp-audit td {
+  font-size: var(--font-size-sm);
+}
+
+.mcp-audit code {
+  word-break: break-all;
+}
+
+.mcp-audit-bad td {
+  color: var(--color-danger);
+}

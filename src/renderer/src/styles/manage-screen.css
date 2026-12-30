@@ -1,0 +1,171 @@
+/* ===== Màn Quản lý tài khoản ===== */
+/* Hai màn quản lý là thẻ nổi như trang web, chừa dải trên cùng cho nút cửa sổ và để kéo cửa sổ. */
+.accounts-screen {
+  flex: 1;
+  margin: var(--title-bar-height) 10px 10px 0;
+  overflow: hidden;
+  border-radius: var(--page-radius);
+  background: var(--color-surface);
+  box-shadow: var(--card-shadow);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.accounts-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.accounts-title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.accounts-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* Cơ sở 160px để flex-wrap tính theo cỡ nhỏ (không đẩy nút xuống dòng ở cỡ 900), nở tới 280px khi đủ chỗ. */
+.accounts-filter {
+  flex: 1 1 160px;
+  min-width: 160px;
+  max-width: 280px;
+}
+
+/* Chip lọc nằm hàng riêng dưới thanh công cụ để nút không bị đẩy xuống dòng (rà soát giao diện đợt 2). */
+.accounts-chips {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.accounts-popover {
+  position: relative;
+}
+
+.accounts-columns {
+  margin-left: auto;
+}
+
+.accounts-popover .btn.active {
+  border-color: var(--color-accent-fill);
+  color: var(--color-accent);
+}
+
+.accounts-columns-panel {
+  width: 260px;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-menu);
+}
+
+/* Bảng lọc của màn Quản lý tài khoản có 6 nhóm: rộng để mỗi nhóm nằm một, hai hàng, mở sang phải
+   nút lọc; cửa sổ thấp thì cuộn trong bảng, không tràn ra ngoài. */
+.accounts-screen .accounts-toolbar .filter-panel {
+  right: auto;
+  left: 0;
+  width: 340px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+.accounts-screen .accounts-toolbar .filter-panel > * {
+  flex: none;
+}
+
+/* Ô của loại không có cột này. */
+.table-na {
+  color: var(--color-text-disabled);
+  font-style: italic;
+}
+
+.column-picker-list {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.column-picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-height-sm);
+}
+
+.column-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.column-picker-move {
+  display: inline-flex;
+}
+
+.column-picker-move .icon-up svg {
+  transform: rotate(180deg);
+}
+
+.accounts-table-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.accounts-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  white-space: nowrap;
+}
+
+.accounts-table td {
+  height: var(--table-row-height);
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 9A (rà soát giao diện đợt 3): cột chữ hẹp hơn và lề ô 8px, để ở cửa sổ 1280 thấy được tới cột
+   Trạng thái và Luôn chạy mà không cuộn ngang. Kéo mép cột vẫn đổi được độ rộng (lưu riêng). */
+.accounts-table:not(.proxies-table) :is(th, td) {
+  padding: 0 var(--space-2);
+}
+
+.accounts-table td.col-type {
+  max-width: 120px;
+}
+
+.accounts-table td.col-username {
+  max-width: 160px;
+}
+
+.accounts-table td.col-notes {
+  max-width: 120px;
+}
+
+.accounts-table td.col-proxy {
+  max-width: 150px;
+}
+
+.accounts-table td.col-tags {
+  max-width: 90px;
+}
+
+.accounts-table tbody tr.selected {
+  background: var(--color-selected);
+}

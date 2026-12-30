@@ -1,0 +1,442 @@
+/* ===== Hộp thoại, form, màn khóa, Cài đặt (UI-4b) =====
+   Các màn cũ dùng thẻ HTML trơn; vùng dưới đây cho chúng kiểu của .input/.btn để khỏi sửa từng ô. */
+:is(.dialog, .lock-form, .settings-content)
+  :is(input:not([type='checkbox'], [type='radio'], [type='color']), select, textarea) {
+  width: 100%;
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  /* background-color, không dùng background: giữ mũi tên của select.input (rà soát giao diện đợt 2). */
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* :not([type]) chỉ để đủ độ ưu tiên hơn luật chung phía trên; thiếu nó thì chữ dính sát viền. */
+:is(.dialog, .lock-form, .settings-content) textarea:not([type], [type='x']) {
+  height: auto;
+  min-height: 72px;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}
+
+:is(.dialog, .lock-form, .settings-content)
+  :is(input:not([type='checkbox'], [type='radio'], [type='color']), select, textarea):focus {
+  outline: none;
+  border-color: var(--color-accent-fill);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+/* Ô sai: viền đỏ cả khi con trỏ đang ở trong ô (bấm Lưu là con trỏ nhảy vào ô sai đầu tiên). */
+:is(.dialog, .lock-form, .settings-content)
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='color']),
+    select,
+    textarea
+  )[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+:is(.dialog, .lock-form, .settings-content)
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='color']),
+    select,
+    textarea
+  )[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+:is(.dialog, .lock-form, .settings-content) input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--color-accent-fill);
+}
+
+:is(.dialog, .lock-form, .settings-content)
+  button:not(
+    .btn,
+    .nav-row,
+    .tabs-item,
+    .menu-item,
+    .link-button,
+    .chip-remove,
+    .chip-toggle,
+    .icon-select-value
+  ) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-height-md);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+:is(.dialog, .lock-form, .settings-content)
+  button:not(
+    .btn,
+    .nav-row,
+    .tabs-item,
+    .menu-item,
+    .link-button,
+    .chip-remove,
+    .chip-toggle,
+    .icon-select-value
+  ):hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+:is(.dialog, .lock-form, .settings-content)
+  button:not(
+    .btn,
+    .nav-row,
+    .tabs-item,
+    .menu-item,
+    .link-button,
+    .chip-remove,
+    .chip-toggle,
+    .icon-select-value
+  ):disabled {
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+:is(.dialog, .lock-form, .settings-content) button.primary,
+.lock-form button[type='submit'] {
+  border-color: var(--color-accent-fill);
+  background: var(--color-accent-fill);
+  color: var(--color-accent-text);
+}
+
+:is(.dialog, .lock-form, .settings-content) button.primary:hover:not(:disabled),
+.lock-form button[type='submit']:hover:not(:disabled) {
+  border-color: var(--color-accent-fill-hover);
+  background: var(--color-accent-fill-hover);
+}
+
+:is(.dialog, .lock-form, .settings-content) button.primary:disabled,
+.lock-form button[type='submit']:disabled {
+  border-color: var(--color-accent-disabled);
+  background: var(--color-accent-disabled);
+  color: var(--color-accent-text);
+}
+
+:is(.dialog, .settings-content) button.danger {
+  border-color: var(--color-danger-strong);
+  background: var(--color-danger-strong);
+  color: var(--color-accent-text);
+}
+
+:is(.dialog, .settings-content) button.danger:hover:not(:disabled) {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
+/* Hộp thoại */
+.dialog {
+  width: min(480px, 90vw);
+  max-height: 90vh;
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-dialog);
+}
+
+.dialog,
+.settings-content,
+.palette-results {
+  overscroll-behavior: contain;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+.dialog::backdrop {
+  background: var(--color-overlay);
+}
+
+/* 3 phần: header và footer cố định, chỉ body cuộn */
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.dialog-header {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border-bottom: var(--border-width) solid transparent;
+}
+
+.dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* 3px trên/dưới để viền focus của ô đầu/cuối không bị cắt */
+  padding: 3px var(--space-5);
+}
+
+.dialog-body:last-child {
+  padding-bottom: var(--space-5);
+}
+
+.dialog-footer {
+  flex: none;
+  margin-top: 0;
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-top: var(--border-width) solid transparent;
+}
+
+.dialog-header[data-shadow],
+.dialog-footer[data-shadow] {
+  border-color: var(--color-border-subtle);
+}
+
+.dialog-close {
+  flex: none;
+  margin: -4px -8px 0 0;
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.dialog-body > p {
+  margin: 0 0 var(--space-3);
+}
+
+.dialog-body > p:last-child {
+  margin-bottom: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Thân form trong hộp thoại dùng <Field> (rà soát giao diện đợt 3). Không như .form cũ, không đổi kiểu
+   của mọi <label> con: nhãn ô là .field-label, ô đánh dấu là .check. */
+.form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: var(--font-weight-semibold);
+}
+
+.form label.inline,
+.settings-content label.inline {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--font-weight-regular);
+}
+
+.form .field-error,
+.form .hint {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.form-section legend {
+  padding: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+/* Khung thông tin đăng nhập của hộp Thêm/Sửa tài khoản. */
+.form-section.form-login {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.form-login legend {
+  margin-left: calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+}
+
+.form-login .form-row {
+  align-items: start;
+}
+
+.form-cookie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.form-cookie-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.form-cookie-row .field-hint {
+  margin: 0;
+}
+
+.form-divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+/* Ô mật khẩu có nút mắt (PasswordInput). */
+.password-field {
+  position: relative;
+}
+
+.password-field .input:not([type='x']) {
+  padding-right: var(--control-height-md);
+}
+
+.password-eye {
+  position: absolute;
+  top: calc((var(--control-height-md) - var(--control-height-sm)) / 2);
+  right: calc((var(--control-height-md) - var(--control-height-sm)) / 2);
+}
+
+/* Ô chọn có hình trước tên (IconSelect): ô chọn gốc của Chromium, danh sách tự vẽ. */
+select.icon-select.icon-select,
+.icon-select::picker(select) {
+  appearance: base-select;
+}
+
+.icon-select {
+  align-items: center;
+}
+
+.icon-select::picker-icon {
+  display: none;
+}
+
+.icon-select-value,
+.icon-select option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.icon-select-value {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.icon-select-value > span:last-child,
+.icon-select option > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon-select :is(.proxy-dot, .proxy-dot-gap) {
+  margin-right: 0;
+}
+
+.icon-select::picker(select) {
+  max-height: 320px;
+  margin: var(--space-1) 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-menu);
+}
+
+.icon-select option {
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+
+.icon-select option:is(:hover, :focus-visible) {
+  outline: none;
+  background: var(--color-surface-hover);
+}
+
+.icon-select option:checked {
+  background: var(--color-selected);
+}
+
+.icon-select option::checkmark {
+  order: 1;
+  margin-left: auto;
+}
+
+.form-section .field-error,
+.form-section .hint {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

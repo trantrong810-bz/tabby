@@ -20,7 +20,7 @@ import {
   type RowSelection,
 } from '../row-selection'
 
-/** Chiều cao một hàng của bảng quản lý (px), khớp --table-row-height ở styles.css. */
+/** Chiều cao một hàng của bảng quản lý (px), khớp --table-row-height ở styles/tokens.css. */
 export const TABLE_ROW_HEIGHT = 40
 /** Hàng của tài khoản Muse khi có cột hạn mức, video hoặc tác vụ. */
 export const MUSE_ROW_HEIGHT = 92

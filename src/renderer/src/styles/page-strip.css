@@ -1,0 +1,86 @@
+/* Dải tab các trang trong tài khoản (ui-dot-4), trên thanh địa chỉ. */
+.page-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  height: var(--title-bar-height);
+  flex-shrink: 0;
+  /* Chừa chỗ cho ba nút cửa sổ vẽ đè lên góc phải (không có thì bằng 0). */
+  padding: 6px calc(var(--space-2) + 100vw - env(titlebar-area-width, 100vw)) 0 var(--space-2);
+  overflow: hidden;
+}
+
+.page-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.page-tab {
+  display: flex;
+  align-items: center;
+  /* width (không chỉ flex-basis) để .page-tabs tính đúng bề rộng tự nhiên: trước đây tab co về
+     "Trang …" dù thanh còn trống (rà soát giao diện đợt 3, mục 17). Chỉ co khi thật sự hết chỗ. */
+  flex: 0 1 200px;
+  width: 200px;
+  min-width: 120px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.page-tab:hover {
+  background: var(--color-surface-hover);
+}
+
+.page-tab.active {
+  background: var(--tab-bg);
+  box-shadow: var(--tab-shadow);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.page-tab-button {
+  /* Giữ chữ .sr-only bên trong, không cho nó nới rộng cửa sổ khi dải tab cuộn. */
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.page-tab-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.page-tab.loading .page-tab-button {
+  font-style: italic;
+}
+
+.page-tab-close {
+  flex-shrink: 0;
+  margin-right: var(--space-1);
+}
+
+.page-new {
+  flex-shrink: 0;
+  margin-bottom: 3px;
+}
+
+.address-input[readonly] {
+  color: var(--color-text-muted);
+  cursor: default;
+}

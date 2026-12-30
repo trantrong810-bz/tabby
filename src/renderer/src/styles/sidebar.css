@@ -1,0 +1,276 @@
+/* ===== Màn chính (UI-4a) ===== */
+.app {
+  display: flex;
+  height: 100vh;
+  background: var(--shell);
+}
+
+.sidebar {
+  width: 264px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sidebar-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Chỉ danh sách tài khoản cuộn; thanh cuộn bắt đầu dưới ô tìm (rà soát giao diện đợt 3, mục 13). */
+.sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* Phần đầu thanh bên dính trên cùng khi cuộn; không co lại khi cửa sổ thấp (rà soát giao diện đợt 2, mục 2). */
+.sidebar-content > *,
+.sidebar-scroll > * {
+  flex-shrink: 0;
+}
+
+.sidebar-content > .sidebar-scroll {
+  flex-shrink: 1;
+}
+
+.sidebar-top {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) var(--space-1);
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) var(--space-1) var(--space-2);
+}
+
+.sidebar-header h1 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.palette-trigger {
+  justify-content: flex-start;
+  width: 100%;
+  margin-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.palette-trigger-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.account-tree {
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--sidebar-row-height);
+}
+
+/* Tiêu đề "Trình duyệt riêng" và nút + */
+.browsers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 2px;
+}
+
+.browsers-empty {
+  padding: var(--space-2) var(--space-3);
+}
+
+/* Loại đã bị xóa nên không có icon: chừa chỗ để chữ thẳng hàng. */
+.row-icon-gap {
+  flex: none;
+  width: 22px;
+}
+
+/* Hộp Loại tài khoản */
+.type-manager-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.type-manager-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.type-manager-row:hover,
+.type-manager-row:focus-within {
+  background: var(--color-surface-hover);
+}
+
+.type-manager-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.type-manager-count {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.type-manager-menu {
+  position: relative;
+}
+
+.type-manager-menu .menu-list {
+  z-index: 20;
+}
+
+.type-manager-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Số thứ tự trình duyệt riêng: cột rộng cố định để tên thẳng hàng */
+.row-slot {
+  flex: none;
+  width: 18px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.account-item .account-row {
+  height: calc(var(--sidebar-row-height) - 2px);
+  padding-left: var(--space-2);
+  color: var(--sidebar-text-secondary);
+}
+
+/* Đang sửa tên trình duyệt: ô chữ nằm đúng chỗ của tên. */
+.account-row.renaming {
+  cursor: default;
+}
+
+.renaming .cell-editor {
+  flex: 1;
+  min-width: 0;
+}
+
+.renaming .cell-editor > .input {
+  min-width: 0;
+  height: 28px;
+}
+
+.renaming .cell-editor > .input::selection {
+  background: var(--row-on);
+  color: var(--row-on-text);
+}
+
+/* Tài khoản chung trình duyệt: thụt vào dưới dòng của trình duyệt, icon thẳng với tên dòng đó. */
+.account-item.child .account-row {
+  padding-left: calc(var(--space-2) * 3 + 18px + 24px);
+}
+
+/* Hai trạng thái không lẫn nhau: đang mở ở khung phải = nền đặc; đang chọn = chỉ có viền. Rê chuột chỉ
+   đổi nền, không gì trong hàng xê dịch. */
+.account-item .account-row[aria-current='true'] {
+  background: var(--row-on);
+  box-shadow: var(--row-on-shadow);
+  color: var(--row-on-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.account-item .account-row[aria-current='true'] :is(.row-slot, .row-pin) {
+  color: inherit;
+}
+
+.account-item .account-row[aria-current='true'] .status-dot {
+  background: var(--row-on-text);
+}
+
+.account-item:is(.focused, .picked) .account-row {
+  box-shadow: inset 0 0 0 1.5px var(--sidebar-focus);
+  color: var(--color-text);
+}
+
+/* Vừa đang mở vừa đang chọn: viền lùi vào trong nền đặc. */
+.account-item:is(.focused, .picked) .account-row[aria-current='true'] {
+  box-shadow:
+    inset 0 0 0 2px var(--row-on),
+    inset 0 0 0 3.5px var(--row-on-text),
+    var(--row-on-shadow);
+  color: var(--row-on-text);
+}
+
+.row-menu {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+}
+
+.sidebar-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.sidebar-ram {
+  flex: 1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}

@@ -1,0 +1,15 @@
+/* ===== Lớp khóa tạm (2026-12-20) =====
+   Trang `#lock` nằm trên cùng cửa sổ, nền trong suốt; phía sau hộp PIN là app đang chạy với một lớp
+   tối (chủ dự án chọn N2; 2026-12-21 muốn tối hơn nhưng vẫn thấy phía sau: --color-overlay-lock). */
+html.lock-overlay,
+html.lock-overlay body,
+html.lock-overlay #root {
+  background: transparent;
+}
+
+.lock-dim {
+  position: fixed;
+  inset: 0;
+  background: var(--color-overlay-lock);
+  pointer-events: none;
+}

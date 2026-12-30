@@ -1,0 +1,136 @@
+/* Màn chào: hiện khi vùng chính không có tab đang xem. */
+.main-intro {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 760px;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.main-intro-art {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  height: auto;
+  margin-bottom: var(--space-5);
+}
+
+.main-intro-title {
+  margin: 0 0 var(--space-2);
+  font-size: 32px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: var(--line-height-tight);
+}
+
+.main-intro-lead {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-lg);
+  color: var(--sidebar-text-secondary);
+  text-wrap: balance;
+}
+
+.main-intro-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 2px var(--space-3);
+  border: var(--border-width) solid var(--field-line);
+  border-radius: var(--radius-full);
+  background: var(--field-bg);
+  color: var(--sidebar-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.main-intro-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+}
+
+.main-intro-status.running .main-intro-dot {
+  background: var(--color-running);
+}
+
+.main-intro-steps {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  counter-reset: intro-step;
+}
+
+.main-intro-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  counter-increment: intro-step;
+}
+
+.main-intro-steps li::before {
+  content: counter(intro-step);
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--row-on);
+  color: var(--row-on-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Cửa sổ thấp (nhỏ nhất 900×600): ảnh nhỏ lại để không phải cuộn. */
+@media (max-height: 700px) {
+  .main-intro {
+    padding: var(--space-4);
+  }
+
+  .main-intro-art {
+    max-width: 400px;
+    margin-bottom: var(--space-3);
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+}
+
+.toolbar :is(.btn, .address-field) {
+  border-color: var(--field-line);
+  border-radius: var(--radius-full);
+  background: var(--field-bg);
+}
+
+.toolbar .btn-primary {
+  background: var(--color-accent-fill);
+}
+
+.toolbar :is(.btn-ghost, .btn-icon) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.toolbar .btn:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.toolbar .btn-primary:hover:not(:disabled) {
+  background: var(--color-accent-fill-hover);
+}

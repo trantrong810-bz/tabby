@@ -1,6 +1,6 @@
 ---
 name: tabby-ui
-description: Dùng khi làm hoặc sửa giao diện app Tabby (src/renderer: component React, styles.css, chữ i18n vi/en). Quy tắc thiết kế, token màu/khoảng cách, mẫu component, chữ hiển thị, trợ năng và cách tự kiểm tra bằng ảnh chụp.
+description: Dùng khi làm hoặc sửa giao diện app Tabby (src/renderer: component React, CSS trong styles/, chữ i18n vi/en). Quy tắc thiết kế, token màu/khoảng cách, mẫu component, chữ hiển thị, trợ năng và cách tự kiểm tra bằng ảnh chụp.
 ---
 
 # Giao diện Tabby
@@ -22,7 +22,7 @@ Design system **"Navy"** với ba theme **Hiện đại** (mặc định), **Sá
 
 ## 2. Token
 
-Token khai báo ở bốn khối đầu `src/renderer/src/styles.css`: token chung ở `:root`, màu ở `[data-theme='modern'|'light'|'dark']` (token màu mới phải có ở **cả ba**), giá trị chép lại ở frontmatter `DESIGN.md`. **Mã màu chỉ được viết trong các khối đó**: test `scripts/checks/styles.test.ts` báo lỗi nếu có mã màu ở chỗ khác hoặc dùng token chưa khai báo. Code mới chỉ dùng `var(--...)`.
+Token khai báo ở bốn khối ở `src/renderer/src/styles/tokens.css`: token chung ở `:root`, màu ở `[data-theme='modern'|'light'|'dark']` (token màu mới phải có ở **cả ba**), giá trị chép lại ở frontmatter `DESIGN.md`. **Mã màu chỉ được viết trong các khối đó**: test `scripts/checks/styles.test.ts` báo lỗi nếu có mã màu ở chỗ khác hoặc dùng token chưa khai báo. Code mới chỉ dùng `var(--...)`.
 
 | Nhóm               | Token chính                                                                                                                                                                                                                                                        | Dùng cho                                                                           |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
@@ -47,7 +47,7 @@ Vùng nằm trên nền loang (`.theme-sidebar`, `.toolbar`, `.page-strip`, `.ma
 
 ## 3. Mẫu component
 
-Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (bảng đầy đủ ở `DESIGN.md` › Components). Class cũ phía trên được thay dần ở UI-4; khi sửa một màn, chuyển nó sang class dùng chung.
+Class dùng chung ở `styles/components.css` (bảng đầy đủ ở `DESIGN.md` › Components). Class cũ phía trên được thay dần ở UI-4; khi sửa một màn, chuyển nó sang class dùng chung.
 
 - **Nút**: `.btn` (phụ), `.btn-primary`, `.btn-danger` (chỉ cho xóa), `.btn-ghost`, `.btn-icon`, `.btn-sm`. Mỗi màn tối đa một nút chính. Đang lưu: `aria-busy="true"` (tự hiện vòng xoay). Nút chỉ có icon phải có `aria-label` và `title`.
 - **Component dùng chung (đợt 3, bắt buộc, test `scripts/checks/ui-patterns.test.ts` chặn mẫu cũ)**:
@@ -59,7 +59,7 @@ Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (b�
   - Ô chọn loại hoặc proxy: `<IconSelect>` với `typeOptions` / `proxyOptions` (`components/icon-options.tsx`): icon loại, chấm trạng thái proxy đứng đầu.
   - Trống: `<EmptyState title hint action>` ở giữa vùng trống, không để chữ nhỏ ở góc.
   - Menu/khối nổi đè lên vùng trang web phải báo để ẩn trang (WebContentsView vẽ trên HTML), như `onPopupChange` của `AddressBar`, `CredentialBar`. `TabArea` tự chiếu trực tiếp trang vào chỗ đó, không để ô trắng.
-  - Bảng nổi mở từ vùng nền loang (thanh bên, thanh địa chỉ) phải có class nằm trong ba danh sách `:is(dialog, .menu-list, …)` của `styles.css`, không thì nền trong suốt.
+  - Bảng nổi mở từ vùng nền loang (thanh bên, thanh địa chỉ) phải có class nằm trong ba danh sách `:is(dialog, .menu-list, …)` (ở `styles/base.css`, `components.css`, `type-icons.css`), không thì nền trong suốt.
   - CSS cho form của một màn (`.xxx-screen form`) phải loại form của hộp thoại: `form:not(.dialog-form)`.
   - Phần tử nổi (`position: absolute`) không dùng `transform` để căn giữa nếu bên trong có menu: `transform` tạo lớp xếp chồng riêng, menu bị các hàng sau đè.
 - **Ô nhập**: `.field` > `label.field-label` + `.input` (cả `select`, `textarea`) + `.field-hint` hoặc `.field-error` (`role="alert"`, ô có `aria-invalid="true"` và `aria-describedby`). "(không bắt buộc)" đặt trong `span.optional`. Viền ô nhập dùng `--color-border-strong` (≥ 3:1). Ô tên đăng nhập, mã 2FA, URL, nhãn: `spellCheck={false}`; ô không phải mật khẩu của chính Tabby: `autoComplete="off"`. Thông báo thành công dùng `.notice-success` với `role="status"`. Không dùng `alert()`/`confirm()`: dùng `ConfirmDialog`.
@@ -102,7 +102,7 @@ Class dùng chung ở mục "Thành phần dùng chung" cuối `styles.css` (b�
 
 ## 6. Giới hạn kỹ thuật
 
-- React 19 + CSS thuần trong `styles.css`; không thêm framework CSS hay thư viện UI (giữ file cài nhỏ).
+- React 19 + CSS thuần trong `src/renderer/src/styles/`, mỗi vùng một file, nạp theo thứ tự ở `styles.css` (đừng xếp lại); không thêm framework CSS hay thư viện UI (giữ file cài nhỏ).
 - Cửa sổ nhỏ nhất 900×600 (`src/main/window-options.ts`): giao diện không được tràn hay chồng chữ ở kích thước này.
 - `src/renderer/src/env.d.ts` và `src/preload/index.ts` là file chỉ Claude sửa (xem `CLAUDE.md`). DeepSeek làm UI thì dán mục 2–5 của skill này vào đề bài.
 

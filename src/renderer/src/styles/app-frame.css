@@ -1,0 +1,177 @@
+/* ===== Khung app và theme (docs/plans/theme.md) ===== */
+
+/* Kéo cửa sổ bằng dải trên cùng. Hộp thoại, menu và mọi thứ bấm được thì không. */
+.sidebar-header,
+.main,
+.page-strip {
+  -webkit-app-region: drag;
+}
+
+.main > *:not(.page-strip),
+.page-strip > *,
+.sidebar-header :is(button, a, input),
+dialog,
+.menu-list {
+  -webkit-app-region: no-drag;
+}
+
+:root:has(dialog[open]) :is(.sidebar-header, .main, .page-strip) {
+  -webkit-app-region: no-drag;
+}
+
+/* Hình màn chào: các cửa sổ tài khoản xếp quạt, một màu theo theme. */
+.intro-art-window {
+  fill: var(--card-surface);
+}
+
+.intro-art-line {
+  fill: var(--card-text);
+}
+
+.intro-art-1 {
+  --art: var(--art-1);
+}
+
+.intro-art-2 {
+  --art: var(--art-2);
+}
+
+.intro-art-3 {
+  --art: var(--art-3);
+}
+
+.intro-art-fill {
+  fill: var(--art);
+}
+
+.intro-art-dot {
+  fill: var(--palette-on-text);
+}
+
+/* Cài đặt › Chung: ô chọn theme. Hình thu nhỏ đặt data-theme nên lấy đúng màu thật của theme đó. */
+.theme-picker {
+  min-width: 0;
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  border: 0;
+}
+
+.theme-picker > legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+}
+
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.theme-card:hover {
+  background: var(--color-surface-hover);
+}
+
+.theme-card.selected {
+  border-color: var(--color-accent-fill);
+  box-shadow: 0 0 0 1px var(--color-accent-fill);
+}
+
+.theme-card:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.theme-card input:focus-visible {
+  box-shadow: none;
+}
+
+.theme-card-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.theme-card-name input {
+  flex: none;
+  margin: 0;
+}
+
+.theme-card-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.theme-preview {
+  position: relative;
+  display: block;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.theme-mini {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 5px;
+  padding: 8px 7px 7px;
+  background: var(--shell);
+}
+
+/* Theo Windows: nửa Sáng, nửa Tối. */
+.theme-mini + .theme-mini {
+  clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%);
+}
+
+.theme-mini-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 30%;
+}
+
+.theme-mini-row {
+  height: 8px;
+  border-radius: 3px;
+  background: var(--sidebar-raised);
+}
+
+.theme-mini-row.on {
+  background: var(--row-on);
+}
+
+.theme-mini-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 5px;
+  background: var(--card-surface);
+}
+
+.theme-mini-line {
+  width: 85%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--card-surface-pressed);
+}
+
+.theme-mini-line.strong {
+  width: 50%;
+  background: var(--card-text);
+}

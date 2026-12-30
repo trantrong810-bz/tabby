@@ -1,0 +1,128 @@
+/* ===== Icon loại tài khoản (ui-dot-3), thay ô màu .type-mark ===== */
+.type-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-xs);
+}
+
+/* Ô màu của loại (kiểu avatar chữ của Teams): sắc nhạt + nét đậm; vùng tối thì đảo lại.
+   Bốn biến --tile-* do TypeIcon đặt từ màu người dùng chọn. */
+.type-icon-tile,
+.type-icon-letter.type-icon-tile {
+  border-radius: var(--radius-sm);
+  background: var(--tile-light-bg);
+  color: var(--tile-light-fg);
+}
+
+.theme-sidebar .type-icon-tile,
+.theme-sidebar .type-icon-letter.type-icon-tile {
+  background: var(--tile-dark-bg);
+  color: var(--tile-dark-fg);
+}
+
+/* Trên nền sáng (menu, tìm nhanh, hàng đang mở, cả theme Sáng) dùng cặp sáng; theme Tối luôn dùng cặp tối. */
+.theme-sidebar
+  :is(
+    dialog,
+    .menu-list,
+    .filter-panel,
+    .address-menu,
+    .picker-popup,
+    .address-suggestions,
+    .credential-menu
+  )
+  .type-icon.type-icon-tile,
+.theme-sidebar.palette .type-icon.type-icon-tile,
+.account-row[aria-current='true'] .type-icon.type-icon-tile,
+:root[data-theme='light'] .theme-sidebar .type-icon-tile {
+  background: var(--tile-light-bg);
+  color: var(--tile-light-fg);
+}
+
+:root[data-theme='dark'] .type-icon.type-icon-tile {
+  background: var(--tile-dark-bg);
+  color: var(--tile-dark-fg);
+}
+
+/* Chữ cái không có ô màu trên hàng đang mở: lấy màu chữ của hàng, không chìm vào nền đặc. */
+.account-row[aria-current='true'] .type-icon-letter:not(.type-icon-tile) {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+  color: inherit;
+}
+
+.account-row .type-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+
+.type-icon-img {
+  object-fit: contain;
+}
+
+.type-icon-letter {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.icon-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Tiêu đề "Icon" như nhãn các ô khác: đậm, sát lề trái (rà soát giao diện đợt 2, mục 16). */
+.icon-picker > legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.icon-picker-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.icon-picker-preview .type-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+  gap: var(--space-1);
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.icon-picker-grid button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.icon-picker-grid button[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  outline: 2px solid var(--color-accent);
+}
+
+.icon-picker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
