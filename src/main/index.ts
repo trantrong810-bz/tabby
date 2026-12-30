@@ -41,7 +41,7 @@ import { AccountSecrets } from './secrets'
 import { createVault, setupSecurity } from './security-setup'
 import { Startup } from './startup'
 import { setupTabs } from './tabs-setup'
-import { createToasts } from './toasts'
+import { appUserModelId, createToasts } from './toasts'
 import { setupTray, STARTUP_FLAG } from './tray-setup'
 import { setupTypeIcons } from './type-icons-setup'
 import { createUpdatesController, setupUpdates } from './updates-setup'
@@ -60,8 +60,7 @@ if (!PRIMARY) app.quit()
 
 void app.whenReady().then(() => {
   if (STDIO_BRIDGE || !PRIMARY) return
-  // Windows chỉ hiện thông báo của app có mã trùng với lối tắt do bộ cài tạo (appId, electron-builder.yml).
-  app.setAppUserModelId('vn.trantrong.tabby')
+  app.setAppUserModelId(appUserModelId(app.isPackaged))
   mkdirSync(app.getPath('userData'), { recursive: true })
   const dbPath = join(app.getPath('userData'), 'data.db')
   const freshInstall = !existsSync(dbPath)

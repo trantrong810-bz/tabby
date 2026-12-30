@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.77.1 — 2026-12-31
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.77.0 — 2026-12-31
 
 - Bấm chuột phải trong trang web để mở menu như Chrome: quay lại, tải lại, lưu trang, in, xem mã nguồn, kiểm tra

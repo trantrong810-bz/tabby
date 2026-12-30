@@ -1,6 +1,15 @@
 // Thông báo Windows, dùng chung cho khay hệ thống và cảnh báo.
 import { Notification } from 'electron'
 
+/**
+ * Mã app của Windows. Bản cài: trùng với lối tắt do bộ cài tạo (appId, electron-builder.yml), không thì
+ * Windows không hiện thông báo. Bản chạy từ mã nguồn phải có mã khác: Electron tự tạo `Electron.lnk` trong
+ * Start Menu mang mã này, trùng mã thì nút của Tabby ở taskbar lấy nhầm icon Electron.
+ */
+export function appUserModelId(packaged: boolean): string {
+  return packaged ? 'vn.trantrong.tabby' : 'vn.trantrong.tabby.dev'
+}
+
 export interface Toasts {
   show(content: { title: string; body: string }, onClick: () => void): void
 }
