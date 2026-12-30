@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
-import type { TabManagerDeps } from './tabs'
+import type { TabManagerDeps } from './tab-types'
 
 const fake = vi.hoisted((): { deps: unknown } => ({ deps: null }))
 vi.mock('electron', () => ({ WebContentsView: class {} }))

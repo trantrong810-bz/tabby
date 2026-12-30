@@ -39,6 +39,8 @@ const PROTECTED = [
   'src/main/save-account-setup.ts',
   'src/main/security-setup.ts',
   'src/main/tabs-setup.ts',
+  'src/main/tab-security.ts',
+  'src/main/page-events.ts',
   'src/main/browser-lookup.ts',
   'src/main/cookies-controller.ts',
   'src/main/muse-setup.ts',

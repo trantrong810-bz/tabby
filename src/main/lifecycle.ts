@@ -1,7 +1,7 @@
 // Ngủ/đóng tab theo thời gian không dùng, trần RAM và chế độ luân phiên (GĐ 2 đợt 4).
 // Quyết định nằm trong hàm thuần `planLifecycle` (test được); `TabLifecycle` chạy nó định kỳ.
 import type { Account, TabLifecycleSettings, TabStatus } from '../shared/types'
-import type { TabUsage } from './tabs'
+import type { TabUsage } from './tab-types'
 
 export const DEFAULT_LIFECYCLE: TabLifecycleSettings = {
   sleepAfterMinutes: 20,
