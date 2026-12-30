@@ -1,11 +1,5 @@
 # Ghi chú phát hành
 
-## 0.79.0 — 2026-12-31
-
-- Bảng cookie và nhật ký AI: kéo mép tiêu đề để đổi độ rộng cột, nhấp đúp để về mặc định, app nhớ cho lần sau
-- Bấm chỗ nào trong ô tiêu đề cũng sắp xếp được, kể cả cột Cờ của bảng cookie
-- Tiêu đề của bảng nhật ký AI đứng yên khi cuộn
-
 ## 0.78.0 — 2026-12-31
 
 - Chuột phải vào trang để tạo mã QR của trang; chép hoặc lưu ảnh mã QR
