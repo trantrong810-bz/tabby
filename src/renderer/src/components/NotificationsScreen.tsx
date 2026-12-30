@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ACTIVITY_MAX_LIMIT,
@@ -18,6 +18,7 @@ import { useActivity } from '../hooks/useActivity'
 import { EmptyState } from './EmptyState'
 import { FilterPanel } from './FilterPanel'
 import { MenuList } from './MenuList'
+import { SortableTh, useTableSort } from './SortableTh'
 import { Tabs } from './Tabs'
 import { TypeName } from './TypeName'
 import { CloseIcon, FilterIcon, RobotIcon } from './icons'
@@ -38,6 +39,10 @@ export interface NotificationsScreenProps {
 }
 
 type ScreenTab = 'all' | 'unread'
+
+/** Các cột bấm tiêu đề để sắp xếp; mặc định (không chọn cột) là mới nhất trước. */
+const COLUMNS = ['at', 'actor', 'action', 'target', 'detail'] as const
+type Column = (typeof COLUMNS)[number]
 
 interface ContextMenu {
   item: ActivityItem
@@ -106,22 +111,41 @@ export function NotificationsScreen({
   }, [context, filterOpen, onClose])
 
   const locale = i18n.language
-  const items = page?.items ?? []
+  const items = useMemo(() => page?.items ?? [], [page])
   const unreadIds = items.filter((item) => !item.read).map((item) => item.id)
   const hasUnread = unreadIds.length > 0
   const hasChips = actors.size > 0 || kinds.size > 0 || verbs.size > 0
 
-  const filter: ActivityFilter = {
-    text,
-    unread: tab === 'unread',
-    actors,
-    kinds,
-    verbs,
-  }
-  const matched = items.filter((item) => matchesActivity(t, item, filter))
-  const rows = matched.slice(0, visible)
+  const matched = useMemo(() => {
+    const filter: ActivityFilter = { text, unread: tab === 'unread', actors, kinds, verbs }
+    return items.filter((item) => matchesActivity(t, item, filter))
+  }, [t, items, text, tab, actors, kinds, verbs])
+  const sortValue = useCallback(
+    (item: ActivityItem, column: Column): string | number => {
+      switch (column) {
+        case 'at':
+          return Date.parse(item.at)
+        case 'actor':
+          return t(`notifications.actor.${item.actor}`)
+        case 'action':
+          return t(`notifications.action.${item.kind}.${item.action}`)
+        case 'target':
+          return activityTargetLabel(t, item)
+        case 'detail':
+          return activityDetail(t, item)
+      }
+    },
+    [t],
+  )
+  const { sort, toggle, sorted } = useTableSort(matched, sortValue, locale)
+  const rows = sorted.slice(0, visible)
 
   const resetPage = (): void => setVisible(NOTIFICATIONS_PAGE)
+
+  const changeSort = (column: Column): void => {
+    toggle(column)
+    resetPage()
+  }
 
   const changeText = (value: string): void => {
     setText(value)
@@ -292,11 +316,17 @@ export function NotificationsScreen({
                   <th className="col-unread">
                     <span className="sr-only">{t('notifications.unreadMark')}</span>
                   </th>
-                  <th className="col-at">{t('notifications.col.at')}</th>
-                  <th className="col-actor">{t('notifications.col.actor')}</th>
-                  <th className="col-action">{t('notifications.col.action')}</th>
-                  <th className="col-target">{t('notifications.col.target')}</th>
-                  <th className="col-detail">{t('notifications.col.detail')}</th>
+                  {COLUMNS.map((column) => (
+                    <SortableTh
+                      key={column}
+                      sortKey={column}
+                      sort={sort}
+                      onSort={changeSort}
+                      className={`col-${column}`}
+                    >
+                      {t(`notifications.col.${column}`)}
+                    </SortableTh>
+                  ))}
                 </tr>
               </thead>
               <tbody>
