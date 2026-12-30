@@ -1,6 +1,10 @@
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { checkWritable, isProtected, parseArgs, parseFiles, taskSection } from './ds-task.mjs'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
 describe('ds-task', () => {
   it('parses arguments with lists and defaults', () => {
@@ -60,5 +64,13 @@ describe('ds-task', () => {
     const paths = [...section.matchAll(/`(src\/[^`]+)`/g)].map((m) => m[1].replace(/\*$/, ''))
     expect(paths.length).toBeGreaterThan(20)
     expect(paths.filter((p) => !isProtected(p))).toEqual([])
+  })
+
+  it('protects every file whose header says only Claude edits it', () => {
+    const files = globSync(['src/**/*.{ts,tsx}', 'native/*.cs'], { cwd: ROOT })
+      .map((f) => f.replaceAll('\\', '/'))
+      .filter((f) => readFileSync(join(ROOT, f), 'utf8').includes('CHỈ CLAUDE'))
+    expect(files.length).toBeGreaterThan(50)
+    expect(files.filter((f) => !isProtected(f))).toEqual([])
   })
 })

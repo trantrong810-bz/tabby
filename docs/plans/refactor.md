@@ -1,6 +1,6 @@
 # Refactor Tabby: kế hoạch tổng
 
-Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: chủ dự án duyệt 2026-12-30 ("Ok. Làm đi"), **đợt 0 tới 5 xong** cùng ngày (kèm hai lỗi ở `sua-esc-con-tro.md`), tiếp theo là đợt 6. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho từng subagent) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
+Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: chủ dự án duyệt 2026-12-30 ("Ok. Làm đi"), **cả 6 đợt xong** cùng ngày (kèm hai lỗi ở `sua-esc-con-tro.md`). Còn lại: thử app trên Windows rồi phát hành. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho từng subagent) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
 
 **Mục tiêu:** thêm một tính năng thì sửa ít file hơn, file nhỏ để model rẻ viết được, không đổi gì người dùng nhìn thấy.
 
@@ -104,6 +104,8 @@ Kế hoạch và kết quả: `refactor-dot-5.md`.
 Merge xong đợt này, thử app một lượt trên Windows rồi mới phát hành (`docs/to-do.md`).
 
 Chuyển nhật ký các đợt trong `CLAUDE.md` sang `docs/lich-su.md`, để lại khoảng 10 dòng "đang ở đâu". Thêm sơ đồ module ngắn sau đợt 3. `CLAUDE.md` giảm khoảng một nửa.
+
+Kế hoạch và kết quả: `refactor-dot-6.md`.
 
 ## 4. Cố ý không làm
 
