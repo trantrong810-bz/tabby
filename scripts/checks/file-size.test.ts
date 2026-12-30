@@ -15,7 +15,6 @@ const BASELINE: Record<string, number> = {
   'src/main/mcp/tools.ts': 873,
   'src/main/repository.ts': 658,
   'src/main/tabs.ts': 1226,
-  'src/renderer/src/App.tsx': 1046,
   'src/renderer/src/components/AccountsScreen.tsx': 1028,
   'src/renderer/src/components/ProxiesScreen.tsx': 713,
   'src/renderer/src/components/Sidebar.tsx': 933,

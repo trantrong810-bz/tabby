@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.75.11 — 2026-12-30
+
+### Developer
+
+- Split App.tsx (1,046 to 317 lines) into BrowserView, BrowserToolbar, AppDialogs, AppSidebar and hooks for dialogs, shortcuts, notifications, browser actions and undoable trash
+
+### Commits
+
+#### Refactors
+
+- 3ab8c7d refactor: split App.tsx into views, dialogs and hooks
+- 506f779 refactor: keep the page focus request in App.tsx
+
 ## 0.75.10 — 2026-12-30
 
 ### Developer
