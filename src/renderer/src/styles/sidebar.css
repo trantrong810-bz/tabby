@@ -82,77 +82,11 @@
   text-overflow: ellipsis;
 }
 
-.open-tabs,
 .account-tree {
   display: flex;
   flex-direction: column;
 }
 
-.open-tabs {
-  padding-bottom: var(--space-2);
-  border-bottom: var(--border-width) solid var(--color-border-subtle);
-}
-
-.tabbar {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.tab {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.tab .tab-button {
-  padding-right: var(--space-6);
-}
-
-.tab-close {
-  position: absolute;
-  right: 2px;
-  opacity: 0;
-}
-
-.tab:hover .tab-close,
-.tab.active .tab-close,
-.tab-close:focus-visible {
-  opacity: 1;
-}
-
-.tab.active .tab-close {
-  color: var(--color-accent-text);
-}
-
-.tab-button[aria-selected='true'] {
-  background: var(--color-selected);
-  color: var(--color-accent-text);
-}
-
-.tab-pin {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: var(--color-text-muted);
-}
-
-.tab-pin svg {
-  width: 12px;
-  height: 12px;
-}
-
-.tab-button[aria-selected='true'] .tab-pin {
-  color: inherit;
-}
-
-.spinner-sm {
-  width: 10px;
-  height: 10px;
-  border-width: 1.5px;
-}
-
-.type-list,
-.type-accounts,
 .tree-rows {
   margin: 0;
   padding: 0;

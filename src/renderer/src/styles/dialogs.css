@@ -434,21 +434,6 @@ select.icon-select.icon-select,
   margin-top: calc(-1 * var(--space-2));
 }
 
-.color-field {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.color-field input[type='color'] {
-  width: 40px;
-  height: var(--control-height-sm);
-  padding: 2px;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-}
-
 .form-actions {
   display: flex;
   justify-content: flex-end;

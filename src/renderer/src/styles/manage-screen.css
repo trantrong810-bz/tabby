@@ -146,10 +146,6 @@
   padding: 0 var(--space-2);
 }
 
-.accounts-table td.col-label {
-  max-width: 140px;
-}
-
 .accounts-table td.col-type {
   max-width: 120px;
 }
