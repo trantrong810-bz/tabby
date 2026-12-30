@@ -8,6 +8,7 @@ import type {
   TabStatus,
   TabsSnapshot,
 } from '../shared/types'
+import type { OpenPageHandler } from './tab-security'
 
 /** Phần của WebContentsView mà TabManager dùng (để test được bằng đối tượng giả). */
 export interface TabView {
@@ -43,6 +44,8 @@ export interface TabManagerDeps {
   onTitle?(accountId: number, url: string, title: string): void
   /** Đóng băng (ngủ) hoặc chạy lại trang. Không có thì tab "ngủ" chỉ là ẩn (Chromium tự giảm tốc). */
   setFrozen?(wc: WebContents, frozen: boolean): void
+  /** Menu chuột phải của trang và các cửa sổ con (src/main/page-menu-setup.ts). */
+  watchMenu?(wc: WebContents, partition: string, openPage: OpenPageHandler): void
   /** Mức zoom nhớ theo trang (src/main/zoom.ts). Không có thì zoom không được nhớ. */
   zoom?: { get(url: string): number; set(url: string, factor: number): void }
   /** Đồng hồ (ms), để test. Mặc định Date.now. */

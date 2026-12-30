@@ -1,6 +1,13 @@
 // Nối phím tắt của app với các trang (main/shortcuts.ts, main/zoom.ts): bắt phím trước trang web.
-import { Menu, MenuItem, type BrowserWindow, type WebContents } from 'electron'
+import {
+  Menu,
+  MenuItem,
+  type BrowserWindow,
+  type MenuItemConstructorOptions,
+  type WebContents,
+} from 'electron'
 import { IPC_EVENTS, type AppShortcut } from '../shared/ipc-contract'
+import type { PageCommand, PageMenu } from './page-menu-setup'
 import { isAddressBarShortcut, isPaletteShortcut, pageShortcut } from './shortcuts'
 import type { TabManager } from './tabs'
 import { zoomShortcut } from './zoom'
@@ -9,6 +16,8 @@ export interface ShortcutsDeps {
   win: BrowserWindow
   tabs(): Pick<TabManager, 'exitFullScreen' | 'zoomActive'>
   unlocked(): boolean
+  /** Ctrl+S, Ctrl+P, Ctrl+U ở `window` (page-menu-setup.ts). */
+  pageCommand: PageMenu['command']
 }
 
 export interface Shortcuts {
@@ -55,8 +64,15 @@ export function setupShortcuts(deps: ShortcutsDeps): Shortcuts {
   }
   watch(win.webContents)
   watchZoom(win.webContents)
-  // Ctrl+F đi qua menu (mục ẩn) chứ không bắt trước trang: trang có ô tìm riêng (Google Sheets) dùng
-  // phím này trước, chỉ khi trang bỏ qua thì mới tới app. Popup là cửa sổ khác nên không tính.
+  // Các phím này đi qua menu (mục ẩn) chứ không bắt trước trang: trang có phím riêng (Google Sheets) được
+  // dùng trước, chỉ khi trang bỏ qua thì mới tới app. Ctrl+F ở popup không tính.
+  const pageCommand = (command: PageCommand, key: string): MenuItemConstructorOptions => ({
+    label: command,
+    accelerator: `CommandOrControl+${key}`,
+    click: (_item, window) => {
+      if (deps.unlocked()) deps.pageCommand(command, window)
+    },
+  })
   const menu = Menu.getApplicationMenu() ?? new Menu()
   menu.append(
     new MenuItem({
@@ -70,6 +86,9 @@ export function setupShortcuts(deps: ShortcutsDeps): Shortcuts {
             if (window === win) sendToShell('find')
           },
         },
+        pageCommand('savePage', 'S'),
+        pageCommand('print', 'P'),
+        pageCommand('viewSource', 'U'),
       ],
     }),
   )

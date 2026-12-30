@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.77.0 — 2026-12-31
+
+### Developer
+
+- Add `page-menu.ts` (menu content, pure) and `page-menu-setup.ts` (native popup, save as MHTML through the download list, print, view-source window, detached DevTools)
+- Watch pages and their popups through `TabManagerDeps.watchMenu`; Ctrl+S, Ctrl+P and Ctrl+U are hidden menu items so pages keep their own shortcuts
+- Close the menu, DevTools and view-source windows when the app locks
+- Add `scripts/e2e/menu-chuot-phai.mjs` (real mouse and keys, not in the CI suite because it needs xdotool)
+
+### Commits
+
+#### Features
+
+- 8c2191a feat(tabs): add a right-click menu to web pages like Chrome
+
 ## 0.76.0 — 2026-12-31
 
 ### Developer

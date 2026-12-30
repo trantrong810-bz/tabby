@@ -31,6 +31,7 @@ import { startStdioBridge } from './mcp/stdio-main'
 import { setupMcp } from './mcp-setup'
 import { setupMuse } from './muse-setup'
 import { createPageHistory } from './page-history'
+import { setupPageMenu } from './page-menu-setup'
 import { setupPartitionCleaner, sweepOrphanPartitions } from './partition-cleanup'
 import { cleanUserAgent, partitionFor } from './partitions'
 import { setupProxies } from './proxy-setup'
@@ -122,6 +123,7 @@ void app.whenReady().then(() => {
     hidden: startedByWindows,
     tabs: () => tabs,
     unlocked: () => security.isUnlocked(),
+    pageCommand: (command, window) => menus.command(command, window),
     nameOf: (id) => {
       if (id < 0) return blanks.get(id) ? '' : null
       const account = repo.getAccount(id)
@@ -145,6 +147,15 @@ void app.whenReady().then(() => {
     repo,
     dir: downloadsDir,
     publish: (list) => shell.send(IPC_EVENTS.downloadsChanged, list),
+  })
+
+  // Menu chuột phải trong trang web, lưu trang, in, xem mã nguồn.
+  const menus = setupPageMenu({
+    win,
+    visiblePage: () => tabs.visiblePage(),
+    unlocked: () => security.isUnlocked(),
+    language,
+    download: (item, partition) => void downloads.begin(item, partition),
   })
 
   // Kho mã hóa, proxy riêng từng tài khoản, rồi tới tab.
@@ -180,6 +191,7 @@ void app.whenReady().then(() => {
     history: pageHistory,
     setupPartition: (partition) => sessions.setup(partition),
     watchPage: (wc) => shell.watchPage(wc),
+    watchMenu: (wc, partition, openPage) => menus.watch(wc, partition, openPage),
     language,
     quitting: () => quitting,
     onAdded: () => shell.raiseLayers(),
@@ -237,6 +249,7 @@ void app.whenReady().then(() => {
       await mcp.controller.unlocked()
     },
     onLocked: () => {
+      menus.locked()
       // Phiên nhập tài khoản giữ mật khẩu chữ thường: khóa app thì bỏ hết.
       accountFiles.importer.discardAll()
       sessions.editor.forgetRemoved()

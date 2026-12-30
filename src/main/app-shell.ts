@@ -6,6 +6,7 @@ import { setupAiOverlay, type AiOverlaySetup } from './ai-overlay-setup'
 import type { PageKeysController } from './ipc/types'
 import { setupLock, type LockSetup } from './lock-setup'
 import { setupPageKeys } from './page-keys'
+import type { PageMenu } from './page-menu-setup'
 import { setupShortcuts } from './shortcuts-setup'
 import type { TabManager } from './tabs'
 import type { ThemeController } from './theme'
@@ -18,6 +19,7 @@ export interface AppShellDeps {
   hidden: boolean
   tabs(): TabManager
   unlocked(): boolean
+  pageCommand: PageMenu['command']
   /** Tên của trình duyệt cho dấu hiệu AI ('' = "Trống"); null nếu không còn. */
   nameOf(browserId: number): string | null
   quitting(): boolean
@@ -44,7 +46,12 @@ export function createAppShell(deps: AppShellDeps): AppShell {
   const { win, area } = appWindow
   const quitting = (): boolean => deps.quitting()
   const tabs = (): TabManager => deps.tabs()
-  const shortcuts = setupShortcuts({ win, tabs, unlocked: () => deps.unlocked() })
+  const shortcuts = setupShortcuts({
+    win,
+    tabs,
+    unlocked: () => deps.unlocked(),
+    pageCommand: (command, window) => deps.pageCommand(command, window),
+  })
   const createPage = (...page: Parameters<typeof createOverlayPage>): WebContentsView => {
     const view = createOverlayPage(...page)
     shortcuts.watch(view.webContents)

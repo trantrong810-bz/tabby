@@ -55,6 +55,7 @@ function create() {
     history: { record, setTitle: vi.fn() },
     setupPartition: vi.fn(),
     watchPage: vi.fn(),
+    watchMenu: vi.fn(),
     language: () => 'vi',
     quitting: () => state.quitting,
     onAdded: () => void steps.push('raise'),

@@ -31,6 +31,7 @@ export function createPageView(
 ): { view: TabView; load: (url: string) => void } {
   const view = deps.createView(partition)
   secureWebContents(view.webContents, partition, handlers.openPage)
+  deps.watchMenu?.(view.webContents, partition, handlers.openPage)
   for (const name of STATE_EVENTS) {
     view.webContents.on(name as 'did-start-loading', () => handlers.changed())
   }
