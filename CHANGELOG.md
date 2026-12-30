@@ -1,18 +1,5 @@
 # Changelog
 
-## 0.75.13 — 2026-12-30
-
-### Developer
-
-- Rebuild the open management screen when it is opened again with a selection
-- Give the standalone bridge tests 30 seconds: they start a real .exe and came close to the 5 second default on CI
-
-### Commits
-
-#### Fixes
-
-- 74ae376 fix: select the right rows when a management screen is opened again
-
 ## 0.75.12 — 2026-12-30
 
 ### Developer
