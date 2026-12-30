@@ -6,25 +6,33 @@ import {
   ipcMain,
   Menu,
   MenuItem,
-  nativeImage,
   nativeTheme,
   net,
-  Notification,
   powerMonitor,
   safeStorage,
   session,
   shell,
-  Tray,
   View,
   WebContentsView,
   type NativeImage,
 } from 'electron'
-import electronUpdater from 'electron-updater'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { realpath, rm, stat } from 'node:fs/promises'
 import { freemem, totalmem } from 'node:os'
-import { dirname, join } from 'node:path'
-import { isAppUrl } from './app-url'
+import { join } from 'node:path'
+import {
+  createAppWindow,
+  isAppPage,
+  lockToAppPage,
+  preloadFile,
+  rendererFile,
+  rendererUrl,
+} from './app-window'
+import { createE2eEnv } from './e2e-env'
+import { createFileDialogs } from './file-dialogs'
+import { createToasts } from './toasts'
+import { setupTray, STARTUP_FLAG } from './tray-setup'
+import { setupUpdates } from './updates-setup'
 import { openDatabase } from './db'
 import { ActivityLog } from './activity-log'
 import { createActivityRecorder } from './activity-recorder'
@@ -49,7 +57,6 @@ import { createAccountExporter } from './account-export'
 import { MAX_IMPORT_FILE_BYTES } from '../shared/account-import'
 import { randomUUID } from 'node:crypto'
 import { formatCookies, parseCookieImport } from '../shared/cookies'
-import { ValidationError } from '../shared/validation'
 import { IPC_EVENTS, NotFoundError, type AppShortcut } from '../shared/ipc-contract'
 import type {
   AiActivitySnapshot,
@@ -57,7 +64,6 @@ import type {
   CookieExportFormat,
   CookieRecord,
   ProxyServer,
-  Rect,
 } from '../shared/types'
 import { buildSample, MetricsRecorder, toCsv } from './metrics'
 import {
@@ -89,13 +95,12 @@ import { ZoomStore, zoomShortcut } from './zoom'
 import { guardGoogleSignIn, type SignInTarget } from './google-signin'
 import { createPageMirror } from './page-mirror'
 import { Startup } from './startup'
-import { BackgroundMode, trayMenu, trayNotice, type TrayAction, type TrayNotice } from './tray'
 import trayIcon from '../../build/icon.ico?asset'
 import { createPageHistory } from './page-history'
 import { fetchSearchSuggestions } from './search-suggest'
 import { LockSnapshotStore } from './lock-snapshot'
 import { setupTypeIcons, type TypeIconsSetup } from './type-icons-setup'
-import { isMsiInstall, msiDownloadUrl, UpdateController, WhatsNewStore } from './updates'
+import { WhatsNewStore } from './updates'
 import { ApprovalQueue } from './mcp/approval'
 import { AUDIT_PRUNE_INTERVAL_MS, AuditLog } from './mcp/audit'
 import { McpController, Settings } from './mcp/controller'
@@ -107,14 +112,13 @@ import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
 import {
   createAiOverlayWebPreferences,
   createLockOverlayWebPreferences,
-  createMainWindowOptions,
   createHiddenPageWebPreferences,
   createTabWebPreferences,
   titleBarOverlay,
 } from './window-options'
 import { AiOverlay, BORDER_WIDTH, type AiLayerName } from './ai-overlay'
 import { ThemeController } from './theme'
-import { PAGE_RADIUS, WINDOW_COLORS, type Theme, type ThemeState } from '../shared/theme'
+import { PAGE_RADIUS, WINDOW_COLORS, type ThemeState } from '../shared/theme'
 import { AiActivity } from './mcp/activity'
 import { AI_COLOR } from '../shared/ai-colors'
 import { LockOverlay } from './lock-overlay'
@@ -140,48 +144,13 @@ const MUSE_FIRST_MS = 5_000
 const ALERT_TICK_MS = 60_000
 /** Trang ẩn chỉ cần đủ vẽ để trang tự dựng: ít khung hình cho nhẹ máy. */
 const HIDDEN_FRAME_RATE = 10
-const rendererUrl = process.env['ELECTRON_RENDERER_URL']
-const rendererFile = join(import.meta.dirname, '../renderer/index.html')
-const preloadFile = join(import.meta.dirname, '../preload/index.cjs')
-/** Kiểm tra bản mới lúc mở app (sau 10 giây) và mỗi 6 giờ. */
+const IMPORT_MB = MAX_IMPORT_FILE_BYTES / 1024 / 1024
 /** AI nghỉ chừng này thì đóng hai trang nổi báo dấu hiệu AI để trả RAM. */
 const AI_PAGES_IDLE_MS = 60_000
-const UPDATE_FIRST_CHECK_MS = 10_000
-const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000
 
 /** Chụp ảnh tab cho MCP tối đa 5 giây. */
 const SCREENSHOT_TIMEOUT_MS = 5_000
 
-/** File proxy nhập vào tối đa 1 MB. */
-const MAX_PROXY_FILE_BYTES = 1024 * 1024
-
-/** File cookie nhập vào tối đa 2 MB. */
-const MAX_COOKIE_FILE_BYTES = 2 * 1024 * 1024
-
-function createWindow(theme: Theme, hidden: boolean): BrowserWindow {
-  const win = new BrowserWindow(createMainWindowOptions(preloadFile, theme))
-
-  // Windows tự mở app: chỉ có icon ở khay, không bật cửa sổ.
-  if (!hidden) win.on('ready-to-show', () => win.show())
-
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-
-  win.webContents.on('will-navigate', (event, url) => {
-    if (!isAppUrl(url, rendererUrl, rendererFile)) {
-      event.preventDefault()
-    }
-  })
-
-  if (rendererUrl) {
-    void win.loadURL(rendererUrl)
-  } else {
-    void win.loadFile(rendererFile)
-  }
-  return win
-}
-
-/** Cờ của lệnh tự chạy cùng Windows (app.setLoginItemSettings). */
-const STARTUP_FLAG = '--startup'
 // `Tabby.exe --mcp-stdio`: chỉ làm cầu nối cho Claude Desktop, không mở cửa sổ.
 const STDIO_BRIDGE = isStdioBridge(process.argv)
 if (STDIO_BRIDGE) startStdioBridge()
@@ -283,20 +252,18 @@ void app.whenReady().then(() => {
   nativeTheme.on('updated', () => theme.systemChanged())
 
   const startedByWindows = process.argv.includes(STARTUP_FLAG)
-  const win = createWindow(theme.state().theme, startedByWindows)
-  /** Đưa cửa sổ lên trước, kể cả khi đang thu xuống khay. */
-  const showWindow = (): void => {
-    if (win.isDestroyed()) return
-    if (win.isMinimized()) win.restore()
-    win.show()
-    win.focus()
-  }
-  app.on('second-instance', showWindow)
+  const appWindow = createAppWindow(theme.state().theme, startedByWindows)
+  const { win } = appWindow
+  const env = createE2eEnv(app.isPackaged, process.env)
+  const files = createFileDialogs({
+    open: (options) => dialog.showOpenDialog(win, options),
+    save: (options) => dialog.showSaveDialog(win, options),
+    documents: () => app.getPath('documents'),
+  })
+  app.on('second-instance', appWindow.show)
   // Tải file: mọi tab tự lưu vào Downloads\Tabby\ (chạy từ mã nguồn thì e2e đổi được thư mục).
   const downloadsDir =
-    !app.isPackaged && process.env['TABBY_E2E_DOWNLOADS_DIR']
-      ? process.env['TABBY_E2E_DOWNLOADS_DIR']
-      : join(app.getPath('downloads'), 'Tabby')
+    env.text('TABBY_E2E_DOWNLOADS_DIR') ?? join(app.getPath('downloads'), 'Tabby')
   const downloads = new DownloadManager({
     db,
     dir: () => downloadsDir,
@@ -307,7 +274,7 @@ void app.whenReady().then(() => {
       return account ? { id: account.id, label: accountDisplayName(account) } : null
     },
     publish: (list) => {
-      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.downloadsChanged, list)
+      appWindow.send(IPC_EVENTS.downloadsChanged, list)
     },
     openPath: (path) => shell.openPath(path),
     showItemInFolder: (path) => shell.showItemInFolder(path),
@@ -317,17 +284,12 @@ void app.whenReady().then(() => {
   // Lớp khóa tạm: trang giao diện `#lock` trong suốt, đặt trên cùng cửa sổ (trên cả trang web của
   // tab). Hộp nhập PIN nằm trong lớp này, app phía sau vẫn chạy và hiện nhưng không thao tác được.
   let overlayView: WebContentsView | null = null
-  /** Toàn bộ vùng nội dung của cửa sổ (tọa độ trong cửa sổ). */
-  const windowArea = (): Rect => {
-    const [width = 0, height = 0] = win.getContentSize()
-    return { x: 0, y: 0, width, height }
-  }
   /** Phím tắt cần thấy khung app: thoát toàn màn hình, đưa con trỏ về khung app rồi báo giao diện. */
   const sendAppShortcut = (name: AppShortcut): void => {
     if (win.isDestroyed() || !security.isUnlocked()) return
     tabs.exitFullScreen()
     win.webContents.focus()
-    win.webContents.send(IPC_EVENTS.shortcut, name)
+    appWindow.send(IPC_EVENTS.shortcut, name)
   }
   /**
    * Phím tắt tab trang như Chrome, ở mọi trang của cửa sổ. Luôn chặn, kể cả khi không làm gì: Ctrl+W lọt
@@ -339,8 +301,7 @@ void app.whenReady().then(() => {
       const action = pageShortcut(input)
       if (!action) return
       event.preventDefault()
-      if (!win.isDestroyed() && security.isUnlocked())
-        win.webContents.send(IPC_EVENTS.shortcut, action)
+      if (security.isUnlocked()) appWindow.send(IPC_EVENTS.shortcut, action)
     })
   }
   onPageShortcut(win.webContents)
@@ -365,7 +326,7 @@ void app.whenReady().then(() => {
   Menu.setApplicationMenu(menu)
   const pageFinder = new PageFinder({
     publish: (result) => {
-      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.findResult, result)
+      appWindow.send(IPC_EVENTS.findResult, result)
     },
   })
   /** Trang giao diện của app trong một view riêng, nền trong suốt (lớp khóa, dấu hiệu AI). */
@@ -376,10 +337,7 @@ void app.whenReady().then(() => {
     const view = new WebContentsView({ webPreferences })
     view.setBackgroundColor('#00000000')
     onPageShortcut(view.webContents)
-    view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    view.webContents.on('will-navigate', (event, url) => {
-      if (!isAppUrl(url, rendererUrl, rendererFile)) event.preventDefault()
-    })
+    lockToAppPage(view.webContents)
     if (rendererUrl) void view.webContents.loadURL(`${rendererUrl}#${hash}`)
     else void view.webContents.loadFile(rendererFile, { hash })
     return view
@@ -403,7 +361,7 @@ void app.whenReady().then(() => {
     removeView: () => {
       if (overlayView) win.contentView.removeChildView(overlayView)
     },
-    bounds: windowArea,
+    bounds: appWindow.area,
     windowFocused: () => !win.isDestroyed() && win.isFocused(),
   })
   const pageFocus = new PageFocus({
@@ -501,7 +459,7 @@ void app.whenReady().then(() => {
         if (!quitting && !win.isDestroyed()) closeAiPages()
       }, AI_PAGES_IDLE_MS)
     aiOverlay.update({
-      window: windowArea(),
+      window: appWindow.area(),
       page: tabs.visiblePage()?.area ?? null,
       mark: shown ? (shown.stopped ? 'stopped' : shown.kind) : null,
       // Video toàn màn hình của tab khác: không che.
@@ -539,12 +497,12 @@ void app.whenReady().then(() => {
   let signIns: SignIns | null = null
   let proxyMonitor: ProxyMonitor | null = null
   const publishActivity = (): void => {
-    if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.activityChanged)
+    appWindow.send(IPC_EVENTS.activityChanged)
   }
   const publishProxies = (): void => {
     // Proxy vừa kiểm tra, sửa, xóa: cảnh báo của nó có thể đã xong.
     alerts?.sync()
-    if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.proxiesChanged)
+    appWindow.send(IPC_EVENTS.proxiesChanged)
   }
   const cookieReader = createCookieReader({
     fromPartition: (partition) => session.fromPartition(partition),
@@ -566,8 +524,7 @@ void app.whenReady().then(() => {
       void signIns?.changed(account.id)
       void cookieReader.count(account.uid, type.homeUrl).then(
         (count) => {
-          if (!win.isDestroyed())
-            win.webContents.send(IPC_EVENTS.cookieCountChanged, account.id, count)
+          appWindow.send(IPC_EVENTS.cookieCountChanged, account.id, count)
         },
         () => undefined,
       )
@@ -643,10 +600,10 @@ void app.whenReady().then(() => {
           for (const tab of snapshot.tabs) blanks.remember(tab.id, tab.pages, tab.activePageId)
           startup.remember(snapshot)
         }
-        if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.tabsChanged, snapshot)
+        appWindow.send(IPC_EVENTS.tabsChanged, snapshot)
       },
       onLayout: () => refreshAi(),
-      fullArea: windowArea,
+      fullArea: appWindow.area,
       exitFullScreen: () => win.setFullScreen(false),
     },
     createView: (partition) => {
@@ -753,20 +710,16 @@ void app.whenReady().then(() => {
       })
     },
     publish: (sample) => {
-      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.metricsSample, sample)
+      appWindow.send(IPC_EVENTS.metricsSample, sample)
     },
   })
   const metrics = {
     latest: () => recorder.latest(),
     exportCsv: async (): Promise<string | null> => {
       const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
-      const result = await dialog.showSaveDialog(win, {
-        defaultPath: join(app.getPath('documents'), `tabby-ram-${stamp}.csv`),
-        filters: [{ name: 'CSV', extensions: ['csv'] }],
-      })
-      if (result.canceled || !result.filePath) return null
-      writeFileSync(result.filePath, toCsv(recorder.history()), 'utf8')
-      return result.filePath
+      return files.saveText(`tabby-ram-${stamp}.csv`, { name: 'CSV', extensions: ['csv'] }, () =>
+        toCsv(recorder.history()),
+      )
     },
   }
   const audit = new AuditLog(db)
@@ -799,17 +752,13 @@ void app.whenReady().then(() => {
     return response === 1
   })
   const notifyDataChanged = (): void => {
-    if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.dataChanged)
+    appWindow.send(IPC_EVENTS.dataChanged)
   }
   typeIcons = setupTypeIcons(win, repo, notifyDataChanged)
   typeIcons.fillMissing()
   const settings = new Settings(db)
   // Chỉ khi chạy từ mã nguồn (e2e): rút ngắn "phút", chu kỳ kiểm tra và RAM máy để thử nhanh.
-  const e2e = (name: string): number | undefined => {
-    const v = Number(process.env[name])
-    return !app.isPackaged && Number.isFinite(v) && v > 0 ? v : undefined
-  }
-  const e2eTotalKB = e2e('TABBY_E2E_TOTAL_MB')
+  const e2eTotalKB = env.number('TABBY_E2E_TOTAL_MB')
   const lifecycle = new TabLifecycle({
     tabs,
     accounts: () => repo.listAccounts(),
@@ -823,15 +772,14 @@ void app.whenReady().then(() => {
     },
     totalSystemKB: () =>
       e2eTotalKB !== undefined ? e2eTotalKB * 1024 : Math.round(totalmem() / 1024),
-    minuteMs: e2e('TABBY_E2E_MINUTE_MS'),
-    tickMs: e2e('TABBY_E2E_TICK_MS'),
+    minuteMs: env.number('TABBY_E2E_MINUTE_MS'),
+    tickMs: env.number('TABBY_E2E_TICK_MS'),
   })
   // Không dùng mã PIN: Windows giữ khóa dữ liệu (safeStorage = DPAPI theo tài khoản Windows).
   // TABBY_E2E_FORCE_PIN=1 (chỉ khi chưa đóng gói): cài mới vẫn đặt PIN như trước 2026-12-21.
-  const forcePin = !app.isPackaged && process.env['TABBY_E2E_FORCE_PIN'] === '1'
+  const forcePin = env.text('TABBY_E2E_FORCE_PIN') === '1'
   // E2e trên Linux không có kho khóa của hệ thống (basic_text): cho phép để thử luồng không PIN.
-  if (!app.isPackaged && process.env['TABBY_E2E_PLAIN_OS_KEY'] === '1')
-    safeStorage.setUsePlainTextEncryption(true)
+  if (env.text('TABBY_E2E_PLAIN_OS_KEY') === '1') safeStorage.setUsePlainTextEncryption(true)
   const vault = new Vault(settings, {
     osBox: {
       available: () => !forcePin && safeStorage.isEncryptionAvailable(),
@@ -893,12 +841,7 @@ void app.whenReady().then(() => {
     if (partition && manager.isProxied(partition))
       wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
   })
-  const checkProxy = createProxyChecker({
-    echoUrl:
-      !app.isPackaged && process.env['TABBY_E2E_PROXY_ECHO_URL']
-        ? process.env['TABBY_E2E_PROXY_ECHO_URL']
-        : undefined,
-  })
+  const checkProxy = createProxyChecker({ echoUrl: env.text('TABBY_E2E_PROXY_ECHO_URL') })
   const clipboardGuard = new ClipboardGuard(clipboard)
   /** Phiên của tài khoản hoặc trình duyệt "Trống" (id âm). */
   const uidOf = (browserId: number): string => {
@@ -916,15 +859,11 @@ void app.whenReady().then(() => {
   }
   /** Hộp chọn file cookie (≤ 2 MB); null nếu hủy. */
   const readCookieFile = async (): Promise<CookieRecord[] | null> => {
-    const result = await dialog.showOpenDialog(win, {
-      properties: ['openFile'],
-      filters: [{ name: 'Cookie (JSON, cookies.txt)', extensions: ['json', 'txt'] }],
-    })
-    const path = result.filePaths[0]
-    if (result.canceled || !path) return null
-    if ((await stat(path)).size > MAX_COOKIE_FILE_BYTES)
-      throw new ValidationError('file', 'must be at most 2 MB')
-    return parseCookieImport(await readFile(path, 'utf8'))
+    const text = await files.readText(
+      { name: 'Cookie (JSON, cookies.txt)', extensions: ['json', 'txt'] },
+      2,
+    )
+    return text === null ? null : parseCookieImport(text)
   }
   /** Hộp lưu file rồi mới đọc cookie và ghi; trả số cookie, null nếu hủy. */
   const saveCookieFile = async (
@@ -933,14 +872,17 @@ void app.whenReady().then(() => {
     read: () => Promise<{ text: string; count: number }>,
   ): Promise<number | null> => {
     const ext = format === 'json' ? 'json' : 'txt'
-    const result = await dialog.showSaveDialog(win, {
-      defaultPath: join(app.getPath('documents'), `${name}.${ext}`),
-      filters: [{ name: format === 'json' ? 'JSON' : 'Text', extensions: [ext] }],
-    })
-    if (result.canceled || !result.filePath) return null
-    const { text, count } = await read()
-    await writeFile(result.filePath, text, 'utf8')
-    return count
+    let saved = 0
+    const path = await files.saveText(
+      `${name}.${ext}`,
+      { name: format === 'json' ? 'JSON' : 'Text', extensions: [ext] },
+      async () => {
+        const { text, count } = await read()
+        saved = count
+        return text
+      },
+    )
+    return path === null ? null : saved
   }
   // Cầu nối MCP nằm ngoài thư mục cài để bộ cài cập nhật không đóng nó (docs/plans/cau-noi-mcp-rieng.md).
   const standaloneBridge = app.isPackaged
@@ -996,7 +938,7 @@ void app.whenReady().then(() => {
     clipboard: clipboardGuard,
     idleSeconds: () => powerMonitor.getSystemIdleTime(),
     publish: (status) => {
-      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.vaultChanged, status)
+      appWindow.send(IPC_EVENTS.vaultChanged, status)
       if (overlayView && !overlayView.webContents.isDestroyed())
         overlayView.webContents.send(IPC_EVENTS.vaultChanged, status)
     },
@@ -1041,7 +983,7 @@ void app.whenReady().then(() => {
   // Khóa Windows (Win+L) hoặc máy ngủ thì khóa app luôn.
   powerMonitor.on('lock-screen', () => security.lock())
   powerMonitor.on('suspend', () => security.lock())
-  const updates = setupUpdates(win)
+  const updates = setupUpdates((state) => appWindow.send(IPC_EVENTS.updatesChanged, state))
   const whatsNew = new WhatsNewStore({
     current: app.getVersion(),
     freshInstall,
@@ -1073,27 +1015,13 @@ void app.whenReady().then(() => {
       activityLog.forget(accountId)
     },
     importCookies: (uid, records) => cookieEditor.importRecords(uid, records),
-    readImportFile: async () => {
-      const result = await dialog.showOpenDialog(win, {
-        properties: ['openFile'],
-        filters: [{ name: 'CSV, TSV', extensions: ['csv', 'tsv', 'txt'] }],
-      })
-      const path = result.filePaths[0]
-      if (result.canceled || !path) return null
-      if ((await stat(path)).size > MAX_IMPORT_FILE_BYTES)
-        throw new ValidationError('file', 'must be at most 20 MB')
-      return readFile(path, 'utf8')
-    },
+    readImportFile: () =>
+      files.readText({ name: 'CSV, TSV', extensions: ['csv', 'tsv', 'txt'] }, IMPORT_MB),
     saveSampleFile: async (text) => {
       const name =
         uiLanguage === 'vi' ? 'tabby-mau-nhap-tai-khoan.csv' : 'tabby-account-import-sample.csv'
-      const result = await dialog.showSaveDialog(win, {
-        defaultPath: join(app.getPath('documents'), name),
-        filters: [{ name: 'CSV', extensions: ['csv'] }],
-      })
-      if (result.canceled || !result.filePath) return false
-      await writeFile(result.filePath, text, 'utf8')
-      return true
+      const path = await files.saveText(name, { name: 'CSV', extensions: ['csv'] }, () => text)
+      return path !== null
     },
     // Dòng lỗi có mật khẩu: chép như bí mật, tự xóa sau 30 giây (như chép mật khẩu).
     writeClipboard: (text) => clipboardGuard.copy(text),
@@ -1126,26 +1054,17 @@ void app.whenReady().then(() => {
     },
     check: checkProxy,
     failed: (id) => proxyMonitor?.failed(id),
-    readImportFile: async () => {
-      const result = await dialog.showOpenDialog(win, {
-        properties: ['openFile'],
-        filters: [{ name: 'Proxy (.txt)', extensions: ['txt', 'csv', 'list'] }],
-      })
-      const path = result.filePaths[0]
-      if (result.canceled || !path) return null
-      if ((await stat(path)).size > MAX_PROXY_FILE_BYTES)
-        throw new ValidationError('file', 'must be at most 1 MB')
-      return readFile(path, 'utf8')
-    },
+    readImportFile: () =>
+      files.readText({ name: 'Proxy (.txt)', extensions: ['txt', 'csv', 'list'] }, 1),
     writeExportFile: async (text) => {
       const stamp = new Date().toISOString().slice(0, 10)
-      const result = await dialog.showSaveDialog(win, {
-        defaultPath: join(app.getPath('documents'), `tabby-proxy-${stamp}.txt`),
-        filters: [{ name: 'Text', extensions: ['txt'] }],
-      })
-      if (result.canceled || !result.filePath) return false
-      await writeFile(result.filePath, text, { encoding: 'utf8', mode: 0o600 })
-      return true
+      const path = await files.saveText(
+        `tabby-proxy-${stamp}.txt`,
+        { name: 'Text', extensions: ['txt'] },
+        () => text,
+        { private: true },
+      )
+      return path !== null
     },
     verifyPin: (pin) => security.verifyPin(pin),
     retryAfterMs: () => vault.retryAfterMs(),
@@ -1279,12 +1198,12 @@ void app.whenReady().then(() => {
     locked: () => !security.isUnlocked(),
     read: (accountId, ask) => museReader.read(accountId, ask),
     publish: (usage) => {
-      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.museChanged, usage)
+      appWindow.send(IPC_EVENTS.museChanged, usage)
     },
   })
   // Cảnh báo "Cần xử lý" (docs/plans/canh-bao.md): proxy lỗi, proxy hết hạn, tài khoản bị đăng xuất.
   const alertStore = new AlertStore(db, () => {
-    if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.alertsChanged)
+    appWindow.send(IPC_EVENTS.alertsChanged)
   })
   const openBrowsers = (): Set<number> =>
     new Set(
@@ -1311,71 +1230,19 @@ void app.whenReady().then(() => {
     signedOut: (id) => alertCenter.signedOut(id),
   })
   signIns = signInWatch
+  const toasts = createToasts(() => quitting)
   const alertToasts = (): boolean => settings.get('alertToasts') !== '0'
-  /** Giữ thông báo đang hiện: bị dọn khỏi bộ nhớ thì bấm vào không còn tác dụng. */
-  const shownToasts = new Set<Notification>()
-  // Khay hệ thống (docs/plans/khay-he-thong.md): X thu xuống khay, thoát hẳn ở menu của icon.
-  const notifyTray = (kind: TrayNotice): void => {
-    if (quitting || !Notification.isSupported()) return
-    const toast = new Notification(trayNotice(kind, uiLanguage))
-    shownToasts.add(toast)
-    toast.on('close', () => shownToasts.delete(toast))
-    toast.on('click', () => {
-      shownToasts.delete(toast)
-      showWindow()
-    })
-    toast.show()
-  }
-  const loginItem = { path: process.execPath, args: [STARTUP_FLAG] }
-  const background = new BackgroundMode({
-    read: (key) => settings.get(key),
-    write: (key, value) => settings.set(key, value),
-    notify: notifyTray,
+  const { background, notify: notifyTray } = setupTray({
+    win,
+    icon: trayIcon,
+    settings,
     startup,
-    loginItem: {
-      get: () => {
-        // Chạy từ mã nguồn thì execPath là Electron, không phải Tabby.
-        if (!app.isPackaged || process.platform !== 'win32') return null
-        const item = app.getLoginItemSettings(loginItem)
-        // Tắt trong Task Manager: khóa vẫn còn nhưng Windows không chạy.
-        return item.openAtLogin && item.executableWillLaunchAtLogin
-      },
-      set: (enabled) => app.setLoginItemSettings({ ...loginItem, openAtLogin: enabled, enabled }),
-    },
-  })
-  // Thoát thật (menu khay, cài bản mới, Windows tắt máy): X không được giữ app lại.
-  app.on('before-quit', () => background.allowQuit())
-  win.on('session-end', () => {
-    background.allowQuit()
-    startup.flush()
-  })
-  const trayActions: Record<TrayAction, () => void> = {
-    open: showWindow,
+    toasts,
+    language: () => uiLanguage,
+    showWindow: appWindow.show,
+    canLock: () => security.isUnlocked() && vault.usesPin(),
     lock: () => security.lock(),
-    update: () => updates.install(),
-    quit: () => app.quit(),
-  }
-  const tray = new Tray(nativeImage.createFromPath(trayIcon))
-  tray.setToolTip('Tabby')
-  tray.on('click', showWindow)
-  tray.on('right-click', () => {
-    const update = updates.state()
-    const items = trayMenu(
-      {
-        canLock: security.isUnlocked() && vault.usesPin(),
-        updateVersion: update.status === 'downloaded' ? update.version : null,
-      },
-      uiLanguage,
-    )
-    tray.popUpContextMenu(
-      Menu.buildFromTemplate(
-        items.map((item) =>
-          item === 'separator'
-            ? { type: 'separator' }
-            : { label: item.label, click: trayActions[item.action] },
-        ),
-      ),
-    )
+    updates,
   })
   const alertCenter = new Alerts({
     store: alertStore,
@@ -1386,21 +1253,12 @@ void app.whenReady().then(() => {
     signInsKnown: () => signInWatch.known(),
     locked: () => !security.isUnlocked(),
     toast: (items) => {
-      if (quitting || !alertToasts() || !Notification.isSupported()) return
-      const toast = new Notification(alertToast(items, uiLanguage, new Date()))
+      if (!alertToasts()) return
       const only = items.length === 1 ? items[0]! : null
-      shownToasts.add(toast)
-      toast.on('close', () => shownToasts.delete(toast))
-      toast.on('click', () => {
-        shownToasts.delete(toast)
-        if (win.isDestroyed()) return
-        showWindow()
-        win.webContents.send(
-          IPC_EVENTS.alertsOpen,
-          only && { kind: only.kind, targetId: only.targetId },
-        )
+      toasts.show(alertToast(items, uiLanguage, new Date()), () => {
+        appWindow.show()
+        appWindow.send(IPC_EVENTS.alertsOpen, only && { kind: only.kind, targetId: only.targetId })
       })
-      toast.show()
     },
   })
   alerts = alertCenter
@@ -1522,7 +1380,7 @@ void app.whenReady().then(() => {
   }
   registerIpc(ipcMain, {
     repo,
-    isTrustedUrl: (url) => isAppUrl(url, rendererUrl, rendererFile),
+    isTrustedUrl: isAppPage,
     tabs,
     metrics,
     mcp: mcpSettings,
@@ -1629,14 +1487,11 @@ void app.whenReady().then(() => {
         const stamp = new Date().toISOString().slice(0, 10)
         const name =
           uiLanguage === 'vi' ? `tabby-tai-khoan-${stamp}.csv` : `tabby-accounts-${stamp}.csv`
-        const result = await dialog.showSaveDialog(win, {
-          defaultPath: join(app.getPath('documents'), name),
-          filters: [{ name: 'CSV', extensions: ['csv'] }],
-        })
-        if (result.canceled || !result.filePath) return false
         // Có mật khẩu chữ thường: chỉ người dùng hiện tại đọc được (như file proxy).
-        await writeFile(result.filePath, text, { encoding: 'utf8', mode: 0o600 })
-        return true
+        const path = await files.saveText(name, { name: 'CSV', extensions: ['csv'] }, () => text, {
+          private: true,
+        })
+        return path !== null
       },
       language: () => uiLanguage,
     }),
@@ -1645,7 +1500,7 @@ void app.whenReady().then(() => {
       state: () => aiSnapshot,
       stop: (ids) => aiActivity.stop(ids),
       resume: (ids) => aiActivity.resume(ids),
-      goTo: (id) => win.webContents.send(IPC_EVENTS.aiGoTo, id),
+      goTo: (id) => appWindow.send(IPC_EVENTS.aiGoTo, id),
       setSize: (part, size) => aiOverlay.setSize(part, size),
       movePanel: (dx, dy) => aiOverlay.movePanel(dx, dy),
       raisePanel: (raised) => aiOverlay.update({ raised }),
@@ -1703,17 +1558,17 @@ void app.whenReady().then(() => {
       if (!startedByWindows) return
       if (state === 'locked') notifyTray('pin')
       // Chưa đặt PIN, hoặc Windows không mở được kho: cần người dùng, không nằm im ở khay được.
-      else if (state !== 'unlocked') showWindow()
+      else if (state !== 'unlocked') appWindow.show()
     })
     .catch((error: unknown) => console.error('[security] boot failed', error))
   win.webContents.once('did-finish-load', () => recorder.start())
   lifecycle.start()
-  const museTick = e2e('TABBY_E2E_MUSE_TICK_MS')
+  const museTick = env.number('TABBY_E2E_MUSE_TICK_MS')
   const museFirst = setTimeout(() => muse.tick(), museTick ?? MUSE_FIRST_MS)
   const museTimer = setInterval(() => muse.tick(), museTick ?? MUSE_TICK_MS)
   const alertTimer = setInterval(
     () => checkAlerts?.(),
-    e2e('TABBY_E2E_ALERT_TICK_MS') ?? ALERT_TICK_MS,
+    env.number('TABBY_E2E_ALERT_TICK_MS') ?? ALERT_TICK_MS,
   )
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
@@ -1765,57 +1620,6 @@ function sweepOrphanPartitions(accountUids: string[], blankUids: string[]): void
   } catch (err) {
     console.error('[partitions] sweep failed', err)
   }
-}
-
-/**
- * Nối UpdateController với electron-updater. Chỉ bản cài mới kiểm tra (chạy dev không có app-update.yml).
- * Không tự tải; tải xong thì cài khi thoát app, hoặc ngay nếu người dùng bấm "Khởi động lại".
- */
-function setupUpdates(win: BrowserWindow): UpdateController {
-  const log = (message: string, error?: unknown): void => {
-    console.error(`[updates] ${message}`, error ?? '')
-  }
-  if (!app.isPackaged) {
-    return new UpdateController({
-      check: () => Promise.resolve(null),
-      download: () => Promise.resolve(null),
-      quitAndInstall: () => undefined,
-      publish: () => undefined,
-      log,
-    })
-  }
-  const { autoUpdater } = electronUpdater
-  autoUpdater.autoDownload = false
-  autoUpdater.autoInstallOnAppQuit = true
-  autoUpdater.logger = {
-    info: () => undefined,
-    warn: (m: unknown) => log(String(m)),
-    error: (m: unknown) => log(String(m)),
-  }
-  const exeDir = dirname(app.getPath('exe'))
-  const msi = isMsiInstall(exeDir, app.getName(), existsSync)
-  const updates = new UpdateController({
-    check: () => autoUpdater.checkForUpdates(),
-    download: () => autoUpdater.downloadUpdate(),
-    // Đóng tab trước (như khi đóng cửa sổ) rồi mới thoát để cài.
-    quitAndInstall: () => setImmediate(() => autoUpdater.quitAndInstall(false, true)),
-    publish: (state) => {
-      if (!win.isDestroyed()) win.webContents.send(IPC_EVENTS.updatesChanged, state)
-    },
-    log,
-    ...(msi
-      ? {
-          openManualDownload: (version: string) => void shell.openExternal(msiDownloadUrl(version)),
-        }
-      : {}),
-  })
-  autoUpdater.on('update-available', (info) => updates.onAvailable(info))
-  autoUpdater.on('download-progress', (p) => updates.onProgress(p.percent))
-  autoUpdater.on('update-downloaded', (info) => updates.onDownloaded(info))
-  autoUpdater.on('error', (error) => updates.onError(error))
-  setTimeout(() => void updates.check(), UPDATE_FIRST_CHECK_MS)
-  setInterval(() => void updates.check(), UPDATE_INTERVAL_MS).unref()
-  return updates
 }
 
 app.on('window-all-closed', () => {
