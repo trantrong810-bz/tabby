@@ -56,7 +56,7 @@ Thêm một hộp thoại chỉ mở/đóng: thêm tên vào `DialogName`, vẽ 
 
 ## Kết quả
 
-- Ba PR: #126 (0.75.10), #127 (0.75.11), 4c (0.75.12). DeepSeek không viết phần nào (chủ dự án tạm dừng); mỗi PR một lượt rà soát bằng Sonnet, khoảng 100 nghìn token.
+- Ba PR: #126 (0.75.10), #127 (0.75.11), 4c (0.75.12). DeepSeek không viết phần nào (chủ dự án tạm dừng); mỗi PR một lượt rà soát bằng Sonnet, tổng khoảng 340 nghìn token.
 - Lỗi có sẵn, chưa sửa trong refactor, ghi ở `docs/to-do.md`: đang ở màn quản lý mà mở lại chính màn đó với mục chọn sẵn thì không chọn.
 - Bài học: trạng thái phải sống qua lúc không có tab nào đang xem thì để ở `App.tsx`, đừng đưa vào `BrowserView`.
 

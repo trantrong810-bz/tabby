@@ -53,7 +53,7 @@
   --control-height-sm: 28px;
   --control-height-md: 32px;
   --row-height: 30px;
-  /* Hàng thanh bên, gồm khe 2px (trùng ROW_HEIGHT ở Sidebar.tsx) */
+  /* Hàng thanh bên, gồm khe 2px (trùng ROW_HEIGHT ở hooks/useVisibleRows.ts) */
   --sidebar-row-height: 38px;
   /* Hàng bảng quản lý (trùng TABLE_ROW_HEIGHT ở useRowTable.ts) */
   --table-row-height: 40px;

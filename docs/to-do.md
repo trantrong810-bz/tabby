@@ -26,6 +26,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Để xem xét sau
 
+- [ ] **Mở lại màn quản lý đang mở thì không chọn sẵn** (lỗi có từ trước, thấy lúc refactor đợt 4): đang ở Quản lý tài khoản mà bấm "Tới quản lý tài khoản" ở thanh bên lần thứ hai, hoặc đang ở Quản lý proxy mà mở proxy khác từ cảnh báo, thì bảng giữ lựa chọn cũ.
 - [ ] Chủ dự án thử **cảnh báo "Cần xử lý"** (0.61.0) trên Windows thật: thông báo Windows hiện và bấm vào mở đúng chỗ; đăng xuất Facebook, Gmail thì khoảng 15 giây sau có cảnh báo.
 - [ ] **Cảnh báo, phần chưa làm** (`docs/plans/canh-bao.md`): nhập ngày hết hạn từ file proxy; lịch sử cảnh báo đã xử lý; theo dõi đăng xuất cho loại khác ngoài Facebook, Gmail, YouTube.
 
