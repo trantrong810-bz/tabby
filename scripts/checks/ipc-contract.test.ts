@@ -26,8 +26,8 @@ describe('IPC contract', () => {
   })
 
   it('every event has a sender in main and a listener in the preload', () => {
-    const sent = new Set(names(main, /IPC_EVENTS\.(\w+)/g))
-    const heard = new Set(names(preload, /IPC_EVENTS\.(\w+)/g))
+    const sent = new Set(names(main, /\bsend\(\s*IPC_EVENTS\.(\w+)/g))
+    const heard = new Set(names(preload, /ipcRenderer\.on\(\s*IPC_EVENTS\.(\w+)/g))
     expect([...sent].sort()).toEqual(Object.keys(IPC_EVENTS).sort())
     expect([...heard].sort()).toEqual(Object.keys(IPC_EVENTS).sort())
   })

@@ -71,6 +71,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Download Electron
+        # Từ Electron 45 `npm ci` không tự tải bản chạy, mà kịch bản chạy trong mạng không có internet.
+        run: npx install-electron
       - name: Allow unprivileged network namespaces
         # Ubuntu 24.04 chặn mặc định; run.mjs cần để mỗi kịch bản có mạng riêng.
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0

@@ -4,7 +4,7 @@
 //   npm run e2e -- trinh-duyet-rieng theme    chỉ các kịch bản này (có thể ngoài SUITE)
 // Mỗi kịch bản có màn hình ảo riêng (xvfb-run) và mạng riêng chỉ có 127.0.0.1 (unshare), nên các app
 // không tranh cổng MCP và không ra internet. Trượt thì in đuôi log và thoát mã 1; không tự chạy lại.
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, createWriteStream } from 'node:fs'
 import { availableParallelism, tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -46,10 +46,26 @@ const LOOPBACK_UP = `ip link set lo up 2>/dev/null || python3 -Ic "
 import fcntl, socket, struct
 fcntl.ioctl(socket.socket(), 0x8914, struct.pack('16sH14s', b'lo', 0x41, bytes(14)))"`
 
+/** Hàm giết của từng kịch bản đang chạy, để Ctrl+C không để sót app. */
+const running = new Set()
+
+function descendants(root) {
+  const table = execFileSync('ps', ['-eo', 'pid=,ppid='], { encoding: 'utf8' })
+    .trim()
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/).map(Number))
+  const found = [root]
+  for (const parent of found) for (const [pid, ppid] of table) if (ppid === parent) found.push(pid)
+  return found.slice(1)
+}
+
 function runOne(name, logDir) {
   const log = join(logDir, `${name}.log`)
   const env = { ...process.env }
   for (const key of Object.keys(env)) if (/^(https?|all)_proxy$/i.test(key)) delete env[key]
+  // Chế độ chỉ chụp ảnh của vài kịch bản: thoát mã 0 mà chưa kiểm gì.
+  delete env.BEFORE
+  delete env.ONLY_SHOTS
   const startedAt = Date.now()
   return new Promise((done) => {
     const child = spawn(
@@ -68,21 +84,26 @@ function runOne(name, logDir) {
     child.stdout.pipe(file, { end: false })
     child.stderr.pipe(file, { end: false })
     let timedOut = false
-    const killGroup = () => {
-      try {
-        process.kill(-child.pid, 'SIGKILL')
-      } catch {
-        // Nhóm tiến trình đã thoát hết.
+    // Playwright mở Electron ở nhóm tiến trình riêng, nên phải tìm theo cây trước khi giết.
+    const killTree = () => {
+      for (const pid of [...descendants(child.pid), -child.pid]) {
+        try {
+          process.kill(pid, 'SIGKILL')
+        } catch {
+          // Đã thoát.
+        }
       }
     }
+    running.add(killTree)
     const timer = setTimeout(() => {
       timedOut = true
-      killGroup()
+      killTree()
     }, TIMEOUT_MS)
     child.on('error', (error) => file.write(`${error.message}\n`))
     child.on('close', (code) => {
       clearTimeout(timer)
-      killGroup()
+      killTree()
+      running.delete(killTree)
       file.end(() =>
         done({
           name,
@@ -126,5 +147,11 @@ async function main(names) {
   return failed.length === 0 ? 0 : 1
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename)
+if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
+  for (const signal of ['SIGINT', 'SIGTERM'])
+    process.on(signal, () => {
+      for (const kill of running) kill()
+      process.exit(130)
+    })
   process.exit(await main(process.argv.slice(2)))
+}
