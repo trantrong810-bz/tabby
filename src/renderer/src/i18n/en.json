@@ -1392,5 +1392,23 @@
     "add": "Add an account",
     "useOpen": "Use the accounts open now",
     "remove": "Remove {{name}} from the list"
+  },
+  "pageTools": {
+    "qr": {
+      "title": "Page QR code",
+      "image": "QR code",
+      "copy": "Copy image",
+      "save": "Save image",
+      "copied": "QR code image copied.",
+      "saved": "Saved to the Downloads\\Tabby folder.",
+      "copyFailed": "Couldn't copy the image. Try again.",
+      "saveFailed": "Couldn't save the image. Try again."
+    },
+    "notice": {
+      "geminiPage": "Page address copied. Click Gemini's prompt box, then press Ctrl+V to paste.",
+      "geminiText": "Text copied. Click Gemini's prompt box, then press Ctrl+V to paste.",
+      "lensPaste": "Google can't view this image itself, so Tabby copied it. Press Ctrl+V to paste and search.",
+      "notArticle": "No article found on this page, so reader mode couldn't open."
+    }
   }
 }

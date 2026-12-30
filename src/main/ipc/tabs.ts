@@ -20,7 +20,7 @@ import type { Handle, IpcDeps } from './types'
 
 export function registerTabs(
   handle: Handle,
-  { repo, tabs, lifecycle, address, blanks, pageKeys }: IpcDeps,
+  { repo, tabs, lifecycle, address, blanks, pageKeys, qr }: IpcDeps,
 ): void {
   handle(IPC.tabsList, () => tabs.snapshot())
   handle(IPC.tabsOpen, (id) => tabs.show(validateId(id)))
@@ -100,6 +100,8 @@ export function registerTabs(
       throw new ValidationError('text', `must be text of at most ${MAX_FIND_TEXT} characters`)
     pageKeys.find(validateBrowserId(id), text, validateBoolean(forward))
   })
+  handle(IPC.qrCopy, () => qr.copyQr())
+  handle(IPC.qrSave, () => qr.saveQr())
   handle(IPC.findStop, (focusPage) => {
     const focus = validateBoolean(focusPage)
     pageKeys.stopFind()

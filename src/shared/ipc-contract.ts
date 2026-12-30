@@ -2,6 +2,7 @@
 import type { Repository } from './repository-contract'
 import type { ActivityPage, ActivityQuery } from './activity'
 import type { AlertKind, AlertsPage } from './alerts'
+import type { PageToolsApi } from './page-tools'
 import type {
   AiActivitySnapshot,
   AiOverlayPart,
@@ -23,7 +24,6 @@ import type {
   CookieRecord,
   CopyField,
   DownloadEntry,
-  FindResult,
   LockSnapshot,
   McpAuditEntry,
   McpStatus,
@@ -152,6 +152,8 @@ export const IPC = {
   tabsPageShortcut: 'tabs:pageShortcut',
   findStart: 'find:start',
   findStop: 'find:stop',
+  qrCopy: 'page:qrCopy',
+  qrSave: 'page:qrSave',
   tabsZoom: 'tabs:zoom',
   tabsSetArea: 'tabs:setArea',
   tabsFocusPage: 'tabs:focusPage',
@@ -270,6 +272,8 @@ export const IPC_EVENTS = {
   shortcut: 'app:shortcut',
   /** Số chỗ khớp của lần tìm trong trang (FindResult), null khi thôi tìm hoặc trang vừa đổi. */
   findResult: 'find:result',
+  /** Menu chuột phải trong trang: hiện mã QR hoặc một tin báo. */
+  pageTool: 'page:tool',
   /** Danh sách tải đổi (lượt mới, tiến độ tối đa 2 lần/giây, xong, hủy). */
   downloadsChanged: 'downloads:changed',
   /** Số cookie của một tài khoản đang mở vừa đổi (accountId, số cookie). */
@@ -517,12 +521,6 @@ export interface TabsApi {
    * cho ô địa chỉ). Trả false khi không có gì để làm (chỉ còn trang chủ, đủ số tab...).
    */
   runPageShortcut: (browserId: number, action: PageShortcut) => Promise<boolean>
-  /** Tìm chữ ở trang đang xem; cùng chữ thì tới chỗ sau/trước, chữ trống thì thôi tìm. */
-  findInPage: (browserId: number, text: string, forward: boolean) => Promise<void>
-  /** Thôi tìm; `focusPage`: đưa con trỏ về trang. */
-  stopFind: (focusPage: boolean) => Promise<void>
-  /** Trả hàm hủy đăng ký. */
-  onFindResult: (listener: (result: FindResult | null) => void) => () => void
   /** Phóng to ('in'), thu nhỏ ('out') hoặc về 100% ('reset') trang đang xem; mức được nhớ theo trang web. */
   zoomTab: (accountId: number, action: 'in' | 'out' | 'reset') => Promise<void>
   /** Vùng đặt trang web; null = ẩn trang (ví dụ khi đang mở hộp thoại). */
@@ -738,6 +736,7 @@ export interface ProxiesApi {
 /** Toàn bộ `window.api`. */
 export type AppApi = AccApi &
   TabsApi &
+  PageToolsApi &
   MetricsApi &
   McpApi &
   UpdatesApi &

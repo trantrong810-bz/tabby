@@ -215,6 +215,7 @@ function setup() {
     raisePanel: vi.fn(),
   }
   const muse = { list: vi.fn(() => []), request: vi.fn() }
+  const qr = { copyQr: vi.fn(), saveQr: vi.fn() }
   const pageKeys = { find: vi.fn(), stopFind: vi.fn(), focusPage: vi.fn(), focusAddress: vi.fn() }
   const activity = {
     list: vi.fn(() => ({ items: [], unseen: 0 })),
@@ -257,6 +258,7 @@ function setup() {
     muse,
     theme,
     pageKeys,
+    qr,
     activity,
     alerts,
     background,

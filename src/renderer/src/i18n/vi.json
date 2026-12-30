@@ -1392,5 +1392,23 @@
     "add": "Thêm tài khoản",
     "useOpen": "Dùng các tài khoản đang mở",
     "remove": "Bỏ {{name}} khỏi danh sách"
+  },
+  "pageTools": {
+    "qr": {
+      "title": "Mã QR của trang",
+      "image": "Mã QR",
+      "copy": "Chép ảnh",
+      "save": "Lưu ảnh",
+      "copied": "Đã chép ảnh mã QR.",
+      "saved": "Đã lưu vào thư mục Downloads\\Tabby.",
+      "copyFailed": "Chưa chép được ảnh. Hãy thử lại.",
+      "saveFailed": "Chưa lưu được ảnh. Hãy thử lại."
+    },
+    "notice": {
+      "geminiPage": "Đã chép địa chỉ trang. Bấm vào ô hỏi của Gemini rồi nhấn Ctrl+V để dán.",
+      "geminiText": "Đã chép đoạn chữ. Bấm vào ô hỏi của Gemini rồi nhấn Ctrl+V để dán.",
+      "lensPaste": "Google không tự xem được ảnh này nên Tabby đã chép ảnh. Nhấn Ctrl+V để dán và tìm.",
+      "notArticle": "Không tìm thấy bài viết trong trang này nên không mở được chế độ đọc."
+    }
   }
 }

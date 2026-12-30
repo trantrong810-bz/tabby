@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.78.0 — 2026-12-31
+
+### Developer
+
+- Add QR code, reading mode, Google Lens and Ask Gemini to the page context menu (page-menu.ts, page-menu-setup.ts, page-reader.ts)
+- Run Mozilla Readability in an isolated world and show the article in a script-free window that closes on lock
+- Move find in page and the new page tool channels to src/shared/page-tools.ts; add the page:tool event, page:qrCopy and page:qrSave
+- Bundle qrcode and @mozilla/readability
+
+### Commits
+
+#### Features
+
+- d320d03 feat(tabs): add qr code, lens, reading mode and gemini to the page menu
+
 ## 0.77.1 — 2026-12-31
 
 ### Developer

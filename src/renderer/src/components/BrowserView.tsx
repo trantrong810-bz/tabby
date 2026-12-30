@@ -1,8 +1,10 @@
 import type { AiTabActivity, TabState, TabsSnapshot } from '../../../shared/types'
 import type { OpenBrowser } from '../browser-list'
 import type { AppShortcuts } from '../hooks/useAppShortcuts'
+import type { PageTools } from '../hooks/usePageTools'
 import { BrowserToolbar, type BrowserToolbarProps } from './BrowserToolbar'
 import { FindBar } from './FindBar'
+import { PageNotice } from './PageNotice'
 import { PageStrip } from './PageStrip'
 import { TabArea } from './TabArea'
 
@@ -15,6 +17,8 @@ export interface BrowserViewProps extends Omit<BrowserToolbarProps, 'addressFocu
   strip: OpenBrowser['strip']
   aiFor: (browserId: number) => AiTabActivity | null
   shortcuts: AppShortcuts
+  /** Tin báo của menu chuột phải trong trang. */
+  pageTools: Pick<PageTools, 'notice' | 'closeNotice'>
 }
 
 /** Vùng trang web: dải tab, thanh công cụ, thanh tìm và ô chứa trang của trình duyệt đang xem. */
@@ -25,6 +29,7 @@ export function BrowserView({
   strip,
   aiFor,
   shortcuts: { addressFocus, find, findResult, closeFind: onCloseFind },
+  pageTools: { notice, closeNotice },
   ...toolbar
 }: BrowserViewProps) {
   const {
@@ -53,6 +58,7 @@ export function BrowserView({
         }}
       />
       <BrowserToolbar {...toolbar} tab={tab} addressFocus={addressFocus} />
+      {notice && <PageNotice key={notice.n} notice={notice.kind} onClose={closeNotice} />}
       {find && (
         <FindBar
           key={find.pageId}

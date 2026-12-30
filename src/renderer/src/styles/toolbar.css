@@ -1,10 +1,20 @@
 /* Thanh tìm chữ trong trang (Ctrl+F): một hàng của khung app, trang web lùi xuống dưới. */
-.find-bar {
+.find-bar,
+.page-notice {
   justify-content: flex-end;
   gap: var(--space-1);
   height: 40px;
   /* Thẳng mép phải của thẻ trang web. */
   padding-right: 10px;
+}
+
+.page-notice-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .find-field {

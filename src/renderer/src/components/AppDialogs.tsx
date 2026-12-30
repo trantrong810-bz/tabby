@@ -13,6 +13,7 @@ import { accountDisplayName } from '../../../shared/account-name'
 import type { AppData } from '../app-data'
 import type { AppDialogsState } from '../hooks/useAppDialogs'
 import type { BrowserActions } from '../hooks/useBrowserActions'
+import type { PageTools } from '../hooks/usePageTools'
 import type { Screens } from '../hooks/useScreens'
 import { useUpdateState } from '../hooks/useUpdateState'
 import { AccountForm } from './AccountForm'
@@ -23,6 +24,7 @@ import { CookieDialog } from './CookieDialog'
 import { DownloadsDialog } from './DownloadsDialog'
 import { McpScreen } from './McpScreen'
 import { MetricsPanel } from './MetricsPanel'
+import { QrDialog } from './QrDialog'
 import { SecurityScreen } from './SecurityScreen'
 import { SettingsScreen } from './SettingsScreen'
 import { TabSettings } from './TabSettings'
@@ -46,6 +48,7 @@ export interface AppDialogsProps {
   screens: Screens
   onShowNotifications: (accountId: number | null) => void
   onTrashType: (type: AccountType) => Promise<void>
+  pageTools: Pick<PageTools, 'qr' | 'closeQr'>
   /** Thanh "Hoàn tác" hiện trong hộp Loại tài khoản khi hộp đó đang mở. */
   undoBar: ReactNode
 }
@@ -65,6 +68,7 @@ export function AppDialogs({
   screens,
   onShowNotifications,
   onTrashType,
+  pageTools: { qr, closeQr },
   undoBar,
 }: AppDialogsProps) {
   const { t } = useTranslation()
@@ -153,6 +157,8 @@ export function AppDialogs({
           }}
         />
       )}
+
+      {qr && <QrDialog key={qr.url} qr={qr} onClose={closeQr} />}
 
       {leaving && (
         <UnsavedTabsDialog

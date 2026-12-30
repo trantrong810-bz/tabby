@@ -33,9 +33,26 @@ Thứ tự nhóm trong menu; nhóm trống thì bỏ, "Kiểm tra" luôn ở cu�
 - Ctrl+S, Ctrl+P, Ctrl+U đi qua menu ẩn như Ctrl+F: trang có phím riêng (Google Docs) được dùng trước.
 - **Khóa app**: đóng menu, DevTools và cửa sổ mã nguồn, vì chúng nằm ngoài lớp khóa và cho xem cookie, nội dung trang.
 
+## Đợt 2
+
+| Mục | Hiện khi | Làm gì |
+|---|---|---|
+| Tạo mã QR cho trang này | chỗ trống của trang | Hộp thoại có mã QR và địa chỉ, nút Chép ảnh, Lưu ảnh. Tạo trên máy bằng `qrcode`. Địa chỉ trên 2.000 ký tự thì mục mờ |
+| Mở ở chế độ đọc | chỗ trống của trang | Cửa sổ riêng, chỉ chữ và ảnh. Lấy bài bằng Readability của Firefox |
+| Hỏi Gemini về trang này, về đoạn này | chỗ trống, hoặc chữ đang chọn (trừ ô mật khẩu) | Chép địa chỉ trang hoặc chữ đang chọn, mở `gemini.google.com/app` ở tab mới cùng tài khoản, báo dán bằng Ctrl+V |
+| Tìm ảnh bằng Google Lens | ảnh | Ảnh ai cũng tải được: mở kết quả ở tab mới. Còn lại: chép ảnh, mở trang tìm bằng ảnh của Google, báo dán bằng Ctrl+V |
+
+- **Lens**: tải thử ảnh không kèm cookie (tối đa 3 giây) để biết Google có xem được không. Ảnh cần đăng nhập, ảnh trong mạng nhà thì không gửi địa chỉ đi. Đã thử 2026-12-30: `lens.google.com/uploadbyurl?url=…` ra kết quả, `google.com/?olud` mở sẵn khung tìm bằng ảnh.
+- **Gemini** không tự điền câu hỏi: không có địa chỉ chính thức để điền sẵn, và tự gõ vào trang của tài khoản là tự động hóa.
+- **Chế độ đọc**: thư viện chạy ở vùng cách ly của trang (trang không thấy, không sửa được). Cửa sổ đọc cùng phiên để ảnh cần đăng nhập vẫn hiện, tắt JavaScript, CSP chỉ cho ảnh và CSS. Link trong bài mở ở tab của tài khoản. Bài dưới 200 ký tự hoặc quá 1,5 MB thì báo không tìm thấy bài viết.
+- **Tin báo** là một hàng dưới thanh địa chỉ như thanh tìm (trang web đè lên HTML nên không nổi trên trang được), tự mất sau 10 giây.
+- **Khóa app**: đóng cửa sổ đọc, bỏ mã QR đang giữ.
+
 ## Ảnh hưởng MCP
 
-Không thêm tool ở đợt 1. AI đã có tool mở, quay lại, tải lại, đọc trang. "Lưu trang" không đưa vào MCP: file lưu ra không qua bộ lọc tên đăng nhập (`hide-usernames.ts`), nên AI đọc file sẽ thấy điều Tabby đang giấu. In, DevTools, mã nguồn chỉ dành cho người dùng.
+Đợt 2 không thêm tool: AI đã đọc được chữ của trang (`get_tab_text`), mở được Gemini, Google bằng `open_page`; mã QR và cửa sổ đọc là để người dùng nhìn.
+
+Đợt 1 không thêm tool. AI đã có tool mở, quay lại, tải lại, đọc trang. "Lưu trang" không đưa vào MCP: file lưu ra không qua bộ lọc tên đăng nhập (`hide-usernames.ts`), nên AI đọc file sẽ thấy điều Tabby đang giấu. In, DevTools, mã nguồn chỉ dành cho người dùng.
 
 ## Chia việc
 
@@ -47,3 +64,18 @@ Không thêm tool ở đợt 1. AI đã có tool mở, quay lại, tải lại, 
 ## Task 1: Nội dung menu
 
 Sửa `src/main/page-menu.ts` (đã có kiểu và khung hàm, giữ nguyên chữ ký). Làm xanh `src/main/page-menu.test.ts`. Không import Electron, không dùng `any`.
+
+## Chia việc đợt 2
+
+| Ai | Việc |
+|---|---|
+| Phiên chính | Kế hoạch, test, kiểu và IPC, `page-menu-setup.ts`, nối vào `App.tsx`, e2e, tài liệu |
+| Sonnet | Task 2: `page-menu.ts`, `page-reader.ts`. Task 3: `QrDialog`, `PageNotice`, `usePageTools`, chữ, CSS |
+
+## Task 2: Mục menu mới và trang đọc
+
+Sửa `src/main/page-menu.ts`, `src/main/page-reader.ts` (đã có kiểu và khung hàm, giữ nguyên chữ ký). Làm xanh `src/main/page-menu.test.ts`, `src/main/page-reader.test.ts`. Không import Electron, không dùng `any`.
+
+## Task 3: Hộp mã QR và hàng tin báo
+
+Sửa `src/renderer/src/components/QrDialog.tsx`, `PageNotice.tsx`, `src/renderer/src/hooks/usePageTools.ts`, `styles/toolbar.css`, `styles/dialogs.css`, `i18n/vi.json`, `i18n/en.json`. Làm xanh `QrDialog.test.tsx`, `PageNotice.test.tsx`, `usePageTools.test.ts`.
