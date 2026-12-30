@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.75.4 — 2026-12-30
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.75.3 — 2026-12-30
 
 - Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.

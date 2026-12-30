@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { IPC, LockedError } from '../shared/ipc-contract'
+import { IPC, IPC_WHEN_LOCKED, LockedError } from '../shared/ipc-contract'
 import { registerIpc } from './ipc'
 import { ValidationError } from '../shared/validation'
 
@@ -231,20 +231,19 @@ function setup() {
     behavior: vi.fn(() => ({ closeToTray: true, startWithWindows: false, ...onStartup })),
     set: vi.fn(() => ({ closeToTray: false, startWithWindows: false, ...onStartup })),
   }
-  registerIpc(
-    { handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never,
+  registerIpc({ handle: (ch: string, fn: Handler) => void handlers.set(ch, fn) } as never, {
     repo,
-    (url) => url === 'app://ok',
+    isTrustedUrl: (url) => url === 'app://ok',
     tabs,
     metrics,
     mcp,
     updates,
-    security as never,
+    security: security as never,
     partitions,
     lifecycle,
     downloads,
     typeIcons,
-    columns as never,
+    columns: columns as never,
     cookies,
     address,
     proxies,
@@ -258,7 +257,7 @@ function setup() {
     activity,
     alerts,
     background,
-  )
+  })
   const call = (ch: string, url: string | undefined, ...args: unknown[]) =>
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
   return {
@@ -384,6 +383,36 @@ describe('registerIpc', () => {
     expect(() => call(IPC.accountTypesList, 'https://evil.example')).toThrow(/untrusted/)
     expect(() => call(IPC.accountTypesList, undefined)).toThrow(/untrusted/)
     expect(repo.listAccountTypes).not.toHaveBeenCalled()
+  })
+
+  it('guards every channel: own page only, and unlocked unless listed', () => {
+    const { handlers, call, unlocked } = setup()
+    for (const ch of handlers.keys())
+      for (const url of [undefined, 'https://facebook.com'])
+        expect(() => call(ch, url), ch).toThrow('untrusted sender')
+    unlocked.value = false
+    for (const ch of handlers.keys())
+      if (!IPC_WHEN_LOCKED.has(ch)) expect(() => call(ch, 'app://ok'), ch).toThrow(LockedError)
+  })
+
+  // Thêm kênh vào đây nghĩa là ai cầm máy đang khóa cũng gọi được: cân nhắc kỹ rồi mới sửa danh sách này.
+  it('opens only these channels while locked', () => {
+    expect([...IPC_WHEN_LOCKED].sort()).toEqual([
+      'app:setLanguage',
+      'theme:get',
+      'updates:download',
+      'updates:install',
+      'updates:state',
+      'vault:lock',
+      'vault:lockSnapshot',
+      'vault:reset',
+      'vault:setup',
+      'vault:status',
+      'vault:unlock',
+      'vault:unlockUsernames',
+      'whatsNew:dismiss',
+      'whatsNew:get',
+    ])
   })
 
   it('validates input before reaching the repository', () => {

@@ -14,7 +14,7 @@ import type {
   CookieRecord,
   ProxyServer,
 } from '../shared/types'
-import type { CookiesController, ProxiesController } from './ipc'
+import type { CookiesController, ProxiesController } from './ipc/types'
 
 export interface ActivityRecorderDeps {
   log: { record(entry: ActivityEntry): void }

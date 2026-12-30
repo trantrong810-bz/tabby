@@ -28,7 +28,8 @@ import { isAppUrl } from './app-url'
 import { openDatabase } from './db'
 import { ActivityLog } from './activity-log'
 import { createActivityRecorder } from './activity-recorder'
-import { registerIpc, type BlankController, type LifecycleController } from './ipc'
+import { registerIpc } from './ipc'
+import type { BlankController, LifecycleController } from './ipc/types'
 import {
   addCreatedColumnOnce,
   addMcpColumnOnce,
@@ -1523,14 +1524,13 @@ void app.whenReady().then(() => {
       background,
     },
   }
-  registerIpc(
-    ipcMain,
+  registerIpc(ipcMain, {
     repo,
-    (url) => isAppUrl(url, rendererUrl, rendererFile),
+    isTrustedUrl: (url) => isAppUrl(url, rendererUrl, rendererFile),
     tabs,
     metrics,
-    mcpSettings,
-    {
+    mcp: mcpSettings,
+    updates: {
       state: () => updates.state(),
       download: () => updates.download(),
       install: () => updates.install(),
@@ -1548,18 +1548,18 @@ void app.whenReady().then(() => {
       },
     },
     security,
-    partitionCleaner,
-    lifecycleController,
+    partitions: partitionCleaner,
+    lifecycle: lifecycleController,
     downloads,
-    {
+    typeIcons: {
       pickFile: () => (typeIcons ? typeIcons.pickFile() : Promise.resolve(null)),
       refresh: (typeId) => typeIcons?.refresh(typeId),
     },
-    {
+    columns: {
       get: () => readAccountColumns((key) => settings.get(key)),
       set: (keys) => writeAccountColumns((key, v) => settings.set(key, v), keys),
     },
-    activityRecorder.cookies({
+    cookies: activityRecorder.cookies({
       counts: async (typeId) => {
         const type = repo.listAccountTypes().find((t) => t.id === typeId)
         if (!type) throw new NotFoundError()
@@ -1612,7 +1612,7 @@ void app.whenReady().then(() => {
         )
       },
     }),
-    {
+    address: {
       suggest: async (accountId, text) => {
         const ses = session.fromPartition(partitionFor(uidOf(accountId)))
         const search = await fetchSearchSuggestions((url, init) => ses.fetch(url, init), text)
@@ -1620,9 +1620,9 @@ void app.whenReady().then(() => {
       },
       clipboardText: async () => (await clipboard.readText()).slice(0, 2048),
     },
-    proxyService,
-    accountImporter,
-    createAccountExporter({
+    proxies: proxyService,
+    accountImport: accountImporter,
+    accountExport: createAccountExporter({
       listTypes: () => repo.listAccountTypes(),
       listAccounts: () => repo.listAccounts(),
       readPassword: (accountId) => accountSecrets.reveal(accountId, 'password'),
@@ -1644,8 +1644,8 @@ void app.whenReady().then(() => {
       },
       language: () => uiLanguage,
     }),
-    blankController,
-    {
+    blanks: blankController,
+    ai: {
       state: () => aiSnapshot,
       stop: (ids) => aiActivity.stop(ids),
       resume: (ids) => aiActivity.resume(ids),
@@ -1656,7 +1656,7 @@ void app.whenReady().then(() => {
     },
     muse,
     theme,
-    {
+    pageKeys: {
       find: (browserId, text, forward) =>
         pageFinder.find(tabs.webContentsOf(browserId), text, forward),
       stopFind: () => pageFinder.stop(),
@@ -1679,7 +1679,7 @@ void app.whenReady().then(() => {
         win.webContents.focus()
       },
     },
-    {
+    activity: {
       list: (query) => activityLog.list(query),
       markSeen: () => {
         activityLog.markSeen()
@@ -1690,7 +1690,7 @@ void app.whenReady().then(() => {
       asUser: (fn) => activityRecorder.runAs('user', fn),
       secretsChanged: (accountId, patch) => activityRecorder.secretsChanged(accountId, patch),
     },
-    {
+    alerts: {
       page: () => alertCenter.page(),
       dismiss: (kind, targetId) => alertStore.dismiss(kind, targetId),
       toasts: alertToasts,
@@ -1700,7 +1700,7 @@ void app.whenReady().then(() => {
       },
     },
     background,
-  )
+  })
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
   mcp.init()
   // Không dùng mã PIN: mở kho bằng Windows ngay (cài mới thì tạo kho không PIN).

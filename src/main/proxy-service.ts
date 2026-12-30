@@ -9,7 +9,7 @@ import type {
   ProxyInput,
   ProxyServer,
 } from '../shared/types'
-import type { ProxiesController } from './ipc'
+import type { ProxiesController } from './ipc/types'
 import type { ProxyManager } from './proxies'
 import type { ProxyStore, ProxyWithSecret } from './proxy-store'
 

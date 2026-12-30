@@ -5,7 +5,7 @@ import { buildAccountExportCsv, type AccountExportRow } from '../shared/account-
 import { belongsToSite, cookieSiteOf, type CookieLike } from '../shared/cookies'
 import type { AccountExportResult } from '../shared/ipc-contract'
 import type { Account, AccountType } from '../shared/types'
-import type { AccountExportController } from './ipc'
+import type { AccountExportController } from './ipc/types'
 
 export interface AccountExportDeps {
   listTypes(): AccountType[]

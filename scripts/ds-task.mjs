@@ -23,6 +23,7 @@ const PROTECTED = [
   'src/shared/',
   'src/preload/',
   'src/main/ipc.ts',
+  'src/main/ipc/',
   'src/main/app-url.ts',
   'src/main/window-options.ts',
   'src/main/partitions.ts',

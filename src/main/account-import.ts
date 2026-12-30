@@ -17,7 +17,7 @@ import {
 import { cookieId, formatCookies, MAX_IMPORT_COOKIES } from '../shared/cookies'
 import { NotFoundError } from '../shared/ipc-contract'
 import { ValidationError } from '../shared/validation'
-import type { AccountImportController } from './ipc'
+import type { AccountImportController } from './ipc/types'
 import type {
   Account,
   AccountImportCookie,
