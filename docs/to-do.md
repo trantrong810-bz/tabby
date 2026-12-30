@@ -8,7 +8,6 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Tiếp theo
 
-- [ ] **Icon sai ở thanh taskbar** (chủ dự án báo 2026-12-30, làm trước đợt 2 dưới đây): cửa sổ Tabby hiện icon mặc định của Electron, ảnh xem trước thì đúng icon.
 - [ ] **Menu chuột phải trong trang, đợt 2 và 3** (`docs/plans/menu-chuot-phai-trong-trang.md`): mã QR, Google Lens, chế độ đọc, Hỏi Gemini; rồi bản thử dịch trang.
 - [ ] Chủ dự án thử **In…** ở menu chuột phải trên Windows thật (cloud không có máy in nên chưa thử được hộp in).
 - [ ] **Trang mở lúc cửa sổ Tabby bị che thì trống** (thấy trên máy chủ dự án 2026-12-25, bản 0.54.0): muse.ai chỉ dựng trang khi trình duyệt có vẽ, nên AI mở hoặc tải lại tab lúc Tabby bị cửa sổ khác che sẽ thấy trang trống tới khi Tabby hiện ra. Phần đọc hạn mức đã tránh được (vẽ vào bộ nhớ); tab thường thì chưa. Cùng lần đó `scroll_page` báo "Tabby is not running" hai lần dù app đang chạy, chưa rõ vì sao. Từ khi có khay hệ thống (2026-12-27), Tabby thu xuống khay cũng tính là bị che, nên lỗi này dễ gặp hơn.
