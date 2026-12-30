@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.75.6 — 2026-12-30
+
+### Developer
+
+- Add `src/main/page-focus.ts`: pages loading in the background give the keyboard focus back to the viewed page or the app UI
+- Add IPC `tabs:focusPage`, called by the renderer once the page is shown again (`usePageFocus`), instead of focusing from `tabs:saveAccount` while the page is still hidden
+- Ignore `cancel` events of nested dialogs in `SettingsScreen`
+- Run `luu-tai-khoan-moi-tab` in the e2e suite; wait for restored tabs before counting page loads
+
+### Commits
+
+#### Fixes
+
+- 92361b3 fix: keep the keyboard focus where the user is typing
+- 2f9d02e fix: also hold the focus for covered pages and a window left behind
+
+#### Reverts
+
+- a7e3074 revert: chore(release): 0.75.6
+
 ## 0.75.5 — 2026-12-30
 
 ### Developer
