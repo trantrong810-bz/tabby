@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.75.8 — 2026-12-30
+
+### Developer
+
+- Look up one account or type with `repo.getAccount`, `getAccountByUid`, `getAccountType` instead of scanning the whole list (3.5 ms to 0.02 ms at 1,000 accounts)
+- Split `cookies-controller.ts`, `muse-setup.ts`, `alerts-setup.ts` and `browser-lookup.ts` out of `src/main/index.ts`; move the `Repository` interface to `src/shared/repository-contract.ts`
+
+### Commits
+
+#### Refactors
+
+- 77aa64b refactor: split cookies, Muse and alerts out of index.ts
+
 ## 0.75.7 — 2026-12-30
 
 ### Developer
