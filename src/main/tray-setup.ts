@@ -22,6 +22,8 @@ export interface TraySetupDeps {
 }
 
 export interface TraySetup {
+  /** Giữ tham chiếu: icon bị dọn khỏi bộ nhớ thì biến mất khỏi khay. */
+  tray: Tray
   background: BackgroundMode
   notify: (kind: TrayNotice) => void
 }
@@ -84,5 +86,5 @@ export function setupTray(deps: TraySetupDeps): TraySetup {
       ),
     )
   })
-  return { background, notify: notifyTray }
+  return { tray, background, notify: notifyTray }
 }
