@@ -22,3 +22,11 @@ Sửa nhỏ, đều ở file chỉ Claude được sửa hoặc dính tới chú
 ## Ảnh hưởng MCP
 
 Không tool nào đổi. Trang do AI mở ở nền cũng không còn giành con trỏ của người dùng.
+
+## Bổ sung 2026-12-30: con trỏ nhảy về cột bên trái sau khi lưu (`fix/con-tro-sau-khi-luu`)
+
+Kịch bản `luu-tai-khoan-moi-tab` lúc xanh lúc đỏ ở CI. Lưu tài khoản qua hộp thoại mà tab được tạo lại (ô 19): trang mới nhận con trỏ lúc còn ẩn, `focusPage` sau đó không có tác dụng vì trang đang giữ con trỏ, rồi hình chiếu của trang tắt thì Chromium đưa con trỏ về nút đầu tiên của khung app. Sửa ở `src/main/page-focus.ts`: trang nhận con trỏ lúc ẩn thì `focusPage` cho rời ra rồi vào lại.
+
+Lặp riêng bước này trên app thật (Linux, hình chiếu tắt sau 100 ms cho dễ gặp): trước khi sửa hỏng 8 trong 66 lần trang nhận con trỏ lúc ẩn, sau khi sửa 0 trong 124.
+
+Ảnh hưởng MCP: không có, chỉ là con trỏ bàn phím của người dùng.

@@ -125,8 +125,11 @@ const saving = async (name, act, { moved, homeReset, reloads = [] } = {}) => {
     now.url === was.url && now.title === was.title,
     JSON.stringify([was, now]),
   )
+  // Máy chậm thì hộp thoại đóng muộn. Có con trỏ rồi còn chờ thêm: hình chiếu của trang tắt sau 200 ms.
+  await until(async () => same(await focusedPages(), [was.url]))
+  await page.waitForTimeout(300)
   const focused = await focusedPages()
-  check(`${name}: A, the page has the focus`, same(focused, [was.url]), String(focused))
+  check(`${name}: A, the page has the focus`, same(focused, [was.url]), String(focused) || 'none')
   const kept = (await others(now.page)).filter((p) => !homeReset || p[1] !== was.page)
   check(`${name}: B, no other tab changed`, same(kept, rest), JSON.stringify([rest, kept]))
   // Trang ẩn của app tự đọc hạn mức Muse, không phải tab nào của người dùng.

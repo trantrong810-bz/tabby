@@ -151,4 +151,19 @@ describe('PageFocus', () => {
     settle()
     expect(state.focused).toBe('viewed')
   })
+
+  it('focusPage takes the cursor again when the page got it while hidden', () => {
+    const { state, ui, page, keeper } = setup()
+    const viewed = page('viewed')
+    state.viewed = 'viewed'
+    state.covered = true
+    viewed.take()
+    state.covered = false
+    keeper.focusPage()
+    expect(ui.focus).toHaveBeenCalledOnce()
+    expect(state.focused).toBe('viewed')
+    // Đã giữ con trỏ lúc đang hiện thì không rời ra nữa: trang khỏi đóng menu của nó.
+    keeper.focusPage()
+    expect(ui.focus).toHaveBeenCalledOnce()
+  })
 })
