@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { ProxyServer } from '../../../shared/types'
 import { proxyAddress } from '../../../shared/proxies'
 import { normalizeText } from '../../../shared/text'
+import { useCoversPage } from '../hooks/usePageCovers'
 import { ChevronDownIcon, GlobeIcon } from './icons'
 import { ProxyDot } from './ProxyDot'
 
@@ -14,21 +15,13 @@ export interface ProxyPickerProps {
   onPick: (proxyId: number | null) => void
   /** Mở màn Quản lý proxy. */
   onManage: () => void
-  /** Danh sách mở hay đóng (App ẩn trang web để không che). */
-  onPopupChange?: (open: boolean) => void
 }
 
 /**
  * Nút chọn proxy ở thanh công cụ: nút ghi proxy của trình duyệt đang xem, bấm thì hiện danh sách
  * phẳng kèm ô tìm và nút mở Quản lý proxy. Dùng được chỉ bằng phím: ↑ ↓ chọn, Enter đổi, Esc đóng.
  */
-export function ProxyPicker({
-  proxies,
-  current,
-  onPick,
-  onManage,
-  onPopupChange,
-}: ProxyPickerProps) {
+export function ProxyPicker({ proxies, current, onPick, onManage }: ProxyPickerProps) {
   const { t } = useTranslation()
   const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -59,22 +52,15 @@ export function ProxyPicker({
     value === null ? `${listId}-none` : `${listId}-${value}`
   const activeId = activeValue === undefined ? undefined : optionId(activeValue)
 
-  const popupChange = useRef(onPopupChange)
-  useEffect(() => {
-    popupChange.current = onPopupChange
-  })
+  useCoversPage(open)
   useEffect(() => {
     if (!open) return
-    popupChange.current?.(true)
     inputRef.current?.focus()
     const onPointer = (event: PointerEvent): void => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', onPointer, true)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer, true)
-      popupChange.current?.(false)
-    }
+    return () => document.removeEventListener('pointerdown', onPointer, true)
   }, [open])
   useEffect(() => {
     if (activeId === undefined) return

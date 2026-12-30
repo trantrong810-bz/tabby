@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { nextSaveStep, type SaveStep } from '../../../shared/save-steps'
 import type {
@@ -22,8 +22,6 @@ export interface SaveAccountProps {
   accounts: Account[]
   /** Vừa lưu xong (có thể kèm loại mới): App tải lại dữ liệu. */
   onSaved: (result: SaveResult) => void
-  /** Hộp hỏi mở/đóng (App ẩn trang web để không che). */
-  onPopupChange?: (open: boolean) => void
 }
 
 type QuestionStep = Exclude<SaveStep, 'save'>
@@ -38,11 +36,10 @@ interface SaveAccountBodyProps {
   types: AccountType[]
   accounts: Account[]
   onSaved: (result: SaveResult) => void
-  onPopupChange?: (open: boolean) => void
 }
 
 /** Nút "Lưu tài khoản" của trang đang xem, chỉ hiện khi trang chưa thuộc tài khoản nào. Task 4. */
-export function SaveAccount({ tab, types, accounts, onSaved, onPopupChange }: SaveAccountProps) {
+export function SaveAccount({ tab, types, accounts, onSaved }: SaveAccountProps) {
   const page = tab.pages.find((item) => item.id === tab.activePageId)
   const save = page ? tab.pageSaves[page.id] : undefined
   if (!page || !save || save.kind !== 'unsaved') return null
@@ -56,7 +53,6 @@ export function SaveAccount({ tab, types, accounts, onSaved, onPopupChange }: Sa
       types={types}
       accounts={accounts}
       onSaved={onSaved}
-      onPopupChange={onPopupChange}
     />
   )
 }
@@ -69,7 +65,6 @@ function SaveAccountBody({
   types,
   accounts,
   onSaved,
-  onPopupChange,
 }: SaveAccountBodyProps) {
   const { t } = useTranslation()
   const [choosingType, setChoosingType] = useState(false)
@@ -80,17 +75,6 @@ function SaveAccountBody({
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [error, setError] = useState(false)
-
-  const popupOpen = choosingType || questionStep !== null
-  const onPopupChangeRef = useRef(onPopupChange)
-  useEffect(() => {
-    onPopupChangeRef.current = onPopupChange
-  })
-  useEffect(() => {
-    if (!popupOpen) return
-    onPopupChangeRef.current?.(true)
-    return () => onPopupChangeRef.current?.(false)
-  }, [popupOpen])
 
   const matched = typeIds
     .map((id) => types.find((item) => item.id === id))

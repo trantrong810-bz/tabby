@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
@@ -8,6 +9,7 @@ import { initI18n } from '../i18n'
 import { makeAccount, makeTab } from '../test-accounts'
 import { createMockApi } from '../test-api'
 import { SaveAccount } from './SaveAccount'
+import { CoversProbe, pageCovers } from '../test-covers'
 
 const type = (id: number, name: string, homeUrl: string): AccountType => ({
   id,
@@ -68,23 +70,18 @@ async function setup(tab = tabOn(1), check: Partial<SaveCheck> = {}, api: Partia
     ...api,
   })
   const onSaved = vi.fn()
-  const onPopupChange = vi.fn()
-  const ui = (next: TabState) => (
+  const wrap = (child: ReactNode) => (
     <I18nextProvider i18n={i18n}>
-      <SaveAccount
-        tab={next}
-        types={types}
-        accounts={accounts}
-        onSaved={onSaved}
-        onPopupChange={onPopupChange}
-      />
+      <CoversProbe>{child}</CoversProbe>
     </I18nextProvider>
   )
+  const ui = (next: TabState) =>
+    wrap(<SaveAccount tab={next} types={types} accounts={accounts} onSaved={onSaved} />)
   const view = render(ui(tab))
   return {
     onSaved,
-    onPopupChange,
-    unmount: view.unmount,
+    /** Gỡ nút khỏi màn, phần đếm che trang vẫn còn. */
+    remove: () => view.rerender(wrap(null)),
     show: (next: TabState) => view.rerender(ui(next)),
     user: userEvent.setup(),
   }
@@ -125,13 +122,13 @@ describe('SaveAccount', () => {
   })
 
   it('checks, then saves at once when there is nothing to ask', async () => {
-    const { user, onSaved, onPopupChange } = await setup()
+    const { user, onSaved } = await setup()
     await user.click(button())
     expect(window.api.checkSaveAccount).toHaveBeenCalledExactlyOnceWith(4, 1, { typeId: 1 })
     expect(save()).toHaveBeenCalledExactlyOnceWith(4, 1, { typeId: 1 }, {})
     expect(onSaved).toHaveBeenCalledExactlyOnceWith(result)
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(onPopupChange).not.toHaveBeenCalledWith(true)
+    expect(pageCovers().hidden).toBe(false)
   })
 
   it('cannot be pressed twice while saving', async () => {
@@ -168,13 +165,13 @@ describe('SaveAccount', () => {
   })
 
   it('stops when the page is signed out', async () => {
-    const { user, onPopupChange } = await setup(tabOn(1), { signIn: 'out' })
+    const { user } = await setup(tabOn(1), { signIn: 'out' })
     await user.click(button())
     expect(screen.getByRole('dialog', { name: 'Chưa đăng nhập Facebook' })).toBeTruthy()
-    expect(onPopupChange).toHaveBeenLastCalledWith(true)
+    expect(pageCovers().dialogOpen).toBe(true)
     await user.click(document.querySelector('.dialog-footer button')!)
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(onPopupChange).toHaveBeenLastCalledWith(false)
+    expect(pageCovers().hidden).toBe(false)
     expect(save()).not.toHaveBeenCalled()
   })
 
@@ -224,10 +221,10 @@ describe('SaveAccount', () => {
   })
 
   it('asks which type when several share the site', async () => {
-    const { user, onPopupChange } = await setup(tabOn(4))
+    const { user } = await setup(tabOn(4))
     await user.click(button('Lưu tài khoản'))
     expect(window.api.checkSaveAccount).not.toHaveBeenCalled()
-    expect(onPopupChange).toHaveBeenLastCalledWith(true)
+    expect(pageCovers().dialogOpen).toBe(true)
     expect(inDialog().getAllByRole('option')).toHaveLength(2)
     await user.click(inDialog().getByRole('button', { name: 'Lưu tài khoản' }))
     // Loại đứng đầu là loại ưu tiên.
@@ -263,15 +260,15 @@ describe('SaveAccount', () => {
   })
 
   it('stops hiding the page when it goes away or another tab is shown', async () => {
-    const { user, onPopupChange, show, unmount } = await setup(tabOn(2))
+    const { user, show, remove } = await setup(tabOn(2))
     await user.click(button('Lưu tài khoản'))
     show(tabOn(1))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(onPopupChange).toHaveBeenLastCalledWith(false)
+    expect(pageCovers().hidden).toBe(false)
     show(tabOn(2))
     await user.click(button('Lưu tài khoản'))
-    expect(onPopupChange).toHaveBeenLastCalledWith(true)
-    unmount()
-    expect(onPopupChange).toHaveBeenLastCalledWith(false)
+    expect(pageCovers().dialogOpen).toBe(true)
+    remove()
+    expect(pageCovers().hidden).toBe(false)
   })
 })

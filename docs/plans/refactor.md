@@ -1,6 +1,6 @@
 # Refactor Tabby: kế hoạch tổng
 
-Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: chủ dự án duyệt 2026-12-30 ("Ok. Làm đi"), **đợt 0, 1, 2 và 3 xong** cùng ngày (kèm hai lỗi ở `sua-esc-con-tro.md`), hỏi lại chủ dự án trước đợt 4. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho từng subagent) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
+Chủ dự án yêu cầu 2026-12-30: "Là một techlead, em lên kế hoạch refactoring". Trạng thái: chủ dự án duyệt 2026-12-30 ("Ok. Làm đi"), **đợt 0, 1, 2 và 3 xong** cùng ngày (kèm hai lỗi ở `sua-esc-con-tro.md`), đợt 4 bắt đầu cùng ngày. Đây là kế hoạch tổng. Mỗi đợt có file kế hoạch riêng (`docs/plans/refactor-dot-N.md`, có `## Task N` cho từng subagent) viết ngay trước khi làm đợt đó, vì code thay đổi mỗi ngày.
 
 **Mục tiêu:** thêm một tính năng thì sửa ít file hơn, file nhỏ để model rẻ viết được, không đổi gì người dùng nhìn thấy.
 
@@ -84,7 +84,7 @@ Theo mẫu đã có `type-icons-setup.ts`: mỗi phần là một hàm `setupX(d
 
 ### Đợt 4. `App.tsx` và các màn lớn (3 PR)
 
-**Chỉ bắt đầu sau khi thread "Thêm sắp xếp cột ở màn thông báo" merge xong.** Không đụng `NotificationsScreen.tsx` và `NotificationPanel.tsx` trước đó.
+Kế hoạch: `refactor-dot-4.md`. Làm trước thread "Thêm sắp xếp cột ở màn thông báo" (bản minor, merge là tự phát hành), nên không đụng `NotificationsScreen.tsx` và `NotificationPanel.tsx`.
 
 1. `useScreens` (một biến cho màn đang mở thay ba biến); `useCoversPage()`: bảng hay hộp nào che trang thì **tự khai báo** khi hiện, thay phép HOẶC đó và 5 `onPopupChange`. Vẫn phân biệt "che trang" với "chặn phím tắt", vì gợi ý của ô địa chỉ chỉ ẩn trang.
 2. Tách `BrowserView` (dải tab, thanh công cụ, thanh tìm, vùng trang), `AppDialogs`, `useAppShortcuts`, `useNotifications`. `App.tsx` còn dưới 350 dòng.
@@ -144,7 +144,7 @@ Chạy trên cloud, 3 đến 5 app cùng lúc, mỗi app một mạng cách ly k
 | Thứ tự khởi tạo hoặc đóng app đổi, mất cookie hay phiên | Đợt 0 trước; `khi-khoi-dong`, `trinh-duyet-trong` chạy ở mọi PR; phần lõi (3c) làm sau cùng trong đợt 3 |
 | Code bảo mật rơi ra ngoài danh sách bảo vệ | Nguyên tắc 5, soát ở từng PR |
 | Xung đột với thread làm tính năng | Mỗi PR nhỏ, merge trong ngày; không chạy đợt 3 và đợt 4 cùng lúc với tính năng sửa đúng file đó |
-| Bản refactor tới máy người dùng lẫn trong bản tính năng, khó tìm lỗi | PR refactor là bản patch, không tự phát hành. Sau 3c và đợt 4, chủ dự án dùng thử bản cài từ CI một ngày trước khi ra tính năng tiếp theo |
+| Bản refactor tới máy người dùng lẫn trong bản tính năng, khó tìm lỗi | PR refactor là bản patch, không tự phát hành. Chỉ workflow Release tạo bản cài tải về được (CI chỉ thử đóng gói), nên chủ dự án dùng thử khi phát hành sau đợt cuối |
 
 Quay lại: mỗi PR là một merge commit nên `git revert -m 1` là đủ, không có migration.
 

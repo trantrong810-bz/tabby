@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFocusInvalid } from '../hooks/useFocusInvalid'
+import { useCoversPage } from '../hooks/usePageCovers'
 import { CloseIcon } from './icons'
 
 interface DialogProps {
@@ -41,6 +42,7 @@ export function Dialog({
 }: DialogProps) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
+  useCoversPage(true)
   const bodyRef = useRef<HTMLDivElement>(null)
   const armFocusInvalid = useFocusInvalid(bodyRef)
   const [scrolled, setScrolled] = useState({ top: false, bottom: false })

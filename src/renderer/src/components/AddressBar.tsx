@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AddressSuggestions, TabState } from '../../../shared/types'
+import { useCoversPage } from '../hooks/usePageCovers'
 import { AlertIcon, BackIcon, ForwardIcon, LockIcon, ReloadIcon, SearchIcon } from './icons'
 import { MenuList } from './MenuList'
 
@@ -37,8 +38,6 @@ export interface AddressBarProps {
   onResetZoom?: () => void
   /** Đổi giá trị (Ctrl+L, F6, Alt+D) thì nhảy vào ô và chọn hết. */
   focusSignal?: number
-  /** Danh sách gợi ý hoặc menu chuột phải đang mở (App ẩn trang web để không che). */
-  onPopupChange?: (open: boolean) => void
 }
 
 type Item =
@@ -73,7 +72,6 @@ export function AddressBar({
   onOpenInNewPage,
   onPasteAndGo,
   focusSignal,
-  onPopupChange,
   onResetZoom,
 }: AddressBarProps) {
   const { t } = useTranslation()
@@ -106,11 +104,8 @@ export function AddressBar({
   }
 
   const listOpen = focused && items.length > 1
-  const popupOpen = listOpen || menu !== null
-
-  useEffect(() => {
-    onPopupChange?.(popupOpen)
-  }, [popupOpen, onPopupChange])
+  // Gợi ý chỉ ẩn trang, không chặn phím tắt: đang gõ địa chỉ vẫn Ctrl+T, Ctrl+W được.
+  useCoversPage(listOpen || menu !== null, 'popup')
 
   // Ctrl+L / F6 / Alt+D (App đổi focusSignal).
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useCoversPage } from '../hooks/usePageCovers'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { CloseIcon } from './icons'
 import { ThemePicker } from './ThemePicker'
@@ -38,6 +39,7 @@ export function SettingsScreen({
 }: SettingsScreenProps) {
   const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
+  useCoversPage(true)
 
   useEffect(() => {
     const dialog = ref.current

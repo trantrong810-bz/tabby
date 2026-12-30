@@ -58,7 +58,7 @@ Class dùng chung ở `styles/components.css` (bảng đầy đủ ở `DESIGN.m
   - Ô mật khẩu: `<PasswordInput>` (`components/PasswordInput.tsx`), không viết `type="password"` tay (ô PIN dùng `PinInput`). `value` null là đã có mật khẩu lưu; `onReveal` lấy mật khẩu khi bấm nút mắt.
   - Ô chọn loại hoặc proxy: `<IconSelect>` với `typeOptions` / `proxyOptions` (`components/icon-options.tsx`): icon loại, chấm trạng thái proxy đứng đầu.
   - Trống: `<EmptyState title hint action>` ở giữa vùng trống, không để chữ nhỏ ở góc.
-  - Menu/khối nổi đè lên vùng trang web phải báo để ẩn trang (WebContentsView vẽ trên HTML), như `onPopupChange` của `AddressBar`, `CredentialBar`. `TabArea` tự chiếu trực tiếp trang vào chỗ đó, không để ô trắng.
+  - Menu/khối nổi đè lên vùng trang web phải ẩn trang (WebContentsView vẽ trên HTML): gọi `useCoversPage(open)` (`hooks/usePageCovers.tsx`) ngay trong component đó; hộp dùng `Dialog` thì đã có sẵn. `TabArea` tự chiếu trực tiếp trang vào chỗ đó, không để ô trắng.
   - Bảng nổi mở từ vùng nền loang (thanh bên, thanh địa chỉ) phải có class nằm trong ba danh sách `:is(dialog, .menu-list, …)` (ở `styles/base.css`, `components.css`, `type-icons.css`), không thì nền trong suốt.
   - CSS cho form của một màn (`.xxx-screen form`) phải loại form của hộp thoại: `form:not(.dialog-form)`.
   - Phần tử nổi (`position: absolute`) không dùng `transform` để căn giữa nếu bên trong có menu: `transform` tạo lớp xếp chồng riêng, menu bị các hàng sau đè.

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { Account, AccountType } from '../../../shared/types'
 import { accountDisplayName, accountShortName } from '../../../shared/account-name'
 import { pickerGroups } from '../browser-list'
+import { useCoversPage } from '../hooks/usePageCovers'
 import { ChevronDownIcon } from './icons'
 import { TypeIcon } from './TypeIcon'
 
@@ -18,8 +19,6 @@ export interface AccountPickerProps {
   onPick: (account: Account) => void
   /** Nút chỉ có chữ này (vd "Thêm tài khoản"), không ghi tài khoản đang xem. */
   buttonText?: string
-  /** Danh sách mở hay đóng (App ẩn trang web để không che). */
-  onPopupChange?: (open: boolean) => void
 }
 
 /** ID và tên là hai phần riêng: chỗ hẹp chỉ cắt tên, luôn thấy đủ ID. */
@@ -46,7 +45,6 @@ export function AccountPicker({
   viewedSlot,
   onPick,
   buttonText,
-  onPopupChange,
 }: AccountPickerProps) {
   const { t } = useTranslation()
   const listId = useId()
@@ -68,22 +66,15 @@ export function AccountPicker({
   const activeId = active?.id
   const optionId = (id: number): string => `${listId}-${id}`
 
-  const popupChange = useRef(onPopupChange)
-  useEffect(() => {
-    popupChange.current = onPopupChange
-  })
+  useCoversPage(open)
   useEffect(() => {
     if (!open) return
-    popupChange.current?.(true)
     inputRef.current?.focus()
     const onPointer = (event: PointerEvent): void => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', onPointer, true)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer, true)
-      popupChange.current?.(false)
-    }
+    return () => document.removeEventListener('pointerdown', onPointer, true)
   }, [open])
   useEffect(() => {
     if (activeId === undefined) return
