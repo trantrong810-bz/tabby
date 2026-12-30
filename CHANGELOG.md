@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.76.0 — 2026-12-31
+
+### Developer
+
+- NotificationsScreen: sortable columns through useTableSort and SortableTh; sorting covers every matching row before the 200-row page is cut and resets when the screen closes
+- The whole header cell is clickable through CSS scoped to .notifications-table; no IPC, MCP or schema change
+
+### Commits
+
+#### Features
+
+- 100e1f2 feat(ui): sort the notifications table by any column
+
 ## 0.75.18 — 2026-12-30
 
 Release: urgent
