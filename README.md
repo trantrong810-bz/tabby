@@ -2,7 +2,7 @@
 
 App desktop Windows để quản lý và dùng song song nhiều tài khoản internet (Facebook, muse.ai, Gmail…) trong một app duy nhất. Mỗi tài khoản có phiên đăng nhập riêng, không đè lên nhau.
 
-> Trạng thái: **giai đoạn 1 (bản mẫu) đã xong phần code**, chờ chủ dự án thử theo [docs/huong-dan-thu-gd1.md](docs/huong-dan-thu-gd1.md). Tải file cài ở [Releases](https://github.com/trantrong810-bz/tabby/releases).
+> Trạng thái: xem mục "Trạng thái hiện tại" ở [CLAUDE.md](CLAUDE.md). Tải file cài ở [Releases](https://github.com/trantrong810-bz/tabby/releases).
 
 ## Tài liệu
 
@@ -10,6 +10,8 @@ App desktop Windows để quản lý và dùng song song nhiều tài khoản in
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | [docs/ke-hoach.md](docs/ke-hoach.md)                                               | Kế hoạch đầy đủ: phạm vi, tính năng, công nghệ, RAM, bảo mật, đồng bộ, lộ trình |
 | [docs/quyet-dinh.md](docs/quyet-dinh.md)                                           | Các quyết định đã chốt (kèm ngày) và những gì đã bỏ                             |
+| [docs/so-do-module.md](docs/so-do-module.md)                                       | Sơ đồ module: code nào nằm đâu, muốn làm gì thì sửa ở đâu                       |
+| [docs/lich-su.md](docs/lich-su.md)                                                 | Nhật ký các đợt đã làm                                                          |
 | [docs/yeu-cau-goc.md](docs/yeu-cau-goc.md)                                         | Yêu cầu và câu trả lời gốc của chủ dự án                                        |
 | [docs/giai-doan-1.md](docs/giai-doan-1.md)                                         | Kế hoạch chi tiết giai đoạn 1                                                   |
 | [docs/huong-dan-thu-gd1.md](docs/huong-dan-thu-gd1.md)                             | Các bước chủ dự án tự thử giai đoạn 1, đối chiếu tiêu chí hoàn thành            |
