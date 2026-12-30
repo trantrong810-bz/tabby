@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.75.4 — 2026-12-30
+
+### Developer
+
+- `registerIpc` takes one `IpcDeps` object instead of 26 positional arguments, and the 159 handlers moved unchanged into `src/main/ipc/`
+- Test that every channel refuses foreign pages, and refuses calls while the app is locked unless it is listed in `IPC_WHEN_LOCKED`
+
+### Commits
+
+#### Refactors
+
+- 21fbd5d refactor: split IPC handlers by area behind one guard
+
 ## 0.75.3 — 2026-12-30
 
 ### Developer
