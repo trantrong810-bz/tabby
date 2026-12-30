@@ -23,7 +23,8 @@ import { createRepository } from '../repository'
 import { AiActivity, STOPPED_MESSAGE } from './activity'
 import type { ApprovalResult } from './approval'
 import type { AuditRecord } from './audit'
-import { callTool, DATA_TOOLS, MAX_PAGE_TEXT, TOOLS, type ToolDeps, visibleScope } from './tools'
+import { MAX_PAGE_TEXT } from './page-tools'
+import { callTool, DATA_TOOLS, TOOLS, type ToolDeps, visibleScope } from './tools'
 
 function proxyRow(id: number, input: Partial<ProxyInput> = {}): ProxyServer {
   return {

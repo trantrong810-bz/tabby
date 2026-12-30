@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { ACTIVITY_MAX_LIMIT, type ActivityItem } from '../../shared/activity'
 import { NotFoundError } from '../../shared/ipc-contract'
-import { visibleTrash } from './manage-tools'
+import { visibleTrash } from './trash-tools'
 import { id, type ToolDef, visibleScope } from './scope'
 
 const DEFAULT_LIMIT = 50
