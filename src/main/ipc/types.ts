@@ -81,7 +81,7 @@ export interface BlankController {
   setProxy(browserId: number, proxyId: number | null): Promise<void>
 }
 
-/** Tìm chữ trong trang và con trỏ bàn phím (main/index.ts, main/page-find.ts). */
+/** Tìm chữ trong trang và con trỏ bàn phím (main/page-keys.ts, main/page-find.ts). */
 export interface PageKeysController {
   find(browserId: number, text: string, forward: boolean): void
   stopFind(): void

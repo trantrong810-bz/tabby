@@ -1,5 +1,5 @@
 // Khay hệ thống và chạy nền (docs/plans/khay-he-thong.md): menu, thông báo, X là ẩn hay thoát.
-// Không phụ thuộc Electron để test được; index.ts nối Tray, Notification, app.setLoginItemSettings.
+// Không phụ thuộc Electron để test được; tray-setup.ts nối Tray, Notification, app.setLoginItemSettings.
 import type { AppBehavior, AppBehaviorPatch, StartupChoice } from '../shared/types'
 
 type Lang = 'vi' | 'en'

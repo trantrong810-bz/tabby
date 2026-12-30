@@ -1,6 +1,6 @@
 // Dấu hiệu AI ở vùng trang web: viền quanh trang, dòng báo giữa phía trên, bảng nổi góc dưới phải.
 // Trang web (WebContentsView) vẽ trên HTML nên các phần này là lớp riêng của cửa sổ, đặt trên trang và
-// dưới lớp khóa. File này chỉ tính vị trí và xếp lớp; index.ts tạo view thật.
+// dưới lớp khóa. File này chỉ tính vị trí và xếp lớp; ai-overlay-setup.ts tạo view thật.
 import type { AiOverlayPart, Rect } from '../shared/types'
 
 /** Thứ tự từ dưới lên. */

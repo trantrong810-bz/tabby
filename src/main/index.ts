@@ -1,133 +1,52 @@
-import {
-  app,
-  clipboard,
-  dialog,
-  ipcMain,
-  Menu,
-  MenuItem,
-  nativeTheme,
-  powerMonitor,
-  safeStorage,
-  session,
-  shell,
-  View,
-  WebContentsView,
-  type NativeImage,
-} from 'electron'
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
-import { realpath, rm, stat } from 'node:fs/promises'
-import { freemem, totalmem } from 'node:os'
+import { app, clipboard, dialog, ipcMain, session } from 'electron'
+import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  createAppWindow,
-  isAppPage,
-  lockToAppPage,
-  preloadFile,
-  rendererFile,
-  rendererUrl,
-} from './app-window'
-import { createE2eEnv } from './e2e-env'
-import { createFileDialogs } from './file-dialogs'
-import { createToasts } from './toasts'
-import { setupTray, STARTUP_FLAG } from './tray-setup'
-import { setupUpdates } from './updates-setup'
-import { createBrowserLookup } from './browser-lookup'
-import { createCookiesController } from './cookies-controller'
-import { setupMuse } from './muse-setup'
-import { setupAlerts, type AlertsSetup } from './alerts-setup'
-import { openDatabase } from './db'
+import trayIcon from '../../build/icon.ico?asset'
+import { accountShortName } from '../shared/account-name'
+import { IPC_EVENTS } from '../shared/ipc-contract'
+import { createAccountColumns } from './account-columns'
+import { setupAccountFiles } from './account-files'
 import { ActivityLog } from './activity-log'
 import { createActivityRecorder } from './activity-recorder'
-import { registerIpc } from './ipc'
-import type { BlankController, LifecycleController } from './ipc/types'
-import {
-  addCreatedColumnOnce,
-  addMcpColumnOnce,
-  addMuseColumnsOnce,
-  addProxyColumnOnce,
-  readAccountColumns,
-  writeAccountColumns,
-} from './account-columns'
-import { createCookieFlusher } from './cookie-flush'
-import { BlankBrowsers } from './blank-browsers'
-import { SaveAccount } from './save-account'
-import { cookiesSuffice, lookAtPage, saveSignIn } from './save-sign-in'
+import { setupAlerts } from './alerts-setup'
 import { ANIMAL_NAMES } from './animal-names'
-import { createCookieEditor, createCookieReader } from './cookies'
-import { createAccountImporter, type AccountImporter } from './account-import'
-import { createAccountExporter } from './account-export'
-import { MAX_IMPORT_FILE_BYTES } from '../shared/account-import'
-import { randomUUID } from 'node:crypto'
-import { IPC_EVENTS, NotFoundError, type AppShortcut } from '../shared/ipc-contract'
-import type { AiActivitySnapshot, AiOverlayPart, CookieRecord, ProxyServer } from '../shared/types'
-import { buildSample, MetricsRecorder, toCsv } from './metrics'
-import {
-  cleanUserAgent,
-  createPartitionCleaner,
-  orphanPartitionDirs,
-  partitionFor,
-  setupAccountSession,
-  uidOfPartition,
-} from './partitions'
-import { createRepository } from './repository'
+import { createAddressController } from './address-controller'
+import { createAppShell } from './app-shell'
+import { isAppPage } from './app-window'
+import { setupBlanks } from './blank-setup'
+import { createBrowserLookup } from './browser-lookup'
+import { createBrowserSessions } from './browser-sessions'
 import { ClipboardGuard } from './clipboard'
-import { AccountSecrets, clearAllSecrets } from './secrets'
-import { Security } from './security'
-import { Vault } from './vault'
-import { isGoogleSearch } from '../shared/type-match'
-import { TabManager } from './tabs'
-import { createFreezer } from './freeze'
-import { DownloadManager } from './downloads'
-import { PageControl, withTimeout } from './page-control'
-import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
-import { isAddressBarShortcut, isPaletteShortcut, pageShortcut } from './shortcuts'
-import { PageFocus } from './page-focus'
-import { PageFinder } from './page-find'
-import { ZoomStore, zoomShortcut } from './zoom'
-import { guardGoogleSignIn, type SignInTarget } from './google-signin'
-import { createPageMirror } from './page-mirror'
-import { Startup } from './startup'
-import trayIcon from '../../build/icon.ico?asset'
-import { createPageHistory } from './page-history'
-import { fetchSearchSuggestions } from './search-suggest'
-import { LockSnapshotStore } from './lock-snapshot'
-import { setupTypeIcons, type TypeIconsSetup } from './type-icons-setup'
-import { WhatsNewStore } from './updates'
-import { ApprovalQueue } from './mcp/approval'
-import { AUDIT_PRUNE_INTERVAL_MS, AuditLog } from './mcp/audit'
-import { McpController, Settings } from './mcp/controller'
-import { newMcpServer, startMcpHttp } from './mcp/server'
-import { registerTools, type ToolDeps } from './mcp/tools'
-import { installBridge } from './bridge-install'
+import { createCookiesController } from './cookies-controller'
+import { openDatabase } from './db'
+import { setupDownloads } from './downloads-setup'
+import { createE2eEnv } from './e2e-env'
+import { createFileDialogs } from './file-dialogs'
+import { registerIpc } from './ipc'
+import { setupLifecycle } from './lifecycle-setup'
+import { AUDIT_PRUNE_INTERVAL_MS } from './mcp/audit'
+import { Settings } from './mcp/controller'
 import { isStdioBridge } from './mcp/stdio-bridge'
-import { bridgeCommand, startStdioBridge } from './mcp/stdio-main'
-import {
-  createAiOverlayWebPreferences,
-  createLockOverlayWebPreferences,
-  createTabWebPreferences,
-  titleBarOverlay,
-} from './window-options'
-import { AiOverlay, BORDER_WIDTH, type AiLayerName } from './ai-overlay'
-import { ThemeController } from './theme'
-import { PAGE_RADIUS, WINDOW_COLORS, type ThemeState } from '../shared/theme'
-import { AiActivity } from './mcp/activity'
-import { AI_COLOR } from '../shared/ai-colors'
-import { LockOverlay } from './lock-overlay'
-import { BLUR_BEHIND_LOCK } from '../shared/lock-options'
-import { accountDisplayName, accountShortName } from '../shared/account-name'
-import { ProxyStore } from './proxy-store'
-import { ProxyManager, PROXY_ERROR_CODES } from './proxies'
-import { createProxyService } from './proxy-service'
-import { createProxyChecker } from './proxy-check'
-import { loadErrorPage } from './load-error-page'
-import { proxyErrorPage } from './proxy-error-page'
+import { startStdioBridge } from './mcp/stdio-main'
+import { setupMcp } from './mcp-setup'
+import { setupMuse } from './muse-setup'
+import { createPageHistory } from './page-history'
+import { setupPartitionCleaner, sweepOrphanPartitions } from './partition-cleanup'
+import { cleanUserAgent, partitionFor } from './partitions'
+import { setupProxies } from './proxy-setup'
+import { createRepository } from './repository'
+import { createBlankController } from './save-account-setup'
+import { AccountSecrets } from './secrets'
+import { createVault, setupSecurity } from './security-setup'
+import { Startup } from './startup'
+import { setupTabs } from './tabs-setup'
+import { createToasts } from './toasts'
+import { setupTray, STARTUP_FLAG } from './tray-setup'
+import { setupTypeIcons } from './type-icons-setup'
+import { createUpdatesController, setupUpdates } from './updates-setup'
 
-const IMPORT_MB = MAX_IMPORT_FILE_BYTES / 1024 / 1024
-/** AI nghỉ chừng này thì đóng hai trang nổi báo dấu hiệu AI để trả RAM. */
-const AI_PAGES_IDLE_MS = 60_000
-
-/** Chụp ảnh tab cho MCP tối đa 5 giây. */
-const SCREENSHOT_TIMEOUT_MS = 5_000
+// Thứ tự dựng app và thứ tự tắt app. Mỗi phần nằm ở file riêng; phần nào cần phần dựng sau thì nhận hàm
+// (`tabs: () => tabs`) và chỉ gọi khi có sự kiện, không gọi lúc đang dựng.
 
 // `Tabby.exe --mcp-stdio`: chỉ làm cầu nối cho Claude Desktop, không mở cửa sổ.
 const STDIO_BRIDGE = isStdioBridge(process.argv)
@@ -146,923 +65,222 @@ void app.whenReady().then(() => {
   const dbPath = join(app.getPath('userData'), 'data.db')
   const freshInstall = !existsSync(dbPath)
   const db = openDatabase(dbPath)
+  const settings = new Settings(db)
+  const env = createE2eEnv(app.isPackaged, process.env)
   /** Ngôn ngữ giao diện do renderer báo (app:setLanguage): trang lỗi proxy, tên gợi nhớ tự điền. */
   let uiLanguage: 'vi' | 'en' = 'vi'
+  const language = (): 'vi' | 'en' => uiLanguage
+  /** Đang tắt app: đóng tab nhưng giữ trình duyệt "Trống" cho lần sau. */
+  let quitting = false
+
+  // Dữ liệu: tài khoản, nhật ký, phiên của các trình duyệt.
   const plainRepo = createRepository(db, { nicknames: () => ANIMAL_NAMES[uiLanguage] })
   // Chuông thông báo (docs/plans/chuong-thong-bao.md): ghi khi IPC (Bạn) hoặc MCP (AI) đổi dữ liệu.
-  const activityLog = new ActivityLog(db, () => publishActivity())
-  const activityRecorder = createActivityRecorder({ log: activityLog, repo: plainRepo })
-  const repo = activityRecorder.repo
+  const activityLog = new ActivityLog(db, () => shell.send(IPC_EVENTS.activityChanged))
+  const recorder = createActivityRecorder({ log: activityLog, repo: plainRepo })
+  const repo = recorder.repo
   const pageHistory = createPageHistory(db)
-  const partitionCleaner = createPartitionCleaner({
-    fromPartition: (partition) => session.fromPartition(partition),
-    removeDir: (path) => rm(path, { recursive: true, force: true }),
-    log: (message, error) => console.error(`[partitions] ${message}`, error ?? ''),
-  })
-  const blankSettings = new Settings(db)
+  const partitionCleaner = setupPartitionCleaner()
   // Mở app thì hiện gì (docs/plans/khi-khoi-dong.md).
   const startup = new Startup({
-    read: (key) => blankSettings.get(key),
-    write: (key, value) => blankSettings.set(key, value),
+    read: (key) => settings.get(key),
+    write: (key, value) => settings.set(key, value),
     accountExists: (id) => repo.getAccount(id) !== null,
   })
-  const cookieSessions = new WeakSet<Electron.Session>()
-  /** Nghe cookie đổi ở mỗi phiên một lần, kể cả phiên chỉ được mở để nhập hay sửa cookie. */
-  const watchCookies = (partition: string): Electron.Session => {
-    const ses = session.fromPartition(partition)
-    if (!cookieSessions.has(ses)) {
-      cookieSessions.add(ses)
-      ses.cookies.on('changed', () => cookieFlusher.changed(partition))
-    }
-    return ses
-  }
-  const cookieEditor = createCookieEditor({
-    fromPartition: watchCookies,
-  })
-  const mirrorCookies = async (
-    uid: string,
-    records: CookieRecord[],
-    site: string,
-  ): Promise<void> => {
-    await cookieEditor.mirror(uid, records, site)
-    // Tài khoản không mở nên không có ai nghe cookie đổi: tự hẹn ghi xuống đĩa và đếm lại.
-    cookieFlusher.changed(partitionFor(uid))
-  }
-  // Trình duyệt "Trống": chưa thuộc tài khoản nào, có partition riêng, giữ lại khi tắt app. Cũng nhớ
-  // các tab đã lưu thành tài khoản khác ở trình duyệt của tài khoản.
-  const blanks = new BlankBrowsers({
-    read: () => blankSettings.get('blankBrowsers'),
-    write: (value) =>
-      value === null
-        ? blankSettings.delete('blankBrowsers')
-        : blankSettings.set('blankBrowsers', value),
-    types: () => repo.listAccountTypes(),
-    accountUid: (accountId) => repo.getAccount(accountId)?.uid ?? null,
-    cookies: (uid) => cookieEditor.list(uid),
-    mirror: (uid, records, site) => mirrorCookies(uid, records, site),
-    onChanged: () => tabs.refresh(),
-    newUid: randomUUID,
-  })
-  const browsers = createBrowserLookup(repo, blanks)
-  sweepOrphanPartitions(
-    db
-      .prepare('SELECT uid FROM accounts')
-      .all()
-      .map((row) => String(row.uid)),
-    blanks.list().map((record) => record.uid),
-  )
   const appName = app.getName()
   // Mặc định cho mọi trang (kể cả popup): không có "Electron/x" trong user agent.
   app.userAgentFallback = cleanUserAgent(app.userAgentFallback, appName)
-
-  // Theme (docs/plans/theme.md): áp trước khi tạo cửa sổ để không nháy màu lúc mở.
-  const themeSettings = new Settings(db)
-  let showTheme: ((state: ThemeState) => void) | null = null
-  const theme = new ThemeController({
-    read: () => themeSettings.get('theme'),
-    write: (choice) => themeSettings.set('theme', choice),
-    systemDark: () => nativeTheme.shouldUseDarkColors,
-    setSource: (source) => {
-      nativeTheme.themeSource = source
-    },
-    publish: (state) => showTheme?.(state),
+  const sessions = createBrowserSessions({
+    appName,
+    browsers: () => browsers,
+    canGoFullScreen: (wc) => tabs.canGoFullScreen(wc),
+    attachDownloads: (ses, partition) => downloads.attach(ses, partition),
+    syncBlanks: (id) => void blanks.sync(id),
+    signInsChanged: (id) => void alerts.signIns.changed(id),
+    publishCount: (id, count) => shell.send(IPC_EVENTS.cookieCountChanged, id, count),
   })
-  theme.start()
-  nativeTheme.on('updated', () => theme.systemChanged())
-
-  const startedByWindows = process.argv.includes(STARTUP_FLAG)
-  const appWindow = createAppWindow(theme.state().theme, startedByWindows)
-  const { win } = appWindow
-  const env = createE2eEnv(app.isPackaged, process.env)
-  const files = createFileDialogs({
-    open: (options) => dialog.showOpenDialog(win, options),
-    save: (options) => dialog.showSaveDialog(win, options),
-    documents: () => app.getPath('documents'),
+  const blankSetup = setupBlanks({
+    settings,
+    repo,
+    cookies: (uid) => sessions.editor.list(uid),
+    mirror: (uid, records, site) => sessions.mirror(uid, records, site),
+    cleaner: partitionCleaner,
+    onChanged: () => tabs.refresh(),
   })
-  app.on('second-instance', appWindow.show)
-  // Tải file: mọi tab tự lưu vào Downloads\Tabby\ (chạy từ mã nguồn thì e2e đổi được thư mục).
-  const downloadsDir =
-    env.text('TABBY_E2E_DOWNLOADS_DIR') ?? join(app.getPath('downloads'), 'Tabby')
-  const downloads = new DownloadManager({
+  const { blanks } = blankSetup
+  const browsers = createBrowserLookup(repo, blanks)
+  sweepOrphanPartitions(
+    app.getPath('userData'),
     db,
-    dir: () => downloadsDir,
-    ensureDir: (dir) => mkdirSync(dir, { recursive: true }),
-    exists: (path) => existsSync(path),
-    accountOf: (partition) => {
-      const account = repo.getAccountByUid(uidOfPartition(partition))
-      return account ? { id: account.id, label: accountDisplayName(account) } : null
-    },
-    publish: (list) => {
-      appWindow.send(IPC_EVENTS.downloadsChanged, list)
-    },
-    openPath: (path) => shell.openPath(path),
-    showItemInFolder: (path) => shell.showItemInFolder(path),
-    log: (message, error) => console.error(`[downloads] ${message}`, error ?? ''),
-  })
-  const freezer = createFreezer((message, error) => console.error(`[tabs] ${message}`, error))
-  // Lớp khóa tạm: trang giao diện `#lock` trong suốt, đặt trên cùng cửa sổ (trên cả trang web của
-  // tab). Hộp nhập PIN nằm trong lớp này, app phía sau vẫn chạy và hiện nhưng không thao tác được.
-  let overlayView: WebContentsView | null = null
-  /** Phím tắt cần thấy khung app: thoát toàn màn hình, đưa con trỏ về khung app rồi báo giao diện. */
-  const sendAppShortcut = (name: AppShortcut): void => {
-    if (win.isDestroyed() || !security.isUnlocked()) return
-    tabs.exitFullScreen()
-    win.webContents.focus()
-    appWindow.send(IPC_EVENTS.shortcut, name)
-  }
-  /**
-   * Phím tắt tab trang như Chrome, ở mọi trang của cửa sổ. Luôn chặn, kể cả khi không làm gì: Ctrl+W lọt
-   * tới menu mặc định của Electron thì đóng cả app. Giao diện quyết định có làm không (đang mở hộp thoại
-   * thì thôi) rồi gọi `runPageShortcut`.
-   */
-  const onPageShortcut = (wc: Electron.WebContents): void => {
-    wc.on('before-input-event', (event, input) => {
-      const action = pageShortcut(input)
-      if (!action) return
-      event.preventDefault()
-      if (security.isUnlocked()) appWindow.send(IPC_EVENTS.shortcut, action)
-    })
-  }
-  onPageShortcut(win.webContents)
-  // Ctrl+F đi qua menu (mục ẩn) chứ không bắt trước trang: trang có ô tìm riêng (Google Sheets) dùng
-  // phím này trước, chỉ khi trang bỏ qua thì mới tới app. Popup là cửa sổ khác nên không tính.
-  const menu = Menu.getApplicationMenu() ?? new Menu()
-  menu.append(
-    new MenuItem({
-      label: 'Tabby',
-      visible: false,
-      submenu: [
-        {
-          label: 'Find',
-          accelerator: 'CommandOrControl+F',
-          click: (_item, window) => {
-            if (window === win) sendAppShortcut('find')
-          },
-        },
-      ],
-    }),
+    blanks.list().map((record) => record.uid),
   )
-  Menu.setApplicationMenu(menu)
-  const pageFinder = new PageFinder({
-    publish: (result) => {
-      appWindow.send(IPC_EVENTS.findResult, result)
-    },
-  })
-  /** Trang giao diện của app trong một view riêng, nền trong suốt (lớp khóa, dấu hiệu AI). */
-  const createOverlayPage = (
-    hash: string,
-    webPreferences: Electron.WebPreferences,
-  ): WebContentsView => {
-    const view = new WebContentsView({ webPreferences })
-    view.setBackgroundColor('#00000000')
-    onPageShortcut(view.webContents)
-    lockToAppPage(view.webContents)
-    if (rendererUrl) void view.webContents.loadURL(`${rendererUrl}#${hash}`)
-    else void view.webContents.loadFile(rendererFile, { hash })
-    return view
-  }
-  const createAiPage = (part: AiOverlayPart): WebContentsView =>
-    createOverlayPage(`ai-${part}`, createAiOverlayWebPreferences(preloadFile))
-  const lockOverlay = new LockOverlay({
-    createView: () => {
-      const view = createOverlayPage('lock', createLockOverlayWebPreferences(preloadFile))
-      overlayView = view
-      return {
-        setBounds: (rect) => view.setBounds(rect),
-        focus: () => view.webContents.focus(),
-        // Chờ một nhịp: lúc chuyển sang app khác, cửa sổ chưa kịp mất focus khi trang mất focus.
-        onBlur: (listener) => view.webContents.on('blur', () => setTimeout(listener, 50)),
-      }
-    },
-    addView: () => {
-      if (overlayView) win.contentView.addChildView(overlayView)
-    },
-    removeView: () => {
-      if (overlayView) win.contentView.removeChildView(overlayView)
-    },
-    bounds: appWindow.area,
-    windowFocused: () => !win.isDestroyed() && win.isFocused(),
-  })
-  const pageFocus = new PageFocus({
-    ui: win.webContents,
-    current: () => tabs.activeWebContents(),
-    shown: () => tabs.visiblePage()?.webContents ?? null,
-    active: () => !win.isDestroyed() && win.isFocused() && !lockOverlay.shown,
-    later: setImmediate,
-  })
-  win.on('focus', () => {
-    lockOverlay.windowFocused()
-    pageFocus.windowFocused()
-  })
-  // Dấu hiệu AI (docs/plans/dau-hieu-ai.md): viền là các View màu, dòng báo và bảng nổi là hai trang giao
-  // diện nhỏ nền trong suốt. Nằm trên trang web, dưới lớp khóa; chỉ tạo khi AI dùng tab lần đầu.
-  const aiViews = new Map<AiLayerName, View>()
-  const aiPages = (): WebContentsView[] =>
-    [...aiViews.values()].filter((view) => view instanceof WebContentsView)
-  const aiView = (layer: AiLayerName): View => {
-    const known = aiViews.get(layer)
-    if (known) return known
-    let view: View
-    if (layer === 'pill' || layer === 'panel') view = createAiPage(layer)
-    else {
-      view = new View()
-      // View trơn không có lớp vẽ riêng nên bị trang web phủ mất; bật làm mờ nền thì Electron tạo lớp
-      // riêng cho nó (nền đục nên không thấy mờ). scripts/e2e/dau-hieu-ai.mjs kiểm màu viền thật.
-      view.setBackgroundBlur(1)
-      view.setBackgroundColor(AI_COLOR)
-      if (layer === 'frame') view.setBorderRadius(PAGE_RADIUS + BORDER_WIDTH.control)
-    }
-    aiViews.set(layer, view)
-    return view
-  }
-  const aiOverlay = new AiOverlay({
-    add: (layer) => {
-      // Khung viền nằm dưới mọi trang web, chỉ thò ra quanh mép trang đang hiện.
-      if (layer === 'frame') win.contentView.addChildView(aiView(layer), 0)
-      else win.contentView.addChildView(aiView(layer))
-      lockOverlay.raise()
-    },
-    remove: (layer) => win.contentView.removeChildView(aiView(layer)),
-    setBounds: (layer, rect) => aiView(layer).setBounds(rect),
-  })
-  const aiActivity = new AiActivity({
+
+  // Khung app: cửa sổ và các lớp nổi trên trang web.
+  const startedByWindows = process.argv.includes(STARTUP_FLAG)
+  const shell = createAppShell({
+    settings,
+    hidden: startedByWindows,
+    tabs: () => tabs,
+    unlocked: () => security.isUnlocked(),
     nameOf: (id) => {
       if (id < 0) return blanks.get(id) ? '' : null
       const account = repo.getAccount(id)
       return account ? accountShortName(account) : null
     },
-    pageOf: (id) => tabs.activePageOf(id),
-    onChanged: () => refreshAi(),
+    quitting: () => quitting,
   })
-  let aiSnapshot: AiActivitySnapshot = { tabs: [], shownId: null }
-  // Hai trang nổi tốn khoảng 200 MB RAM: AI nghỉ đủ lâu thì đóng, lần sau tạo lại.
-  let aiIdle: NodeJS.Timeout | null = null
-  const closeAiPages = (): void => {
-    for (const part of ['pill', 'panel'] as const) {
-      const view = aiViews.get(part)
-      aiViews.delete(part)
-      if (view instanceof WebContentsView && !view.webContents.isDestroyed())
-        view.webContents.close()
-    }
-  }
-  // Chỉ các trang giao diện của Tabby, không duyệt mọi cửa sổ: trang ẩn đọc Muse cũng là cửa sổ.
-  showTheme = (state) => {
-    if (quitting || win.isDestroyed()) return
-    if (process.platform !== 'darwin') win.setTitleBarOverlay(titleBarOverlay(state.theme))
-    win.setBackgroundColor(WINDOW_COLORS[state.theme].background)
-    const pages = overlayView ? [overlayView, ...aiPages()] : aiPages()
-    for (const wc of [win.webContents, ...pages.map((view) => view.webContents)])
-      if (!wc.isDestroyed()) wc.send(IPC_EVENTS.themeChanged, state)
-  }
-  /** Tính lại dấu hiệu AI: gọi khi AI đổi việc, đổi tab, đổi cỡ cửa sổ. */
-  const refreshAi = (): void => {
-    if (quitting || win.isDestroyed()) return
-    const list = aiActivity.list()
-    const active = tabs.activeBrowserId
-    const shown =
-      list.find(
-        (t) => t.browserId === active && (t.stopped || t.pageId === tabs.activePageOf(t.browserId)),
-      ) ?? null
-    const next = { tabs: list, shownId: shown?.browserId ?? null }
-    if (JSON.stringify(next) !== JSON.stringify(aiSnapshot)) {
-      aiSnapshot = next
-      for (const wc of [win.webContents, ...aiPages().map((view) => view.webContents)])
-        if (!wc.isDestroyed()) wc.send(IPC_EVENTS.aiChanged, next)
-    }
-    if (list.length > 0 && aiIdle) {
-      clearTimeout(aiIdle)
-      aiIdle = null
-    } else if (list.length === 0 && !aiIdle && aiPages().length > 0)
-      aiIdle = setTimeout(() => {
-        aiIdle = null
-        if (!quitting && !win.isDestroyed()) closeAiPages()
-      }, AI_PAGES_IDLE_MS)
-    aiOverlay.update({
-      window: appWindow.area(),
-      page: tabs.visiblePage()?.area ?? null,
-      mark: shown ? (shown.stopped ? 'stopped' : shown.kind) : null,
-      // Video toàn màn hình của tab khác: không che.
-      panel: list.length > 0 && !tabs.inFullScreen,
-      rounded: !tabs.inFullScreen,
-    })
-  }
-  // Icon loại tài khoản (favicon tự động, file tải lên); tạo sau khi có repo và notifyDataChanged.
-  let typeIcons: TypeIconsSetup | null = null
-  // Mức zoom trang theo tên miền (Ctrl + lăn chuột, Ctrl + =/−/0), lưu trong bảng settings.
-  const zoomSettings = new Settings(db)
-  const zoomStore = new ZoomStore({
-    read: () => zoomSettings.get('pageZoom'),
-    write: (value) =>
-      value === null ? zoomSettings.delete('pageZoom') : zoomSettings.set('pageZoom', value),
+  const { win, theme, lock, ai } = shell
+  const notifyDataChanged = (): void => shell.send(IPC_EVENTS.dataChanged)
+  app.on('second-instance', shell.show)
+  const files = createFileDialogs({
+    open: (options) => dialog.showOpenDialog(win, options),
+    save: (options) => dialog.showSaveDialog(win, options),
+    documents: () => app.getPath('documents'),
   })
-  // Proxy riêng từng tài khoản (tạo sau khi có kho mã hóa, xem dưới). Session của tài khoản → partition,
-  // để biết popup hay yêu cầu đăng nhập proxy thuộc tài khoản nào.
-  let proxyManager: ProxyManager | null = null
-  let proxyStore: ProxyStore | null = null
-  const sessionPartitions = new WeakMap<Electron.Session, string>()
-  const proxyOf = (browserId: number): ProxyServer | null => {
-    if (browserId > 0) return proxyStore?.forAccount(browserId) ?? null
-    const proxyId = blanks.get(browserId)?.proxyId ?? null
-    return proxyStore?.list().find((p) => p.id === proxyId) ?? null
-  }
-  // Cảnh báo "Cần xử lý" (docs/plans/canh-bao.md), tạo sau khi có proxy và kho mã hóa.
-  let alerts: AlertsSetup | null = null
-  const publishActivity = (): void => {
-    appWindow.send(IPC_EVENTS.activityChanged)
-  }
+  // Tải file: mọi tab tự lưu vào Downloads\Tabby\ (chạy từ mã nguồn thì e2e đổi được thư mục).
+  const downloadsDir =
+    env.text('TABBY_E2E_DOWNLOADS_DIR') ?? join(app.getPath('downloads'), 'Tabby')
+  const downloads = setupDownloads({
+    db,
+    repo,
+    dir: downloadsDir,
+    publish: (list) => shell.send(IPC_EVENTS.downloadsChanged, list),
+  })
+
+  // Kho mã hóa, proxy riêng từng tài khoản, rồi tới tab.
+  const vault = createVault(settings, env)
   const publishProxies = (): void => {
     // Proxy vừa kiểm tra, sửa, xóa: cảnh báo của nó có thể đã xong.
-    alerts?.center.sync()
-    appWindow.send(IPC_EVENTS.proxiesChanged)
+    alerts.center.sync()
+    shell.send(IPC_EVENTS.proxiesChanged)
   }
-  const cookieReader = createCookieReader({
-    fromPartition: (partition) => session.fromPartition(partition),
-  })
-  // Cookie của tài khoản đang mở: ghi xuống đĩa vài giây sau khi đổi (app tắt đột ngột vẫn còn đăng
-  // nhập), rồi báo số cookie mới cho cột Cookie ở màn Quản lý tài khoản.
-  const cookieFlusher = createCookieFlusher({
-    flush: (partition) => session.fromPartition(partition).cookies.flushStore(),
-    onFlushed: (partition) => {
-      const browser = browsers.ofPartition(partition)
-      if (!browser) return
-      if (browser.id < 0) {
-        void blanks.sync(browser.id)
-        return
-      }
-      const home = browsers.resolve(browser.id)
-      if (!home) return
-      void blanks.sync(browser.id)
-      void alerts?.signIns.changed(browser.id)
-      void cookieReader.count(home.uid, home.homeUrl).then(
-        (count) => {
-          appWindow.send(IPC_EVENTS.cookieCountChanged, browser.id, count)
-        },
-        () => undefined,
-      )
-    },
-  })
-  /** Lần chép cookie cuối sang tài khoản sắp mở (theo partition); trang chờ xong mới tải. */
-  const lastCopies = new Map<string, Promise<void>>()
-  // Lần trước tắt app khi tab đã lưu còn mở mà lần này không mở lại: chép cookie lần cuối trước khi tài
-  // khoản nào được tải. `settle` gọi sau khi dựng lại phiên trước (lần mở khóa đầu).
-  let settle: (() => void) | null = null
-  const settled = new Promise<void>((resolve) => {
-    settle = () => {
-      settle = null
-      void blanks.settle().then(resolve, resolve)
-    }
-  })
-  /** Đang tắt app: đóng tab nhưng giữ trình duyệt "Trống" cho lần sau. */
-  let quitting = false
-  /** Cài quyền, tải file, lưu cookie cho phiên của tài khoản; gọi trước khi tạo trang nào của nó. */
-  const setupPartition = (partition: string): void => {
-    const ses = watchCookies(partition)
-    sessionPartitions.set(ses, partition)
-    setupAccountSession(ses, appName, (wc) => tabs.canGoFullScreen(wc))
-    downloads.attach(ses, partition)
-  }
-  const tabs = new TabManager({
-    zoom: zoomStore,
-    prepareLoad: async (partition, wc) => {
-      if (!proxyManager) throw new Error('not ready')
-      await settled
-      await lastCopies.get(partition)
-      await proxyManager.prepare(partition, wc)
-    },
-    newBlank: () => blanks.create(null).id,
-    blankState: (id) => blanks.state(id),
-    pageSaves: (id, pages) => blanks.pageSaves(id, pages),
-    savedIn: (accountId) => blanks.locate(accountId),
-    onOpened: (id, resumed) => {
-      const account = id > 0 ? repo.getAccount(id) : null
-      if (!account) return
-      void blanks.opened(id, account.typeId, resumed)
-      if (blanks.locate(id) === null) return
-      // Tài khoản được mở riêng: nhận cookie mới nhất từ trình duyệt đã lưu nó rồi mới tải trang.
-      const partition = partitionFor(account.uid)
-      const copy = blanks.detach(id).finally(() => lastCopies.delete(partition))
-      lastCopies.set(partition, copy)
-    },
-    onClosed: (id) => {
-      aiActivity.closed(id)
-      if (id > 0 && !quitting) void blanks.closed(id)
-      const record = id < 0 && !quitting ? blanks.get(id) : null
-      if (record) void blanks.remove(id).then(() => partitionCleaner.clear([record.uid]))
-    },
-    failedLoadPage: (partition, code, url) => {
-      const browser = PROXY_ERROR_CODES.has(code) ? browsers.ofPartition(partition) : null
-      const proxy = browser ? proxyOf(browser.id) : null
-      if (!proxy) return loadErrorPage(url, code, uiLanguage)
-      proxyManager?.failed(partition)
-      alerts?.monitor.failed(proxy.id)
-      publishProxies()
-      return proxyErrorPage(url, proxy.name, uiLanguage)
-    },
-    host: {
-      addView: (view) => {
-        win.contentView.addChildView(view as WebContentsView)
-        aiOverlay.raise()
-        // Tab mở trong lúc khóa (luôn chạy, luân phiên) không được nằm trên lớp khóa.
-        lockOverlay.raise()
-      },
-      removeView: (view) => win.contentView.removeChildView(view as WebContentsView),
-      publish: (snapshot) => {
-        if (!quitting) {
-          for (const tab of snapshot.tabs) blanks.remember(tab.id, tab.pages, tab.activePageId)
-          startup.remember(snapshot)
-        }
-        appWindow.send(IPC_EVENTS.tabsChanged, snapshot)
-      },
-      onLayout: () => refreshAi(),
-      fullArea: appWindow.area,
-      exitFullScreen: () => win.setFullScreen(false),
-    },
-    createView: (partition) => {
-      setupPartition(partition)
-      const view = new WebContentsView({ webPreferences: createTabWebPreferences(partition) })
-      // Trang đăng nhập Google (kể cả trong popup "Đăng nhập bằng Google"): xưng Firefox.
-      const guard = (wc: SignInTarget): void => {
-        guardGoogleSignIn(wc, {
-          osPlatform: process.platform,
-          log: (message, error) => console.error(`[tabs] ${message}`, error),
-        })
-      }
-      guard(view.webContents)
-      pageFocus.watch(view.webContents)
-      view.webContents.on('did-create-window', (child) => {
-        guard(child.webContents)
-        child.webContents.on('did-create-window', (grandchild) => guard(grandchild.webContents))
-      })
-      onPageShortcut(view.webContents)
-      // Ctrl+K khi trang web đang giữ bàn phím: mở bảng tìm nhanh của app thay vì gửi cho trang.
-      view.webContents.on('before-input-event', (event, input) => {
-        if (isPaletteShortcut(input)) {
-          event.preventDefault()
-          sendAppShortcut('palette')
-        }
-        // Ctrl+L / F6 / Alt+D: nhảy vào ô địa chỉ như Chrome.
-        if (isAddressBarShortcut(input)) {
-          event.preventDefault()
-          sendAppShortcut('address')
-        }
-        // Ctrl + =/−/0: zoom trang đang xem (không để menu mặc định zoom giao diện app).
-        const zoomAction = zoomShortcut(input)
-        if (zoomAction) {
-          event.preventDefault()
-          tabs.zoomActive(zoomAction)
-        }
-      })
-      return view
-    },
-    setFrozen: (wc, frozen) => void freezer(wc, frozen),
-    resolveAccount: (browserId) => browsers.resolve(browserId),
-    // Lịch sử gợi ý và icon loại đi theo tài khoản: trình duyệt "Trống" (id âm) không có.
-    onFavicon: (accountId, urls) => {
-      if (accountId > 0) typeIcons?.fromPage(accountId, urls)
-    },
-    onVisit: (accountId, url, title) => {
-      if (accountId > 0) pageHistory.record(accountId, url, title)
-    },
-    onTitle: (accountId, url, title) => {
-      if (accountId > 0) pageHistory.setTitle(accountId, url, title)
-    },
-  })
-  // Bảng chọn, hộp thoại che trang thì khung app chiếu trực tiếp trang đang xem (page-mirror.ts).
-  const mirrorPage = createPageMirror({
-    shellFrame: () => (win.isDestroyed() ? null : win.webContents.mainFrame),
-    pageFrame: () => tabs.activeWebContents()?.mainFrame ?? null,
-  })
-  win.webContents.session.setDisplayMediaRequestHandler((request, callback) => {
-    // null: Electron từ chối yêu cầu.
-    callback(mirrorPage(request))
-  })
-  // Vùng nội dung đổi cỡ, kể cả khi chỉ thanh menu ẩn đi (lúc đó cửa sổ không phát 'resize').
-  win.contentView.on('bounds-changed', () => {
-    tabs.windowResized()
-    lockOverlay.resize()
-    refreshAi()
-  })
-  // Ctrl + =/−/0 khi giao diện app đang giữ bàn phím (ô địa chỉ...): zoom trang đang xem như
-  // Chrome, không để menu mặc định của Electron zoom cả giao diện app.
-  win.webContents.on('before-input-event', (event, input) => {
-    const zoomAction = zoomShortcut(input)
-    if (zoomAction) {
-      event.preventDefault()
-      tabs.zoomActive(zoomAction)
-    }
-  })
-  const recorder = new MetricsRecorder({
-    collect: () => {
-      const labels = new Map(repo.listAccounts().map((a) => [a.id, accountDisplayName(a)]))
-      return buildSample({
-        now: new Date(),
-        processes: app.getAppMetrics(),
-        tabs: tabs.processes().map((t) => ({
-          ...t,
-          label:
-            labels.get(t.accountId) ??
-            (t.accountId < 0 ? (uiLanguage === 'vi' ? 'Trống' : 'Empty') : ''),
-        })),
-        freeSystemKB: Math.round(freemem() / 1024),
-        totalSystemKB: Math.round(totalmem() / 1024),
-        ramCapKB: lifecycle.capKB(),
-        rotating: lifecycle.rotating(),
-      })
-    },
-    publish: (sample) => {
-      appWindow.send(IPC_EVENTS.metricsSample, sample)
-    },
-  })
-  const metrics = {
-    latest: () => recorder.latest(),
-    exportCsv: async (): Promise<string | null> => {
-      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
-      return files.saveText(`tabby-ram-${stamp}.csv`, { name: 'CSV', extensions: ['csv'] }, () =>
-        toCsv(recorder.history()),
-      )
-    },
-  }
-  const audit = new AuditLog(db)
-  // Nhật ký MCP chỉ giữ 90 ngày: dọn lúc mở app và mỗi ngày.
-  const pruneAudit = (): void => {
-    try {
-      audit.prune()
-      activityLog.prune()
-    } catch (err) {
-      console.error('[mcp] audit prune failed', err)
-    }
-  }
-  pruneAudit()
-  setInterval(pruneAudit, AUDIT_PRUNE_INTERVAL_MS).unref()
-  const approvals = new ApprovalQueue(async (message, signal) => {
-    if (win.isDestroyed()) return false
-    if (win.isMinimized()) win.restore()
-    win.focus()
-    const { response } = await dialog.showMessageBox(win, {
-      type: 'warning',
-      title: 'Tabby – MCP',
-      message,
-      detail: 'Không bấm trong 60 giây thì coi như Từ chối.',
-      buttons: ['Từ chối', 'Cho phép'],
-      defaultId: 0,
-      cancelId: 0,
-      noLink: true,
-      signal,
-    })
-    return response === 1
-  })
-  const notifyDataChanged = (): void => {
-    appWindow.send(IPC_EVENTS.dataChanged)
-  }
-  typeIcons = setupTypeIcons(win, repo, notifyDataChanged)
-  typeIcons.fillMissing()
-  const settings = new Settings(db)
-  // Chỉ khi chạy từ mã nguồn (e2e): rút ngắn "phút", chu kỳ kiểm tra và RAM máy để thử nhanh.
-  const e2eTotalKB = env.number('TABBY_E2E_TOTAL_MB')
-  const lifecycle = new TabLifecycle({
-    tabs,
-    accounts: () => repo.listAccounts(),
-    settings: () => readLifecycleSettings((key) => settings.get(key)),
-    memory: () => {
-      const processes = app.getAppMetrics()
-      return {
-        appMemoryKB: processes.reduce((sum, p) => sum + p.memory.workingSetSize, 0),
-        byPid: new Map(processes.map((p) => [p.pid, p.memory.workingSetSize])),
-      }
-    },
-    totalSystemKB: () =>
-      e2eTotalKB !== undefined ? e2eTotalKB * 1024 : Math.round(totalmem() / 1024),
-    minuteMs: env.number('TABBY_E2E_MINUTE_MS'),
-    tickMs: env.number('TABBY_E2E_TICK_MS'),
-  })
-  // Không dùng mã PIN: Windows giữ khóa dữ liệu (safeStorage = DPAPI theo tài khoản Windows).
-  // TABBY_E2E_FORCE_PIN=1 (chỉ khi chưa đóng gói): cài mới vẫn đặt PIN như trước 2026-12-21.
-  const forcePin = env.text('TABBY_E2E_FORCE_PIN') === '1'
-  // E2e trên Linux không có kho khóa của hệ thống (basic_text): cho phép để thử luồng không PIN.
-  if (env.text('TABBY_E2E_PLAIN_OS_KEY') === '1') safeStorage.setUsePlainTextEncryption(true)
-  const vault = new Vault(settings, {
-    osBox: {
-      available: () => !forcePin && safeStorage.isEncryptionAvailable(),
-      encrypt: (plain) => safeStorage.encryptString(plain.toString('base64')),
-      decrypt: (blob) => Buffer.from(safeStorage.decryptString(blob), 'base64'),
-    },
-  })
-  addProxyColumnOnce(
-    (key) => settings.get(key),
-    (key, value) => settings.set(key, value),
-  )
-  addMcpColumnOnce(
-    (key) => settings.get(key),
-    (key, value) => settings.set(key, value),
-  )
-  addCreatedColumnOnce(
-    (key) => settings.get(key),
-    (key, value) => settings.set(key, value),
-  )
-  addMuseColumnsOnce(
-    (key) => settings.get(key),
-    (key, value) => settings.set(key, value),
-  )
-  proxyStore = new ProxyStore(db, vault)
-  const proxies = proxyStore
-  const manager = new ProxyManager({
-    store: {
-      forAccount: proxyOf,
-      withSecret: (id) => proxies.withSecret(id),
-      accountIds: (id) => [...proxies.accountIds(id), ...blanks.usingProxy(id)],
-      markBad: (id) => proxies.markBad(id),
-    },
-    accountOf: (partition) => browsers.ofPartition(partition),
-    partitionOf: (browserId) => {
-      const uid = browsers.uid(browserId)
-      return uid === null ? null : partitionFor(uid)
-    },
-    session: (partition) => session.fromPartition(partition),
-    reloadAccount: (accountId) => tabs.reloadAll(accountId),
-    webContentsOf: (accountId) => tabs.allWebContents(accountId),
-    log: (message, error) => console.error(`[proxy] ${message}`, error ?? ''),
-  })
-  proxyManager = manager
-  // Proxy đòi đăng nhập: chỉ điền cho đúng proxy của tài khoản sở hữu trang (src/main/proxies.ts).
-  app.on('login', (event, webContents, _details, authInfo, callback) => {
-    if (!authInfo.isProxy || !webContents) return
-    const partition = sessionPartitions.get(webContents.session)
-    if (!partition) return
-    event.preventDefault()
-    const creds = manager.credentials(partition, authInfo)
-    if (creds) callback(creds.username, creds.password)
-    else callback()
-  })
-  // Popup của tài khoản có proxy: WebRTC cũng chỉ đi qua proxy.
-  app.on('web-contents-created', (_event, wc) => {
-    const partition = sessionPartitions.get(wc.session)
-    if (partition && manager.isProxied(partition))
-      wc.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
-  })
-  const checkProxy = createProxyChecker({ echoUrl: env.text('TABBY_E2E_PROXY_ECHO_URL') })
-  const clipboardGuard = new ClipboardGuard(clipboard)
-  const cookies = createCookiesController({
-    repo,
+  const proxies = setupProxies({
+    db,
+    vault,
     browsers,
-    reader: cookieReader,
-    editor: cookieEditor,
+    blanks,
+    tabs: () => tabs,
+    partitionOf: (ses) => sessions.partitionOf(ses),
     files,
-    copy: (text) => clipboard.writeText(text),
+    security: () => security,
+    echoUrl: env.text('TABBY_E2E_PROXY_ECHO_URL'),
+    onFailed: (id) => alerts.monitor.failed(id),
+    publish: publishProxies,
   })
-  // Cầu nối MCP nằm ngoài thư mục cài để bộ cài cập nhật không đóng nó (docs/plans/cau-noi-mcp-rieng.md).
-  const standaloneBridge = app.isPackaged
-    ? installBridge(
-        join(process.resourcesPath, 'tabby-mcp.exe'),
-        join(app.getPath('userData'), 'mcp'),
-      )
-    : null
-  const mcp = new McpController({
+  const proxyService = recorder.proxies(proxies.service)
+  // Icon loại tài khoản (favicon tự động, file tải lên).
+  const typeIcons = setupTypeIcons(win, repo, notifyDataChanged)
+  const tabs = setupTabs({
+    win,
+    area: shell.area,
     settings,
-    bridge: bridgeCommand(standaloneBridge),
-    box: vault,
-    start: (port, getToken) =>
-      startMcpHttp({
-        port,
-        getToken,
-        buildServer: (client) => {
-          const server = newMcpServer(app.getVersion())
-          registerTools(server, toolDeps, (r) => audit.record(r), client, notifyDataChanged)
-          return server
-        },
-      }),
-  })
-  const mcpSettings = {
-    status: () => mcp.status(),
-    setEnabled: (enabled: boolean) => mcp.setEnabled(enabled),
-    setPort: (port: number) => mcp.setPort(port),
-    regenerateToken: () => mcp.regenerateToken(),
-    audit: (limit: number) => audit.list(limit),
-  }
-  // Ảnh nền mờ của màn khóa: chụp khung app + trang đang xem lúc khóa, thu nhỏ 1/4, JPEG,
-  // chỉ trong bộ nhớ; xóa khi mở khóa (lock-snapshot.ts).
-  const lockSnapshot = new LockSnapshotStore({
-    captureShell: async () => {
-      if (win.isDestroyed() || !win.isVisible() || win.isMinimized()) return null
-      return smallJpeg(await win.webContents.capturePage())
+    blanks: blankSetup,
+    browsers,
+    proxies,
+    history: pageHistory,
+    setupPartition: (partition) => sessions.setup(partition),
+    watchPage: (wc) => shell.watchPage(wc),
+    language,
+    quitting: () => quitting,
+    onAdded: () => shell.raiseLayers(),
+    onLayout: () => ai.refresh(),
+    onResized: () => shell.resized(),
+    onClosed: (id) => ai.activity.closed(id),
+    onProxyFailed: (id) => {
+      alerts.monitor.failed(id)
+      publishProxies()
     },
-    capturePage: async () => {
-      const page = tabs.visiblePage()
-      if (!page) return null
-      const dataUrl = smallJpeg(await page.webContents.capturePage())
-      return dataUrl ? { dataUrl, bounds: page.area } : null
+    onFavicon: (accountId, urls) => typeIcons.fromPage(accountId, urls),
+    publish: (snapshot) => {
+      if (!quitting) startup.remember(snapshot)
+      shell.send(IPC_EVENTS.tabsChanged, snapshot)
     },
   })
-  // Phiên nhập tài khoản giữ mật khẩu chữ thường: khóa app thì bỏ hết.
-  let accountImporter: AccountImporter | null = null
+  typeIcons.fillMissing()
+  const lifecycleSetup = setupLifecycle({
+    tabs,
+    repo,
+    settings,
+    env,
+    files,
+    language,
+    publish: (sample) => shell.send(IPC_EVENTS.metricsSample, sample),
+  })
+  const { lifecycle } = lifecycleSetup
+  const columns = createAccountColumns(settings)
+
+  // Khóa app.
+  const clipboardGuard = new ClipboardGuard(clipboard)
   const accountSecrets = new AccountSecrets(db, vault)
-  const security = new Security({
+  const security = setupSecurity({
+    db,
     vault,
     settings,
     secrets: accountSecrets,
     repo,
     clipboard: clipboardGuard,
-    idleSeconds: () => powerMonitor.getSystemIdleTime(),
     publish: (status) => {
-      appWindow.send(IPC_EVENTS.vaultChanged, status)
-      if (overlayView && !overlayView.webContents.isDestroyed())
-        overlayView.webContents.send(IPC_EVENTS.vaultChanged, status)
+      shell.send(IPC_EVENTS.vaultChanged, status)
+      lock.publish(status)
     },
     onUnlocked: async () => {
-      lockOverlay.hide()
-      lockSnapshot.clear()
+      lock.uncover()
       // Lần mở khóa đầu: dựng lại trình duyệt "Trống" và phiên trước hoặc tài khoản chọn sẵn. Tài khoản
       // "luôn chạy" mở sẵn ở nền (đã mở rồi thì thôi).
-      const keepNewTabs = startup.choice().startupMode === 'continue'
-      for (const { id, uid, typeId, pages } of blanks.list())
-        // Tab mới chưa dùng (còn ở Google) chỉ mở lại khi tiếp tục như lần trước.
-        if (
-          pages.length === 0 ||
-          (!keepNewTabs && typeId === null && pages.every((page) => isGoogleSearch(page.url)))
-        )
-          void blanks.remove(id).then(() => partitionCleaner.clear([uid]))
+      blankSetup.dropUnused(startup.choice().startupMode === 'continue')
       try {
         lifecycle.openAlwaysOn(startup.start(tabs, blanks.list()))
       } finally {
-        settle?.()
+        blankSetup.settle()
       }
-      alerts?.check()
-      await mcp.unlocked()
+      alerts.check()
+      await mcp.controller.unlocked()
     },
-    // Tab vẫn chạy (nhận tin nhắn) và vẫn hiện; lớp khóa phủ lên trên cùng (chủ dự án, 2026-12-20).
-    // BLUR_BEHIND_LOCK (đang tắt): chụp ảnh app trước (tối đa 300 ms) để lớp khóa vẽ ảnh mờ.
     onLocked: () => {
-      accountImporter?.discardAll()
-      cookieEditor.forgetRemoved()
-      if (!BLUR_BEHIND_LOCK) {
-        lockOverlay.show()
-        return
-      }
-      void lockSnapshot.capture().finally(() => {
-        if (!security.isUnlocked()) lockOverlay.show()
-      })
+      // Phiên nhập tài khoản giữ mật khẩu chữ thường: khóa app thì bỏ hết.
+      accountFiles.importer.discardAll()
+      sessions.editor.forgetRemoved()
+      lock.cover(() => !security.isUnlocked())
     },
-    lockSnapshot: () => lockSnapshot.get(),
-    clearSecrets: () => clearAllSecrets(db, (key) => settings.delete(key)),
+    lockSnapshot: () => lock.snapshot(),
   })
-  security.start()
-  // Khóa Windows (Win+L) hoặc máy ngủ thì khóa app luôn.
-  powerMonitor.on('lock-screen', () => security.lock())
-  powerMonitor.on('suspend', () => security.lock())
-  const updates = setupUpdates((state) => appWindow.send(IPC_EVENTS.updatesChanged, state))
-  const whatsNew = new WhatsNewStore({
-    current: app.getVersion(),
-    freshInstall,
-    // Bản cài: file đi kèm (extraResources). Chạy dev: file trong repo.
-    readNotes: () => {
-      const file = app.isPackaged
-        ? join(process.resourcesPath, 'RELEASE_NOTES.md')
-        : join(app.getAppPath(), 'RELEASE_NOTES.md')
-      return existsSync(file) ? readFileSync(file, 'utf8') : null
-    },
-    settings,
+
+  // Các việc quanh tài khoản.
+  const cookies = createCookiesController({
+    repo,
+    browsers,
+    reader: sessions.reader,
+    editor: sessions.editor,
+    files,
+    copy: (text) => clipboard.writeText(text),
   })
-  accountImporter = createAccountImporter({
-    listTypes: () => repo.listAccountTypes(),
-    listAccounts: () => repo.listAccounts(),
-    readCookies: async (uid) =>
-      (await session.fromPartition(partitionFor(uid)).cookies.get({})).map((c) => ({
-        name: c.name,
-        value: c.value,
-        domain: c.domain ?? '',
-      })),
-    createAccount: (input) => repo.createAccount(input),
-    setPassword: (accountId, password) => {
-      security.setSecrets(accountId, { password })
-    },
+  const accountFiles = setupAccountFiles({
+    repo,
+    files,
+    security,
+    vault,
+    secrets: accountSecrets,
+    clipboardGuard,
+    cookies,
+    editor: sessions.editor,
     discardAccount: (accountId) => {
       plainRepo.removeAccount(accountId)
       plainRepo.purgeAccounts([accountId])
       activityLog.forget(accountId)
     },
-    importCookies: (uid, records) => cookieEditor.importRecords(uid, records),
-    readImportFile: () =>
-      files.readText({ name: 'CSV, TSV', extensions: ['csv', 'tsv', 'txt'] }, IMPORT_MB),
-    saveSampleFile: async (text) => {
-      const name =
-        uiLanguage === 'vi' ? 'tabby-mau-nhap-tai-khoan.csv' : 'tabby-account-import-sample.csv'
-      const path = await files.saveText(name, { name: 'CSV', extensions: ['csv'] }, () => text)
-      return path !== null
-    },
-    // Dòng lỗi có mật khẩu: chép như bí mật, tự xóa sau 30 giây (như chép mật khẩu).
-    writeClipboard: (text) => clipboardGuard.copy(text),
-    // Cookie của dòng: như hộp Cookie của tài khoản, clipboard không tự xóa.
-    copyCookieText: (text) => clipboard.writeText(text),
-    readCookieFile: () => cookies.pickFile(),
-    saveCookieFile: (name, format, read) => cookies.saveFile(name, format, read),
-    language: () => uiLanguage,
-    newSessionId: () => randomUUID(),
-    changed: () => notifyDataChanged(),
+    language,
+    changed: notifyDataChanged,
   })
-  // Dùng chung cho giao diện (IPC) và AI (MCP).
-  const lifecycleController: LifecycleController = {
-    get: () => readLifecycleSettings((key) => settings.get(key)),
-    set: (value) => {
-      writeLifecycleSettings((key, v) => settings.set(key, v), value)
-      return readLifecycleSettings((key) => settings.get(key))
-    },
-    accountChanged: (account) => {
-      if (account.alwaysOn) tabs.ensureRunning(account.id)
-    },
-  }
-  const plainProxyService = createProxyService({
-    store: proxies,
-    manager,
-    dropFromBlanks: (ids) => {
-      const changed = blanks.dropProxies(ids)
-      if (changed.length > 0) tabs.refresh()
-      return changed
-    },
-    check: checkProxy,
-    failed: (id) => alerts?.monitor.failed(id),
-    readImportFile: () =>
-      files.readText({ name: 'Proxy (.txt)', extensions: ['txt', 'csv', 'list'] }, 1),
-    writeExportFile: async (text) => {
-      const stamp = new Date().toISOString().slice(0, 10)
-      const path = await files.saveText(
-        `tabby-proxy-${stamp}.txt`,
-        { name: 'Text', extensions: ['txt'] },
-        () => text,
-        { private: true },
-      )
-      return path !== null
-    },
-    verifyPin: (pin) => security.verifyPin(pin),
-    retryAfterMs: () => vault.retryAfterMs(),
-    publish: publishProxies,
+  const blankController = createBlankController({
+    repo,
+    tabs,
+    blanks,
+    browsers,
+    sessions,
+    proxies,
+    publishProxies,
   })
-  const proxyService = activityRecorder.proxies(plainProxyService)
-  // Lưu trang đang xem của trình duyệt bất kỳ thành tài khoản (docs/plans/luu-tai-khoan-moi-tab.md).
-  const saveAccount = new SaveAccount({
-    page: (browserId, pageId) => {
-      const tab = tabs.snapshot().tabs.find((t) => t.id === browserId)
-      const page = tab?.pages.find((p) => p.id === pageId)
-      if (!tab || !page) return null
-      const account = repo.getAccount(browserId)
-      const uid = browsers.uid(browserId)
-      if (uid === null) return null
-      return {
-        uid,
-        url: page.url,
-        save: tab.pageSaves[pageId] ?? { kind: 'none' },
-        browserTypeId: account?.typeId ?? null,
-        others: tab.pages.filter((p) => p.id !== pageId).map((p) => p.url),
-        proxyId: account ? account.proxyId : (tab.blank?.proxyId ?? null),
-      }
-    },
-    types: () => repo.listAccountTypes(),
-    accounts: (typeId) => repo.listAccounts(typeId),
-    isOpen: (accountId) => tabs.has(accountId),
-    detach: (accountId) => blanks.detach(accountId),
-    reload: (accountId) => tabs.reloadAll(accountId),
-    cookies: (uid) => cookieEditor.list(uid),
-    signIn: (browserId, pageId, homeUrl, cookies) =>
-      saveSignIn(homeUrl, cookies, Date.now(), () => {
-        const wc = tabs.pageWebContents(browserId, pageId)
-        return wc ? lookAtPage(wc) : Promise.resolve('unknown')
-      }),
-    cookiesSuffice,
-    createType: (input) => repo.createAccountType(input),
-    createAccount: (typeId, proxyId) => {
-      const account = repo.createAccount({ typeId })
-      // Tài khoản đi tiếp bằng đúng proxy đã dùng để đăng nhập.
-      if (proxyId !== null) {
-        repo.updateAccounts([account.id], { proxyId })
-        publishProxies()
-      }
-      return account.id
-    },
-    link: (browserId, pageId, typeId, accountId, once) =>
-      blanks.link(browserId, pageId, typeId, accountId, once),
-    mirror: mirrorCookies,
-    move: (browserId, pageId, accountId, url) =>
-      tabs.moveToAccount(browserId, pageId, accountId, url),
-  })
-  const blankController: BlankController = {
-    open: (typeId) => {
-      if (!repo.getAccountType(typeId)) throw new NotFoundError()
-      const { id } = blanks.create(typeId)
-      tabs.open(id)
-      return id
-    },
-    check: (browserId, pageId, target) => saveAccount.check(browserId, pageId, target),
-    save: async (browserId, pageId, target, answers) => {
-      const result = await saveAccount.save(browserId, pageId, target, answers)
-      tabs.refresh()
-      return result
-    },
-    setProxy: async (browserId, proxyId) => {
-      if (!blanks.get(browserId)) throw new NotFoundError()
-      if (proxyId !== null) proxies.get(proxyId)
-      if (!blanks.setProxy(browserId, proxyId)) return
-      tabs.refresh()
-      await manager.accountsChanged([browserId])
-    },
-  }
+  const updates = setupUpdates((state) => shell.send(IPC_EVENTS.updatesChanged, state))
   // Theo dõi tài khoản Muse (docs/plans/theo-doi-muse.md): đọc ở một cửa sổ không hiện.
   const muse = setupMuse({
     db,
@@ -1071,13 +289,13 @@ void app.whenReady().then(() => {
     // Tài khoản đang mở trong trình duyệt "Trống": phiên đăng nhập mới nhất nằm ở đó.
     browserOf: (accountId) => blanks.locate(accountId)?.browserId ?? accountId,
     uidOf: (browserId) => browsers.uidOf(browserId),
-    setupPartition,
+    setupPartition: (partition) => sessions.setup(partition),
     prepare: async (partition, wc) => {
-      await lastCopies.get(partition)
-      await manager.prepare(partition, wc)
+      await blankSetup.copied(partition)
+      await proxies.manager.prepare(partition, wc)
     },
     locked: () => !security.isUnlocked(),
-    publish: (usage) => appWindow.send(IPC_EVENTS.museChanged, usage),
+    publish: (usage) => shell.send(IPC_EVENTS.museChanged, usage),
   })
   const toasts = createToasts(() => quitting)
   const { background, notify: notifyTray } = setupTray({
@@ -1086,243 +304,126 @@ void app.whenReady().then(() => {
     settings,
     startup,
     toasts,
-    language: () => uiLanguage,
-    showWindow: appWindow.show,
+    language,
+    showWindow: shell.show,
     canLock: () => security.isUnlocked() && vault.usesPin(),
     lock: () => security.lock(),
     updates,
   })
   // Cảnh báo "Cần xử lý" (docs/plans/canh-bao.md): proxy lỗi, proxy hết hạn, tài khoản bị đăng xuất.
-  const alertCenter = setupAlerts({
+  const alerts = setupAlerts({
     db,
     repo,
     settings,
-    proxies,
+    proxies: proxies.store,
     blankUses: (proxyId) => blanks.usingProxy(proxyId).length,
     openBrowsers: () =>
       tabs
         .snapshot()
         .tabs.filter((t) => t.status !== 'unloaded')
         .map((t) => t.id),
-    proxyOf,
-    checkProxy,
+    proxyOf: (browserId) => proxies.of(browserId),
+    checkProxy: proxies.check,
     cookies: (uid, url) => session.fromPartition(partitionFor(uid)).cookies.get({ url }),
     locked: () => !security.isUnlocked(),
-    language: () => uiLanguage,
+    language,
     toasts,
-    onChanged: () => appWindow.send(IPC_EVENTS.alertsChanged),
-    onProxyChecked: () => publishProxies(),
+    onChanged: () => shell.send(IPC_EVENTS.alertsChanged),
+    onProxyChecked: publishProxies,
     onOpen: (alert) => {
-      appWindow.show()
-      appWindow.send(IPC_EVENTS.alertsOpen, alert)
+      shell.show()
+      shell.send(IPC_EVENTS.alertsOpen, alert)
     },
   })
-  alerts = alertCenter
-  const toolDeps: ToolDeps = {
-    activity: aiActivity,
+
+  // Hai cửa vào: AI (MCP) và giao diện (IPC).
+  const mcp = setupMcp({
+    win,
+    db,
+    settings,
+    vault,
     repo,
     tabs,
-    readText: async (accountId) => {
-      // World riêng: script của trang không chặn hay sửa được kết quả.
-      const r: unknown = await tabs
-        .webContentsOf(accountId)
-        .executeJavaScriptInIsolatedWorld(1001, [
-          {
-            code: '({ url: location.href, title: document.title, text: document.body ? document.body.innerText : "" })',
-          },
-        ])
-      const o = (r ?? {}) as Record<string, unknown>
-      const str = (v: unknown): string => (typeof v === 'string' ? v : '')
-      return { url: str(o.url), title: str(o.title), text: str(o.text) }
-    },
-    screenshot: async (accountId, size) => {
-      // Tab ẩn: chụp mà vẫn giữ trang ở trạng thái ẩn (trang không thấy visibilitychange).
-      // Giới hạn thời gian để một trang treo không giữ lệnh MCP mãi.
-      let img = await tabs.capture(accountId, (wc, hidden) =>
-        withTimeout(
-          wc.capturePage(undefined, hidden ? { stayHidden: true, stayAwake: true } : undefined),
-          SCREENSHOT_TIMEOUT_MS,
-          'could not capture the tab in time',
-        ),
-      )
-      if (img.isEmpty()) throw new Error('could not capture the tab')
-      const maxWidth = size === 'full' ? 1280 : 800
-      if (img.getSize().width > maxWidth) img = img.resize({ width: maxWidth })
-      return img.toJPEG(size === 'full' ? 80 : 60).toString('base64')
-    },
-    metrics: () => recorder.latest(),
-    approve: (message) => approvals.request(message),
-    isLocked: () => !security.isUnlocked(),
-    page: new PageControl({
-      target: (accountId) => tabs.webContentsOf(accountId),
-      uploadRoot: () => {
-        mkdirSync(downloadsDir, { recursive: true })
-        return downloadsDir
-      },
-      fs: { realpath, stat },
-    }),
-    downloads: () => downloads.list(),
-    history: {
-      list: (query) => activityLog.list(query),
-      asAi: (fn) => activityRecorder.runAs('ai', fn),
-    },
-    alerts: () => alertCenter.center.page().items,
-    manage: {
-      updateAccounts: (ids, patch) => {
-        const changed = repo.updateAccounts(ids, patch)
-        for (const account of changed) lifecycleController.accountChanged(account)
-        if (patch.proxyId !== undefined)
-          void proxyService.accountsChanged(changed.map((account) => account.id))
-        return changed
-      },
-      refreshTypeIcon: (typeId) => typeIcons?.refresh(typeId),
-      setSecrets: (accountId, patch) => {
-        security.setSecrets(accountId, patch)
-        activityRecorder.secretsChanged(accountId, patch)
-      },
-      importCookies: async (browserId, records) => {
-        const result = await cookieEditor.importRecords(browsers.uidOf(browserId), records)
-        activityRecorder.cookiesChanged(browserId, 'create', result.imported)
-        return result
-      },
-      clearCookies: async (browserId) => {
-        const uid = browsers.uidOf(browserId)
-        const count = await cookieEditor.remove(uid, await cookieEditor.list(uid))
-        // Không để lại bản hoàn tác: người dùng không thấy lần xóa này ở hộp Cookie.
-        cookieEditor.forgetRemoved()
-        activityRecorder.cookiesChanged(browserId, 'delete', count)
-        return count
-      },
-      openBlank: (typeId) => blankController.open(typeId),
-      openNewTab: (beside) => tabs.openNewTab(beside),
-      renameBrowser: (browserId, name) => tabs.renameBrowser(browserId, name),
-      checkSave: (browserId, pageId, target) => blankController.check(browserId, pageId, target),
-      savePage: (browserId, pageId, target, answers) =>
-        blankController.save(browserId, pageId, target, answers),
-      setBlankProxy: (browserId, proxyId) => blankController.setProxy(browserId, proxyId),
-      proxies: proxyService,
-      muse: muse.watcher,
-      clearSiteData: (uids) => partitionCleaner.clear(uids),
-      downloads,
-      tabSettings: lifecycleController,
-      theme,
-      app: () => ({ version: app.getVersion(), update: updates.state() }),
-      background,
-    },
+    browsers,
+    editor: sessions.editor,
+    recorder,
+    activityLog,
+    activity: ai.activity,
+    security,
+    blanks: blankController,
+    proxies: proxyService,
+    lifecycle: lifecycleSetup.controller,
+    metrics: () => lifecycleSetup.recorder.latest(),
+    alerts: () => alerts.center.page().items,
+    downloads,
+    downloadsDir,
+    refreshTypeIcon: (typeId) => typeIcons.refresh(typeId),
+    muse: muse.watcher,
+    theme,
+    background,
+    clearSiteData: (uids) => partitionCleaner.clear(uids),
+    updateState: () => updates.state(),
+    onDataChanged: notifyDataChanged,
+  })
+  // Nhật ký chỉ giữ 90 ngày: dọn lúc mở app và mỗi ngày.
+  const pruneLogs = (): void => {
+    try {
+      mcp.audit.prune()
+      activityLog.prune()
+    } catch (err) {
+      console.error('[mcp] audit prune failed', err)
+    }
   }
+  pruneLogs()
+  setInterval(pruneLogs, AUDIT_PRUNE_INTERVAL_MS).unref()
   registerIpc(ipcMain, {
     repo,
     isTrustedUrl: isAppPage,
     tabs,
-    metrics,
-    mcp: mcpSettings,
-    updates: {
-      state: () => updates.state(),
-      download: () => updates.download(),
-      install: () => updates.install(),
-      whatsNew: () => whatsNew.pending(),
-      dismissWhatsNew: () => whatsNew.dismiss(),
-      check: async () => {
-        await updates.check()
-        return updates.state()
-      },
-      version: () => app.getVersion(),
+    metrics: lifecycleSetup.metrics,
+    mcp: mcp.settings,
+    updates: createUpdatesController({
+      updates,
+      settings,
+      freshInstall,
       setLanguage: (lang) => {
         uiLanguage = lang
         // Tài khoản cũ còn trống tên gợi nhớ: điền một lần, bằng ngôn ngữ của app.
         if (repo.fillNicknames() > 0) notifyDataChanged()
       },
-    },
+    }),
     security,
     partitions: partitionCleaner,
-    lifecycle: lifecycleController,
+    lifecycle: lifecycleSetup.controller,
     downloads,
-    typeIcons: {
-      pickFile: () => (typeIcons ? typeIcons.pickFile() : Promise.resolve(null)),
-      refresh: (typeId) => typeIcons?.refresh(typeId),
-    },
-    columns: {
-      get: () => readAccountColumns((key) => settings.get(key)),
-      set: (keys) => writeAccountColumns((key, v) => settings.set(key, v), keys),
-    },
-    cookies: activityRecorder.cookies(cookies),
-    address: {
-      suggest: async (accountId, text) => {
-        const ses = session.fromPartition(partitionFor(browsers.uidOf(accountId)))
-        const search = await fetchSearchSuggestions((url, init) => ses.fetch(url, init), text)
-        return { history: accountId < 0 ? [] : pageHistory.suggest(accountId, text), search }
-      },
-      clipboardText: async () => (await clipboard.readText()).slice(0, 2048),
-    },
+    typeIcons,
+    columns,
+    cookies: recorder.cookies(cookies),
+    address: createAddressController(browsers, pageHistory),
     proxies: proxyService,
-    accountImport: accountImporter,
-    accountExport: createAccountExporter({
-      listTypes: () => repo.listAccountTypes(),
-      listAccounts: () => repo.listAccounts(),
-      readPassword: (accountId) => accountSecrets.reveal(accountId, 'password'),
-      readCookies: async (uid) => session.fromPartition(partitionFor(uid)).cookies.get({}),
-      verifyPin: (pin) => security.verifyPin(pin),
-      retryAfterMs: () => vault.retryAfterMs(),
-      writeExportFile: async (text) => {
-        const stamp = new Date().toISOString().slice(0, 10)
-        const name =
-          uiLanguage === 'vi' ? `tabby-tai-khoan-${stamp}.csv` : `tabby-accounts-${stamp}.csv`
-        // Có mật khẩu chữ thường: chỉ người dùng hiện tại đọc được (như file proxy).
-        const path = await files.saveText(name, { name: 'CSV', extensions: ['csv'] }, () => text, {
-          private: true,
-        })
-        return path !== null
-      },
-      language: () => uiLanguage,
-    }),
+    accountImport: accountFiles.importer,
+    accountExport: accountFiles.exporter,
     blanks: blankController,
-    ai: {
-      state: () => aiSnapshot,
-      stop: (ids) => aiActivity.stop(ids),
-      resume: (ids) => aiActivity.resume(ids),
-      goTo: (id) => appWindow.send(IPC_EVENTS.aiGoTo, id),
-      setSize: (part, size) => aiOverlay.setSize(part, size),
-      movePanel: (dx, dy) => aiOverlay.movePanel(dx, dy),
-      raisePanel: (raised) => aiOverlay.update({ raised }),
-    },
+    ai: ai.controller,
     muse: muse.watcher,
     theme,
-    pageKeys: {
-      find: (browserId, text, forward) =>
-        pageFinder.find(tabs.webContentsOf(browserId), text, forward),
-      stopFind: () => pageFinder.stop(),
-      focusPage: () => pageFocus.focusPage(),
-      focusAddress: (browserId) => {
-        const wc = tabs.webContentsOf(browserId)
-        // Electron đưa con trỏ vào trang khi bắt đầu tải (thêm lần nữa khi mất mạng, trang báo lỗi hiện lên):
-        // lấy lại cho tới khi trang hiện, chữ đang gõ không rơi vào trang.
-        // Chờ một nhịp: đang chuyển con trỏ thì focus() bị bỏ qua.
-        const keep = (): void => {
-          setImmediate(() => {
-            if (!win.isDestroyed()) win.webContents.focus()
-          })
-        }
-        wc.on('focus', keep)
-        wc.once('did-navigate', () => wc.removeListener('focus', keep))
-        win.webContents.focus()
-      },
-    },
+    pageKeys: shell.pageKeys,
     activity: {
       list: (query) => activityLog.list(query),
       markSeen: () => {
         activityLog.markSeen()
-        alertCenter.store.markSeen()
+        alerts.store.markSeen()
       },
       setRead: (ids, read) => activityLog.setRead(ids, read),
       remove: (id) => activityLog.remove(id),
-      asUser: (fn) => activityRecorder.runAs('user', fn),
-      secretsChanged: (accountId, patch) => activityRecorder.secretsChanged(accountId, patch),
+      asUser: (fn) => recorder.runAs('user', fn),
+      secretsChanged: (accountId, patch) => recorder.secretsChanged(accountId, patch),
     },
-    alerts: alertCenter.controller,
+    alerts: alerts.controller,
     background,
   })
   // Server MCP chỉ chạy sau khi mở khóa (token lưu mã hóa).
-  mcp.init()
+  mcp.controller.init()
   // Không dùng mã PIN: mở kho bằng Windows ngay (cài mới thì tạo kho không PIN).
   void security
     .boot()
@@ -1330,13 +431,13 @@ void app.whenReady().then(() => {
       if (!startedByWindows) return
       if (state === 'locked') notifyTray('pin')
       // Chưa đặt PIN, hoặc Windows không mở được kho: cần người dùng, không nằm im ở khay được.
-      else if (state !== 'unlocked') appWindow.show()
+      else if (state !== 'unlocked') shell.show()
     })
     .catch((error: unknown) => console.error('[security] boot failed', error))
-  win.webContents.once('did-finish-load', () => recorder.start())
+  win.webContents.once('did-finish-load', () => lifecycleSetup.recorder.start())
   lifecycle.start()
   muse.start(env.number('TABBY_E2E_MUSE_TICK_MS'))
-  alertCenter.start(env.number('TABBY_E2E_ALERT_TICK_MS'))
+  alerts.start(env.number('TABBY_E2E_ALERT_TICK_MS'))
 
   // Đóng tab khi cửa sổ còn sống (sau 'closed' thì contentView đã bị hủy).
   win.on('close', (event) => {
@@ -1346,53 +447,24 @@ void app.whenReady().then(() => {
       win.hide()
       return
     }
-    recorder.stop()
+    lifecycleSetup.recorder.stop()
     lifecycle.stop()
     muse.stop()
-    alertCenter.stop()
+    alerts.stop()
     muse.closePages()
     startup.flush()
     quitting = true
     tabs.closeAll()
-    cookieFlusher.stop()
+    sessions.stop()
   })
   app.on('will-quit', () => {
     security.stop()
     void clipboardGuard.clearNow().catch(() => undefined)
-    void mcp.shutdown()
+    void mcp.controller.shutdown()
     db.close()
   })
 })
 
-/**
- * Xóa thư mục dữ liệu trang của tài khoản đã xóa vĩnh viễn mà lần trước chưa xóa được
- * (Windows giữ file khi session còn mở). Chạy trước khi mở bất kỳ tab nào.
- * Không có tài khoản nào thì bỏ qua, để không xóa nhầm khi file dữ liệu bị mất hay hỏng.
- */
-function sweepOrphanPartitions(accountUids: string[], blankUids: string[]): void {
-  if (accountUids.length === 0) return
-  const knownUids = [...accountUids, ...blankUids]
-  const dir = join(app.getPath('userData'), 'Partitions')
-  if (!existsSync(dir)) return
-  try {
-    for (const name of orphanPartitionDirs(readdirSync(dir), knownUids)) {
-      void rm(join(dir, name), { recursive: true, force: true }).catch((err: unknown) => {
-        console.error('[partitions] sweep failed', err)
-      })
-    }
-  } catch (err) {
-    console.error('[partitions] sweep failed', err)
-  }
-}
-
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
-
-/** Ảnh thu nhỏ 1/4, JPEG chất lượng 60, dạng data URL (đủ cho nền mờ, nhẹ bộ nhớ). Ảnh rỗng → null. */
-function smallJpeg(image: NativeImage): string | null {
-  if (image.isEmpty()) return null
-  const { width } = image.getSize()
-  const small = image.resize({ width: Math.max(1, Math.round(width / 4)), quality: 'good' })
-  return `data:image/jpeg;base64,${small.toJPEG(60).toString('base64')}`
-}

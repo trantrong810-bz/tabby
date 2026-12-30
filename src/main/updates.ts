@@ -1,5 +1,5 @@
 // Cập nhật app (electron-updater) và màn "Có gì mới". Logic ở đây không phụ thuộc Electron để test được;
-// index.ts nối với autoUpdater thật. Quy ước phát hành: docs/conventions/release-conventions.md
+// updates-setup.ts nối với autoUpdater thật. Quy ước phát hành: docs/conventions/release-conventions.md
 import { join } from 'node:path'
 import { collectNotes, shouldShowWhatsNew, updateNotes } from '../shared/release-notes'
 import type { UpdateState, WhatsNew } from '../shared/types'
