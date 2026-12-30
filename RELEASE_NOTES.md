@@ -1,5 +1,9 @@
 # Ghi chú phát hành
 
+## 0.75.18 — 2026-12-30
+
+- Cải thiện bên trong app, không có thay đổi bạn nhìn thấy.
+
 ## 0.75.17 — 2026-12-30
 
 - Sửa lỗi lưu tài khoản xong, đôi khi gõ phím không vào trang web mà phải bấm lại vào trang

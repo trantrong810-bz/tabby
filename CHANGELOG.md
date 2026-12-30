@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.75.18 — 2026-12-30
+
+Release: urgent
+
+### Developer
+
+- Record the Windows test run of 0.75.17 and publish the refactor on its own, before 0.76.0
+
 ## 0.75.17 — 2026-12-30
 
 ### Developer
