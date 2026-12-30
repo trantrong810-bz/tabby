@@ -36,7 +36,8 @@
 - Thử toàn màn hình dưới Xvfb cần trình quản lý cửa sổ (`apt-get install openbox`, chạy nó trước app), và chụp cả màn hình bằng `import -window root`.
 - E2E trên Linux cần `TABBY_E2E_PLAIN_OS_KEY=1` và `--password-store=basic`; e2e về PIN dùng `TABBY_E2E_FORCE_PIN=1`.
 - Thử phím tắt bằng phím thật: `xdotool` + `openbox` dưới Xvfb (mẫu `scripts/e2e/phim-tat-chrome.mjs`). Phím do Playwright gửi không đi qua menu của Electron, nên không thấy lỗi như Ctrl+W tắt cả app (2026-12-25).
-- Electron đưa con trỏ vào trang mỗi khi app gọi `loadURL`; muốn giữ con trỏ ở khung app thì phải lấy lại sau sự kiện `focus`, chờ một nhịp (2026-12-25).
+- Electron đưa con trỏ vào trang mỗi khi app gọi `loadURL`; muốn giữ con trỏ ở khung app thì phải lấy lại sau sự kiện `focus`, chờ một nhịp (2026-12-25). Trang ở nền thì `src/main/page-focus.ts` tự trả con trỏ (2026-12-30). Trang bị ẩn mất con trỏ: chỉ đưa con trỏ vào trang khi trang đã hiện (`usePageFocus`).
+- Mở lại app thì các trình duyệt cũ tải ở nền, cách nhau 1,5 giây: kịch bản e2e đếm số lần tải phải chờ không còn tab `unloaded` (2026-12-30).
 - `scripts/e2e/ui-audit-full.mjs` đi qua mọi màn ở 1280 và 900, có `LANG_UI=en`; chạy cả trên bản cũ để có ảnh trước. Kịch bản xanh chưa đủ: thử thêm trạng thái khó (nhiều tài khoản, thùng rác, tải về, cookie thật, màn khóa, dán proxy).
 - Thử theo tên miền thật khi cloud không vào được trang: `scripts/e2e/fake-sites.mjs` dựng máy chủ HTTPS và trỏ mọi tên miền về đó (2026-12-29). Không tự chạy song song hai e2e có MCP: chúng dùng chung cổng; `npm run e2e` thì được, vì mỗi kịch bản có mạng riêng.
 - `npm run build && npm run e2e` chạy bộ e2e của CI trong khoảng 2 phút (2026-12-30). Thêm kịch bản mới thì thêm tên vào `SUITE` ở `scripts/e2e/run.mjs`, sau khi chạy ít nhất 5 lần đều xanh; đổi giao diện mà kịch bản đỏ thì sửa kịch bản trong cùng PR.

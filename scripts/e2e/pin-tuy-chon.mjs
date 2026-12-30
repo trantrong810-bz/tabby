@@ -163,8 +163,8 @@ await openSecurity(page)
 await shot(page, '04-khong-dung-pin-vi-900')
 await page.getByRole('button', { name: 'Bật mã PIN' }).click()
 await shot(page, '05-bat-pin-buoc-1-vi-900')
-// Đóng bằng nút X: Esc ở hộp PIN hiện đóng luôn cả Cài đặt (lỗi app, đã báo).
-await pinDialog(page, 'Bật mã PIN').getByRole('button', { name: 'Đóng', exact: true }).click()
+// Esc ở hộp PIN chỉ đóng hộp đó, Cài đặt còn mở (`closeSettings` bấm nút X của Cài đặt).
+await page.keyboard.press('Escape')
 await pinDialog(page, 'Bật mã PIN').waitFor({ state: 'detached' })
 await closeSettings(page)
 await page.getByRole('button', { name: 'Cài đặt' }).click()

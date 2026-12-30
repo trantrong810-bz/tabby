@@ -92,6 +92,10 @@ const press = (name) =>
   page.locator('dialog[open] .dialog-footer').getByRole('button', { name }).click()
 const picker = () => page.locator('.toolbar .picker-id').first().innerText()
 
+const focusedPages = () =>
+  app.evaluate(({ webContents }) =>
+    webContents.getAllWebContents().flatMap((wc) => (wc.isFocused() ? [wc.getURL()] : [])),
+  )
 /** Mọi trang của mọi trình duyệt, trừ trang đang lưu. */
 const others = async (pageId) =>
   (await call('listTabs')).tabs
@@ -121,9 +125,7 @@ const saving = async (name, act, { moved, homeReset, reloads = [] } = {}) => {
     now.url === was.url && now.title === was.title,
     JSON.stringify([was, now]),
   )
-  const focused = await app.evaluate(({ webContents }) =>
-    webContents.getAllWebContents().flatMap((wc) => (wc.isFocused() ? [wc.getURL()] : [])),
-  )
+  const focused = await focusedPages()
   check(`${name}: A, the page has the focus`, same(focused, [was.url]), String(focused))
   const kept = (await others(now.page)).filter((p) => !homeReset || p[1] !== was.page)
   check(`${name}: B, no other tab changed`, same(kept, rest), JSON.stringify([rest, kept]))
@@ -342,7 +344,19 @@ await page.waitForTimeout(1500)
 await app.close()
 await start()
 await until(async () => (await active()).browser === chi.id)
+await call('focusPage')
 await settled(chi.id)
+// App mở lại các trình duyệt cũ ở nền, cách nhau 1,5 giây: chờ xong để không tính nhầm là do lần lưu sau.
+await until(async () =>
+  (await call('listTabs')).tabs.every(
+    (t) => t.id < 0 || (t.status !== 'unloaded' && t.pages.every((p) => !p.loading)),
+  ),
+)
+check(
+  'startup: pages opened in the background leave the cursor in the page',
+  same(await focusedPages(), [`${FB}me?u=dao`]),
+  String(await focusedPages()),
+)
 check(
   '29: another person still brings the Save button',
   await until(async () => (await saveButton().count()) === 1),

@@ -11,7 +11,6 @@ import { NotificationsScreen } from './components/NotificationsScreen'
 import type {
   Account,
   AccountType,
-  FindResult,
   PageState,
   TabState,
   TabStatus,
@@ -58,6 +57,8 @@ import { VaultErrorScreen } from './components/VaultErrorScreen'
 import { openBrowsers, type OpenBrowser } from './browser-list'
 import { useVault } from './hooks/useVault'
 import { useAccountData } from './hooks/useAccountData'
+import { useFindResult } from './hooks/useFindResult'
+import { usePageFocus } from './hooks/usePageFocus'
 import { useProxies } from './hooks/useProxies'
 import { useMetrics } from './hooks/useMetrics'
 import { useAiActivity } from './hooks/useAiActivity'
@@ -283,7 +284,6 @@ function UnlockedApp({
   const [addressPopup, setAddressPopup] = useState(false)
   /** Thanh tìm đang mở cho trang nào; `n` tăng mỗi lần bấm Ctrl+F. */
   const [find, setFind] = useState<{ browserId: number; pageId: number; n: number } | null>(null)
-  const [findResult, setFindResult] = useState<FindResult | null>(null)
   const [credentialPopup, setCredentialPopup] = useState(false)
   const [pickerPopup, setPickerPopup] = useState(false)
   const [proxyPopup, setProxyPopup] = useState(false)
@@ -594,6 +594,7 @@ function UnlockedApp({
     savePopup ||
     cookieOpen
   const pageHidden = dialogOpen || addressPopup
+  const focusPage = usePageFocus(pageHidden)
 
   // Phím tắt như Chrome (docs/plans/phim-tat-chrome.md): chỉ khi đang ở vùng trang web, không có hộp nào mở.
   const shownTab = accountsScreen || proxyScreen || notificationsScreen ? null : activeTab
@@ -603,7 +604,6 @@ function UnlockedApp({
   // Sang trang khác thì đóng thanh tìm, như Chrome (mỗi tab một thanh).
   if (find && (find.browserId !== shownTab?.id || find.pageId !== shownTab.activePageId))
     setFind(null)
-  const findOpen = find !== null
   useEffect(
     () =>
       window.api.onShortcut((name) => {
@@ -629,11 +629,7 @@ function UnlockedApp({
       }),
     [shortcutId, shortcutPage],
   )
-  useEffect(() => window.api.onFindResult(setFindResult), [])
-  useEffect(() => {
-    if (!findOpen) return
-    return () => void window.api.stopFind(false).catch(() => undefined)
-  }, [findOpen])
+  const findResult = useFindResult(find !== null)
 
   return (
     <TypesContext.Provider value={types}>
@@ -897,7 +893,10 @@ function UnlockedApp({
                       tab={activeTab}
                       types={types}
                       accounts={accounts}
-                      onSaved={() => void reload()}
+                      onSaved={() => {
+                        focusPage()
+                        void reload()
+                      }}
                       onPopupChange={setSavePopup}
                     />
                   )}

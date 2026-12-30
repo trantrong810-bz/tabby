@@ -110,6 +110,7 @@ export const API_CALLS = {
   stopFind: IPC.findStop,
   zoomTab: IPC.tabsZoom,
   setTabArea: IPC.tabsSetArea,
+  focusPage: IPC.tabsFocusPage,
   getAiActivity: IPC.aiState,
   stopAi: IPC.aiStop,
   resumeAi: IPC.aiResume,

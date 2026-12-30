@@ -159,6 +159,7 @@ export const IPC = {
   findStop: 'find:stop',
   tabsZoom: 'tabs:zoom',
   tabsSetArea: 'tabs:setArea',
+  tabsFocusPage: 'tabs:focusPage',
   tabsOpenTest: 'tabs:openTest',
   metricsLatest: 'metrics:latest',
   accountTypesSetMcp: 'accountTypes:setMcp',
@@ -563,10 +564,7 @@ export interface TabsApi {
     target: SaveTarget,
     answers: SaveAnswers,
   ) => Promise<SaveResult>
-  /**
-   * Chọn proxy cho cả trình duyệt "Trống" (mọi tab tải lại); null = không dùng. Trình duyệt có tài khoản
-   * thì dùng `updateAccounts([id], { proxyId })`.
-   */
+  /** Proxy của cả trình duyệt "Trống", mọi tab tải lại; null = không dùng (tài khoản: `updateAccounts`). */
   setBlankProxy: (browserId: number, proxyId: number | null) => Promise<void>
   closeTab: (accountId: number) => Promise<void>
   activateTab: (accountId: number) => Promise<void>
@@ -598,6 +596,8 @@ export interface TabsApi {
   zoomTab: (accountId: number, action: 'in' | 'out' | 'reset') => Promise<void>
   /** Vùng đặt trang web; null = ẩn trang (ví dụ khi đang mở hộp thoại). */
   setTabArea: (rect: Rect | null) => Promise<void>
+  /** Đưa con trỏ về trang đang xem; gọi khi trang đã hiện lại (trang đang ẩn không giữ được con trỏ). */
+  focusPage: () => Promise<void>
   /** Trả hàm hủy đăng ký. */
   onTabsChanged: (listener: (snapshot: TabsSnapshot) => void) => () => void
   /** AI đang dùng tab nào (src/main/mcp/activity.ts). */

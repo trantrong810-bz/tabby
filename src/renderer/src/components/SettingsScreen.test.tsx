@@ -5,12 +5,13 @@ import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '../i18n'
 import { createMockApi } from '../test-api'
+import { Dialog } from './Dialog'
 import { SettingsScreen, type SettingsSection } from './SettingsScreen'
 import { TabSettings } from './TabSettings'
 
 const SLEEP_LABEL = 'Tab ngủ sau (phút không dùng)'
 
-function Harness({ onClose }: { onClose: () => void }) {
+function Harness({ onClose, inner }: { onClose: () => void; inner?: () => void }) {
   const [section, setSection] = useState<SettingsSection>('tabs')
   return (
     <SettingsScreen
@@ -18,7 +19,15 @@ function Harness({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       onSection={setSection}
       tabs={<TabSettings totalSystemKB={null} />}
-      security={<p>mục bảo mật</p>}
+      security={
+        inner ? (
+          <Dialog title="Bật mã PIN" onClose={inner}>
+            <input />
+          </Dialog>
+        ) : (
+          <p>mục bảo mật</p>
+        )
+      }
       mcp={<p>mục mcp</p>}
       metrics={<p>mục đo ram</p>}
       updates={<p>mục cập nhật</p>}
@@ -78,5 +87,21 @@ describe('Cài đặt: sửa là lưu luôn', () => {
     expect(onClose).not.toHaveBeenCalled()
     fireEvent(dialog, new Event('cancel', { cancelable: true }))
     expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('Esc ở hộp thoại nằm trong Cài đặt chỉ đóng hộp đó', async () => {
+    const i18n = await initI18n()
+    const onClose = vi.fn()
+    const inner = vi.fn()
+    render(
+      <I18nextProvider i18n={i18n}>
+        <Harness onClose={onClose} inner={inner} />
+      </I18nextProvider>,
+    )
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Bảo mật' }))
+    const dialog = screen.getByRole('dialog', { name: 'Bật mã PIN' })
+    fireEvent(dialog, new Event('cancel', { cancelable: true }))
+    expect(inner).toHaveBeenCalledOnce()
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

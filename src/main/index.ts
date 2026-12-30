@@ -83,6 +83,7 @@ import { DownloadManager } from './downloads'
 import { PageControl, withTimeout } from './page-control'
 import { readLifecycleSettings, TabLifecycle, writeLifecycleSettings } from './lifecycle'
 import { isAddressBarShortcut, isPaletteShortcut, pageShortcut } from './shortcuts'
+import { PageFocus } from './page-focus'
 import { PageFinder } from './page-find'
 import { ZoomStore, zoomShortcut } from './zoom'
 import { guardGoogleSignIn, type SignInTarget } from './google-signin'
@@ -406,6 +407,12 @@ void app.whenReady().then(() => {
     windowFocused: () => !win.isDestroyed() && win.isFocused(),
   })
   win.on('focus', () => lockOverlay.windowFocused())
+  const pageFocus = new PageFocus({
+    ui: win.webContents,
+    viewed: () => tabs.activeWebContents(),
+    active: () => !win.isDestroyed() && win.isFocused() && !lockOverlay.shown,
+    later: setImmediate,
+  })
   // Dấu hiệu AI (docs/plans/dau-hieu-ai.md): viền là các View màu, dòng báo và bảng nổi là hai trang giao
   // diện nhỏ nền trong suốt. Nằm trên trang web, dưới lớp khóa; chỉ tạo khi AI dùng tab lần đầu.
   const aiViews = new Map<AiLayerName, View>()
@@ -649,6 +656,7 @@ void app.whenReady().then(() => {
         })
       }
       guard(view.webContents)
+      pageFocus.watch(view.webContents)
       view.webContents.on('did-create-window', (child) => {
         guard(child.webContents)
         child.webContents.on('did-create-window', (grandchild) => guard(grandchild.webContents))
@@ -1162,23 +1170,7 @@ void app.whenReady().then(() => {
     accounts: (typeId) => repo.listAccounts(typeId),
     isOpen: (accountId) => tabs.has(accountId),
     detach: (accountId) => blanks.detach(accountId),
-    reload: (accountId) => {
-      tabs.reloadAll(accountId)
-      // Trang tải lại ở nền giành con trỏ bàn phím: trả về trang đang xem.
-      const pages = tabs.snapshot().tabs.find((t) => t.id === accountId)?.pages ?? []
-      for (const { id } of pages) {
-        const wc = tabs.pageWebContents(accountId, id)
-        if (!wc) continue
-        const giveBack = (): void => {
-          setImmediate(() => {
-            const viewed = tabs.activeBrowserId
-            if (viewed !== null && viewed !== accountId) tabs.webContentsOf(viewed).focus()
-          })
-        }
-        wc.on('focus', giveBack)
-        wc.once('did-navigate', () => wc.removeListener('focus', giveBack))
-      }
-    },
+    reload: (accountId) => tabs.reloadAll(accountId),
     cookies: (uid) => cookieEditor.list(uid),
     signIn: (browserId, pageId, homeUrl, cookies) =>
       saveSignIn(homeUrl, cookies, Date.now(), () => {
