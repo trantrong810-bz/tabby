@@ -10,6 +10,7 @@ export default defineConfig({
           include: [
             'src/main/**/*.test.ts',
             'src/shared/**/*.test.ts',
+            'src/preload/**/*.test.ts',
             'scripts/**/*.test.mjs',
             'scripts/**/*.test.ts',
           ],
