@@ -1,0 +1,521 @@
+/* ===== Tiện ích Tải video ===== */
+/* Hai cột, mỗi cột cuộn riêng (chủ dự án chọn 2B, 2027-01-02). */
+.video-utility {
+  container: video / inline-size;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.video-new {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  --pad: var(--space-4);
+  width: 336px;
+  padding: var(--pad);
+  overflow-y: auto;
+  border-right: var(--border-width) solid var(--color-border-subtle);
+}
+
+.video-new > * {
+  flex: none;
+}
+
+.video-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.video-list > .empty-state {
+  margin: auto;
+}
+
+.video-list > .notice {
+  flex: none;
+  margin: var(--space-3) var(--space-3) 0;
+}
+
+.video-link {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.video-link .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.video-looking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.video-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.video-thumb {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 63px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-pressed);
+  color: var(--color-text-muted);
+}
+
+.video-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-thumb-sm {
+  width: 50px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+}
+
+.video-thumb-xs {
+  width: 48px;
+  height: 27px;
+  border-radius: var(--radius-sm);
+}
+
+.video-thumb:is(.video-thumb-sm, .video-thumb-xs) svg {
+  width: 14px;
+  height: 14px;
+}
+
+.video-length {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 0 5px;
+  border-radius: var(--radius-sm);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  font-size: var(--font-size-xs);
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.video-about {
+  min-width: 0;
+}
+
+.video-about p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.video-title {
+  display: -webkit-box;
+  margin: 0 0 var(--space-1);
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.video-playlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.video-playlist > legend {
+  float: left;
+  padding: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.video-playlist > .field-hint {
+  margin: 0;
+}
+
+.video-playlist-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+
+.video-playlist-count {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.video-playlist-list {
+  max-height: max(180px, 42vh - 64px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+.video-playlist-list > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 42px;
+}
+
+.video-playlist-list > li + li {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.video-playlist-list label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 42px;
+  padding: 0 var(--space-2);
+  cursor: pointer;
+}
+
+.video-playlist-list label:hover {
+  background: var(--color-surface-hover);
+}
+
+.video-playlist-list input {
+  flex: none;
+  margin: 0;
+}
+
+.video-playlist-number {
+  flex: none;
+  min-width: 16px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.video-playlist-title {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.video-playlist-length {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.video-playlist-empty {
+  margin: var(--space-3) 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.video-selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.video-option {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.choices {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.choice {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 46px;
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.choice-line {
+  flex: none;
+  height: var(--control-height-md);
+  padding: 0 var(--space-4);
+}
+
+.choice small {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice:hover:not(:disabled, [aria-checked='true']) {
+  background: var(--color-surface-hover);
+}
+
+.choice[aria-checked='true'] {
+  border-color: var(--color-accent-fill);
+  background: var(--color-selected);
+  box-shadow: inset 0 0 0 1px var(--color-accent-fill);
+}
+
+.choice[aria-checked='true'] small {
+  color: var(--color-text);
+}
+
+.choice:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.choice:disabled {
+  border-style: dashed;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.video-checks {
+  display: flex;
+  gap: var(--space-5);
+}
+
+/* Ghim ở đáy cột: playlist dài vẫn thấy nút tải. */
+.video-start {
+  position: sticky;
+  bottom: calc(var(--pad) * -1);
+  z-index: 1;
+  margin: 0 calc(var(--pad) * -1) calc(var(--pad) * -1);
+  padding: var(--space-3) var(--pad);
+  background: var(--color-surface);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.video-start p {
+  margin: 0;
+  text-align: center;
+}
+
+.video-start p:not(.field-error) {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* ----- Cookie và trang hỗ trợ ----- */
+.video-link-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.video-cookie {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.video-cookie .field-error {
+  margin: 0;
+}
+
+.video-cookie-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--control-height-md);
+}
+
+.video-cookie-actions {
+  white-space: nowrap;
+}
+
+.video-cookie-note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.video-new > .notice {
+  margin: 0;
+}
+
+/* Nhãn của ô chọn nguồn chỉ cần cho trình đọc màn hình: hai ô đã tự nói rõ. */
+.video-cookie-source .video-option {
+  display: flex;
+}
+
+.video-cookie-source .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dialog-body > .notice {
+  margin: 0;
+}
+
+/* Cao cố định: gõ tìm không làm hộp co giãn. */
+.dialog:has(.video-sites) {
+  width: min(620px, 92vw);
+  height: min(680px, 90vh);
+}
+
+.video-sites-search {
+  position: sticky;
+  top: -3px;
+  z-index: 1;
+  margin: -3px 0 0;
+  padding: 3px 0 var(--space-2);
+  background: var(--color-surface);
+}
+
+.video-sites h3 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.video-sites ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Đúng hai dòng, sáu trang mỗi dòng (chủ dự án, 2027-01-02). */
+.video-sites .video-sites-popular {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-2);
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+.video-sites-popular li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.video-sites-popular span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-sites-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 34px;
+}
+
+.video-site-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.video-site-broken {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.site-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 22%;
+}
+
+.site-icon-image {
+  background-repeat: no-repeat;
+}
+
+.site-icon .type-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.video-sites-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-5) 0;
+  color: var(--color-text-muted);
+}
+
+.video-sites-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+@container video (max-width: 760px) {
+  .video-new {
+    --pad: var(--space-3);
+    width: 272px;
+  }
+
+  .video-selects {
+    grid-template-columns: 1fr;
+  }
+}

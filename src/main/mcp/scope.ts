@@ -27,7 +27,7 @@ import type {
   VideoJob,
   VideoRequest,
   VideoSite,
-  VideoState,
+  VideoKitState,
 } from '../../shared/videos'
 import { validateSecretsPatch } from '../../shared/validation'
 import { usernameHider } from '../hide-usernames'
@@ -143,11 +143,13 @@ export interface ToolDeps {
   }
   /** Cảnh báo "Cần xử lý" đang có (đã gỡ thì không kể). */
   alerts(): AlertItem[]
-  /** Danh sách tải chung (mới nhất trước). */
+  /** Danh sách tải chung (mới nhất trước, 1.000 dòng đầu). */
   downloads(): DownloadEntry[]
   /** Tiện ích Tải video. Không thuộc tài khoản nào, nên không lọc theo `visibleScope`. */
   videos: {
-    state(): VideoState
+    kit(): VideoKitState
+    /** Mới nhất trước. */
+    jobs(limit: number): VideoJob[]
     job(id: number): VideoJob
     info(url: string, cookies: boolean): Promise<VideoInfo>
     sites(): Promise<VideoSite[]>

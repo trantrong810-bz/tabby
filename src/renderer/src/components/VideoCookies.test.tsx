@@ -25,7 +25,7 @@ const info: VideoInfo = {
 }
 const ready: VideoInfoResult = { ok: true, info }
 const failed = (error: 'login' | 'bot' | 'cookieExpired' | 'cookieMissing' | 'drm') =>
-  ({ ok: false, error, text: '' }) as const
+  ({ ok: false, error }) as const
 const none: VideoCookiesState = {
   site: 'facebook.com',
   saved: null,

@@ -11,9 +11,6 @@ import {
   type VideoSubtitle,
 } from '../shared/videos'
 
-/** Giữ bấy nhiêu dòng mới nhất (playlist chưa tải hết thì không dòng nào của nó bị xóa). */
-export const MAX_VIDEOS = 200
-
 export interface VideoRow {
   id: number
   url: string
@@ -92,8 +89,16 @@ export class VideoStore {
     )
   }
 
-  list(): VideoRow[] {
-    return this.db.prepare(`SELECT ${COLUMNS} FROM videos ORDER BY id DESC`).all().map(toRow)
+  /** Mới nhất trước, không giới hạn số dòng (chủ dự án, 2027-01-02). */
+  list(limit = -1): VideoRow[] {
+    const sql = `SELECT ${COLUMNS} FROM videos ORDER BY id DESC LIMIT ?`
+    return this.db.prepare(sql).all(limit).map(toRow)
+  }
+
+  /** Các video đặt tải cùng lúc. */
+  batch(batch: number): VideoRow[] {
+    const sql = `SELECT ${COLUMNS} FROM videos WHERE batch = ? ORDER BY id DESC`
+    return this.db.prepare(sql).all(batch).map(toRow)
   }
 
   get(id: number): VideoRow | null {
@@ -138,13 +143,6 @@ export class VideoStore {
     this.db
       .prepare('UPDATE videos SET batch = ?, queued = id WHERE id BETWEEN ? AND ?')
       .run(first, first, last)
-    this.db
-      .prepare(
-        `DELETE FROM videos WHERE state NOT IN ('waiting', 'running')
-          AND batch NOT IN (SELECT batch FROM videos WHERE state IN ('waiting', 'running'))
-          AND id NOT IN (SELECT id FROM videos ORDER BY id DESC LIMIT ?)`,
-      )
-      .run(MAX_VIDEOS)
     return ids
   }
 
@@ -188,14 +186,17 @@ export class VideoStore {
     this.db.prepare('UPDATE videos SET thumbnail = ? WHERE id = ?').run(image, id)
   }
 
-  remove(id: number): void {
-    this.db.prepare('DELETE FROM videos WHERE id = ?').run(id)
+  remove(ids: readonly number[]): void {
+    this.db
+      .prepare('DELETE FROM videos WHERE id IN (SELECT value FROM json_each(?))')
+      .run(JSON.stringify(ids))
   }
 
-  /** Bỏ mọi dòng không còn tải; trả số dòng. */
-  clear(): number {
-    return Number(
-      this.db.prepare("DELETE FROM videos WHERE state NOT IN ('waiting', 'running')").run().changes,
-    )
+  /** Bỏ mọi dòng không còn tải; trả id của chúng. */
+  clear(): number[] {
+    return this.db
+      .prepare("DELETE FROM videos WHERE state NOT IN ('waiting', 'running') RETURNING id")
+      .all()
+      .map((row) => Number(row.id))
   }
 }

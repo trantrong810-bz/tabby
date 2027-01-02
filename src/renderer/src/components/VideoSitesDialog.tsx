@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { VideoSite } from '../../../shared/videos'
 import { Dialog } from './Dialog'
+import { VideoSiteIcon } from './VideoSiteIcon'
 
 /** Bỏ hoa, dấu, khoảng trắng và dấu câu: "fptplay" tìm ra "FPT Play". */
 const plain = (text: string): string =>
@@ -11,9 +12,10 @@ const plain = (text: string): string =>
     .replace(/đ/g, 'd')
     .replace(/[^\p{L}\p{N}]/gu, '')
 
-/** Các trang yt-dlp trên máy hỗ trợ, có ô tìm. */
+/** Các trang tải video được, có ô tìm. */
 export function VideoSitesDialog({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const headingId = useId()
   const [sites, setSites] = useState<VideoSite[] | 'failed' | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [query, setQuery] = useState('')
@@ -33,16 +35,17 @@ export function VideoSitesDialog({ onClose }: { onClose: () => void }) {
     }
   }, [attempt])
 
-  const keyed = useMemo(
-    () => (Array.isArray(sites) ? sites.map((site) => ({ site, key: plain(site.name) })) : []),
-    [sites],
-  )
+  const keyed = useMemo(() => {
+    if (!Array.isArray(sites)) return []
+    const { compare } = new Intl.Collator(i18n.language, { sensitivity: 'base' })
+    return sites
+      .map((site) => ({ site, key: plain(site.name) }))
+      .sort((a, b) => compare(a.site.name, b.site.name))
+  }, [sites, i18n.language])
   const wanted = plain(query)
   const found = keyed.filter((k) => k.key.includes(wanted)).map((k) => k.site)
-  const groups = [
-    { title: t('videos.sites.tested'), rows: found.filter((s) => s.tested) },
-    { title: t('videos.sites.others'), rows: found.filter((s) => !s.tested) },
-  ].filter((group) => group.rows.length > 0)
+  // Giữ thứ tự nhận được, không xếp theo tên như danh sách đầy đủ.
+  const popular = Array.isArray(sites) ? sites.filter((site) => site.popular) : []
 
   return (
     <Dialog
@@ -58,7 +61,11 @@ export function VideoSitesDialog({ onClose }: { onClose: () => void }) {
           spellCheck={false}
           autoComplete="off"
           aria-label={t('videos.sites.search')}
-          placeholder={t('videos.sites.searchPlaceholder')}
+          placeholder={
+            Array.isArray(sites)
+              ? t('videos.sites.searchPlaceholder', { count: sites.length })
+              : t('videos.sites.search')
+          }
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -83,30 +90,41 @@ export function VideoSitesDialog({ onClose }: { onClose: () => void }) {
             {t('videos.retry')}
           </button>
         </div>
-      ) : groups.length === 0 ? (
+      ) : found.length === 0 ? (
         <p className="video-sites-state" role="status">
           {t('videos.sites.empty')}
         </p>
       ) : (
-        groups.map((group) => (
-          <section key={group.title}>
-            <h3>{group.title}</h3>
-            <ul>
-              {group.rows.map((site) => (
-                <li key={site.name}>
+        <>
+          {wanted === '' && (
+            <ul className="video-sites-popular" aria-label={t('videos.sites.popular')}>
+              {popular.map((site) => (
+                <li key={site.id}>
+                  <VideoSiteIcon id={site.id} name={site.name} size={40} />
                   <span>{site.name}</span>
-                  {site.broken ? (
+                </li>
+              ))}
+            </ul>
+          )}
+          <section>
+            <h3 id={headingId}>
+              {wanted === ''
+                ? t('videos.sites.all', { count: found.length })
+                : t('videos.sites.found', { count: found.length })}
+            </h3>
+            <ul className="video-sites-list" aria-labelledby={headingId}>
+              {found.map((site) => (
+                <li key={site.id}>
+                  <VideoSiteIcon id={site.id} name={site.name} size={20} />
+                  <span className="video-site-name">{site.name}</span>
+                  {site.broken && (
                     <span className="video-site-broken">{t('videos.sites.broken')}</span>
-                  ) : (
-                    site.tested && (
-                      <span className="video-site-tested">{t('videos.sites.badge')}</span>
-                    )
                   )}
                 </li>
               ))}
             </ul>
           </section>
-        ))
+        </>
       )}
     </Dialog>
   )

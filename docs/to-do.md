@@ -11,6 +11,7 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 - [ ] Chủ dự án thử **Tải video** ở bản cài (đã thử bản chạy từ mã nguồn trên Windows 2027-01-02): bấm Hủy giữa chừng, thông báo Windows, và tải bằng cách chat với Claude qua MCP.
 - [ ] **App khóa lúc cửa sổ đang ẩn thì cửa sổ tự hiện lại** (thấy khi rà soát Tải video, 2027-01-02): `ready-to-show` ở `src/main/app-window.ts` chạy thêm lần nữa.
 - [ ] Chủ dự án thử **Tải video bằng cookie** trên một video cần đăng nhập thật, bằng tài khoản phụ (0.81.0): máy thử chưa có tài khoản để dùng, mới thử với yt-dlp giả.
+- [ ] Chủ dự án thử **Tải video bản 0.82.0** trên Windows: chọn vài video trong playlist thật, và tải Douyin có cookie. Không cookie thì Douyin từ chối ("Fresh cookies are needed", thử 2 link ngày 2027-01-02); có cookie thì chưa thử.
 - [ ] **Menu chuột phải trong trang, đợt 3** (`docs/plans/menu-chuot-phai-trong-trang.md`): bản thử dịch cả trang.
 - [ ] Chủ dự án thử trên trang thật: chế độ đọc với báo hay đọc, dán ảnh vào Google Lens, dán vào Gemini (cloud không vào được Google).
 - [ ] Chủ dự án thử **In…** ở menu chuột phải trên Windows thật (cloud không có máy in nên chưa thử được hộp in).

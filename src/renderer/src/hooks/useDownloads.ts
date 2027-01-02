@@ -1,30 +1,14 @@
-import { useEffect, useState } from 'react'
+import { applyChange, type ListChange } from '../../../shared/list-change'
 import type { DownloadEntry } from '../../../shared/types'
+import { useLiveList } from './useLiveList'
 
-/**
- * Danh sách tải chung: nạp `listDownloads()` lúc đầu rồi cập nhật theo `onDownloads`;
- * hủy đăng ký khi unmount. Chưa nạp xong thì [].
- */
-export function useDownloads(): DownloadEntry[] {
-  const [list, setList] = useState<DownloadEntry[]>([])
-  useEffect(() => {
-    let cancelled = false
-    let pushed = false
-    const unsubscribe = window.api.onDownloads((next) => {
-      pushed = true
-      if (!cancelled) setList(next)
-    })
-    window.api.listDownloads().then(
-      (next) => {
-        // Không ghi đè danh sách mới hơn đã đến qua onDownloads.
-        if (!cancelled && !pushed) setList(next)
-      },
-      () => undefined,
-    )
-    return () => {
-      cancelled = true
-      unsubscribe()
-    }
-  }, [])
-  return list
-}
+const NONE: DownloadEntry[] = []
+const load = (): Promise<DownloadEntry[]> => window.api.listDownloads()
+const subscribe = (listener: (change: ListChange<DownloadEntry>) => void): (() => void) =>
+  window.api.onDownloads(listener)
+const apply = (list: DownloadEntry[] | null, change: ListChange<DownloadEntry>): DownloadEntry[] =>
+  applyChange(list ?? NONE, change)
+
+/** Danh sách tải chung, mới nhất trước. `open`: mở hộp Tải về thì nạp lại để biết file nào đã mất. */
+export const useDownloads = (open: boolean): DownloadEntry[] =>
+  useLiveList(load, subscribe, apply, open) ?? NONE

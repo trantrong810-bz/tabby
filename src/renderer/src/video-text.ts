@@ -1,6 +1,6 @@
 // Chữ của tiện ích Tải video: độ dài, thời gian còn lại, dòng mô tả. Hàm thuần.
 import type { TFunction } from 'i18next'
-import type { VideoErrorCode, VideoInfo, VideoJob, VideoQuality } from '../../shared/videos'
+import type { PlaylistVideo, VideoErrorCode, VideoJob, VideoQuality } from '../../shared/videos'
 import { formatBytes } from './format'
 
 export const qualityName = (quality: VideoQuality): string =>
@@ -23,40 +23,33 @@ export function timeLeft(t: TFunction, seconds: number): string {
     : t('videos.minutes', { count: Math.round(seconds / 60) })
 }
 
-export function videoErrorText(t: TFunction, error: VideoErrorCode, detail: string): string {
-  const reason = t(`videos.error.${error}`)
-  return detail === '' ? reason : `${reason} (${detail})`
-}
+export const videoErrorText = (t: TFunction, error: VideoErrorCode): string =>
+  t(`videos.error.${error}`)
 
-/** Dung lượng ước tính của cả playlist theo video đang xem; null nếu không đủ số liệu. */
-export function playlistBytes(info: VideoInfo, bytes: number | null): number | null {
-  const all = info.playlist?.seconds ?? null
-  if (bytes === null || all === null || info.seconds === null) return null
-  return Math.round((bytes / info.seconds) * all)
-}
+/** Tổng độ dài; null nếu có video không rõ độ dài. */
+export const totalSeconds = (videos: readonly PlaylistVideo[]): number | null =>
+  videos.reduce<number | null>(
+    (sum, { seconds }) => (sum === null || seconds === null ? null : sum + seconds),
+    0,
+  )
 
-/** Dòng nhỏ dưới tên video trong danh sách. */
-export function videoMeta(t: TFunction, job: VideoJob, locale: string): string {
+/** Chữ ở cột Trạng thái. Lượt đang tải: đã tải bao nhiêu, tốc độ, còn bao lâu. */
+export function videoStatus(t: TFunction, job: VideoJob, locale: string): string {
+  if (job.state === 'failed') return videoErrorText(t, job.error ?? 'unknown')
+  if (job.state !== 'running')
+    return t(
+      job.state === 'done' && job.missing ? 'videos.state.missing' : `videos.state.${job.state}`,
+    )
+  if (job.finishing) return t('videos.state.finishing')
+  if (job.receivedBytes === 0) return t('videos.state.starting')
   const size = (n: number): string => formatBytes(n, locale)
-  const parts = [job.site]
-  if (job.state !== 'failed') parts.push(job.format === 'mp3' ? 'MP3' : qualityName(job.quality))
-  if (job.state === 'failed') parts.push(videoErrorText(t, job.error ?? 'unknown', job.errorText))
-  else if (job.state === 'done') {
-    parts.push(
-      size(job.receivedBytes),
-      t(job.missing ? 'videos.state.missing' : 'videos.state.done'),
-    )
-  } else if (job.state !== 'running') parts.push(t(`videos.state.${job.state}`))
-  else if (job.finishing) parts.push(t('videos.state.finishing'))
-  else if (job.receivedBytes === 0) parts.push(t('videos.state.starting'))
-  else {
-    parts.push(
-      job.totalBytes > 0
-        ? t('videos.progress', { received: size(job.receivedBytes), total: size(job.totalBytes) })
-        : size(job.receivedBytes),
-    )
-    if (job.speed !== null) parts.push(t('videos.speed', { speed: size(job.speed) }))
-    if (job.etaSeconds !== null) parts.push(timeLeft(t, job.etaSeconds))
-  }
-  return parts.filter((p) => p !== '').join(' · ')
+  // Thời gian còn lại đứng đầu: cột hẹp thì phần đuôi bị cắt.
+  const parts = job.etaSeconds === null ? [] : [timeLeft(t, job.etaSeconds)]
+  parts.push(
+    job.totalBytes > 0
+      ? t('videos.progress', { received: size(job.receivedBytes), total: size(job.totalBytes) })
+      : size(job.receivedBytes),
+  )
+  if (job.speed !== null) parts.push(t('videos.speed', { speed: size(job.speed) }))
+  return parts.join(' · ')
 }

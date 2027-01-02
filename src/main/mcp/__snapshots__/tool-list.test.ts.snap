@@ -2441,13 +2441,19 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Look at a video link before downloading it: title, length, the qualities it has with estimated sizes, and how many videos the playlist around it has. Works with YouTube, Facebook, TikTok, Instagram and many other sites, without any account. Sites sometimes ask to sign in or to confirm this is not a robot: the error says what to do. Copy-protected videos (DRM) cannot be downloaded.",
+    "description": "Look at a video link before downloading it: title, length, the qualities it has with estimated sizes, and the videos of the playlist around it (50 per call, numbered from 1). Works with YouTube, Facebook, TikTok, Instagram and more than 1,000 other sites, without any account. Sites sometimes ask to sign in or to confirm this is not a robot: the error says what to do. Copy-protected videos (DRM) cannot be downloaded.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "properties": {
+        "playlist_from": {
+          "description": "First playlist video to list, default 1",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer",
+        },
         "url": {
           "description": "Link to the video, http or https",
           "maxLength": 2048,
@@ -2470,7 +2476,7 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Download the video at a link to Downloads\\Tabby, or only its sound as MP3. Runs in the background, one video at a time: use wait_for_video with the returned ids. Default MP4 at 480p; if the video does not have the asked quality, the nearest lower one is used. A link inside a playlist downloads only that video. To download the whole playlist, first tell the user how many videos it has and get a yes, then pass whole_playlist with playlist_count from get_video_info.",
+    "description": "Download the video at a link to Downloads\\Tabby, or only its sound as MP3. Runs in the background, one video at a time: use wait_for_video with the returned ids. Default MP4 at 480p; if the video does not have the asked quality, the nearest lower one is used. A link inside a playlist downloads only that video. To download some videos of the playlist, pass their numbers from get_video_info in playlist_videos. To download the whole playlist, first tell the user how many videos it has and get a yes, then pass whole_playlist with playlist_count from get_video_info.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -2490,6 +2496,17 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
           "exclusiveMinimum": 0,
           "maximum": 9007199254740991,
           "type": "integer",
+        },
+        "playlist_videos": {
+          "description": "Numbers of the playlist videos to download, such as [1, 4, 5]",
+          "items": {
+            "maximum": 500,
+            "minimum": 1,
+            "type": "integer",
+          },
+          "maxItems": 500,
+          "minItems": 1,
+          "type": "array",
         },
         "quality": {
           "description": "Highest quality wanted, default 480p",
@@ -2624,7 +2641,7 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Sites the video downloader knows, from the yt-dlp on this computer. tested: Tabby really downloaded from it; broken: yt-dlp says it does not work now. Being listed is no promise and other sites can work too: the sure way is get_video_info with a link.",
+    "description": "Sites the video downloader supports, famous ones first (popular). broken: downloading from it does not work for now. Being listed is no promise and other sites can work too: the sure way is get_video_info with a link.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -2651,7 +2668,7 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Download the tools the video downloader needs (yt-dlp, ffmpeg and Deno, about 163 MB from GitHub), once per computer, and wait up to 10 minutes for them. Ask the user first: say how big it is. Does nothing when they are already installed.",
+    "description": "Download the parts the video downloader needs (about 163 MB), once per computer, and wait up to 10 minutes for them. Ask the user first: say how big it is. Does nothing when they are already installed.",
     "execution": {
       "taskSupport": "forbidden",
     },

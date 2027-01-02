@@ -1,12 +1,11 @@
 // Tải file từ trang web của mọi tài khoản: tự lưu vào Downloads\Tabby\ (không hỏi nơi lưu),
-// tên `ID_tên gốc`, một danh sách tải chung (giữ 200 dòng mới nhất). Không có cài đặt.
+// tên `ID_tên gốc`, một danh sách tải chung, không giới hạn số dòng (chủ dự án, 2027-01-02).
 import type { DatabaseSync } from 'node:sqlite'
 import { basename, extname, join } from 'node:path'
 import { NotFoundError } from '../shared/ipc-contract'
+import type { ListChange } from '../shared/list-change'
 import type { DownloadEntry, DownloadState } from '../shared/types'
 
-/** Giữ tối đa bấy nhiêu dòng trong danh sách (dòng đang tải không bị xóa). */
-export const MAX_DOWNLOADS = 200
 /** Gửi tiến độ cho giao diện tối đa mỗi bấy nhiêu ms. */
 export const PUBLISH_THROTTLE_MS = 500
 const MAX_NAME = 180
@@ -150,7 +149,8 @@ export interface DownloadManagerDeps {
   exists(path: string): boolean
   /** Tài khoản của partition (`persist:acc-<uid>`); null nếu không tìm thấy. */
   accountOf(partition: string): { id: number; label: string } | null
-  publish(list: DownloadEntry[]): void
+  /** Chỉ các dòng vừa đổi: danh sách có thể rất dài. */
+  publish(change: ListChange<DownloadEntry>): void
   /** `shell.openPath`: trả chuỗi lỗi, rỗng nếu mở được. */
   openPath(path: string): Promise<string>
   showItemInFolder(path: string): void
@@ -240,25 +240,25 @@ export class DownloadManager {
     this.live.set(id, item)
     item.on('updated', () => this.schedulePublish())
     item.once('done', (_event, state) => this.finish(id, item, state))
-    this.prune()
-    this.publishNow()
+    this.publishRows(id)
     return id
   }
 
-  list(): DownloadEntry[] {
-    return this.rows(false).map((r) => this.toEntry(r))
+  /** Mới nhất trước; `limit` để không phải dò mọi file trên đĩa. */
+  list(limit = -1): DownloadEntry[] {
+    return this.rows(false, limit).map((r) => this.toEntry(r))
   }
 
   pause(id: number): void {
     const item = this.item(id)
     item.pause()
-    this.publishNow()
+    this.publishRows(id)
   }
 
   resume(id: number): void {
     const item = this.item(id)
     if (item.canResume()) item.resume()
-    this.publishNow()
+    this.publishRows(id)
   }
 
   cancel(id: number): void {
@@ -270,7 +270,7 @@ export class DownloadManager {
     const row = this.row(id)
     if (row.state !== 'completed') throw new NotFoundError('download is not completed')
     if (!this.deps.exists(row.path)) {
-      this.publishNow()
+      this.publishRows(id)
       throw new NotFoundError('file no longer exists')
     }
     if (row.dangerous && !confirmed)
@@ -285,28 +285,30 @@ export class DownloadManager {
   }
 
   /** Bỏ khỏi danh sách (file trên đĩa giữ nguyên). Đang tải thì hủy trước. */
-  remove(id: number): void {
-    this.row(id)
-    const item = this.live.get(id)
-    this.live.delete(id)
-    item?.cancel()
-    this.deps.db.prepare('DELETE FROM downloads WHERE id = ?').run(id)
-    this.publishNow()
+  remove(ids: readonly number[]): void {
+    for (const id of ids) this.row(id)
+    for (const id of ids) {
+      const item = this.live.get(id)
+      this.live.delete(id)
+      item?.cancel()
+    }
+    this.deps.db
+      .prepare('DELETE FROM downloads WHERE id IN (SELECT value FROM json_each(?))')
+      .run(JSON.stringify(ids))
+    this.publish({ rows: [], gone: [...ids] })
   }
 
   /** Bỏ mọi dòng đã xong/hủy/lỗi khỏi danh sách (file giữ nguyên). Trả số dòng đã bỏ. */
   clearFinished(): number {
     const ids = [...this.live.keys()]
-    const placeholders = ids.map(() => '?').join(',')
-    const result = this.deps.db
+    const gone = this.deps.db
       .prepare(
-        ids.length > 0
-          ? `DELETE FROM downloads WHERE id NOT IN (${placeholders})`
-          : 'DELETE FROM downloads',
+        `DELETE FROM downloads WHERE id NOT IN (${ids.map(() => '?').join(',')}) RETURNING id`,
       )
-      .run(...ids)
-    this.publishNow()
-    return Number(result.changes)
+      .all(...ids)
+      .map((row) => Number(row.id))
+    this.publish({ rows: [], gone })
+    return gone.length
   }
 
   /** Số lượt đang tải (kể cả tạm dừng). */
@@ -328,7 +330,7 @@ export class DownloadManager {
         this.stamp(),
         id,
       )
-    this.publishNow()
+    this.publishRows(id)
   }
 
   private item(id: number): DownloadItemLike {
@@ -344,12 +346,12 @@ export class DownloadManager {
     return row
   }
 
-  private rows(activeOnly: boolean): Row[] {
+  private rows(activeOnly: boolean, limit = -1): Row[] {
     const sql = activeOnly
       ? "SELECT * FROM downloads WHERE state IN ('progressing', 'paused') ORDER BY id DESC"
       : 'SELECT * FROM downloads ORDER BY id DESC LIMIT ?'
     const stmt = this.deps.db.prepare(sql)
-    return (activeOnly ? stmt.all() : stmt.all(MAX_DOWNLOADS)) as unknown as Row[]
+    return (activeOnly ? stmt.all() : stmt.all(limit)) as unknown as Row[]
   }
 
   private toEntry(r: Row): DownloadEntry {
@@ -385,30 +387,25 @@ export class DownloadManager {
     }
   }
 
-  /** Giữ 200 dòng mới nhất; không xóa dòng đang tải. */
-  private prune(): void {
-    this.deps.db
-      .prepare(
-        `DELETE FROM downloads WHERE state NOT IN ('progressing', 'paused')
-         AND id NOT IN (SELECT id FROM downloads ORDER BY id DESC LIMIT ?)`,
-      )
-      .run(MAX_DOWNLOADS)
-  }
-
   private schedulePublish(): void {
     if (this.publishPending) return
     this.publishPending = true
     const run = (): void => {
       this.publishPending = false
-      this.publishNow()
+      this.publishRows(...this.live.keys())
     }
     if (this.deps.setTimer) this.deps.setTimer(run, PUBLISH_THROTTLE_MS)
     else setTimeout(run, PUBLISH_THROTTLE_MS)
   }
 
-  private publishNow(): void {
+  private publishRows(...ids: number[]): void {
+    if (ids.length > 0)
+      this.publish({ rows: ids.map((id) => this.toEntry(this.row(id))), gone: [] })
+  }
+
+  private publish(change: ListChange<DownloadEntry>): void {
     try {
-      this.deps.publish(this.list())
+      this.deps.publish(change)
     } catch (err) {
       this.deps.log?.('publish failed', err)
     }

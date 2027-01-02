@@ -13,7 +13,8 @@ import {
   isEditableColumn,
   type EditableColumn,
 } from '../account-cells'
-import { rowLayout, visibleRows } from '../row-layout'
+import { rowLayout } from '../row-layout'
+import { useTableRange } from '../hooks/useTableRange'
 import { useColumnDrag } from '../hooks/useColumnWidths'
 import { MUSE_ROW_HEIGHT, TABLE_ROW_HEIGHT, useRowTable } from '../hooks/useRowTable'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
@@ -27,8 +28,6 @@ import { cookieExportItems, type OnCookieExport } from '../cookie-export'
 import { MuseLoginMark, MuseQuotaCell, MuseTasksCell, MuseVideosCell } from './MuseCells'
 import { MenuList, type MenuEntry } from './MenuList'
 import { TypeIcon } from './TypeIcon'
-
-const OVERSCAN = 8
 
 export interface AccountsTableProps {
   /** Đã lọc và sắp. */
@@ -97,7 +96,6 @@ export function AccountsTable({
 }: AccountsTableProps) {
   const { t, i18n } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [range, setRange] = useState<{ start: number; end: number } | null>(null)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   // Chú thích cột Video hôm nay: hiện khi rê chuột vào ô tiêu đề hoặc focus nút bên trong.
   const videosTipId = useId()
@@ -155,29 +153,7 @@ export function AccountsTable({
     return () => scroller.removeEventListener('scroll', report)
   }, [])
 
-  useLayoutEffect(() => {
-    const scroller = scrollRef.current
-    if (!scroller) return
-    const update = (): void => {
-      const height = scroller.clientHeight
-      if (height === 0) {
-        setRange((prev) => (prev === null ? prev : null))
-        return
-      }
-      const { start, end } = visibleRows(layout, scroller.scrollTop, height, OVERSCAN)
-      setRange((prev) =>
-        prev !== null && prev.start === start && prev.end === end ? prev : { start, end },
-      )
-    }
-    update()
-    scroller.addEventListener('scroll', update, { passive: true })
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
-    observer?.observe(scroller)
-    return () => {
-      scroller.removeEventListener('scroll', update)
-      observer?.disconnect()
-    }
-  }, [layout])
+  const { start, end } = useTableRange(scrollRef, layout)
 
   useEffect(() => {
     if (openMenu === null) return
@@ -198,8 +174,6 @@ export function AccountsTable({
     }
   }, [openMenu])
 
-  const start = range === null ? 0 : Math.min(range.start, accounts.length)
-  const end = range === null ? accounts.length : Math.min(range.end, accounts.length)
   const visible = accounts.slice(start, end)
 
   const ariaSort = (key: AccountColumnKey): 'ascending' | 'descending' | undefined =>

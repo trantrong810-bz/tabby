@@ -109,7 +109,7 @@ export const DOWNLOAD_CONTROL_TOOLS: ToolDef[] = [
           downloads.cancel(entry.id)
           break
         case 'remove':
-          downloads.remove(entry.id)
+          downloads.remove([entry.id])
           break
         case 'show_in_folder':
           downloads.showInFolder(entry.id)

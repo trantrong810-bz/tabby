@@ -8,7 +8,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { ActivityActor, ActivityEntry } from '../shared/activity'
-import { validateVideoUrl, type VideoState } from '../shared/videos'
+import { validateVideoUrl, type VideoUpdate } from '../shared/videos'
 import type { ToastText } from './alert-toast'
 import type { DownloadManager } from './downloads'
 import type { E2eEnv } from './e2e-env'
@@ -31,7 +31,8 @@ import { Videos, type VideoReport } from './videos'
 import type { Vault } from './vault'
 
 const MAX_COVER_BYTES = 3 * 1024 * 1024
-const COVER_WIDTH = 320
+/** Ảnh lớn nhất trên màn rộng 112px, gấp đôi cho màn hình nét; danh sách không giới hạn nên giữ nhỏ. */
+const COVER_WIDTH = 224
 
 const exec = promisify(execFile)
 
@@ -72,7 +73,7 @@ export interface VideosSetupDeps {
   /** Công tắc "Hiện thông báo Windows" ở Cài đặt. */
   toastsOn(): boolean
   record(entry: ActivityEntry): void
-  publish(state: VideoState): void
+  publish(update: VideoUpdate): void
   /** Bấm thông báo Windows. */
   onOpen(): void
 }
@@ -179,7 +180,7 @@ export function setupVideos(deps: VideosSetupDeps): VideosSetup {
     },
     openPath: (path) => shell.openPath(path),
     showItemInFolder: (path) => shell.showItemInFolder(path),
-    publish: (state) => deps.publish(state),
+    publish: (update) => deps.publish(update),
     report,
     log,
   })
@@ -208,9 +209,9 @@ export function setupVideos(deps: VideosSetupDeps): VideosSetup {
       try {
         return { ok: true, info: await videos.info(url, useCookies, current.signal) }
       } catch (error) {
-        if (error instanceof VideoError) return { ok: false, error: error.code, text: error.text }
-        log('info failed', error)
-        return { ok: false, error: 'unknown', text: '' }
+        // Lời của công cụ bên trong chỉ vào log, không hiện cho người dùng (chủ dự án, 2027-01-02).
+        if (!(error instanceof VideoError) || error.text !== '') log('info failed', error)
+        return { ok: false, error: error instanceof VideoError ? error.code : 'unknown' }
       }
     },
     pasteLink: async () => {
@@ -224,9 +225,10 @@ export function setupVideos(deps: VideosSetupDeps): VideosSetup {
     },
     start: (request) => videos.start(request, 'user'),
     thumbnail: (id) => videos.thumbnail(id),
+    playlistThumbnail: (url, useCookies, id) => videos.playlistThumbnail(url, useCookies, id),
     cancel: (id) => videos.cancel(id),
     retry: (id) => videos.retry(id, 'user'),
-    remove: (id) => videos.remove(id),
+    remove: (ids) => videos.remove(ids),
     clear: () => videos.clear(),
     open: (id) => videos.open(id),
     showInFolder: (id) => videos.showInFolder(id),

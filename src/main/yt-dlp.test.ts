@@ -34,13 +34,17 @@ describe('links', () => {
 
   it('checks every field of a request', () => {
     const choices = { format: 'mp4', quality: 480, subtitles: ['vi', 'vi'] }
-    const ok = { url: URL_, ...choices, playlist: false, cookies: false }
-    expect(validateVideoRequest(ok)).toEqual({ ...ok, subtitles: ['vi'] })
+    const ok = { url: URL_, ...choices, videos: ['a', 'b', 'a'], cookies: false }
+    expect(validateVideoRequest(ok)).toEqual({ ...ok, subtitles: ['vi'], videos: ['a', 'b'] })
+    expect(validateVideoRequest({ ...ok, videos: null }).videos).toBeNull()
     for (const bad of [
       { format: 'exe' },
       { quality: 481 },
       { subtitles: ['x'] },
-      { playlist: 1 },
+      { videos: [] },
+      { videos: [1] },
+      { videos: undefined },
+      { videos: Array.from({ length: 501 }, (_, i) => `${i}`) },
       { cookies: 1 },
     ])
       expect(() => validateVideoRequest({ ...ok, ...bad })).toThrow()
@@ -164,7 +168,8 @@ it('flattens a channel page and skips entries without a link', () => {
     },
     URL_,
   )
-  expect(list).toMatchObject({ title: 'Món Tết', site: 'YouTube', seconds: 11 })
+  expect(list).toMatchObject({ title: 'Món Tết', site: 'YouTube' })
+  expect(list.entries.map((e) => e.seconds)).toEqual([5, 6])
   expect(list.entries.map((e) => e.title)).toEqual(['A', 'B'])
 })
 
@@ -202,6 +207,9 @@ it('tells the videos of one post apart, and knows when a playlist is cut', () =>
   expect(many(501)).toMatchObject({ cut: true })
   expect(many(501).entries).toHaveLength(500)
   expect(many(2).entries.map((e) => e.item)).toEqual([1, 1])
+  // Cùng một video hai lần trong playlist thì chỉ tải một lần.
+  const twice = { id: 'a', url: 'https://y/a' }
+  expect(parsePlaylist({ entries: [twice, twice] }, URL_).entries).toMatchObject([{ item: 1 }])
 })
 
 it('keeps one subtitle file for each language, the human one first', () => {
@@ -269,15 +277,15 @@ describe('errors', () => {
 })
 
 describe('parseSites', () => {
-  it('groups readers by site, tested ones first', () => {
+  it('groups readers by site, famous ones first', () => {
     const out = ['generic', 'vimeo', 'vimeo:album (CURRENTLY BROKEN)', 'AcFun (CURRENTLY BROKEN)']
     out.push('TikTok', 'youtube', 'youtube:tab', 'FptPlay', '')
     expect(parseSites(out.join('\r\n'))).toEqual([
-      { name: 'YouTube', tested: true, broken: false },
-      { name: 'TikTok', tested: true, broken: false },
-      { name: 'AcFun', tested: false, broken: true },
-      { name: 'FPT Play', tested: false, broken: false },
-      { name: 'Vimeo', tested: false, broken: false },
+      { id: 'youtube', name: 'YouTube', popular: true, broken: false },
+      { id: 'tiktok', name: 'TikTok', popular: true, broken: false },
+      { id: 'vimeo', name: 'Vimeo', popular: true, broken: false },
+      { id: 'acfun', name: 'AcFun', popular: false, broken: true },
+      { id: 'fptplay', name: 'FPT Play', popular: false, broken: false },
     ])
   })
 })

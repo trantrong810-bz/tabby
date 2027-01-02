@@ -2,6 +2,8 @@ import { EventEmitter } from 'node:events'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ListChange } from '../shared/list-change'
+import type { DownloadEntry } from '../shared/types'
 import { migrate } from './db'
 import {
   ConfirmRequiredError,
@@ -9,7 +11,6 @@ import {
   downloadFileName,
   hostOf,
   isDangerousFile,
-  MAX_DOWNLOADS,
   sanitizeFileName,
   uniquePath,
   type DownloadItemLike,
@@ -62,7 +63,7 @@ function setup(files: string[] = []) {
   db = new DatabaseSync(':memory:')
   migrate(db)
   const disk = new Set(files)
-  const published: number[] = []
+  const published: ListChange<DownloadEntry>[] = []
   const timers: (() => void)[] = []
   const deps = {
     db,
@@ -71,14 +72,14 @@ function setup(files: string[] = []) {
     exists: (p: string) => disk.has(p),
     accountOf: (partition: string) =>
       partition === 'persist:acc-a' ? { id: 12, label: '12 (Shop) - a@x.vn' } : null,
-    publish: vi.fn((list: unknown[]) => published.push(list.length)),
+    publish: vi.fn((change: ListChange<DownloadEntry>) => void published.push(change)),
     openPath: vi.fn(() => Promise.resolve('')),
     showItemInFolder: vi.fn(),
     now: () => new Date('2026-12-19T03:00:00Z'),
     setTimer: (fn: () => void) => timers.push(fn),
   }
   const manager = new DownloadManager(deps)
-  return { manager, deps, disk, timers }
+  return { manager, deps, disk, published, timers }
 }
 
 afterEach(() => {
@@ -234,22 +235,28 @@ describe('DownloadManager', () => {
     done.finish()
     expect(manager.clearFinished()).toBe(1)
     expect(manager.list().map((e) => e.id)).toEqual([runningId])
-    manager.remove(runningId)
+    manager.remove([runningId])
     expect(running.cancelled).toBe(true)
     expect(manager.list()).toEqual([])
-    expect(() => manager.remove(runningId)).toThrow(NotFoundError)
+    expect(() => manager.remove([runningId])).toThrow(NotFoundError)
   })
 
-  it('keeps the newest 200 entries', () => {
-    const { manager } = setup()
-    for (let i = 0; i < MAX_DOWNLOADS + 5; i++) {
+  it('keeps every entry and sends only the ones that changed', () => {
+    const { manager, published } = setup()
+    for (let i = 0; i < 205; i++) {
       const item = new FakeItem(`f${i}.txt`)
       manager.begin(item, 'persist:acc-a')
-      item.finish()
+      if (i < 204) item.finish()
     }
-    const list = manager.list()
-    expect(list).toHaveLength(MAX_DOWNLOADS)
-    expect(list[0]!.fileName).toBe(`12_f${MAX_DOWNLOADS + 4}.txt`)
+    expect(manager.list()).toHaveLength(205)
+    expect(manager.list(2).map((d) => d.fileName)).toEqual(['12_f204.txt', '12_f203.txt'])
+    expect(published.every((change) => change.rows.length === 1)).toBe(true)
+    const [running, done] = manager.list(2)
+    manager.remove([done!.id])
+    expect(published.at(-1)).toEqual({ rows: [], gone: [done!.id] })
+    expect(manager.clearFinished()).toBe(203)
+    expect(published.at(-1)!.gone).toHaveLength(203)
+    expect(manager.list().map((d) => d.id)).toEqual([running!.id])
   })
 
   it('marks downloads left running by a previous run as interrupted', () => {

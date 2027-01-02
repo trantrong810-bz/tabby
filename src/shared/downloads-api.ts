@@ -1,4 +1,5 @@
 // Phần `window.api` của hộp Tải về. CHỈ CLAUDE sửa file này.
+import type { ListChange } from './list-change'
 import type { DownloadEntry } from './types'
 
 /**
@@ -7,8 +8,8 @@ import type { DownloadEntry } from './types'
  */
 export interface DownloadsApi {
   listDownloads: () => Promise<DownloadEntry[]>
-  /** Trả hàm hủy đăng ký. */
-  onDownloads: (listener: (list: DownloadEntry[]) => void) => () => void
+  /** Các dòng vừa đổi (ghép bằng `applyChange`). Trả hàm hủy đăng ký. */
+  onDownloads: (listener: (change: ListChange<DownloadEntry>) => void) => () => void
   pauseDownload: (id: number) => Promise<void>
   resumeDownload: (id: number) => Promise<void>
   cancelDownload: (id: number) => Promise<void>
@@ -20,7 +21,7 @@ export interface DownloadsApi {
   /** Mở Explorer, chọn sẵn file (file mất thì mở thư mục Tabby). */
   showDownloadInFolder: (id: number) => Promise<void>
   /** Bỏ khỏi danh sách (file giữ nguyên); đang tải thì hủy. */
-  removeDownload: (id: number) => Promise<void>
+  removeDownloads: (ids: number[]) => Promise<void>
   /** Bỏ mọi dòng không còn tải khỏi danh sách (file giữ nguyên). Trả số dòng đã bỏ. */
   clearDownloads: () => Promise<number>
 }

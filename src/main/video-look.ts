@@ -5,6 +5,7 @@ import type { VideoKit } from './video-kit'
 import { VideoError, type VideoPrograms } from './video-programs'
 import {
   classifyError,
+  entryId,
   infoArgs,
   isPlaylist,
   mayHavePlaylist,
@@ -20,6 +21,9 @@ const PLAYLIST_TIMEOUT_MS = 30_000
 /** Xem link rồi bấm Tải trong khoảng này thì không phải hỏi trang lần nữa. */
 const LOOK_TTL_MS = 10 * 60_000
 const MAX_LOOKS = 20
+/** Xem bằng cookie khác thì thấy khác, và khóa không được chứa cookie. */
+const keyOf = (url: string, cookies: string): string =>
+  cookies === '' ? url : `${createHash('sha256').update(cookies).digest('hex')} ${url}`
 const timedOut = (signal: AbortSignal): boolean =>
   signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
 
@@ -36,6 +40,22 @@ export interface Look {
   videoId: string
   thumbnailUrls: string[]
   playlist: ParsedPlaylist | null
+  /** Ảnh bìa của video trong playlist, lấy khi giao diện cần. */
+  images: Map<string, Promise<string | null>>
+}
+
+/** Phần của playlist gửi cho giao diện và AI. */
+const publicPlaylist = (
+  { title, entries, cut }: ParsedPlaylist,
+  videoId: string | null,
+): VideoInfo['playlist'] => {
+  const current = videoId === null ? undefined : entries.find((e) => e.videoId === videoId)
+  return {
+    title,
+    videos: entries.map((e) => ({ id: entryId(e), title: e.title, seconds: e.seconds })),
+    current: current ? entryId(current) : null,
+    cut,
+  }
 }
 
 export interface VideoLooksDeps {
@@ -47,8 +67,13 @@ export interface VideoLooksDeps {
   now?(): number
 }
 
+/** Lấy nhiều nhất bấy nhiêu ảnh bìa cùng lúc. */
+const MAX_IMAGES = 4
+
 export class VideoLooks {
   private readonly looks = new Map<string, Look>()
+  private images = 0
+  private readonly imageQueue: (() => void)[] = []
 
   constructor(
     private readonly deps: VideoLooksDeps,
@@ -57,9 +82,7 @@ export class VideoLooks {
 
   /** Ném VideoError. `cookies`: cookie của trang, '' là không dùng. */
   async look(url: string, cookies: string, signal?: AbortSignal): Promise<Look> {
-    // Xem bằng cookie khác thì thấy khác, và khóa không được chứa cookie.
-    const key =
-      cookies === '' ? url : `${createHash('sha256').update(cookies).digest('hex')} ${url}`
+    const key = keyOf(url, cookies)
     const known = this.looks.get(key)
     if (known && this.now() - known.at < LOOK_TTL_MS) return known
     if (!this.deps.allowed(url)) throw new VideoError('badLink')
@@ -85,6 +108,30 @@ export class VideoLooks {
     return look
   }
 
+  /** Ảnh bìa của một video trong playlist đã xem; chưa xem thì null, không hỏi trang. */
+  async image(url: string, cookies: string, id: string): Promise<string | null> {
+    const look = this.looks.get(keyOf(url, cookies))
+    const entry = look?.playlist?.entries.find((e) => entryId(e) === id)
+    if (!look || !entry || entry.thumbnailUrls.length === 0) return null
+    const asked = look.images.get(id) ?? this.nextImage(entry.thumbnailUrls)
+    look.images.set(id, asked)
+    return asked
+  }
+
+  private async nextImage(urls: string[]): Promise<string | null> {
+    if (this.images >= MAX_IMAGES)
+      await new Promise<void>((resolve) => void this.imageQueue.push(resolve))
+    this.images++
+    try {
+      return await this.deps.image(urls)
+    } catch {
+      return null
+    } finally {
+      this.images--
+      this.imageQueue.shift()?.()
+    }
+  }
+
   private async ask(url: string, cookies: string, signal: AbortSignal): Promise<Look> {
     const data = await this.json(url, cookies, false, signal)
     if (isPlaylist(data)) {
@@ -102,6 +149,7 @@ export class VideoLooks {
         videoId: '',
         thumbnailUrls: first.thumbnailUrls,
         playlist,
+        images: new Map(),
         info: {
           url,
           title: playlist.title,
@@ -112,12 +160,7 @@ export class VideoLooks {
           playlistOnly: true,
           options: VIDEO_QUALITIES.map((quality) => ({ quality, bytes: null })),
           audioBytes: null,
-          playlist: {
-            title: playlist.title,
-            count: playlist.entries.length,
-            seconds: playlist.seconds,
-            cut: playlist.cut,
-          },
+          playlist: publicPlaylist(playlist, null),
         },
       }
     }
@@ -132,16 +175,12 @@ export class VideoLooks {
       videoId: video.videoId,
       thumbnailUrls: video.thumbnailUrls,
       playlist,
+      images: new Map(),
       info: {
         ...video.info,
         url,
         thumbnail,
-        playlist: playlist && {
-          title: playlist.title,
-          count: playlist.entries.length,
-          seconds: playlist.seconds,
-          cut: playlist.cut,
-        },
+        playlist: playlist && publicPlaylist(playlist, video.videoId),
       },
     }
   }

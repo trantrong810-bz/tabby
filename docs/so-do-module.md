@@ -43,7 +43,7 @@ Bản đồ để biết sửa ở đâu mà không phải dò cả repo. Mỗi 
 | 3l | Chuông, cảnh báo | `activity-recorder.ts`, `activity-log.ts`; `alerts.ts`, `alert-store.ts`, `alert-toast.ts`, `sign-ins.ts` |
 | 3m | Muse | `muse-watcher.ts` (lúc nào đọc), `muse-reader.ts` (đọc trang ẩn), `muse-parse.ts`, `muse-chats.ts`, `muse-store.ts` |
 | 3n | File, icon | `account-import.ts`, `account-export.ts`, `account-files.ts`, `downloads.ts`, `type-icons.ts` |
-| 3p | Tiện ích Tải video | `videos.ts` (hàng đợi), `video-look.ts` (xem link), `video-cookies.ts` (cookie theo trang, mã hóa), `yt-dlp.ts` (tham số, đọc kết quả), `video-programs.ts` (gọi yt-dlp, ffprobe), `video-run.ts` (chạy, dừng), `video-guard.ts` (bộ lọc mạng của yt-dlp), `video-kit.ts` (tải bộ công cụ), `video-store.ts`, `video-notices.ts`, `videos-setup.ts` |
+| 3p | Tiện ích Tải video | `videos.ts` (hàng đợi), `video-look.ts` (xem link), `video-cookies.ts` (cookie theo trang, mã hóa), `yt-dlp.ts` (tham số, đọc kết quả), `video-programs.ts` (gọi yt-dlp, ffprobe), `video-run.ts` (chạy, dừng), `video-guard.ts` (bộ lọc mạng của yt-dlp), `video-kit.ts` (tải bộ công cụ), `video-store.ts`, `video-notices.ts`, `videos-setup.ts`; tên và mã trang: `src/shared/video-sites.ts`; icon trang: `scripts/site-icons.py` tạo ảnh ở `src/renderer/src/assets/` |
 | 3o | AI (MCP) | `mcp-setup.ts` (AI chạm được gì), `mcp/server.ts`, `mcp/controller.ts` (token), `mcp/scope.ts` (AI thấy gì), `mcp/tools.ts` (danh sách), `mcp/<vùng>-tools.ts`, `mcp/approval.ts`, `mcp/audit.ts`, `mcp/activity.ts` (dừng AI); `agent-views.ts`, `hide-usernames.ts`; `page-control.ts` (bấm, gõ trên trang), `debugger-lease.ts`; dấu hiệu AI: `ai-overlay.ts`; cầu nối: `bridge-install.ts`, `mcp/stdio-bridge.ts` |
 
 Lớp trên cửa sổ, từ dưới lên: khung app (HTML), trang web, dấu hiệu AI, lớp khóa. Trang web luôn đè lên HTML của khung app, nên bảng chọn hay hộp thoại phủ vùng trang phải ẩn trang (4c).
@@ -55,9 +55,9 @@ Lớp trên cửa sổ, từ dưới lên: khung app (HTML), trang web, dấu hi
 | 4a | Trang | `main.tsx` chọn theo `#hash`: `App.tsx` (cửa sổ chính), `LockOverlayApp.tsx` (`#lock`), `AiOverlayApp.tsx` (`#ai-pill`, `#ai-panel`) |
 | 4b | Khung | `ActivityBar`, `AppSidebar` → `Sidebar`, `BrowserView` → `PageStrip`, `BrowserToolbar`, `FindBar`, `TabArea` |
 | 4c | Trạng thái của khung | `useScreens` (đang ở màn nào), `useAppDialogs` (hộp nào đang mở), `usePageCovers` (cái gì đang che trang), `useAppShortcuts`, `useBrowserActions`, `usePageFocus` |
-| 4d | Màn | `AccountsScreen`, `ProxiesScreen`, `NotificationsScreen`, `UtilitiesScreen` (tiện ích: `UtilityMenu`, `VideoUtility`), `IntroScreen`, `LockScreen`; Cài đặt: `SettingsScreen` |
+| 4d | Màn | `AccountsScreen`, `ProxiesScreen`, `NotificationsScreen`, `UtilitiesScreen` (tiện ích: `UtilityMenu`, `VideoUtility` gồm `VideoForm`, `VideoPlaylist`, `VideoList`), `IntroScreen`, `LockScreen`; Cài đặt: `SettingsScreen` |
 | 4e | Hộp thoại | vẽ ở `AppDialogs`; khung chung `Dialog`, `ConfirmDialog`, `PinExportDialog` |
-| 4f | Dùng chung | `MenuList`, `PickerFrame`, `IconSelect`, `Tooltip`, `InfoTip`, `TypeText`, `TypeName`, `ProxyDot`, `PasswordInput`, `PinInput`; bảng: `SortableTh` (tiêu đề), `useColumnWidths` (kéo cột), `useRowTable`, `row-selection.ts`, `CellEditor` |
+| 4f | Dùng chung | `MenuList`, `PickerFrame`, `IconSelect`, `Tooltip`, `InfoTip`, `TypeText`, `TypeName`, `ProxyDot`, `PasswordInput`, `PinInput`; bảng: `SortableTh` (tiêu đề), `useColumnWidths` (kéo cột), `useRowTable`, `useTableRange` (chỉ vẽ hàng đang thấy), `row-selection.ts`, `CellEditor`; bảng tải: `TransferTable`, `TransferFilters` (logic ở `transfer-filter.ts`, loại file ở `file-kind.ts`), `TransferStatus`, `TransferDate` (hộp Tải về, danh sách video); `useLiveList` (nạp một lần rồi ghép thay đổi, `src/shared/list-change.ts`); `VideoSiteIcon` |
 | 4g | Hàm thuần | `*.ts` ở gốc: `accounts-table.ts`, `activity-text.ts`, `muse-format.ts`… |
 | 4h | CSS, chữ | `styles.css` chỉ `@import` các file `styles/<vùng>.css` theo thứ tự; màu ở `styles/tokens.css`; chữ ở `i18n/vi.json`, `en.json` |
 

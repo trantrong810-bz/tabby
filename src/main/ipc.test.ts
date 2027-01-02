@@ -164,10 +164,11 @@ function setup() {
     state: vi.fn(() => ({ kit: { status: 'ready' as const }, jobs: [] })),
     installKit: vi.fn(),
     cancelKit: vi.fn(),
-    info: vi.fn(() => Promise.resolve({ ok: false as const, error: 'drm' as const, text: '' })),
+    info: vi.fn(() => Promise.resolve({ ok: false as const, error: 'drm' as const })),
     pasteLink: vi.fn(() => Promise.resolve(null)),
     start: vi.fn(() => Promise.resolve([4])),
     thumbnail: vi.fn(() => null),
+    playlistThumbnail: vi.fn(() => Promise.resolve(null)),
     cancel: vi.fn(),
     retry: vi.fn(),
     remove: vi.fn(),
@@ -1083,13 +1084,14 @@ describe('download channels', () => {
     call(IPC.downloadsResume, 'app://ok', 3)
     call(IPC.downloadsCancel, 'app://ok', 3)
     call(IPC.downloadsShowInFolder, 'app://ok', 3)
-    call(IPC.downloadsRemove, 'app://ok', 3)
+    call(IPC.downloadsRemove, 'app://ok', [3, 4])
+    expect(downloads.remove).toHaveBeenCalledWith([3, 4])
     expect(call(IPC.downloadsClear, 'app://ok')).toBe(2)
     await call(IPC.downloadsOpen, 'app://ok', 3, true)
     expect(downloads.open).toHaveBeenCalledWith(3, true)
     expect(downloads.pause).toHaveBeenCalledWith(3)
     expect(() => call(IPC.downloadsOpen, 'app://ok', 3, 'yes')).toThrow(ValidationError)
-    expect(() => call(IPC.downloadsRemove, 'app://ok', -1)).toThrow(ValidationError)
+    expect(() => call(IPC.downloadsRemove, 'app://ok', [-1])).toThrow(ValidationError)
   })
 
   it('is blocked while locked', () => {

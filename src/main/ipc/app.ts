@@ -5,6 +5,7 @@ import {
   validateAppBehaviorPatch,
   validateBoolean,
   validateId,
+  validateIdList,
 } from '../../shared/validation'
 import { THEME_CHOICES, isThemeChoice } from '../../shared/theme'
 import type { Handle, IpcDeps } from './types'
@@ -23,7 +24,7 @@ export function registerApp(
     downloads.open(validateId(id), validateBoolean(confirmed, 'confirmed')),
   )
   handle(IPC.downloadsShowInFolder, (id) => downloads.showInFolder(validateId(id)))
-  handle(IPC.downloadsRemove, (id) => downloads.remove(validateId(id)))
+  handle(IPC.downloadsRemove, (ids) => downloads.remove(validateIdList(ids)))
   handle(IPC.downloadsClear, () => downloads.clearFinished())
   handle(IPC.metricsLatest, () => metrics.latest())
   handle(IPC.metricsExportCsv, () => metrics.exportCsv())

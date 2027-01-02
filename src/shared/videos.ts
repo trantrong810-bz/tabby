@@ -1,6 +1,7 @@
 // Tiện ích Tải video (docs/plans/tien-ich-tai-video.md): kiểu, kênh IPC, kiểm tra đầu vào.
 // CHỈ CLAUDE sửa file này.
 import { siteOfPageUrl } from './cookies'
+import type { ListChange } from './list-change'
 import { ValidationError } from './validation'
 
 /** Chất lượng theo chiều cao chuẩn (2160 là 4K). Tải mức gần nhất không lớn hơn. */
@@ -49,6 +50,14 @@ export interface VideoOption {
   bytes: number | null
 }
 
+/** Một video của playlist, để chọn. */
+export interface PlaylistVideo {
+  /** Mã để đặt tải: playlist có thể đổi giữa lúc xem và lúc tải nên không dùng số thứ tự. */
+  id: string
+  title: string
+  seconds: number | null
+}
+
 export interface VideoInfo {
   url: string
   title: string
@@ -64,8 +73,16 @@ export interface VideoInfo {
   options: VideoOption[]
   /** Dung lượng ước tính khi lấy MP3. */
   audioBytes: number | null
-  /** `cut`: playlist dài hơn `MAX_PLAYLIST_VIDEOS`, `count` chỉ là phần đầu tải được. */
-  playlist: { title: string; count: number; seconds: number | null; cut: boolean } | null
+  /**
+   * `current`: video của link nằm ở đâu trong playlist, null nếu không thấy hoặc link chỉ là playlist.
+   * `cut`: playlist dài hơn `MAX_PLAYLIST_VIDEOS`, `videos` chỉ là phần đầu tải được.
+   */
+  playlist: {
+    title: string
+    videos: PlaylistVideo[]
+    current: string | null
+    cut: boolean
+  } | null
 }
 
 export interface VideoRequest {
@@ -73,8 +90,8 @@ export interface VideoRequest {
   format: VideoFormat
   quality: VideoQuality
   subtitles: VideoSubtitle[]
-  /** Tải cả playlist chứa link này. */
-  playlist: boolean
+  /** Mã các video cần tải của playlist chứa link này; null là chỉ tải video của link. */
+  videos: string[] | null
   /** Dùng cookie đã lưu của trang này. */
   cookies: boolean
 }
@@ -97,8 +114,6 @@ export interface VideoJob {
   speed: number | null
   etaSeconds: number | null
   error: VideoErrorCode | null
-  /** Lời của yt-dlp khi `error` là `unknown`, còn lại ''. */
-  errorText: string
   /** File đã tải; '' khi chưa xong. */
   path: string
   /** File đã xong nhưng không còn trên đĩa. */
@@ -128,6 +143,12 @@ export interface VideoState {
   jobs: VideoJob[]
 }
 
+/** Thay đổi gửi cho giao diện: danh sách có thể rất dài nên chỉ có các dòng vừa đổi. */
+export interface VideoUpdate {
+  kit: VideoKitState
+  jobs: ListChange<VideoJob>
+}
+
 /** Cookie đã lưu của một trang, không kèm giá trị. */
 export interface SavedVideoCookies {
   count: number
@@ -149,12 +170,14 @@ export interface VideoCookiesState {
 export type VideoCookiesResult =
   { ok: true; state: VideoCookiesState } | { ok: false; reason: 'invalid' | 'noneForSite' }
 
-/** Một trang mà yt-dlp khai báo. */
+/** Một trang mà tiện ích hỗ trợ. */
 export interface VideoSite {
+  /** Mã để tìm icon, không trùng nhau. */
+  id: string
   name: string
-  /** Tabby đã tải thử thật. */
-  tested: boolean
-  /** yt-dlp ghi là đang hỏng. */
+  /** Trang nổi tiếng, hiện ở hai dòng icon đầu hộp. */
+  popular: boolean
+  /** Đang hỏng theo công cụ bên trong. */
   broken: boolean
 }
 
@@ -166,6 +189,7 @@ export const VIDEO_IPC = {
   videosPasteLink: 'videos:pasteLink',
   videosStart: 'videos:start',
   videosThumbnail: 'videos:thumbnail',
+  videosPlaylistThumbnail: 'videos:playlistThumbnail',
   videosCancel: 'videos:cancel',
   videosRetry: 'videos:retry',
   videosRemove: 'videos:remove',
@@ -182,14 +206,13 @@ export const VIDEO_IPC = {
 } as const
 
 /** Kết quả xem link: lỗi trả về như dữ liệu, vì IPC của Electron chỉ giữ lại chữ của lỗi. */
-export type VideoInfoResult =
-  { ok: true; info: VideoInfo } | { ok: false; error: VideoErrorCode; text: string }
+export type VideoInfoResult = { ok: true; info: VideoInfo } | { ok: false; error: VideoErrorCode }
 
 /** Phần `window.api` của tiện ích Tải video. */
 export interface VideosApi {
   getVideoState: () => Promise<VideoState>
-  /** Trả hàm hủy đăng ký. */
-  onVideoState: (listener: (state: VideoState) => void) => () => void
+  /** Các dòng vừa đổi (ghép bằng `applyChange`). Trả hàm hủy đăng ký. */
+  onVideoState: (listener: (update: VideoUpdate) => void) => () => void
   /** Bấm thông báo Windows về video hoặc tiện ích: mở màn Tải video. */
   onOpenVideos: (listener: () => void) => () => void
   /** Tải bộ công cụ, chạy nền; đang tải hoặc đã có thì không làm gì. */
@@ -202,15 +225,17 @@ export interface VideosApi {
   /** Thêm vào hàng đợi; trả id của các video. */
   startVideo: (request: VideoRequest) => Promise<number[]>
   getVideoThumbnail: (id: number) => Promise<string | null>
+  /** Ảnh bìa của một video trong playlist vừa xem; null nếu không có. */
+  getPlaylistThumbnail: (url: string, cookies: boolean, id: string) => Promise<string | null>
   cancelVideo: (id: number) => Promise<void>
   retryVideo: (id: number) => Promise<void>
   /** Bỏ khỏi danh sách (file giữ nguyên); đang tải thì hủy. */
-  removeVideo: (id: number) => Promise<void>
+  removeVideos: (ids: number[]) => Promise<void>
   /** Bỏ mọi dòng không còn tải. */
   clearVideos: () => Promise<number>
   openVideo: (id: number) => Promise<void>
   showVideoInFolder: (id: number) => Promise<void>
-  /** Các trang yt-dlp trên máy này hỗ trợ; trang đã thử thật đứng đầu. */
+  /** Các trang hỗ trợ; trang nổi tiếng đứng đầu, còn lại theo tên. */
   getVideoSites: () => Promise<VideoSite[]>
   /** Cookie đã lưu và tài khoản dùng được cho trang của link. Giá trị cookie không bao giờ gửi sang. */
   getVideoCookies: (url: string) => Promise<VideoCookiesState>
@@ -269,17 +294,29 @@ const oneOf = <T>(list: readonly T[], v: unknown, field: string): T => {
   return v as T
 }
 
+/** Mã một video của playlist (link kèm số thứ tự trong bài đăng). */
+export function validatePlaylistId(v: unknown): string {
+  if (typeof v !== 'string' || v === '' || v.length > MAX_URL + 10)
+    throw new ValidationError('videos', 'must hold ids from the playlist')
+  return v
+}
+
+function validatePlaylistPick(v: unknown): string[] {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_PLAYLIST_VIDEOS)
+    throw new ValidationError('videos', `must be a list of 1 to ${MAX_PLAYLIST_VIDEOS} ids`)
+  return [...new Set(v.map(validatePlaylistId))]
+}
+
 export function validateVideoRequest(v: unknown): VideoRequest {
   const r = (v ?? {}) as Record<string, unknown>
   if (!Array.isArray(r.subtitles)) throw new ValidationError('subtitles', 'must be a list')
-  if (typeof r.playlist !== 'boolean') throw new ValidationError('playlist', 'must be a boolean')
   if (typeof r.cookies !== 'boolean') throw new ValidationError('cookies', 'must be a boolean')
   return {
     url: validateVideoUrl(r.url),
     format: oneOf(VIDEO_FORMATS, r.format, 'format'),
     quality: oneOf(VIDEO_QUALITIES, r.quality, 'quality'),
     subtitles: [...new Set(r.subtitles.map((s) => oneOf(VIDEO_SUBTITLES, s, 'subtitles')))],
-    playlist: r.playlist,
+    videos: r.videos === null ? null : validatePlaylistPick(r.videos),
     cookies: r.cookies,
   }
 }

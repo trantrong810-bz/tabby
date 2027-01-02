@@ -14,7 +14,16 @@ const info: VideoInfo = {
   playlistOnly: false,
   options: [{ quality: 480, bytes: 42 }],
   audioBytes: 9,
-  playlist: { title: 'Món Tết', count: 24, seconds: null, cut: false },
+  playlist: {
+    title: 'Món Tết',
+    videos: Array.from({ length: 60 }, (_, i) => ({
+      id: `v${i + 1}`,
+      title: `Tập ${i + 1}`,
+      seconds: 5,
+    })),
+    current: 'v2',
+    cut: false,
+  },
 }
 const job = (patch: Partial<VideoJob> = {}): VideoJob => ({
   id: 5,
@@ -29,7 +38,6 @@ const job = (patch: Partial<VideoJob> = {}): VideoJob => ({
   speed: null,
   etaSeconds: null,
   error: null,
-  errorText: '',
   path: '',
   missing: false,
   createdAt: '',
@@ -41,7 +49,8 @@ function setup(kit: VideoKitState = { status: 'ready' }) {
   const jobs = [job()]
   const saved: { value: SavedVideoCookies | null } = { value: null }
   const videos = {
-    state: () => ({ kit, jobs }),
+    kit: () => kit,
+    jobs: (limit: number) => jobs.slice(0, limit),
     job: vi.fn(() => jobs[0]!),
     info: vi.fn(() => Promise.resolve(info)),
     start: vi.fn(() => Promise.resolve([5])),
@@ -53,8 +62,8 @@ function setup(kit: VideoKitState = { status: 'ready' }) {
     install: vi.fn(() => Promise.resolve(true)),
     sites: vi.fn(() =>
       Promise.resolve([
-        { name: 'YouTube', tested: true, broken: false },
-        { name: 'FPT Play', tested: false, broken: true },
+        { id: 'youtube', name: 'YouTube', popular: true, broken: false },
+        { id: 'fptplay', name: 'FPT Play', popular: false, broken: true },
       ]),
     ),
     cookies: vi.fn((): SavedVideoCookies | null => saved.value),
@@ -86,7 +95,7 @@ describe('video tools', () => {
     expect(out).toMatchObject({
       title: 'Bánh chưng',
       qualities: [{ quality: '480p', estimated_bytes: 42 }],
-      playlist: { playlist_count: 24 },
+      playlist: { playlist_count: 60 },
     })
     expect(JSON.stringify(out)).not.toContain('base64')
   })
@@ -99,7 +108,7 @@ describe('video tools', () => {
       format: 'mp4',
       quality: 480,
       subtitles: [],
-      playlist: false,
+      videos: null,
       cookies: false,
     })
   })
@@ -109,10 +118,38 @@ describe('video tools', () => {
     const ask = { url: info.url, whole_playlist: true, quality: '4k' }
     expect(await t.run('download_video', ask)).toMatchObject({ started: false })
     expect(t.videos.start).not.toHaveBeenCalled()
-    await t.run('download_video', { ...ask, playlist_count: 24 })
+    await t.run('download_video', { ...ask, playlist_count: 60 })
     expect(t.videos.start).toHaveBeenCalledWith(
-      expect.objectContaining({ playlist: true, quality: 2160 }),
+      expect.objectContaining({
+        videos: expect.arrayContaining(['v1', 'v60']) as string[],
+        quality: 2160,
+      }),
     )
+  })
+
+  it('lists the playlist in parts and downloads the picked numbers', async () => {
+    const t = setup()
+    const first = await t.run('get_video_info', { url: info.url })
+    expect(first).toMatchObject({
+      playlist: {
+        videos: expect.arrayContaining([
+          { number: 2, title: 'Tập 2', duration_seconds: 5, this_link: true },
+        ]) as unknown,
+      },
+    })
+    const rest = await t.run('get_video_info', { url: info.url, playlist_from: 51 })
+    const { videos } = (rest as { playlist: { videos: { number: number }[] } }).playlist
+    expect(videos.map((v) => v.number)).toEqual([51, 52, 53, 54, 55, 56, 57, 58, 59, 60])
+    await t.run('download_video', { url: info.url, playlist_videos: [3, 1] })
+    expect(t.videos.start).toHaveBeenCalledWith(expect.objectContaining({ videos: ['v3', 'v1'] }))
+    await expect(t.run('download_video', { url: info.url, playlist_videos: [61] })).rejects.toThrow(
+      'has no video 61',
+    )
+  })
+
+  it('never names the programs inside', () => {
+    const texts = VIDEO_TOOLS.map((tool) => JSON.stringify([tool.description, tool.input]))
+    expect(texts.join(' ')).not.toMatch(/yt-?dlp|ffmpeg|deno\b/i)
   })
 
   it('does not start a link that is only a playlist without asking', async () => {
@@ -157,7 +194,7 @@ describe('video tools', () => {
     const t = setup()
     expect(await t.run('list_video_sites', { limit: 1 })).toEqual({
       total: 2,
-      sites: [{ name: 'YouTube', tested: true, broken: false }],
+      sites: [{ id: 'youtube', name: 'YouTube', popular: true, broken: false }],
     })
     expect(await t.run('list_video_sites', { search: 'fptplay' })).toMatchObject({ total: 1 })
   })
