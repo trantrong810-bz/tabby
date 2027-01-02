@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.82.0 — 2027-01-02
+
+### Developer
+
+- Send only changed rows for downloads and videos (`ListChange`), drop the 200-row limits, virtualise the tables
+- Add `TransferTable` shared by the downloads dialog and the video list; `removeDownloads` and `removeVideos` take several ids
+- Replace `playlist: boolean` with playlist entry ids in `VideoRequest`; fetch playlist thumbnails on demand
+- Add `TransferFilters` and `transfer-filter.ts`; with a search or filter on, the clear button removes only the rows shown
+- Bundle a sprite of site icons built by `scripts/site-icons.py`
+- MCP: `playlist_from`, `playlist_videos`, `popular`; internal program names no longer appear in tool texts
+
+### Commits
+
+#### Features
+
+- 3a514f6 feat(videos): pick playlist videos and turn download lists into tables
+- f7e570c feat(ui): filter both download lists
+
 ## 0.81.0 — 2027-01-02
 
 ### Developer
