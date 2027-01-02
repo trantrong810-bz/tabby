@@ -21,7 +21,8 @@ describe('run', () => {
       console.log('go'); setTimeout(() => {}, 5000)`
     const abort = new AbortController()
     const done = run(node, ['-e', parent], { signal: abort.signal, onLine: () => abort.abort() })
-    expect((await done).code).toBeNull()
+    // Linux trả null, Windows (taskkill) trả 1.
+    expect((await done).code).not.toBe(0)
     await wait(1200)
     expect(existsSync(mark)).toBe(false)
   })
