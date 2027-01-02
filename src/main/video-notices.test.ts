@@ -23,3 +23,13 @@ it('tells whether the utility is ready', () => {
   expect(kitToast(true, 'vi').title).toContain('sẵn sàng')
   expect(kitToast(false, 'en').title).toContain('Could not')
 })
+
+it('a locked app does not show the title of the video', () => {
+  const one = { id: 1, title: 'Bí mật' }
+  const done = { actor: 'user' as const, done: [one], failed: [] }
+  const failed = { ...done, done: [], failed: [{ ...one, error: 'drm' as const }] }
+  for (const report of [done, failed]) {
+    expect(JSON.stringify(videoToast(report, 'vi'))).toContain('Bí mật')
+    expect(JSON.stringify(videoToast(report, 'vi', true))).not.toContain('Bí mật')
+  }
+})

@@ -149,6 +149,7 @@ function VideoOptions({ draft, info }: { draft: VideoDraft; info: VideoInfo }) {
               count,
             })}
           </legend>
+          {info.playlist.cut && <p className="field-hint">{t('videos.cut', { count })}</p>}
           {!info.playlistOnly && (
             <>
               <label className="check">

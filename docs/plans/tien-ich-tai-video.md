@@ -19,8 +19,8 @@ Chủ dự án, 2027-01-02: "Tạo skill download video from any link" từ [yt-
 - Không chép code yt-dlp: chạy `yt-dlp.exe` bản nightly do dự án phát hành. Nightly vì README của yt-dlp khuyên: các trang đổi liên tục, bản stable hay cũ.
 - **Bộ công cụ** (`src/main/video-kit.ts`) ở `<userData>\video-kit`, khoảng 163 MB tải về: yt-dlp, Deno (yt-dlp cần để tải YouTube), ffmpeg bản `gpl-shared` (95 MB, bản thường 208 MB). Kiểm SHA-256 với file mã của nhà phát hành. Giải nén bằng `tar.exe` có sẵn trong Windows. Không gói vào bộ cài: file cài phải nhỏ.
 - **Chạy yt-dlp** (`src/main/video-run.ts`): `spawn` với danh sách tham số, không qua shell; link đứng sau `--`; `--ignore-config`. Dừng thì giết cả cây tiến trình (bản `.exe` chạy hai tiến trình).
-- Chỉ nhận link http/https tới máy công khai (`isPublicWebUrl`): AI đưa link nên không để nó gọi vào mạng nhà.
-- File dở nằm ở `<userData>\video-kit\tmp`, xong mới chuyển sang `Downloads\Tabby`; hủy thì xóa.
+- Chỉ nhận link http/https tới máy công khai (`isPublicWebUrl`): AI đưa link nên không để nó gọi vào mạng nhà. yt-dlp tự đi theo chuyển hướng, nên mọi kết nối của nó qua `video-guard.ts` (proxy trên 127.0.0.1, kiểm IP từng chặng, đi tiếp qua proxy HTTP của Windows nếu có).
+- File dở nằm ở `Downloads\Tabby\.dang-tai-video` (cùng ổ đĩa), tên cố định; `ffprobe` đọc được mới đổi sang tên thật. Hủy, lỗi, mở lại app thì xóa cả thư mục. Mỗi lần chạy chương trình có thư mục tạm riêng ở `<userData>\video-kit\tmp`, chạy xong thì xóa.
 - Bảng `videos` (migration 25), giữ 200 dòng. Link chỉ giữ tới khi tải xong (để thử lại).
 - Ảnh bìa lấy ở phiên không cookie, thu nhỏ, lưu trong bảng; giao diện nhận dạng data URL (CSP không đổi).
 
@@ -28,7 +28,9 @@ Chủ dự án, 2027-01-02: "Tạo skill download video from any link" từ [yt-
 |---|---|
 | `src/shared/videos.ts` | Kiểu, kênh IPC, kiểm tra đầu vào |
 | `src/main/yt-dlp.ts` | Hàm thuần: tham số, đọc JSON, tiến độ, phân loại lỗi |
+| `src/main/video-programs.ts` | Gọi yt-dlp, ffprobe; không chồng với cập nhật |
 | `src/main/video-run.ts` | Chạy và dừng tiến trình |
+| `src/main/video-guard.ts` | Bộ lọc mạng của yt-dlp |
 | `src/main/video-kit.ts` | Tải, kiểm, cập nhật bộ công cụ |
 | `src/main/video-store.ts` | Bảng `videos` |
 | `src/main/videos.ts` | Hàng đợi, thử lại, nối hộp Tải về |
@@ -62,6 +64,10 @@ Phiên chính làm hết. DeepSeek đang tạm dừng; phần ở `src/main` và
 - **Windows thật** (2027-01-02, chạy từ mã nguồn trên máy chủ dự án, hai lượt): tải bộ công cụ 37 giây; YouTube MP4, MP3, phụ đề; TikTok 3 trên 4 link; Facebook; đọc playlist 47 video; tắt app giữa chừng không sót tiến trình, file dở, mở lại báo lỗi thử lại được.
 - **Giới hạn đã biết**: YouTube đòi "xác minh không phải robot" khoảng một nửa số lần hỏi, chạy thẳng `yt-dlp.exe` cũng vậy. Không lách: thử lại đúng một lần rồi báo. Đợt 2 (dùng phiên đăng nhập) là cách giải quyết.
 - **Chưa gặp trên Windows**: bấm Hủy giữa chừng với video thật (YouTube chặn trước khi kịp tải). Cùng cách dừng với lúc tắt app.
+
+## Sau review
+
+Rà soát 2027-01-02 (`docs/ra-soat-tai-video.md`) tìm 15 lỗi, chủ dự án chọn sửa hết. Mỗi lỗi có test.
 
 ## Review Focus
 

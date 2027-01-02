@@ -4,15 +4,17 @@ import {
   classifyError,
   downloadArgs,
   infoArgs,
+  isPlayable,
   parsePlaylist,
   parseProgress,
   parseVideo,
+  pickSubtitles,
   videoStem,
   worthRetry,
   type KitPaths,
 } from './yt-dlp'
 
-const kit: KitPaths = { ytDlp: 'Y', deno: 'D', ffmpegDir: 'F', cacheDir: 'C' }
+const kit: KitPaths = { ytDlp: 'Y', deno: 'D', ffmpegDir: 'F', ffprobe: 'P', cacheDir: 'C' }
 const URL_ = 'https://www.youtube.com/watch?v=abc'
 const fmt = (width: number, height: number, more: object = {}) => ({
   width,
@@ -41,8 +43,8 @@ describe('arguments', () => {
   const target = {
     url: URL_,
     request: { format: 'mp4' as const, quality: 1080 as const, subtitles: ['vi' as const] },
+    item: 1,
     dir: 'D:\\x',
-    stem: '100% ngon',
     tempDir: 'T',
   }
 
@@ -53,11 +55,12 @@ describe('arguments', () => {
     }
   })
 
-  it('asks for the quality, and keeps % in the name from being a template', () => {
+  it('asks for the quality, and never puts the title in the arguments', () => {
     const args = downloadArgs(kit, target)
     expect(args[args.indexOf('--format-sort') + 1]).toContain('res:1080')
-    expect(args[args.indexOf('--output') + 1]).toBe('100%% ngon.%(ext)s')
-    expect(args[args.indexOf('--sub-langs') + 1]).toBe('vi')
+    expect(args[args.indexOf('--output') + 1]).toBe('video.%(ext)s')
+    expect(args[args.indexOf('--sub-langs') + 1]).toBe('vi(-[A-Z]{2})?')
+    expect(args[args.indexOf('--playlist-items') + 1]).toBe('1')
   })
 
   it('takes only the sound for mp3', () => {
@@ -174,8 +177,57 @@ it('reads progress lines and ignores everything else', () => {
   expect(parseProgress('[download] 5%')).toBeNull()
 })
 
+it('tells the videos of one post apart, and knows when a playlist is cut', () => {
+  const post = (n: number) => ({
+    id: `v${n}`,
+    webpage_url: 'https://p.vn/9',
+    url: `https://c/${n}`,
+  })
+  const shared = parsePlaylist({ entries: [post(1), post(2), post(3)] }, 'https://p.vn/9?x=1')
+  expect(shared.entries.map((e) => e.item)).toEqual([1, 2, 3])
+  const many = (n: number) =>
+    parsePlaylist(
+      { entries: Array.from({ length: n }, (_, i) => ({ url: `https://y/${i}` })) },
+      URL_,
+    )
+  expect(many(500)).toMatchObject({ cut: false })
+  expect(many(501)).toMatchObject({ cut: true })
+  expect(many(501).entries).toHaveLength(500)
+  expect(many(2).entries.map((e) => e.item)).toEqual([1, 1])
+})
+
+it('keeps one subtitle file for each language, the human one first', () => {
+  const files = [
+    'video.mp4',
+    'video.en.srt',
+    'video.en-US.srt',
+    'video.vi.srt',
+    'video.en-orig.srt',
+  ]
+  expect(pickSubtitles(files, ['vi', 'en'])).toEqual([
+    { file: 'video.vi.srt', language: 'vi' },
+    { file: 'video.en-US.srt', language: 'en' },
+  ])
+  expect(pickSubtitles(['video.mp4'], ['en'])).toEqual([])
+})
+
+it('a file is a video only when it has pictures or sound', () => {
+  expect(isPlayable('{"streams":[{"codec_type":"audio"}]}')).toBe(true)
+  for (const bad of ['', '{}', '{"streams":[]}', '{"streams":[{"codec_type":"data"}]}'])
+    expect(isPlayable(bad)).toBe(false)
+})
+
 describe('errors', () => {
   it.each([
+    [
+      "ERROR: [youtube] x: Video unavailable. This content isn't available, try again later. The current session has been rate-limited by YouTube for up to an hour.",
+      'limited',
+    ],
+    ['ERROR: [x] 1: HTTP Error 429: Too Many Requests', 'limited'],
+    [
+      'ERROR: [generic] Unable to download webpage: HTTP Error 403: Tabby-Blocked-Address',
+      'badLink',
+    ],
     ['ERROR: [x] 1: This video is DRM protected', 'drm'],
     ['ERROR: [youtube] a: Sign in to confirm you’re not a bot. Use --cookies', 'bot'],
     ['ERROR: [youtube] a: Private video. Sign in if you have been granted access', 'removed'],

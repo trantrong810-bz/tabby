@@ -14,6 +14,11 @@ const REASONS: Record<VideoErrorCode, { vi: string; en: string }> = {
     vi: 'Trang yêu cầu xác minh không phải robot.',
     en: 'The site asked to confirm you are not a robot.',
   },
+  limited: {
+    vi: 'Trang đang giới hạn lượt tải, thử lại sau.',
+    en: 'The site is limiting downloads. Try again later.',
+  },
+  broken: { vi: 'File trang trả về bị hỏng.', en: 'The site sent a broken file.' },
   removed: { vi: 'Video đã bị xóa hoặc để riêng tư.', en: 'The video was removed or is private.' },
   region: {
     vi: 'Video không xem được ở nước hoặc mạng này.',
@@ -27,18 +32,21 @@ const REASONS: Record<VideoErrorCode, { vi: string; en: string }> = {
   unknown: { vi: 'Bấm để xem lý do.', en: 'Click to see why.' },
 }
 
-/** Một video thì ghi tên; nhiều video thì ghi số lượng. */
-export function videoToast({ done, failed }: VideoReport, lang: Lang): ToastText {
+/** Một video thì ghi tên; nhiều video thì ghi số lượng. App đang khóa thì không ghi tên video. */
+export function videoToast({ done, failed }: VideoReport, lang: Lang, locked = false): ToastText {
   const vi = lang === 'vi'
   const all = done.length + failed.length
   const only = done[0] ?? failed[0]
   if (all === 1 && only) {
     const error = failed[0]?.error
     if (error === undefined)
-      return { title: vi ? 'Đã tải xong video' : 'Video downloaded', body: only.title }
+      return {
+        title: vi ? 'Đã tải xong video' : 'Video downloaded',
+        body: locked ? (vi ? 'Mở khóa Tabby để xem.' : 'Unlock Tabby to see it.') : only.title,
+      }
     return {
       title: vi ? 'Không tải được video' : 'Could not download the video',
-      body: `${only.title}\n${REASONS[error][lang]}`,
+      body: locked ? REASONS[error][lang] : `${only.title}\n${REASONS[error][lang]}`,
     }
   }
   const lost =

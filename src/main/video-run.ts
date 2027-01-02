@@ -16,8 +16,10 @@ export interface RunResult {
 
 export interface RunOptions {
   signal: AbortSignal
-  /** Nhận từng dòng stdout; có hàm này thì `stdout` trả về ''. */
+  /** Nhận từng dòng stdout và stderr; có hàm này thì `stdout` trả về ''. */
   onLine?: (line: string) => void
+  /** Thư mục tạm riêng: yt-dlp tự giải nén khoảng 30 MB, bị giết thì để lại. Người gọi xóa. */
+  tempDir?: string
 }
 
 /** Không chạy được file (chưa có, bị phần mềm diệt virus xóa). */
@@ -55,13 +57,17 @@ export function killAllRuns(): void {
 /** Chạy tới khi thoát. Không qua shell. `signal` hủy thì giết rồi vẫn trả kết quả. */
 export function run(file: string, args: string[], options: RunOptions): Promise<RunResult> {
   return new Promise((resolve, reject) => {
-    const { signal, onLine } = options
+    const { signal, onLine, tempDir } = options
+    const temp = tempDir === undefined ? {} : { TEMP: tempDir, TMP: tempDir, TMPDIR: tempDir }
     if (signal.aborted) return resolve({ code: null, stdout: '', stderr: '' })
+    const env: NodeJS.ProcessEnv = { ...process.env, PYTHONIOENCODING: 'utf-8', ...temp }
+    // Máy có NO_PROXY thì yt-dlp đi thẳng, không qua bộ lọc mạng.
+    for (const name of Object.keys(env)) if (/^no_proxy$/i.test(name)) delete env[name]
     const child = spawn(file, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
       detached: process.platform !== 'win32',
-      env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+      env,
     })
     running.add(child)
     const stop = (): void => killTree(child)
@@ -71,8 +77,11 @@ export function run(file: string, args: string[], options: RunOptions): Promise<
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
       stderr = (stderr + chunk).slice(-MAX_STDERR)
     })
-    if (onLine) createInterface({ input: child.stdout }).on('line', onLine)
-    else
+    if (onLine) {
+      createInterface({ input: child.stdout }).on('line', onLine)
+      // Với --quiet, yt-dlp báo tiến độ tải ở stdout nhưng báo bước ghép, đổi định dạng ở stderr.
+      createInterface({ input: child.stderr }).on('line', onLine)
+    } else
       child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
         stdout += chunk
         if (stdout.length > MAX_STDOUT) stop()

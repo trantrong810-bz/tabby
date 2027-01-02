@@ -11,13 +11,15 @@ import {
   type VideoSubtitle,
 } from '../shared/videos'
 
-/** Giữ bấy nhiêu dòng mới nhất (dòng chưa xong không bị xóa). */
+/** Giữ bấy nhiêu dòng mới nhất (playlist chưa tải hết thì không dòng nào của nó bị xóa). */
 export const MAX_VIDEOS = 200
 
 export interface VideoRow {
   id: number
   url: string
   videoId: string
+  /** Video thứ mấy của link (bài đăng nhiều video), thường là 1. */
+  item: number
   title: string
   site: string
   format: VideoFormat
@@ -39,6 +41,7 @@ export type NewVideo = Pick<
   VideoRow,
   | 'url'
   | 'videoId'
+  | 'item'
   | 'title'
   | 'site'
   | 'format'
@@ -49,7 +52,7 @@ export type NewVideo = Pick<
   | 'createdAt'
 >
 
-const COLUMNS = `id, url, video_id, title, site, format, quality, subtitles, bytes, state, error,
+const COLUMNS = `id, url, video_id, item, title, site, format, quality, subtitles, bytes, state, error,
   error_text, path, batch, actor, created_at`
 
 function parseSubtitles(raw: unknown): VideoSubtitle[] {
@@ -61,6 +64,7 @@ const toRow = (r: Record<string, unknown>): VideoRow => ({
   id: Number(r.id),
   url: String(r.url),
   videoId: String(r.video_id),
+  item: Number(r.item),
   title: String(r.title),
   site: String(r.site),
   format: r.format === 'mp3' ? 'mp3' : 'mp4',
@@ -104,14 +108,15 @@ export class VideoStore {
   /** Thêm một nhóm; trả id theo thứ tự. */
   add(videos: NewVideo[]): number[] {
     const insert = this.db.prepare(
-      `INSERT INTO videos (url, video_id, title, site, format, quality, subtitles, bytes, actor,
-        created_at, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'waiting')`,
+      `INSERT INTO videos (url, video_id, item, title, site, format, quality, subtitles, bytes, actor,
+        created_at, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'waiting')`,
     )
     const ids = videos.map((v) =>
       Number(
         insert.run(
           v.url,
           v.videoId,
+          v.item,
           v.title,
           v.site,
           v.format,
@@ -131,6 +136,7 @@ export class VideoStore {
     this.db
       .prepare(
         `DELETE FROM videos WHERE state NOT IN ('waiting', 'running')
+          AND batch NOT IN (SELECT batch FROM videos WHERE state IN ('waiting', 'running'))
           AND id NOT IN (SELECT id FROM videos ORDER BY id DESC LIMIT ?)`,
       )
       .run(MAX_VIDEOS)
@@ -157,11 +163,12 @@ export class VideoStore {
     this.db.prepare("UPDATE videos SET state = 'cancelled' WHERE id = ?").run(id)
   }
 
-  /** Xếp lại vào cuối hàng, thành một nhóm riêng của người vừa bấm. */
+  /** Xếp lại vào cuối hàng, thành một nhóm riêng của người vừa bấm (số âm, không trùng nhóm nào khác). */
   requeue(id: number, actor: ActivityActor): void {
     this.db
       .prepare(
-        `UPDATE videos SET state = 'waiting', error = NULL, error_text = '', batch = id, actor = ?,
+        `UPDATE videos SET state = 'waiting', error = NULL, error_text = '', 
+          batch = (SELECT MIN(0, MIN(batch)) - 1 FROM videos), actor = ?,
           queued = (SELECT MAX(queued) + 1 FROM videos) WHERE id = ?`,
       )
       .run(actor, id)

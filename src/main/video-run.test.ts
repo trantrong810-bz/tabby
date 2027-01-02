@@ -38,4 +38,26 @@ describe('run', () => {
       name: 'RunFailedError',
     })
   })
+
+  it('never lets NO_PROXY of the computer skip the network guard, and uses its own temp folder', async () => {
+    process.env.NO_PROXY = '*'
+    const script = 'console.log(JSON.stringify([process.env.NO_PROXY ?? null, process.env.TEMP]))'
+    const result = await run(node, ['-e', script], {
+      signal: new AbortController().signal,
+      tempDir: tmpdir(),
+    })
+    delete process.env.NO_PROXY
+    expect(JSON.parse(result.stdout)).toEqual([null, tmpdir()])
+  })
+
+  it('hands over the lines of both outputs, and still keeps the errors', async () => {
+    const lines: string[] = []
+    const script = 'console.log("TABBY-DL"); console.error("TABBY-PP")'
+    const result = await run(node, ['-e', script], {
+      signal: new AbortController().signal,
+      onLine: (line) => lines.push(line),
+    })
+    expect(lines.sort()).toEqual(['TABBY-DL', 'TABBY-PP'])
+    expect(result.stderr).toContain('TABBY-PP')
+  })
 })

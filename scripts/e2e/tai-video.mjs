@@ -56,10 +56,16 @@ function zip(files) {
 const DENO = 'deno-x86_64-pc-windows-msvc.zip'
 const FFMPEG = 'ffmpeg-master-latest-win64-gpl-shared.zip'
 const program = '#!/bin/sh\nexit 0\n'
+// File "rac" không phải video, còn lại là video tốt.
+const probe = `#!/bin/sh
+for f; do :; done
+grep -q rac "$f" && exit 1
+echo '{"streams":[{"codec_type":"video"}]}'
+`
 const kit = {
   'yt-dlp.exe': readFileSync(join(import.meta.dirname, 'fake-yt-dlp.mjs')),
   [DENO]: zip({ deno: program }),
-  [FFMPEG]: zip({ 'ffmpeg-x/bin/ffmpeg': program, 'ffmpeg-x/bin/ffprobe': program }),
+  [FFMPEG]: zip({ 'ffmpeg-x/bin/ffmpeg': program, 'ffmpeg-x/bin/ffprobe': probe }),
 }
 const sha = (file) => createHash('sha256').update(kit[file]).digest('hex')
 let wrongSum = false
@@ -239,6 +245,18 @@ await check('a protected video says why', async () => {
   await page.getByText('Video này có khóa bản quyền (DRM) nên không tải được.').waitFor()
   await shot('08-loi')
   await button('Xóa', page.locator('.video-link')).click()
+})
+
+await check('garbage instead of a video is an error, and no file is kept', async () => {
+  const before = readdirSync(dlDir)
+  await link().fill(`${origin}/watch?v=rac`)
+  await page.getByRole('heading', { name: 'Video rac' }).waitFor()
+  await page.locator('.video-start').getByRole('button').click()
+  const state = await until((s) => s.jobs[0].title === 'Video rac' && s.jobs[0].state === 'failed')
+  assert.equal(state.jobs[0].error, 'broken')
+  assert.deepEqual(readdirSync(dlDir), before)
+  await row('Video rac').getByRole('button', { name: 'Bỏ khỏi danh sách' }).click()
+  await row('Video rac').waitFor({ state: 'detached' })
 })
 
 await check('AI downloads a video through MCP, retrying once after a network error', async () => {

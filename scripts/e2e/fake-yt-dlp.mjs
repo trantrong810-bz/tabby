@@ -60,4 +60,7 @@ for (let i = 1; i <= steps; i++) {
   const status = i === steps ? 'finished' : 'downloading'
   console.log(`TABBY-DL ${status} ${Math.round((total * i) / steps)} ${total} NA 3300000`)
 }
-writeFileSync(join(dir, name.replace('%(ext)s', after('--audio-format') || 'mp4')), 'video')
+writeFileSync(
+  join(dir, name.replace('%(ext)s', after('--audio-format') || 'mp4')),
+  id === 'rac' ? 'rac' : 'video',
+)

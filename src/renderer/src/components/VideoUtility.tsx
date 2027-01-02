@@ -78,6 +78,7 @@ function VideoKitLoader({
   const received = kit.status === 'installing' ? kit.receivedBytes : 0
   const eta = kit.status === 'installing' ? kit.etaSeconds : null
   const amount = t('videos.progress', { received: size(received), total: size(kit.totalBytes) })
+  const percent = `${Math.min(100, Math.floor((received * 100) / Math.max(1, kit.totalBytes)))}%`
   return (
     <div className="utility-loader">
       {icon}
@@ -88,7 +89,7 @@ function VideoKitLoader({
         max={kit.totalBytes}
         value={received}
       />
-      <p>{[amount, ...(eta === null ? [] : [timeLeft(t, eta)])].join(' · ')}</p>
+      <p>{[percent, amount, ...(eta === null ? [] : [timeLeft(t, eta)])].join(' · ')}</p>
       <p>{t('videos.kit.once')}</p>
       <button type="button" className="btn" onClick={onCancel}>
         {t('videos.kit.cancel')}

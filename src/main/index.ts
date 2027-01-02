@@ -159,6 +159,7 @@ void app.whenReady().then(() => {
     language,
     toasts: () => toasts,
     toastsOn: () => alerts.controller.toasts(),
+    locked: () => !security.isUnlocked(),
     record: (entry) => activityLog.record(entry),
     publish: (state) => shell.send(IPC_EVENTS.videosChanged, state),
     onOpen: () => {

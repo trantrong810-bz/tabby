@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { VideoInfo, VideoJob, VideoKitState } from '../../shared/videos'
-import { VideoError } from '../videos'
+import { VideoError } from '../video-programs'
 import type { ToolDeps } from './scope'
 import { VIDEO_TOOLS } from './video-tools'
 
@@ -14,7 +14,7 @@ const info: VideoInfo = {
   playlistOnly: false,
   options: [{ quality: 480, bytes: 42 }],
   audioBytes: 9,
-  playlist: { title: 'Món Tết', count: 24, seconds: null },
+  playlist: { title: 'Món Tết', count: 24, seconds: null, cut: false },
 }
 const job = (patch: Partial<VideoJob> = {}): VideoJob => ({
   id: 5,

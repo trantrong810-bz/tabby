@@ -28,6 +28,8 @@ const REASONS: Record<VideoErrorCode, string> = {
   drm: 'the video is copy-protected (DRM) and cannot be downloaded',
   login: 'the video needs a signed-in account; Tabby cannot download those yet',
   bot: 'the site asked to confirm this is not a robot; try again later',
+  limited: 'the site is limiting downloads from this network; try again in about an hour',
+  broken: 'the site sent a broken file instead of the video',
   removed: 'the video was removed or is private',
   region: 'the site does not show this video in this country or on this network',
   live: 'the video is live or has not started',
@@ -81,7 +83,16 @@ const publicInfo = (info: VideoInfo) => ({
   })),
   mp3_estimated_bytes: info.audioBytes,
   only_a_playlist: info.playlistOnly,
-  playlist: info.playlist && { title: info.playlist.title, playlist_count: info.playlist.count },
+  playlist: info.playlist && {
+    title: info.playlist.title,
+    playlist_count: info.playlist.count,
+    ...(info.playlist.cut
+      ? {
+          longer_than_playlist_count: true,
+          note: `Only the first ${info.playlist.count} videos can be downloaded. Tell the user.`,
+        }
+      : {}),
+  },
 })
 
 function needKit(d: ToolDeps): void {

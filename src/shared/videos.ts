@@ -16,13 +16,18 @@ export type VideoSubtitle = (typeof VIDEO_SUBTITLES)[number]
 /** Nhiều nhất bấy nhiêu video của một playlist. */
 export const MAX_PLAYLIST_VIDEOS = 500
 
-/** Vì sao không tải được. `tools`: chưa có bộ công cụ; `bot`: trang nghi là máy tự động. */
+/**
+ * Vì sao không tải được. `tools`: chưa có bộ công cụ; `bot`: trang nghi là máy tự động; `limited`: trang tạm
+ * giới hạn lượt tải; `broken`: file tải về không phải video.
+ */
 export const VIDEO_ERRORS = [
   'badLink',
   'unsupported',
   'drm',
   'login',
   'bot',
+  'limited',
+  'broken',
   'removed',
   'region',
   'live',
@@ -55,7 +60,8 @@ export interface VideoInfo {
   options: VideoOption[]
   /** Dung lượng ước tính khi lấy MP3. */
   audioBytes: number | null
-  playlist: { title: string; count: number; seconds: number | null } | null
+  /** `cut`: playlist dài hơn `MAX_PLAYLIST_VIDEOS`, `count` chỉ là phần đầu tải được. */
+  playlist: { title: string; count: number; seconds: number | null; cut: boolean } | null
 }
 
 export interface VideoRequest {

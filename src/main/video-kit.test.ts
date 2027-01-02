@@ -1,9 +1,20 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import * as fsp from 'node:fs/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { checksumFor, VideoKit } from './video-kit'
+
+vi.mock('node:fs/promises', { spy: true })
 
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex')
 const DENO = 'deno-x86_64-pc-windows-msvc.zip'
@@ -127,5 +138,29 @@ describe('VideoKit', () => {
     const { kit } = setup({ 'SHA2-256SUMS': null })
     expect(await kit.update()).toBe(false)
     expect(kit.ready()).toBe(true)
+  })
+
+  it('keeps the old one when the new one cannot be moved into place', async () => {
+    const { kit } = setup()
+    await kit.install()
+    files['yt-dlp.exe'] = 'yt v2'
+    const real = vi.mocked(fsp.rename).getMockImplementation()
+    const { rename } = await vi.importActual<typeof fsp>('node:fs/promises')
+    vi.mocked(fsp.rename).mockImplementation((from, to) =>
+      String(from).endsWith('out') && String(to).endsWith('yt-dlp')
+        ? Promise.reject(Object.assign(new Error('EPERM'), { code: 'EPERM' }))
+        : rename(from, to),
+    )
+    expect(await kit.update()).toBe(false)
+    vi.mocked(fsp.rename).mockImplementation(real ?? rename)
+    expect(readFileSync(kit.paths().ytDlp, 'utf8')).toBe('yt v1')
+    expect(readFileSync(join(root, 'yt-dlp', 'sha256'), 'utf8')).toBe(sha('yt v1'))
+    expect(await kit.update()).toBe(true)
+  })
+
+  it('takes the old one back when the app closed in the middle of an update', async () => {
+    await setup().kit.install()
+    renameSync(join(root, 'yt-dlp'), join(root, 'old-yt-dlp'))
+    expect(setup().kit.ready()).toBe(true)
   })
 })

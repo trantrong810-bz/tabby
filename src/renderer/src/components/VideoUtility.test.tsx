@@ -89,7 +89,7 @@ describe('VideoUtility, first time', () => {
     })
     expect(screen.getByText('Đang tải tiện ích…')).toBeTruthy()
     expect(screen.getByRole('progressbar').getAttribute('value')).toBe('50')
-    expect(screen.getByText(/còn 25 giây/)).toBeTruthy()
+    expect(screen.getByText(/^50% · .*còn 25 giây/)).toBeTruthy()
     push(READY)
     expect(screen.getByLabelText('Link video')).toBeTruthy()
   })
@@ -158,7 +158,7 @@ describe('VideoUtility, a new link', () => {
   it('asks before a whole playlist, and says how many videos it has', async () => {
     const { user, paste } = await setup(
       READY,
-      info({ playlist: { title: 'Món Tết', count: 30, seconds: 504 * 30 } }),
+      info({ playlist: { title: 'Món Tết', count: 30, seconds: 504 * 30, cut: false } }),
     )
     await paste()
     expect(await screen.findByText(/“Món Tết” có 30 video/)).toBeTruthy()
@@ -168,6 +168,15 @@ describe('VideoUtility, a new link', () => {
     await user.click(screen.getByRole('radio', { name: /Tải cả 30 video, khoảng 1,2 GB/ }))
     await user.click(screen.getByRole('button', { name: 'Tải 30 video' }))
     expect(window.api.startVideo).toHaveBeenCalledWith(expect.objectContaining({ playlist: true }))
+  })
+
+  it('says when a playlist is too long to download all of it', async () => {
+    const { paste } = await setup(
+      READY,
+      info({ playlist: { title: 'Kênh', count: 500, seconds: null, cut: true } }),
+    )
+    await paste()
+    expect(await screen.findByText(/chỉ tải được 500 video đầu/)).toBeTruthy()
   })
 
   it('explains under the link why a video cannot be downloaded', async () => {

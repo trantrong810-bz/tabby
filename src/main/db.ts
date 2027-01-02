@@ -356,12 +356,13 @@ CREATE TABLE IF NOT EXISTS muse_chat_reads (
 );
 `,
   // 25 (2027-01-02): danh sách của tiện ích Tải video (docs/plans/tien-ich-tai-video.md). `url` chỉ giữ tới khi
-  // tải xong; `batch`: các video đặt tải cùng lúc; `queued`: thứ tự tải; `thumbnail`: ảnh bìa JPEG data URL.
+  // tải xong; `batch`: các video đặt tải cùng lúc; `item`: video thứ mấy của link; `queued`: thứ tự tải; `thumbnail`: ảnh bìa JPEG data URL.
   `
 CREATE TABLE IF NOT EXISTS videos (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   url        TEXT NOT NULL,
   video_id   TEXT NOT NULL,
+  item       INTEGER NOT NULL DEFAULT 1,
   title      TEXT NOT NULL,
   site       TEXT NOT NULL,
   format     TEXT NOT NULL,

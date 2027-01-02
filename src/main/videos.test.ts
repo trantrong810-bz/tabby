@@ -1,13 +1,15 @@
-import { basename, join } from 'node:path'
+import { basename, dirname, join, sep } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VideoRequest } from '../shared/videos'
 import { openDatabase } from './db'
 import { DownloadManager } from './downloads'
 import type { RunOptions, RunResult } from './video-run'
-import { VideoStore } from './video-store'
+import { MAX_VIDEOS, VideoStore, type NewVideo } from './video-store'
 import { Videos, type VideoReport } from './videos'
 
 const DIR = join('/home', 'u', 'Downloads', 'Tabby')
+const PART = join(DIR, '.dang-tai-video')
+const RUNS = join('/home', 'u', 'kit', 'tmp')
 const ONE = 'https://www.youtube.com/watch?v=abc'
 const LIST = `${ONE}&list=PL1`
 const request = (patch: Partial<VideoRequest> = {}): VideoRequest => ({
@@ -49,12 +51,15 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
     const name = args[args.indexOf('--output') + 1]!.replace('.%(ext)s', '').replaceAll('%%', '%')
     disk.add(join(dir, `${name}.${args.includes('mp3') ? 'mp3' : 'mp4'}`))
   }
-  const answers = { info: video as object, error: '' }
+  /** ffprobe trả gì cho các file kế tiếp; mặc định là video tốt. */
+  const probe: string[] = []
+  const temps: string[] = []
+  const answers = { info: video as object, error: '', locked: '\0', slowList: false }
   const ready = { value: true }
   const free = { value: 10 ** 12 }
   const kit = {
     ready: () => ready.value,
-    paths: () => ({ ytDlp: 'Y', deno: 'D', ffmpegDir: 'F', cacheDir: 'C' }),
+    paths: () => ({ ytDlp: 'Y', deno: 'D', ffmpegDir: 'F', ffprobe: 'P', cacheDir: 'C' }),
     update: vi.fn(() => Promise.resolve(false)),
     state: () => ({ status: 'ready' as const }),
   }
@@ -74,11 +79,20 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
     store: new VideoStore(db),
     kit,
     downloads,
-    run: async (_file, args, runOptions) => {
+    proxy: () => Promise.resolve('http://127.0.0.1:9'),
+    run: async (file, args, runOptions) => {
+      if (file === 'P') {
+        const stdout = probe.shift() ?? '{"streams":[{"codec_type":"video"}]}'
+        return { code: 0, stdout, stderr: '' }
+      }
+      expect(args.slice(0, 2)).toEqual(['--proxy', 'http://127.0.0.1:9'])
       calls.push(args)
+      temps.push(runOptions.tempDir ?? '')
       const base = { code: 0, stdout: '', stderr: '' }
       if (args.includes('--dump-single-json')) {
         if (answers.error) return { ...base, code: 1, stderr: answers.error }
+        if (answers.slowList && args.includes('--yes-playlist'))
+          return { ...base, ...(await untilAborted(args, runOptions)) }
         const data = args.includes('--yes-playlist') ? playlist : answers.info
         return { ...base, stdout: JSON.stringify(data) }
       }
@@ -90,13 +104,27 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
     allowed: (url) => !url.includes('192.168.'),
     image: (urls) => Promise.resolve(urls[0] ? `img:${urls[0]}` : null),
     freeBytes: () => Promise.resolve(free.value),
-    tempRoot: '/tmp/kit',
+    partDir: PART,
+    runRoot: RUNS,
     files: {
       exists: (p) => disk.has(p),
       size: () => 90,
       makeDir: () => Promise.resolve(),
+      removeFile: (path) => {
+        disk.delete(path)
+        return Promise.resolve()
+      },
+      list: (dir) =>
+        Promise.resolve([...disk].filter((p) => dirname(p) === dir).map((p) => basename(p))),
+      move: (from, to) => {
+        if (to.includes(answers.locked)) return Promise.reject(new Error('EPERM'))
+        expect(disk.delete(from)).toBe(true)
+        disk.add(to)
+        return Promise.resolve()
+      },
       removeDir: (path) => {
         removed.push(path)
+        for (const p of disk) if (p.startsWith(path + sep)) disk.delete(p)
         return Promise.resolve()
       },
     },
@@ -118,6 +146,8 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
     db,
     disk,
     removed,
+    probe,
+    temps,
     calls,
     steps,
     save,
@@ -320,7 +350,12 @@ describe('Videos', () => {
     t.steps.push(() => ({ code: 1, stderr: 'ERROR: [x] a: DRM' }))
     const [id] = await t.videos.start(request(), 'user')
     await t.settled()
-    expect(t.removed).toEqual([join('/tmp/kit', String(id))])
+    expect(t.jobs()[0]).toMatchObject({ id, state: 'failed' })
+    expect(t.removed).toContain(PART)
+    expect(t.disk.size).toBe(0)
+    // Mỗi lần chạy có thư mục tạm riêng và được dọn.
+    expect(new Set(t.temps).size).toBe(2)
+    for (const dir of t.temps) expect(t.removed).toContain(dir)
   })
 
   it('writes nothing once the app is closing', async () => {
@@ -365,5 +400,125 @@ describe('Videos', () => {
     t.disk.clear()
     expect(t.jobs()[0]!.missing).toBe(true)
     await expect(t.videos.open(id!)).rejects.toThrow('no longer exists')
+  })
+
+  it('a cancel while the file is being written leaves nothing in the Tabby folder', async () => {
+    t.steps.push((args, options) => {
+      t.save(args)
+      return untilAborted(args, options)
+    })
+    const [id] = await t.videos.start(request(), 'user')
+    await vi.waitFor(() => expect(t.disk.size).toBe(1))
+    t.videos.cancel(id!)
+    await t.settled()
+    expect(t.disk.size).toBe(0)
+  })
+
+  it('a title is only ever a file name', async () => {
+    t.answers.info = { ...video, title: '~Lofi~ $OS %OS%' }
+    await t.videos.start(request(), 'user')
+    await t.settled()
+    expect(t.jobs()[0]).toMatchObject({
+      state: 'done',
+      path: join(DIR, '~Lofi~ $OS %OS% [abc].mp4'),
+    })
+    expect(t.calls.flat().join(' ')).not.toContain('Lofi')
+  })
+
+  it('garbage instead of a video is an error, and is not kept', async () => {
+    t.probe.push('{}', '{}')
+    await t.videos.start(request(), 'user')
+    await t.settled()
+    expect(t.jobs()[0]).toMatchObject({ state: 'failed', error: 'broken' })
+    expect(t.downloadsOf()).toHaveLength(2)
+    expect(t.disk.size).toBe(0)
+  })
+
+  it('subtitles go next to the video, and leave with it when saving fails', async () => {
+    const withSubs: Step = (args) => {
+      t.save(args)
+      for (const code of ['en', 'en-US']) t.disk.add(join(PART, 'out', `video.${code}.srt`))
+      return {}
+    }
+    t.steps.push(withSubs)
+    await t.videos.start(request({ subtitles: ['en'] }), 'user')
+    await t.settled()
+    const names = ['Bánh _ chưng [abc].en.srt', 'Bánh _ chưng [abc].mp4']
+    expect([...t.disk].map((p) => basename(p)).sort()).toEqual(names)
+    t.disk.clear()
+    t.answers.locked = '.mp4'
+    t.steps.push(withSubs, withSubs)
+    await t.videos.start(request({ subtitles: ['en'] }), 'user')
+    await t.settled()
+    expect(t.jobs()[0]!.state).toBe('failed')
+    expect(t.disk.size).toBe(0)
+  })
+
+  it('each video of a post is asked for by its number', async () => {
+    const url = 'https://post.vn/9'
+    t.answers.info = {
+      title: 'post',
+      entries: [1, 2, 3].map((n) => ({ id: `v${n}`, title: `${n}`, webpage_url: url })),
+    }
+    await t.videos.start(request({ url }), 'user')
+    await t.settled()
+    const items = t.downloadsOf().map((c) => c[c.indexOf('--playlist-items') + 1])
+    expect(items).toEqual(['1', '2', '3'])
+  })
+
+  it('trying one video of a playlist again tells about that one only', async () => {
+    t.steps.push(() => ({ code: 1, stderr: 'ERROR: [x] a: Private video' }))
+    const ids = await t.videos.start(request({ url: LIST, playlist: true }), 'user')
+    await t.settled()
+    t.videos.retry(ids[0]!, 'user')
+    await t.settled()
+    expect(t.reports.map((r) => r.done.length)).toEqual([2, 1])
+  })
+
+  it('a playlist still downloading keeps all its rows', () => {
+    const store = new VideoStore(openDatabase(':memory:'))
+    const make = (n: number): NewVideo => ({
+      url: `https://y.vn/${n}`,
+      videoId: `${n}`,
+      item: 1,
+      title: `${n}`,
+      site: '',
+      format: 'mp4',
+      quality: 480,
+      subtitles: [],
+      bytes: 0,
+      actor: 'user',
+      createdAt: '',
+    })
+    const ids = store.add(Array.from({ length: 300 }, (_, n) => make(n)))
+    for (const id of ids.slice(0, 250)) store.failed(id, 'network', '')
+    store.add([make(999)])
+    expect(store.list()).toHaveLength(301)
+    for (const id of ids.slice(250)) store.done(id, 'p', 1)
+    store.add([make(1000)])
+    expect(store.list()).toHaveLength(MAX_VIDEOS)
+  })
+
+  it('a playlist that answers too slowly does not stop the video', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const abort = new AbortController()
+      if (ms < 60_000) setTimeout(() => abort.abort(new DOMException('', 'TimeoutError')), 20)
+      return abort.signal
+    })
+    t.answers.slowList = true
+    const info = await t.videos.info(LIST)
+    timeout.mockRestore()
+    expect(info).toMatchObject({ title: 'Bánh / chưng', playlist: null })
+  })
+
+  it('does not replace yt-dlp while another one is running', async () => {
+    t.steps.push(untilAborted)
+    const [id] = await t.videos.start(request(), 'user')
+    await vi.waitFor(() => expect(t.downloadsOf()).toHaveLength(1))
+    t.answers.error = 'ERROR: [x] a: odd thing'
+    await expect(t.videos.info('https://y.vn/3')).rejects.toMatchObject({ code: 'unknown' })
+    expect(t.kit.update).not.toHaveBeenCalled()
+    t.videos.cancel(id!)
+    await t.settled()
   })
 })

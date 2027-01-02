@@ -14,6 +14,7 @@ export interface KitPaths {
   ytDlp: string
   deno: string
   ffmpegDir: string
+  ffprobe: string
   cacheDir: string
 }
 
@@ -23,6 +24,8 @@ export interface PlaylistEntry {
   videoId: string
   title: string
   thumbnailUrls: string[]
+  /** Thứ tự trong bài đăng khi nhiều video dùng chung một link, còn lại là 1. */
+  item: number
 }
 
 /** VideoInfo và những gì main cần để tải, không gửi cho giao diện. */
@@ -39,6 +42,8 @@ export interface ParsedPlaylist {
   uploader: string
   seconds: number | null
   entries: PlaylistEntry[]
+  /** Playlist dài hơn `MAX_PLAYLIST_VIDEOS`, phần sau bị bỏ. */
+  cut: boolean
 }
 
 type Json = Record<string, unknown>
@@ -77,7 +82,8 @@ export function infoArgs(kit: KitPaths, url: string, playlist: boolean): string[
     '--dump-single-json',
     '--flat-playlist',
     '--playlist-items',
-    `1:${MAX_PLAYLIST_VIDEOS}`,
+    // Hỏi dư một video để biết playlist có bị cắt không.
+    `1:${MAX_PLAYLIST_VIDEOS + 1}`,
     playlist ? '--yes-playlist' : '--no-playlist',
     '--',
     url,
@@ -90,13 +96,57 @@ const STEP = 'TABBY-PP'
 export interface DownloadTarget {
   url: string
   request: Pick<VideoRequest, 'format' | 'quality' | 'subtitles'>
-  /** Thư mục đích và tên file không có đuôi. */
+  /** Video thứ mấy của link (bài đăng nhiều video); link một video thì là 1. */
+  item: number
+  /** Nơi yt-dlp để file đã xong, tên luôn là `OUTPUT_STEM`: tên video là dữ liệu lạ, không đưa vào tham số. */
   dir: string
-  stem: string
   tempDir: string
 }
 
-export function downloadArgs(kit: KitPaths, { url, request, dir, stem, tempDir }: DownloadTarget) {
+/** yt-dlp hiểu `~`, `$TÊN` và `%` trong tên file, nên dùng tên cố định rồi Tabby tự đổi tên. */
+export const OUTPUT_STEM = 'video'
+
+/** `en` và `en-US`, `en-GB`… */
+const subtitlePattern = (language: string): string => `${language}(-[A-Z]{2})?`
+
+/**
+ * Phụ đề cần giữ trong các file đã tải, mỗi thứ tiếng một file. Bản có mã vùng (`en-US`) luôn do người viết,
+ * bản `en` có thể do máy tạo, nên lấy bản có mã vùng trước.
+ */
+export function pickSubtitles(
+  files: string[],
+  languages: readonly string[],
+): { file: string; language: string }[] {
+  return languages.flatMap((language) => {
+    const pattern = new RegExp(`^${OUTPUT_STEM}\\.${subtitlePattern(language)}\\.srt$`)
+    const file = files
+      .filter((name) => pattern.test(name))
+      .sort((a, b) => b.length - a.length || a.localeCompare(b))[0]
+    return file === undefined ? [] : [{ file, language }]
+  })
+}
+
+export const probeArgs = (file: string): string[] => [
+  '-v',
+  'error',
+  '-show_entries',
+  'stream=codec_type',
+  '-of',
+  'json',
+  file,
+]
+
+/** ffprobe đọc được hình hoặc tiếng trong file. */
+export function isPlayable(stdout: string): boolean {
+  try {
+    const data = JSON.parse(stdout) as Json
+    return list(data.streams).some((s) => s.codec_type === 'video' || s.codec_type === 'audio')
+  } catch {
+    return false
+  }
+}
+
+export function downloadArgs(kit: KitPaths, { url, request, item, dir, tempDir }: DownloadTarget) {
   const format =
     request.format === 'mp3'
       ? ['--format', 'ba/b', '--extract-audio', '--audio-format', 'mp3']
@@ -116,7 +166,7 @@ export function downloadArgs(kit: KitPaths, { url, request, dir, stem, tempDir }
           '--write-subs',
           '--write-auto-subs',
           '--sub-langs',
-          request.subtitles.join(','),
+          request.subtitles.map(subtitlePattern).join(','),
           '--convert-subs',
           'srt',
           // Không có phụ đề thì vẫn tải video.
@@ -135,6 +185,8 @@ export function downloadArgs(kit: KitPaths, { url, request, dir, stem, tempDir }
     '--progress-template',
     `postprocess:${STEP} %(progress.status)s %(progress.postprocessor)s`,
     '--no-playlist',
+    '--playlist-items',
+    String(item),
     '--no-mtime',
     ...format,
     ...subtitles,
@@ -143,7 +195,7 @@ export function downloadArgs(kit: KitPaths, { url, request, dir, stem, tempDir }
     '--paths',
     `temp:${tempDir}`,
     '--output',
-    `${stem.replaceAll('%', '%%')}.%(ext)s`,
+    `${OUTPUT_STEM}.%(ext)s`,
     '--',
     url,
   ]
@@ -256,31 +308,44 @@ export function parseVideo(data: Json, url: string): ParsedVideo {
 export function parsePlaylist(data: Json, url: string): ParsedPlaylist {
   const entries: PlaylistEntry[] = []
   let seconds: number | null = 0
+  let cut = false
+  const top = list(data.entries)
+  const linkOf = (item: Json): string => text(item.webpage_url) || text(item.url)
+  const uses = new Map<string, number>()
+  for (const item of top) uses.set(linkOf(item), (uses.get(linkOf(item)) ?? 0) + 1)
   const add = (items: Json[]): void => {
-    for (const item of items) {
+    for (const [index, item] of items.entries()) {
       if (isPlaylist(item)) {
         add(list(item.entries))
         continue
       }
-      const link = text(item.webpage_url) || text(item.url)
-      if (!/^https?:/.test(link) || entries.length >= MAX_PLAYLIST_VIDEOS) continue
+      const link = linkOf(item)
+      if (!/^https?:/.test(link)) continue
+      if (entries.length >= MAX_PLAYLIST_VIDEOS) {
+        cut = true
+        continue
+      }
+      // Bài đăng nhiều video: mọi video mang link của bài, phải chỉ rõ là video thứ mấy.
+      const shared = items === top && ((uses.get(link) ?? 0) > 1 || link === url)
       entries.push({
         url: link,
         videoId: text(item.id),
         title: text(item.title) || text(item.id) || link,
         thumbnailUrls: thumbnails(item),
+        item: shared ? index + 1 : 1,
       })
       const length = num(item.duration)
       seconds = seconds === null || length === null ? null : seconds + length
     }
   }
-  add(list(data.entries))
+  add(top)
   return {
     title: text(data.title) || text(data.id),
     site: siteName(data, url),
     uploader: uploaderOf(data),
     seconds: entries.length === 0 ? null : seconds,
     entries,
+    cut,
   }
 }
 
@@ -319,8 +384,13 @@ export function parseProgress(line: string): VideoProgress | null {
 
 // ---- Lỗi ----
 
+/** Bộ lọc mạng (`video-guard.ts`) trả chữ này khi chặn địa chỉ mạng nhà. */
+export const BLOCKED_REASON = 'Tabby-Blocked-Address'
+
 const ERROR_PATTERNS: readonly [VideoErrorCode, RegExp][] = [
+  ['badLink', new RegExp(BLOCKED_REASON)],
   ['drm', /\bDRM\b/],
+  ['limited', /rate.?limited|try again later|HTTP Error 429/i],
   ['bot', /confirm you.?re not a bot|captcha|unusual traffic/i],
   [
     'removed',
@@ -372,6 +442,8 @@ const FINAL: ReadonlySet<VideoErrorCode> = new Set([
   'disk',
   'tools',
   'stopped',
+  // Thử lại ngay chỉ làm bị giới hạn lâu hơn.
+  'limited',
 ])
 
 export const worthRetry = (code: VideoErrorCode): boolean => !FINAL.has(code)

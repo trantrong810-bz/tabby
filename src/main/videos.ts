@@ -14,18 +14,21 @@ import {
 import type { DownloadManager } from './downloads'
 import { VideoItem } from './video-item'
 import type { VideoKit } from './video-kit'
-import { RunFailedError, type RunOptions, type RunResult } from './video-run'
+import { VideoError, VideoPrograms, type ProgramsDeps } from './video-programs'
 import type { NewVideo, VideoRow, VideoStore } from './video-store'
 import {
   classifyError,
   downloadArgs,
   expectedBytes,
   infoArgs,
+  isPlayable,
   isPlaylist,
   mayHavePlaylist,
+  OUTPUT_STEM,
   parsePlaylist,
   parseProgress,
   parseVideo,
+  pickSubtitles,
   videoStem,
   worthRetry,
   type ParsedPlaylist,
@@ -33,21 +36,16 @@ import {
 
 const PUBLISH_MS = 500
 const INFO_TIMEOUT_MS = 90_000
+/** Đọc playlist quanh một video: lâu hơn thì bỏ, chỉ tải video. */
+const PLAYLIST_TIMEOUT_MS = 30_000
 /** Xem link rồi bấm Tải trong khoảng này thì không phải hỏi trang lần nữa. */
 const LOOK_TTL_MS = 10 * 60_000
 const MAX_LOOKS = 20
 /** Ít hơn chừng này thì không bắt đầu tải. */
 export const MIN_FREE_BYTES = 500 * 1024 * 1024
 
-export class VideoError extends Error {
-  override name = 'VideoError'
-  constructor(
-    readonly code: VideoErrorCode,
-    readonly text = '',
-  ) {
-    super(text === '' ? code : `${code}: ${text}`)
-  }
-}
+const timedOut = (signal: AbortSignal): boolean =>
+  signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
 
 /** Một lần đặt tải (một video hoặc cả playlist) vừa xong hết. */
 export interface VideoReport {
@@ -56,23 +54,26 @@ export interface VideoReport {
   failed: { id: number; title: string; error: VideoErrorCode }[]
 }
 
-export interface VideosDeps {
+export interface VideosDeps extends ProgramsDeps {
   store: VideoStore
   kit: Pick<VideoKit, 'ready' | 'paths' | 'update' | 'state'>
   downloads: Pick<DownloadManager, 'begin'>
-  run(file: string, args: string[], options: RunOptions): Promise<RunResult>
   /** Link tới máy công khai (không phải mạng nhà). */
   allowed(url: string): boolean
   /** Ảnh JPEG data URL từ địa chỉ đầu tiên đọc được; null nếu không có. */
   image(urls: string[]): Promise<string | null>
   /** Chỗ trống ở thư mục tải về; null nếu không biết. */
   freeBytes(): Promise<number | null>
-  tempRoot: string
+  /** File đang tải: cùng ổ với thư mục tải về, để xong chỉ cần đổi tên. */
+  partDir: string
   files: {
     exists(path: string): boolean
     size(path: string): number
     makeDir(path: string): Promise<void>
     removeDir(path: string): Promise<void>
+    removeFile(path: string): Promise<void>
+    list(path: string): Promise<string[]>
+    move(from: string, to: string): Promise<void>
   }
   openPath(path: string): Promise<string>
   showItemInFolder(path: string): void
@@ -108,8 +109,11 @@ export class Videos {
   private active: Active | null = null
   private stopped = false
   private publishTimer: NodeJS.Timeout | null = null
+  private readonly programs: VideoPrograms
 
-  constructor(private readonly deps: VideosDeps) {}
+  constructor(private readonly deps: VideosDeps) {
+    this.programs = new VideoPrograms(deps)
+  }
 
   state(): VideoState {
     return { kit: this.deps.kit.state(), jobs: this.deps.store.list().map((r) => this.toJob(r)) }
@@ -142,6 +146,7 @@ export class Videos {
           ...base,
           url: entry.url,
           videoId: entry.videoId,
+          item: entry.item,
           title: entry.title,
           bytes: 0,
           covers: entry.thumbnailUrls,
@@ -151,6 +156,7 @@ export class Videos {
             ...base,
             url: request.url,
             videoId: look.videoId,
+            item: 1,
             title: look.info.title,
             bytes: expectedBytes(look.info.options, look.info.audioBytes, request),
             covers: [],
@@ -292,7 +298,7 @@ export class Videos {
       look = await this.ask(url, stop)
     } catch (error) {
       if (!(error instanceof VideoError) || !worthRetry(error.code) || stop.aborted) throw error
-      const updated = await this.deps.kit.update()
+      const updated = await this.programs.update()
       // Trang không có video thì hỏi lại cũng vậy, trừ khi vừa có bản yt-dlp mới.
       if (!updated && error.code === 'unsupported') throw error
       look = await this.ask(url, stop)
@@ -337,6 +343,7 @@ export class Videos {
             title: playlist.title,
             count: playlist.entries.length,
             seconds: playlist.seconds,
+            cut: playlist.cut,
           },
         },
       }
@@ -360,6 +367,7 @@ export class Videos {
           title: playlist.title,
           count: playlist.entries.length,
           seconds: playlist.seconds,
+          cut: playlist.cut,
         },
       },
     }
@@ -368,13 +376,14 @@ export class Videos {
   /** Playlist chứa video này; không đọc được thì coi như không có, vẫn tải được video. */
   private async playlistAround(url: string, signal: AbortSignal): Promise<ParsedPlaylist | null> {
     if (!mayHavePlaylist(url)) return null
+    const limit = AbortSignal.any([signal, AbortSignal.timeout(PLAYLIST_TIMEOUT_MS)])
     try {
-      const data = await this.json(url, true, signal)
+      const data = await this.json(url, true, limit)
       if (!isPlaylist(data)) return null
       const playlist = parsePlaylist(data, url)
       return playlist.entries.length > 1 ? playlist : null
     } catch (error) {
-      if (signal.aborted) throw error
+      if (signal.aborted && !timedOut(signal)) throw error
       return null
     }
   }
@@ -385,13 +394,8 @@ export class Videos {
     signal: AbortSignal,
   ): Promise<Record<string, unknown>> {
     const kit = this.deps.kit.paths()
-    const result = await this.execute(infoArgs(kit, url, playlist), { signal })
-    if (signal.aborted)
-      throw new VideoError(
-        signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
-          ? 'network'
-          : 'stopped',
-      )
+    const result = await this.programs.ytDlp(infoArgs(kit, url, playlist), { signal })
+    if (signal.aborted) throw new VideoError(timedOut(signal) ? 'network' : 'stopped')
     try {
       const data: unknown = JSON.parse(result.stdout)
       if (typeof data === 'object' && data !== null) return data as Record<string, unknown>
@@ -400,15 +404,6 @@ export class Videos {
     }
     const { code, text } = classifyError(result.stderr)
     throw new VideoError(code, text)
-  }
-
-  private async execute(args: string[], options: RunOptions): Promise<RunResult> {
-    try {
-      return await this.deps.run(this.deps.kit.paths().ytDlp, args, options)
-    } catch (error) {
-      if (error instanceof RunFailedError) throw new VideoError('tools', error.message)
-      throw error
-    }
   }
 
   // ---- Hàng đợi ----
@@ -481,7 +476,7 @@ export class Videos {
     } catch (error) {
       if (active.abort.signal.aborted) throw error
       if (!(error instanceof VideoError) || !worthRetry(error.code)) throw error
-      await this.deps.kit.update()
+      await this.programs.update()
       if (active.abort.signal.aborted) throw error
       await this.attempt(active)
     }
@@ -489,8 +484,8 @@ export class Videos {
 
   private async attempt(active: Active): Promise<void> {
     const { row, abort, item } = active
-    const { files, kit, tempRoot } = this.deps
-    const tempDir = join(tempRoot, String(row.id))
+    const { files, kit, partDir } = this.deps
+    const out = join(partDir, 'out')
     /** Các phần (hình, tiếng) đã tải xong. */
     let before = 0
     const onLine = (line: string): void => {
@@ -507,23 +502,53 @@ export class Videos {
       item.progress(active.received, active.total)
       this.changed()
     }
-    await files.makeDir(tempDir)
     try {
+      await files.makeDir(out)
       const args = downloadArgs(kit.paths(), {
         url: row.url,
         request: row,
-        dir: dirname(item.path),
-        stem: basename(item.path, extname(item.path)),
-        tempDir,
+        item: row.item,
+        dir: out,
+        tempDir: join(partDir, 'tmp'),
       })
-      const result = await this.execute(args, { signal: abort.signal, onLine })
+      const result = await this.programs.ytDlp(args, { signal: abort.signal, onLine })
       if (abort.signal.aborted) throw new VideoError('stopped')
-      if (!files.exists(item.path)) {
+      const made = join(out, `${OUTPUT_STEM}.${row.format}`)
+      if (!files.exists(made)) {
         const { code, text } = classifyError(result.stderr)
         throw new VideoError(code, text)
       }
+      await this.probe(made, abort.signal)
+      await this.keep(active, out, made)
     } finally {
-      await files.removeDir(tempDir).catch(() => undefined)
+      await files.removeDir(partDir).catch(() => undefined)
+    }
+  }
+
+  /** Trang có khi trả về rác thay cho video: phải đọc được hình hoặc tiếng. */
+  private async probe(file: string, signal: AbortSignal): Promise<void> {
+    const result = await this.programs.ffprobe(file, signal)
+    if (signal.aborted) throw new VideoError('stopped')
+    if (!isPlayable(result.stdout)) throw new VideoError('broken')
+  }
+
+  /** Đưa video và phụ đề sang thư mục tải về với tên thật; hỏng giữa chừng thì không để lại file nào. */
+  private async keep({ row, item }: Active, out: string, made: string): Promise<void> {
+    const { files } = this.deps
+    const base = join(dirname(item.path), basename(item.path, extname(item.path)))
+    const moves = pickSubtitles(await files.list(out), row.subtitles).map((s) => ({
+      from: join(out, s.file),
+      to: `${base}.${s.language}.srt`,
+    }))
+    const moved: string[] = []
+    try {
+      for (const { from, to } of [...moves, { from: made, to: item.path }]) {
+        await files.move(from, to)
+        moved.push(to)
+      }
+    } catch (error) {
+      for (const path of moved) await files.removeFile(path).catch(() => undefined)
+      throw error
     }
   }
 

@@ -1,7 +1,7 @@
 // Bộ công cụ tải video: yt-dlp, Deno, ffmpeg. Tải một lần vào thư mục dữ liệu của app, kiểm SHA-256, cập nhật
 // yt-dlp khi tải video bị lỗi. CHỈ CLAUDE sửa: tải chương trình từ mạng về rồi chạy.
 import { createHash } from 'node:crypto'
-import { createWriteStream, existsSync } from 'node:fs'
+import { createWriteStream, existsSync, renameSync } from 'node:fs'
 import { chmod, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { Readable, Transform } from 'node:stream'
@@ -21,6 +21,21 @@ interface Tool {
   /** Cỡ gần đúng, để biết tổng trước khi tải. */
   bytes: number
   files: string[]
+}
+
+/** Phần mềm diệt virus hay giữ file vừa ghi trong chốc lát. */
+const MOVE_TRIES = 5
+const MOVE_WAIT_MS = 200
+
+async function move(from: string, to: string): Promise<void> {
+  for (let n = 1; ; n++) {
+    try {
+      return await rename(from, to)
+    } catch (error) {
+      if (n >= MOVE_TRIES) throw error
+      await new Promise((resolve) => setTimeout(resolve, MOVE_WAIT_MS))
+    }
+  }
 }
 
 export interface VideoKitDeps {
@@ -112,6 +127,20 @@ export class VideoKit {
         files: [`ffmpeg${this.exe}`, `ffprobe${this.exe}`],
       },
     ]
+    // App tắt đúng lúc đang thay công cụ: lấy lại bản cũ.
+    for (const { name } of this.tools) {
+      const old = this.oldDir(name)
+      if (!existsSync(old) || existsSync(join(deps.root, name))) continue
+      try {
+        renameSync(old, join(deps.root, name))
+      } catch (error) {
+        deps.log?.(`cannot restore ${name}`, error)
+      }
+    }
+  }
+
+  private oldDir(tool: string): string {
+    return join(this.deps.root, `old-${tool}`)
   }
 
   ready(): boolean {
@@ -124,6 +153,7 @@ export class VideoKit {
       ytDlp: join(at('yt-dlp'), `yt-dlp${this.exe}`),
       deno: join(at('deno'), `deno${this.exe}`),
       ffmpegDir: at('ffmpeg'),
+      ffprobe: join(at('ffmpeg'), `ffprobe${this.exe}`),
       cacheDir: join(this.deps.root, 'cache'),
     }
   }
@@ -257,11 +287,25 @@ export class VideoKit {
       for (const name of tool.files) await chmod(join(out, name), 0o755)
       await writeFile(join(out, 'sha256'), expected)
       signal.throwIfAborted()
-      await rm(target, { recursive: true, force: true })
-      await rename(out, target)
+      await this.replace(tool.name, out, target)
     } finally {
       await rm(temp, { recursive: true, force: true }).catch(() => undefined)
     }
+  }
+
+  /** Bản cũ chỉ bị xóa khi bản mới đã vào chỗ; không thay được thì bản cũ về lại. */
+  private async replace(name: string, out: string, target: string): Promise<void> {
+    const old = this.oldDir(name)
+    const had = existsSync(target)
+    await rm(old, { recursive: true, force: true })
+    if (had) await move(target, old)
+    try {
+      await move(out, target)
+    } catch (error) {
+      if (had) await move(old, target)
+      throw error
+    }
+    await rm(old, { recursive: true, force: true }).catch(() => undefined)
   }
 
   private async save(
