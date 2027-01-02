@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import { beforeAll, describe, expect, it } from 'vitest'
-import type { ActivityItem } from '../../shared/activity'
+import type { ActivityField, ActivityItem } from '../../shared/activity'
 import {
   activityDestination,
   activityDetail,
@@ -37,6 +37,39 @@ const say = (patch: Partial<ActivityItem>): string =>
   activitySentence(t, item(patch))
     .map((p) => (p.bold ? `[${p.text}]` : p.text))
     .join('')
+
+describe('status of videos and utilities', () => {
+  const video = {
+    kind: 'video',
+    action: 'done',
+    name: 'Bánh chưng',
+    fields: [] as ActivityField[],
+  } as const
+
+  it('says what finished, without saying who', () => {
+    expect(say(video)).toBe('Đã tải xong video [Bánh chưng]')
+    expect(say({ ...video, action: 'failed', targetIds: [2, 3], name: '' })).toBe(
+      'Không tải được [2 video]',
+    )
+    expect(say({ ...video, kind: 'utility', name: 'Tải video' })).toBe(
+      'Tiện ích [Tải video] đã sẵn sàng',
+    )
+  })
+
+  it('leads to the video downloader, and can be filtered', () => {
+    const none = { accountIds: new Set<number>(), proxyIds: new Set<number>() }
+    expect(activityDestination(item(video), none)).toEqual({ kind: 'utility', id: 'video' })
+    const filter: ActivityFilter = {
+      text: '',
+      unread: false,
+      actors: new Set(),
+      kinds: new Set(['video']),
+      verbs: new Set(['failed']),
+    }
+    expect(matchesActivity(t, item({ ...video, action: 'failed' }), filter)).toBe(true)
+    expect(matchesActivity(t, item(video), filter)).toBe(false)
+  })
+})
 
 describe('activitySentence', () => {
   it('says who did what to which account', () => {

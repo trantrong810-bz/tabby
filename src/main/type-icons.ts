@@ -52,9 +52,9 @@ export function isPublicWebUrl(raw: string): boolean {
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return false
   if (url.username || url.password) return false
-  const host = url.hostname.toLowerCase()
+  const host = url.hostname.toLowerCase().replace(/\.+$/, '')
   if (host === '' || host === 'localhost' || host.endsWith('.localhost')) return false
-  if (host.endsWith('.local') || host.endsWith('.internal')) return false
+  if (/\.(local|internal|lan|home|intranet|corp|home\.arpa)$/.test(host)) return false
   if (host.startsWith('[') || host.includes(':')) return false
   return !isPrivateIPv4(host)
 }

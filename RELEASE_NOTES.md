@@ -1,5 +1,15 @@
 # Ghi chú phát hành
 
+## 0.80.0 — 2027-01-02
+
+- Thêm nút Tiện ích ở cột trái; tiện ích đầu tiên là Tải video
+- Dán link YouTube, Facebook, TikTok, Instagram và nhiều trang khác để tải video về máy, chọn chất lượng từ 480p đến 4K, chỉ lấy âm thanh MP3, hoặc kèm phụ đề tiếng Việt, tiếng Anh
+- Link nằm trong playlist: chọn tải một video hoặc cả playlist, có ghi rõ số video
+- Nhờ Claude hoặc AI agent tải video giúp bạn bằng cách gửi link khi chat
+- Chuông và thông báo Windows báo khi video hoặc tiện ích tải xong hay bị lỗi
+- Lần đầu mở Tải video, app tải thêm khoảng 163 MB công cụ, chỉ một lần
+- YouTube đôi khi đòi xác minh không phải robot, lúc đó bấm Thử lại; video có khóa bản quyền hoặc cần đăng nhập thì chưa tải được
+
 ## 0.79.0 — 2026-12-31
 
 - Bảng cookie và nhật ký AI: kéo mép tiêu đề để đổi độ rộng cột, nhấp đúp để về mặc định, app nhớ cho lần sau

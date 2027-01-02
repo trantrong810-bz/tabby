@@ -15,7 +15,10 @@ import { NotificationPanel } from './components/NotificationPanel'
 import { NotificationsScreen } from './components/NotificationsScreen'
 import { ProxiesScreen } from './components/ProxiesScreen'
 import { TypesContext } from './components/TypeName'
+import { UtilitiesScreen } from './components/UtilitiesScreen'
+import { UtilityMenu } from './components/UtilityMenu'
 import { VaultErrorScreen } from './components/VaultErrorScreen'
+import { VideoUtility } from './components/VideoUtility'
 import { useAccountData } from './hooks/useAccountData'
 import { useAiActivity } from './hooks/useAiActivity'
 import { useAppDialogs } from './hooks/useAppDialogs'
@@ -32,7 +35,9 @@ import { useScreens } from './hooks/useScreens'
 import { useTabLookups } from './hooks/useTabLookups'
 import { useTabs } from './hooks/useTabs'
 import { useUndoableTrash } from './hooks/useUndoableTrash'
+import { useUtilities } from './hooks/useUtilities'
 import { useVault } from './hooks/useVault'
+import { useVideoDraft } from './hooks/useVideoDraft'
 
 /** Chưa mở khóa thì chỉ hiện màn khóa; phần app chỉ dựng (và gọi IPC) sau khi mở khóa. */
 export default function App() {
@@ -101,14 +106,28 @@ function UnlockedApp({
   const { screen, picks, open: openScreen, close: closeScreens } = screens
   const openProxyScreen = (selectId: number | null): void =>
     openScreen({ kind: 'proxies', selectId })
+  const utilities = useUtilities(screens)
+  const { open: openUtility, closeMenu: closeUtilityMenu } = utilities
+  const videoDraft = useVideoDraft()
   const notifications = useNotifications({
     accounts,
     proxies,
     screens,
     openTrash: () => showDialog('trash'),
     closeDialogs,
+    openUtility,
   })
   const { close: closeNotifications } = notifications
+  // Bấm thông báo Windows về video: mở tiện ích Tải video.
+  useEffect(
+    () =>
+      window.api.onOpenVideos(() => {
+        closeNotifications()
+        closeDialogs()
+        openUtility('video')
+      }),
+    [closeNotifications, closeDialogs, openUtility],
+  )
   // Bảng nổi "AI đang dùng N tab": bấm tên thì về vùng trang web và tới tab đó.
   useEffect(
     () =>
@@ -148,16 +167,20 @@ function UnlockedApp({
 
   const activeFeature: Feature | null = notifications.open
     ? 'notifications'
-    : dialogs.isOpen('settings')
-      ? 'settings'
-      : dialogs.isOpen('downloads')
-        ? 'downloads'
-        : dialogs.isOpen('trash')
-          ? 'trash'
-          : (screen?.kind ?? null)
+    : utilities.menuOpen
+      ? 'utilities'
+      : dialogs.isOpen('settings')
+        ? 'settings'
+        : dialogs.isOpen('downloads')
+          ? 'downloads'
+          : dialogs.isOpen('trash')
+            ? 'trash'
+            : (screen?.kind ?? null)
   const selectFeature = (feature: Feature): void => {
+    if (feature !== 'utilities') closeUtilityMenu()
     if (feature === 'notifications') return notifications.toggle()
     notifications.close()
+    if (feature === 'utilities') return utilities.toggleMenu()
     // Bấm lại nút của màn đang mở là đóng nó.
     if (feature === 'accounts' || feature === 'proxies') {
       if (screen?.kind === feature) closeScreens()
@@ -178,6 +201,7 @@ function UnlockedApp({
           activeDownloads={activeDownloads}
           showLock={vault.pinEnabled}
           unseenNotifications={notifications.open ? 0 : notifications.unseen}
+          utilitiesOpen={utilities.menuOpen}
           onSelect={selectFeature}
         />
         <AppSidebar
@@ -240,7 +264,16 @@ function UnlockedApp({
               }}
               onClose={closeScreens}
             />
-          ) : screen ? (
+          ) : screen?.kind === 'utilities' && utilities.active ? (
+            <UtilitiesScreen
+              tabs={utilities.tabs}
+              active={utilities.active}
+              onSelect={openUtility}
+              onClose={utilities.close}
+            >
+              <VideoUtility draft={videoDraft} onClose={() => utilities.close('video')} />
+            </UtilitiesScreen>
+          ) : screen?.kind === 'notifications' ? (
             <NotificationsScreen
               key={screen.accountId ?? 'all'}
               account={
@@ -286,6 +319,17 @@ function UnlockedApp({
           )}
         </main>
 
+        {utilities.menuOpen && (
+          <UtilityMenu
+            active={screen?.kind === 'utilities' ? utilities.active : null}
+            onOpen={openUtility}
+            onClose={(refocus) => {
+              closeUtilityMenu()
+              if (refocus)
+                document.querySelector<HTMLElement>('[data-feature="utilities"]')?.focus()
+            }}
+          />
+        )}
         {notifications.open && <CoversPage />}
         {notifications.open && (
           <NotificationPanel
@@ -313,6 +357,7 @@ function UnlockedApp({
           downloads={downloads}
           leaving={actions.leaving}
           screens={screens}
+          onOpenUtility={openUtility}
           onShowNotifications={notifications.showAll}
           onTrashType={trashType}
           pageTools={pageTools}

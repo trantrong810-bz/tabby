@@ -38,6 +38,7 @@ import type { AccountExportResult, ProxyExportResult } from '../../shared/ipc-co
 import type { Repository } from '../../shared/repository-contract'
 import type { Security } from '../security'
 import type { ThemeController } from '../theme'
+import type { VideoInfoResult, VideoRequest, VideoState } from '../../shared/videos'
 
 /** Phần TabManager mà IPC dùng. */
 export type TabController = Pick<
@@ -192,6 +193,25 @@ export type DownloadsController = Pick<
   'list' | 'pause' | 'resume' | 'cancel' | 'open' | 'showInFolder' | 'remove' | 'clearFinished'
 >
 
+/** Tiện ích Tải video (main/videos-setup.ts). */
+export interface VideosController {
+  state(): VideoState
+  /** Chạy nền. */
+  installKit(): void
+  cancelKit(): void
+  info(url: string): Promise<VideoInfoResult>
+  /** Link trong clipboard; null nếu không phải link. */
+  pasteLink(): Promise<string | null>
+  start(request: VideoRequest): Promise<number[]>
+  thumbnail(id: number): string | null
+  cancel(id: number): void
+  retry(id: number): void
+  remove(id: number): void
+  clear(): number
+  open(id: number): Promise<void>
+  showInFolder(id: number): void
+}
+
 /** Icon loại tài khoản (main/type-icons.ts). */
 export interface TypeIconsController {
   /** Mở hộp chọn file ảnh; trả PNG 64×64 data URL, null nếu người dùng hủy. Ném ValidationError nếu file không dùng được. */
@@ -337,6 +357,7 @@ export interface IpcDeps {
   partitions: PartitionCleaner
   lifecycle: LifecycleController
   downloads: DownloadsController
+  videos: VideosController
   typeIcons: TypeIconsController
   columns: AccountColumnsController
   cookies: CookiesController

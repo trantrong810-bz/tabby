@@ -152,7 +152,7 @@ const shot = async (name) => {
   const problems = await checkLayout(page)
   if (!before) check(`bố cục ${name}`, problems.length === 0, problems.join('; '))
 }
-const bell = page.locator('.activity-bar .activity-button[aria-haspopup="dialog"]')
+const bell = page.locator('[data-feature="notifications"]')
 const panel = page.locator('.noti-panel')
 const alerts = panel.locator('.noti-alert')
 const unseen = async () => {

@@ -13,6 +13,8 @@ export type Screen =
   | { kind: 'proxies'; selectId: number | null }
   /** `accountId`: "Xem lịch sử" của một tài khoản; null là mọi thông báo. */
   | { kind: 'notifications'; accountId: number | null }
+  /** Các tiện ích đang mở, tab nào đang xem: `useUtilities`. */
+  | { kind: 'utilities' }
 
 export interface Screens {
   /** null: đang ở vùng trang web. */
@@ -43,7 +45,7 @@ export function useScreens(): Screens {
     [open],
   )
   // Các màn bảng có thanh đáy (số đang chọn, "Chọn tất cả"): bảng nổi của AI nằm trên thanh đó.
-  const hasBottomBar = screen !== null
+  const hasBottomBar = screen !== null && screen.kind !== 'utilities'
   useEffect(() => {
     void window.api.raiseAiPanel(hasBottomBar).catch(() => undefined)
   }, [hasBottomBar])

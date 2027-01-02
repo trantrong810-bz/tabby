@@ -1,12 +1,14 @@
 // Chữ của thông báo: câu, chi tiết, thời gian; lọc và chỗ tới khi bấm. Hàm thuần.
 import type { TFunction } from 'i18next'
-import type {
-  ActivityActor,
-  ActivityField,
-  ActivityItem,
-  ActivityKind,
+import {
+  isStatusKind,
+  type ActivityActor,
+  type ActivityField,
+  type ActivityItem,
+  type ActivityKind,
 } from '../../shared/activity'
 import { normalizeText } from '../../shared/text'
+import type { UtilityId } from './utilities'
 
 /** Một đoạn của câu; `bold`: người làm và tên tài khoản, proxy. */
 export interface SentencePart {
@@ -17,7 +19,7 @@ export interface SentencePart {
 }
 
 /** Chip "Việc": khôi phục tính là thêm, xóa vĩnh viễn tính là xóa. */
-export type ActivityVerb = 'create' | 'update' | 'delete'
+export type ActivityVerb = 'create' | 'update' | 'delete' | 'done' | 'failed'
 
 export interface ActivityFilter {
   text: string
@@ -28,7 +30,10 @@ export interface ActivityFilter {
 }
 
 export type ActivityDestination =
-  { kind: 'accounts'; ids: number[] } | { kind: 'proxies'; id: number } | { kind: 'trash' }
+  | { kind: 'accounts'; ids: number[] }
+  | { kind: 'proxies'; id: number }
+  | { kind: 'trash' }
+  | { kind: 'utility'; id: UtilityId }
 
 const ACTOR_MARK = '\u0001'
 const TARGET_MARK = '\u0002'
@@ -63,9 +68,10 @@ function lowerFields(t: TFunction, fields: ActivityField[]): string {
 export function activityTargetLabel(t: TFunction, item: ActivityItem): string {
   if (item.targetIds.length === 1) {
     const id = item.targetIds[0] ?? 0
-    if (item.kind === 'proxy') return item.name
+    if (item.kind === 'proxy' || isStatusKind(item.kind)) return item.name
     return item.name === '' ? `#${id}` : `#${id} (${item.name})`
   }
+  if (isStatusKind(item.kind)) return t('notifications.videos', { count: item.targetIds.length })
   return item.kind === 'proxy'
     ? t('notifications.proxies', { count: item.targetIds.length })
     : t('notifications.accounts', { count: item.targetIds.length })
@@ -122,6 +128,7 @@ function sentenceKey(
       item.action === 'restore' ? 'create' : item.action === 'purge' ? 'delete' : item.action
     return { key: many ? `${verb}Many` : verb, params: {} }
   }
+  if (isStatusKind(item.kind)) return { key: many ? `${item.action}Many` : item.action, params: {} }
   const verb = item.action === 'purge' ? 'delete' : item.action
   return { key: verb, params: { count: item.amount ?? 0 } }
 }
@@ -224,6 +231,7 @@ export function activityDestination(
   item: ActivityItem,
   live: { accountIds: ReadonlySet<number>; proxyIds: ReadonlySet<number> },
 ): ActivityDestination | null {
+  if (isStatusKind(item.kind)) return { kind: 'utility', id: 'video' }
   if (item.kind === 'proxy') {
     const id = item.targetIds.find((targetId) => live.proxyIds.has(targetId))
     return id === undefined ? null : { kind: 'proxies', id }

@@ -43,7 +43,7 @@ describe('ActivityBar', () => {
       within(top!)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
-    ).toEqual(['Quản lý tài khoản', 'Quản lý proxy', 'Thông báo'])
+    ).toEqual(['Quản lý tài khoản', 'Quản lý proxy', 'Thông báo', 'Tiện ích'])
     expect(
       within(bottom!)
         .getAllByRole('button')

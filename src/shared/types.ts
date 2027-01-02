@@ -404,10 +404,8 @@ export interface Trash {
 }
 
 /**
- * Trạng thái một lượt tải file:
- * - `progressing`: đang tải; `paused`: tạm dừng (tiếp tục được);
- * - `completed`: xong; `cancelled`: người dùng hủy;
- * - `interrupted`: lỗi mạng/đĩa (thử tiếp được nếu `canResume`).
+ * Trạng thái một lượt tải file: `paused` tiếp tục được; `cancelled` là người dùng hủy; `interrupted` là lỗi
+ * mạng/đĩa (thử tiếp được nếu `canResume`).
  */
 export type DownloadState = 'progressing' | 'paused' | 'completed' | 'cancelled' | 'interrupted'
 
@@ -436,6 +434,8 @@ export interface DownloadEntry {
   canResume: boolean
   /** File đã xong nhưng không còn trên đĩa (bị xóa/di chuyển). */
   missing: boolean
+  /** Có khi không tạm dừng được (video tải bằng yt-dlp). */
+  canPause?: false
 }
 
 /**

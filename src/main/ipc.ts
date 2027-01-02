@@ -11,6 +11,7 @@ import { registerAi } from './ipc/ai'
 import { registerNotices } from './ipc/notices'
 import { registerTabs } from './ipc/tabs'
 import { registerApp } from './ipc/app'
+import { registerVideos } from './ipc/videos'
 import type { Handle, IpcDeps } from './ipc/types'
 
 export class UntrustedSenderError extends Error {
@@ -43,6 +44,7 @@ export function registerIpc(ipcMain: Pick<IpcMain, 'handle'>, deps: IpcDeps): vo
     registerNotices,
     registerTabs,
     registerApp,
+    registerVideos,
   ])
     register(handle, deps)
 }

@@ -122,6 +122,8 @@ export interface DownloadItemLike {
   resume(): void
   cancel(): void
   setSavePath(path: string): void
+  /** false: không tạm dừng được (video tải bằng yt-dlp). */
+  readonly canPause?: boolean
   on(
     event: 'updated',
     listener: (event: unknown, state: 'progressing' | 'interrupted') => void,
@@ -379,6 +381,7 @@ export class DownloadManager {
       dangerous: r.dangerous === 1,
       canResume,
       missing: state === 'completed' && !this.deps.exists(r.path),
+      ...(item?.canPause === false ? { canPause: false as const } : {}),
     }
   }
 

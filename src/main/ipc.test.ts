@@ -160,6 +160,21 @@ function setup() {
     remove: vi.fn(),
     clearFinished: vi.fn(() => 2),
   }
+  const videos = {
+    state: vi.fn(() => ({ kit: { status: 'ready' as const }, jobs: [] })),
+    installKit: vi.fn(),
+    cancelKit: vi.fn(),
+    info: vi.fn(() => Promise.resolve({ ok: false as const, error: 'drm' as const, text: '' })),
+    pasteLink: vi.fn(() => Promise.resolve(null)),
+    start: vi.fn(() => Promise.resolve([4])),
+    thumbnail: vi.fn(() => null),
+    cancel: vi.fn(),
+    retry: vi.fn(),
+    remove: vi.fn(),
+    clear: vi.fn(() => 0),
+    open: vi.fn(() => Promise.resolve()),
+    showInFolder: vi.fn(),
+  }
   const proxies = {
     list: vi.fn(() => []),
     revealPassword: vi.fn(() => 'px'),
@@ -246,6 +261,7 @@ function setup() {
     partitions,
     lifecycle,
     downloads,
+    videos,
     typeIcons,
     columns: columns as never,
     cookies,
@@ -281,6 +297,7 @@ function setup() {
     partitions,
     lifecycle,
     downloads,
+    videos,
     typeIcons,
     columns,
     cookies,

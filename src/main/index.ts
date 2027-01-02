@@ -45,6 +45,7 @@ import { appUserModelId, createToasts } from './toasts'
 import { setupTray, STARTUP_FLAG } from './tray-setup'
 import { setupTypeIcons } from './type-icons-setup'
 import { createUpdatesController, setupUpdates } from './updates-setup'
+import { setupVideos } from './videos-setup'
 
 // Thứ tự dựng app và thứ tự tắt app. Mỗi phần nằm ở file riêng; phần nào cần phần dựng sau thì nhận hàm
 // (`tabs: () => tabs`) và chỉ gọi khi có sự kiện, không gọi lúc đang dựng.
@@ -146,6 +147,25 @@ void app.whenReady().then(() => {
     repo,
     dir: downloadsDir,
     publish: (list) => shell.send(IPC_EVENTS.downloadsChanged, list),
+  })
+  // Tiện ích Tải video (docs/plans/tien-ich-tai-video.md).
+  const videos = setupVideos({
+    db,
+    win,
+    env,
+    root: join(app.getPath('userData'), 'video-kit'),
+    downloadsDir,
+    downloads,
+    language,
+    toasts: () => toasts,
+    toastsOn: () => alerts.controller.toasts(),
+    locked: () => !security.isUnlocked(),
+    record: (entry) => activityLog.record(entry),
+    publish: (state) => shell.send(IPC_EVENTS.videosChanged, state),
+    onOpen: () => {
+      shell.show()
+      shell.send(IPC_EVENTS.videosOpened)
+    },
   })
 
   // Menu chuột phải trong trang web, lưu trang, in, xem mã nguồn.
@@ -370,6 +390,7 @@ void app.whenReady().then(() => {
     alerts: () => alerts.center.page().items,
     downloads,
     downloadsDir,
+    videos,
     refreshTypeIcon: (typeId) => typeIcons.refresh(typeId),
     muse: muse.watcher,
     theme,
@@ -409,6 +430,7 @@ void app.whenReady().then(() => {
     partitions: partitionCleaner,
     lifecycle: lifecycleSetup.controller,
     downloads,
+    videos: videos.controller,
     typeIcons,
     columns,
     cookies: recorder.cookies(cookies),
@@ -465,6 +487,7 @@ void app.whenReady().then(() => {
     lifecycle.stop()
     muse.stop()
     alerts.stop()
+    videos.stop()
     muse.closePages()
     startup.flush()
     quitting = true

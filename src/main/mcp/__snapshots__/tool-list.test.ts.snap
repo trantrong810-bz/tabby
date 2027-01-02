@@ -2406,7 +2406,7 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Who (user or ai) added, changed or deleted accounts, proxies and cookies in the last 90 days, newest first. changed lists field names only, cookies is a count: values are never kept. Accounts deleted forever are left out.",
+    "description": "Who (user or ai) added, changed or deleted accounts, proxies and cookies in the last 90 days, newest first, and which video downloads (what: video, ids from list_videos) and utility tools finished (action done or failed). changed lists field names only, cookies is a count: values are never kept. Accounts deleted forever are left out.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -2436,6 +2436,196 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
       "type": "object",
     },
     "name": "list_activity",
+    "title": undefined,
+  },
+  {
+    "_meta": undefined,
+    "annotations": undefined,
+    "description": "Look at a video link before downloading it: title, length, the qualities it has with estimated sizes, and how many videos the playlist around it has. Works with YouTube, Facebook, TikTok, Instagram and many other sites, without any account. Videos that need signing in or are copy-protected (DRM) return an error.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "url": {
+          "description": "Link to the video, http or https",
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "url",
+      ],
+      "type": "object",
+    },
+    "name": "get_video_info",
+    "title": undefined,
+  },
+  {
+    "_meta": undefined,
+    "annotations": undefined,
+    "description": "Download the video at a link to Downloads\\Tabby, or only its sound as MP3. Runs in the background, one video at a time: use wait_for_video with the returned ids. Default MP4 at 480p; if the video does not have the asked quality, the nearest lower one is used. A link inside a playlist downloads only that video. To download the whole playlist, first tell the user how many videos it has and get a yes, then pass whole_playlist with playlist_count from get_video_info.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "format": {
+          "description": "Default mp4",
+          "enum": [
+            "mp4",
+            "mp3",
+          ],
+          "type": "string",
+        },
+        "playlist_count": {
+          "description": "Required with whole_playlist: the number the user agreed to",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+        "quality": {
+          "description": "Highest quality wanted, default 480p",
+          "enum": [
+            "480p",
+            "720p",
+            "1080p",
+            "1440p",
+            "4k",
+          ],
+          "type": "string",
+        },
+        "subtitles": {
+          "description": "Also save subtitles as .srt, when the video has them",
+          "items": {
+            "enum": [
+              "vi",
+              "en",
+            ],
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "url": {
+          "description": "Link to the video, http or https",
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string",
+        },
+        "whole_playlist": {
+          "type": "boolean",
+        },
+      },
+      "required": [
+        "url",
+      ],
+      "type": "object",
+    },
+    "name": "download_video",
+    "title": undefined,
+  },
+  {
+    "_meta": undefined,
+    "annotations": undefined,
+    "description": "Videos downloaded with download_video or by the user in the video downloader, newest first: state (waiting, running, converting, done, failed, cancelled), progress, error and file path. Files downloaded from the tabs of accounts are in list_downloads.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "limit": {
+          "description": "Default 20",
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer",
+        },
+      },
+      "type": "object",
+    },
+    "name": "list_videos",
+    "title": undefined,
+  },
+  {
+    "_meta": undefined,
+    "annotations": undefined,
+    "description": "Wait until a video from download_video is done, failed or cancelled, and return it. Up to 600 seconds per call (default 120); call again if it is still running.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "timeout_seconds": {
+          "maximum": 600,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "video_id": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "video_id",
+      ],
+      "type": "object",
+    },
+    "name": "wait_for_video",
+    "title": undefined,
+  },
+  {
+    "_meta": undefined,
+    "annotations": undefined,
+    "description": "Act on a video from list_videos: cancel, retry (failed or cancelled ones), remove (from the list, the file stays), open the file on the computer, or show_in_folder.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "action": {
+          "enum": [
+            "cancel",
+            "retry",
+            "remove",
+            "open",
+            "show_in_folder",
+          ],
+          "type": "string",
+        },
+        "video_id": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "video_id",
+        "action",
+      ],
+      "type": "object",
+    },
+    "name": "control_video",
+    "title": undefined,
+  },
+  {
+    "_meta": undefined,
+    "annotations": undefined,
+    "description": "Download the tools the video downloader needs (yt-dlp, ffmpeg and Deno, about 163 MB from GitHub), once per computer, and wait up to 10 minutes for them. Ask the user first: say how big it is. Does nothing when they are already installed.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {},
+      "type": "object",
+    },
+    "name": "install_video_tools",
     "title": undefined,
   },
 ]

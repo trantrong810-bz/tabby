@@ -14,7 +14,7 @@ it('shows agents the same tools, descriptions and inputs', async () => {
   await Promise.all([server.connect(ours), client.connect(theirs)])
   const { tools } = await client.listTools()
   await client.close()
-  expect(tools).toHaveLength(67)
+  expect(tools).toHaveLength(73)
   expect(tools).toMatchSnapshot()
 })
 

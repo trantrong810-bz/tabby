@@ -51,8 +51,8 @@ interface ContextMenu {
 }
 
 const ACTORS: readonly ActivityActor[] = ['user', 'ai']
-const KINDS: readonly ActivityKind[] = ['account', 'proxy', 'cookie']
-const VERBS: readonly ActivityVerb[] = ['create', 'update', 'delete']
+const KINDS: readonly ActivityKind[] = ['account', 'proxy', 'cookie', 'video', 'utility']
+const VERBS: readonly ActivityVerb[] = ['create', 'update', 'delete', 'done', 'failed']
 
 function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
   const next = new Set(set)

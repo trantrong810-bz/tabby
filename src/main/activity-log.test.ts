@@ -42,6 +42,15 @@ describe('ActivityLog', () => {
     expect(onChange).toHaveBeenCalledTimes(2)
   })
 
+  it('always tells the user about finished videos, one by one', () => {
+    const video = entry({ actor: 'user', kind: 'video', action: 'done', fields: [] })
+    log.record(video, at(0))
+    log.record({ ...video, targetIds: [3] }, at(1))
+    expect(items()).toHaveLength(2)
+    expect(items()[0]!.read).toBe(false)
+    expect(unseen()).toBe(2)
+  })
+
   it('counts only what AI did; what the user did is already read', () => {
     log.record(entry({ actor: 'user' }), at(0))
     expect(unseen()).toBe(0)

@@ -13,6 +13,7 @@ import { PROXY_TOOLS } from './proxy-tools'
 import { DeniedError, hideUsernames, type ToolDef, type ToolDeps, touchedBrowsers } from './scope'
 import { TAB_PAGE_TOOLS, TAB_TOOLS } from './tab-tools'
 import { TRASH_TOOLS } from './trash-tools'
+import { VIDEO_TOOLS } from './video-tools'
 
 export { visibleScope, type ToolDeps } from './scope'
 
@@ -35,6 +36,7 @@ export const TOOLS: ToolDef[] = [
   ...APP_TOOLS,
   ...MUSE_TOOLS,
   ...HISTORY_TOOLS,
+  ...VIDEO_TOOLS,
 ]
 
 type CallResult = {

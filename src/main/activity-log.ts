@@ -2,6 +2,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import {
   ACTIVITY_MAX_LIMIT,
+  isStatusKind,
   type ActivityAction,
   type ActivityActor,
   type ActivityEntry,
@@ -85,7 +86,7 @@ export class ActivityLog {
       this.onChange()
       return
     }
-    const done = entry.actor === 'user' ? 1 : 0
+    const done = entry.actor === 'user' && !isStatusKind(entry.kind) ? 1 : 0
     this.db
       .prepare(
         `INSERT INTO activity
@@ -205,9 +206,12 @@ export class ActivityLog {
     if (String(row.actor) !== entry.actor) return false
     if (String(row.kind) !== entry.kind) return false
     if (String(row.action) !== entry.action) return false
+    // Mỗi video (hoặc playlist) một thông báo có tên.
+    if (entry.kind === 'video') return false
     const cutoff = new Date(now.getTime() - ACTIVITY_MERGE_MS).toISOString()
     if (String(row.at) < cutoff) return false
-    if (entry.actor !== 'user' && (Number(row.seen) !== 0 || Number(row.read) !== 0)) return false
+    const seenByDefault = entry.actor === 'user' && !isStatusKind(entry.kind)
+    if (!seenByDefault && (Number(row.seen) !== 0 || Number(row.read) !== 0)) return false
     if (sameSet(parseList<number>(row.target_ids), entry.targetIds)) return true
     if (entry.kind === 'cookie') return false
     return sameSet(parseList<ActivityField>(row.fields), entry.fields)

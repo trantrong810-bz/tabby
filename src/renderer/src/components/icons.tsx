@@ -242,3 +242,18 @@ export const EyeOffIcon = () => (
     <path d="M2.5 13.5l11-11" />
   </Icon>
 )
+
+/** Hộp đồ nghề: Tiện ích. */
+export const UtilitiesIcon = () => (
+  <Icon>
+    <path d="M2.5 5.5h11V13h-11zM6 5.5v-2h4v2M2.5 8.8h11M6.2 8v1.8M9.8 8v1.8" />
+  </Icon>
+)
+
+/** Màn hình có nút phát và mũi tên xuống: Tải video. */
+export const VideoIcon = () => (
+  <Icon>
+    <rect x="2" y="2.5" width="12" height="7.5" rx="1.5" />
+    <path d="M6.9 4.7v3.1l2.6-1.55zM8 11.2v3M6.5 12.9 8 14.4l1.5-1.5" />
+  </Icon>
+)

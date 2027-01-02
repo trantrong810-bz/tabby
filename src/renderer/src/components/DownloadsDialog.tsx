@@ -140,7 +140,7 @@ export function DownloadsDialog({ downloads, onClose }: DownloadsDialogProps) {
                       )}
                     </div>
                     <div className="downloads-actions">
-                      {d.state === 'progressing' && (
+                      {d.state === 'progressing' && d.canPause !== false && (
                         <IconButton
                           label={t('downloads.pause')}
                           onClick={() => act(() => window.api.pauseDownload(d.id))}
