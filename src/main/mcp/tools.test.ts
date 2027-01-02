@@ -1329,6 +1329,9 @@ describe('MCP management tools', () => {
     expect(manage.theme.set).toHaveBeenCalledWith('light')
     expect((await run('get_app_info')).json()).toEqual({
       version: '1.2.3',
+      instructions: expect.stringMatching(
+        /^Instructions for Tabby 1\.2\.3\. .*download_video/s,
+      ) as string,
       update: null,
       close_to_tray: true,
       start_with_windows: false,

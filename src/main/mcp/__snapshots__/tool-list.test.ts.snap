@@ -368,7 +368,7 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Load an http(s) URL in an open tab and wait until it has loaded (up to 30 s; wait: false to skip).",
+    "description": "Load an http(s) URL in an open tab and wait until it has loaded (up to 30 s; wait: false to skip). Not for downloading a video from a link: use download_video.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -1114,7 +1114,7 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Open an http(s) URL as a new page (tab inside the browser) of an open account tab. Without background: true it becomes the active page, which every page tool works on. At most 10 pages: after that the URL loads in the active page.",
+    "description": "Open an http(s) URL as a new page (tab inside the browser) of an open account tab. Without background: true it becomes the active page, which every page tool works on. At most 10 pages: after that the URL loads in the active page. Not for downloading a video from a link: use download_video.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -1364,7 +1364,7 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Open a new blank browser at the home page of a type, not tied to any account, to sign in to a new account. Returns its negative account_id; use save_browser_account to keep the login. Closing a blank browser erases what was not saved. Pass in_browser_of (account_id of an open tab) instead of type_id to add a blank tab at google.com to that browser, like the + button: it has its own session, no account and no proxy; navigate_tab then goes to the site.",
+    "description": "Open a new blank browser at the home page of a type, not tied to any account, to sign in to a new account. Not for downloading a video from a link: use download_video. Returns its negative account_id; use save_browser_account to keep the login. Closing a blank browser erases what was not saved. Pass in_browser_of (account_id of an open tab) instead of type_id to add a blank tab at google.com to that browser, like the + button: it has its own session, no account and no proxy; navigate_tab then goes to the site.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -2285,7 +2285,7 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Tabby version and update status. close_to_tray: the window close button hides Tabby in the system tray and accounts keep running. start_with_windows: null when not available. on_startup: what Tabby opens when it starts: welcome (no accounts), continue (the browsers and tabs of last time) or accounts (startup_account_ids, each at its home page). Always-on accounts open in every case. startup_hidden_accounts: how many chosen accounts you cannot see.",
+    "description": "Call this first for each new request that uses Tabby. Returns the version of Tabby running now, its update status and instructions, the current guide to these tools: Tabby may have been updated since you connected, so follow it instead of an older one. close_to_tray: the window close button hides Tabby in the system tray and accounts keep running. start_with_windows: null when not available. on_startup: what Tabby opens when it starts: welcome (no accounts), continue (the browsers and tabs of last time) or accounts (startup_account_ids, each at its home page). Always-on accounts open in every case. startup_hidden_accounts: how many chosen accounts you cannot see.",
     "execution": {
       "taskSupport": "forbidden",
     },

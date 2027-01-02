@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Server } from 'node:http'
-import { checkRequest, MCP_INSTRUCTIONS, newMcpServer, startMcpHttp, tokenMatches } from './server'
+import {
+  checkRequest,
+  instructionsFor,
+  MCP_INSTRUCTIONS,
+  newMcpServer,
+  startMcpHttp,
+  tokenMatches,
+} from './server'
 
 const TOKEN = 'tok-123'
 const ok = (
@@ -91,8 +98,12 @@ describe('startMcpHttp', () => {
       (await res.json()) as { result: { serverInfo: { name: string }; instructions: string } }
     ).result
     expect(result.serverInfo.name).toBe('tabby')
-    expect(result.instructions).toBe(MCP_INSTRUCTIONS)
+    expect(result.instructions).toBe(instructionsFor('0'))
     expect(MCP_INSTRUCTIONS).toMatch(/ai_notes/)
     expect(MCP_INSTRUCTIONS).toMatch(/never for status words/)
+    expect(result.instructions).toMatch(/^Instructions for Tabby 0\. .*get_app_info/)
+    // Claude Code trước 2.1.296 chỉ đọc 2.048 ký tự đầu, bản mới 4.096.
+    expect(result.instructions.slice(0, 2048)).toContain('download_video')
+    expect(result.instructions.length).toBeLessThanOrEqual(4096)
   })
 })

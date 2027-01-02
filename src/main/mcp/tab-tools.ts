@@ -82,7 +82,7 @@ export const TAB_TOOLS: ToolDef[] = [
   {
     name: 'navigate_tab',
     description:
-      'Load an http(s) URL in an open tab and wait until it has loaded (up to 30 s; wait: false to skip).',
+      'Load an http(s) URL in an open tab and wait until it has loaded (up to 30 s; wait: false to skip). Not for downloading a video from a link: use download_video.',
     input: { account_id: browserId, url: z.string().max(2048), wait: z.boolean().optional() },
     run: async (a, d) => {
       const accountId = a.account_id as number
@@ -99,7 +99,7 @@ export const TAB_PAGE_TOOLS: ToolDef[] = [
   {
     name: 'open_page',
     description:
-      'Open an http(s) URL as a new page (tab inside the browser) of an open account tab. Without background: true it becomes the active page, which every page tool works on. At most 10 pages: after that the URL loads in the active page.',
+      'Open an http(s) URL as a new page (tab inside the browser) of an open account tab. Without background: true it becomes the active page, which every page tool works on. At most 10 pages: after that the URL loads in the active page. Not for downloading a video from a link: use download_video.',
     input: {
       account_id: browserId,
       url: z.string().max(2048),

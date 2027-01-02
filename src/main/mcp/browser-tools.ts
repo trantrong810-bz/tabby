@@ -52,7 +52,7 @@ export const BROWSER_TOOLS: ToolDef[] = [
   {
     name: 'open_blank_browser',
     description:
-      'Open a new blank browser at the home page of a type, not tied to any account, to sign in to a new account. Returns its negative account_id; use save_browser_account to keep the login. Closing a blank browser erases what was not saved. Pass in_browser_of (account_id of an open tab) instead of type_id to add a blank tab at google.com to that browser, like the + button: it has its own session, no account and no proxy; navigate_tab then goes to the site.',
+      'Open a new blank browser at the home page of a type, not tied to any account, to sign in to a new account. Not for downloading a video from a link: use download_video. Returns its negative account_id; use save_browser_account to keep the login. Closing a blank browser erases what was not saved. Pass in_browser_of (account_id of an open tab) instead of type_id to add a blank tab at google.com to that browser, like the + button: it has its own session, no account and no proxy; navigate_tab then goes to the site.',
     input: { type_id: id.optional(), in_browser_of: browserId.optional(), wait },
     run: async (a, d) => {
       const beside = a.in_browser_of as number | undefined
