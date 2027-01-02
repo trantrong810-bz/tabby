@@ -163,4 +163,11 @@ describe('VideoKit', () => {
     renameSync(join(root, 'yt-dlp'), join(root, 'old-yt-dlp'))
     expect(setup().kit.ready()).toBe(true)
   })
+
+  it('clears an old copy that could not be deleted while it was running', async () => {
+    await setup().kit.install()
+    mkdirSync(join(root, 'old-yt-dlp'))
+    expect(setup().kit.ready()).toBe(true)
+    await vi.waitFor(() => expect(existsSync(join(root, 'old-yt-dlp'))).toBe(false))
+  })
 })

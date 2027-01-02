@@ -127,10 +127,14 @@ export class VideoKit {
         files: [`ffmpeg${this.exe}`, `ffprobe${this.exe}`],
       },
     ]
-    // App tắt đúng lúc đang thay công cụ: lấy lại bản cũ.
+    // App tắt đúng lúc đang thay công cụ thì lấy lại bản cũ; đã thay xong mà bản cũ còn sót thì dọn.
     for (const { name } of this.tools) {
       const old = this.oldDir(name)
-      if (!existsSync(old) || existsSync(join(deps.root, name))) continue
+      if (!existsSync(old)) continue
+      if (existsSync(join(deps.root, name))) {
+        void rm(old, { recursive: true, force: true }).catch(() => undefined)
+        continue
+      }
       try {
         renameSync(old, join(deps.root, name))
       } catch (error) {

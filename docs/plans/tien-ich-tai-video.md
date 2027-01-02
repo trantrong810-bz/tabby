@@ -67,7 +67,7 @@ Phiên chính làm hết. DeepSeek đang tạm dừng; phần ở `src/main` và
 
 ## Sau review
 
-Rà soát 2027-01-02 (`docs/ra-soat-tai-video.md`) tìm 15 lỗi, chủ dự án chọn sửa hết. Mỗi lỗi có test.
+Rà soát 2027-01-02 (`docs/ra-soat-tai-video.md`) tìm 15 lỗi, chủ dự án chọn sửa hết. Mỗi lỗi có test. Thử lại trên Windows thật cùng ngày: hủy lúc đang tải, lúc ffmpeg đang ghép và lúc chuyển file 1,25 GB sang ổ khác đều không sót gì; tên có `~`, `$OS` đúng; link chuyển hướng vào máy này bị chặn; thông báo lúc khóa PIN không có tên video; qua bộ lọc mạng file 95 MB tải 9,6–9,8 MB/s so với 10,1–10,5 MB/s đi thẳng.
 
 ## Review Focus
 
