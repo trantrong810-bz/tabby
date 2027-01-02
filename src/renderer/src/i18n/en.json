@@ -704,6 +704,32 @@
       "usernameNo": "No username",
       "notesYes": "Has notes",
       "notesNo": "No notes"
+    },
+    "date": "Date",
+    "kind": "File type",
+    "videoKind": "Type",
+    "findSite": "Find a site",
+    "findAccount": "Find an account",
+    "range": {
+      "today": "Today",
+      "week": "Last 7 days",
+      "month": "Last 30 days"
+    },
+    "transfer": {
+      "active": "Downloading",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "missing": "File is gone"
+    },
+    "fileKind": {
+      "video": "Video",
+      "audio": "Audio",
+      "image": "Images",
+      "document": "Documents",
+      "archive": "Archives",
+      "program": "Programs",
+      "other": "Other"
     }
   },
   "cookies": {

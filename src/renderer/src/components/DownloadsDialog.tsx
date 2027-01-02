@@ -2,9 +2,11 @@ import type { TFunction } from 'i18next'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DownloadEntry } from '../../../shared/types'
+import { FILE_KINDS, fileKind } from '../file-kind'
 import { formatBytes } from '../format'
 import { useCoversPage } from '../hooks/usePageCovers'
 import { removeInParts } from '../remove-in-parts'
+import type { TransferFilter } from '../transfer-filter'
 import { ConfirmDialog } from './ConfirmDialog'
 import type { MenuEntry } from './MenuList'
 import { TransferDate } from './TransferDate'
@@ -22,6 +24,13 @@ const isActive = (d: DownloadEntry): boolean => d.state === 'progressing' || d.s
 const canPause = (d: DownloadEntry): boolean => d.state === 'progressing' && d.canPause !== false
 const canResume = (d: DownloadEntry): boolean =>
   (d.state === 'paused' || d.state === 'interrupted') && d.canResume
+
+const STATES = ['active', 'done', 'failed', 'cancelled', 'missing'] as const
+const stateOf = (d: DownloadEntry): (typeof STATES)[number] => {
+  if (isActive(d)) return 'active'
+  if (d.missing) return 'missing'
+  return d.state === 'completed' ? 'done' : d.state === 'cancelled' ? 'cancelled' : 'failed'
+}
 
 const stateText = (t: TFunction, d: DownloadEntry): string =>
   t(d.missing ? 'downloads.state.missing' : `downloads.state.${d.state}`)
@@ -160,6 +169,40 @@ export function DownloadsDialog({ downloads, onClose }: DownloadsDialogProps) {
     [t, locale, act],
   )
 
+  const filters = useMemo<TransferFilter<DownloadEntry>[]>(
+    () => [
+      {
+        key: 'state',
+        label: t('filters.status'),
+        value: stateOf,
+        name: (state) => t(`filters.transfer.${state}`),
+        order: STATES,
+      },
+      {
+        key: 'kind',
+        label: t('filters.kind'),
+        value: (d) => fileKind(d.fileName),
+        name: (kind) => t(`filters.fileKind.${kind}`),
+        order: FILE_KINDS,
+      },
+      {
+        key: 'account',
+        label: t('downloads.table.col.account'),
+        value: (d) => d.accountLabel,
+        name: (label) => label,
+        search: t('filters.findAccount'),
+      },
+      {
+        key: 'site',
+        label: t('downloads.table.col.site'),
+        value: (d) => d.host,
+        name: (host) => host,
+        search: t('filters.findSite'),
+      },
+    ],
+    [t],
+  )
+
   const remove = (gone: DownloadEntry[]): void =>
     act(() => removeInParts(gone, (ids) => window.api.removeDownloads(ids)))
 
@@ -253,6 +296,8 @@ export function DownloadsDialog({ downloads, onClose }: DownloadsDialogProps) {
               storageKey="tabby.downloadColumnWidths.v1"
               searchPlaceholder={t('downloads.table.search')}
               searchText={(d) => d.fileName}
+              filters={filters}
+              date={(d) => d.startedAt}
               noMatch={t('downloads.table.empty')}
               total={(count) => t('downloads.table.total', { count })}
               busy={isActive}

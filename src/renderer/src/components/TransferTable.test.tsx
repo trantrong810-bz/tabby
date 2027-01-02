@@ -41,6 +41,15 @@ async function setup(rows = ROWS) {
         storageKey="test.widths"
         searchPlaceholder="Tìm theo tên"
         searchText={(r) => r.name}
+        filters={[
+          {
+            key: 'kind',
+            label: 'Loại',
+            value: (r) => r.name.split(' ')[0]!,
+            name: (v) => `Món ${v}`,
+          },
+        ]}
+        date={(r) => new Date(Date.now() - r.date * 86_400_000).toISOString()}
         noMatch="Không có gì khớp."
         total={(count) => `${count} mục`}
         busy={(r) => r.busy}
@@ -129,5 +138,31 @@ describe('TransferTable', () => {
   it('has nothing to clear while everything is running', async () => {
     await setup([ROWS[1]!])
     expect(screen.queryByRole('button', { name: 'Bỏ các mục đã xong' })).toBeNull()
+  })
+
+  it('filters by value and date, with a chip for each condition', async () => {
+    const { user } = await setup()
+    await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    await user.click(screen.getByRole('button', { name: 'Món Bánh' }))
+    await user.click(screen.getByRole('button', { name: 'Món An' }))
+    expect(names()).toEqual(['Bánh chưng', 'An nhàn'])
+    await user.click(screen.getByRole('button', { name: '30 ngày qua' }))
+    await user.click(screen.getByRole('button', { name: 'Bỏ lọc Món Bánh' }))
+    expect(names()).toEqual(['An nhàn'])
+    await user.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    await user.click(screen.getByRole('button', { name: '7 ngày qua' }))
+    expect(screen.getByText('Không có gì khớp.')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('group', { name: 'Bộ lọc' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Xóa bộ lọc' }))
+    expect(names()).toHaveLength(3)
+  })
+
+  it('clears only the rows shown while searching or filtering', async () => {
+    const { user, onClear, onRemove } = await setup()
+    await user.type(screen.getByRole('searchbox'), 'an nhan')
+    await user.click(screen.getByRole('button', { name: 'Bỏ các mục đã xong' }))
+    expect(onClear).not.toHaveBeenCalled()
+    expect(onRemove.mock.calls[0]![0]).toEqual([ROWS[2]])
   })
 })

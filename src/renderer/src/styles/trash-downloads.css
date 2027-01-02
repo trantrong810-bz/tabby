@@ -126,11 +126,38 @@
 
 .transfer-tools {
   flex: none;
+  display: flex;
+  gap: var(--space-2);
   padding: var(--space-3);
 }
 
-.transfer-tools .input {
-  width: 100%;
+.transfer-tools > .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.transfer-tools .filter-panel {
+  z-index: 20;
+  width: 320px;
+  overflow-y: auto;
+}
+
+.transfer-tools .filter-panel > * {
+  flex: none;
+}
+
+/* Tên tài khoản và trang có thể dài. */
+.transfer :is(.chip, .chip-toggle) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.transfer > .filter-chips-row {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
 }
 
 .transfer-scroll {

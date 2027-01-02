@@ -704,6 +704,32 @@
       "usernameNo": "Không có tên đăng nhập",
       "notesYes": "Có ghi chú",
       "notesNo": "Không có ghi chú"
+    },
+    "date": "Ngày tải",
+    "kind": "Loại file",
+    "videoKind": "Loại",
+    "findSite": "Tìm trang",
+    "findAccount": "Tìm tài khoản",
+    "range": {
+      "today": "Hôm nay",
+      "week": "7 ngày qua",
+      "month": "30 ngày qua"
+    },
+    "transfer": {
+      "active": "Đang tải",
+      "done": "Xong",
+      "failed": "Lỗi",
+      "cancelled": "Đã hủy",
+      "missing": "File không còn"
+    },
+    "fileKind": {
+      "video": "Video",
+      "audio": "Âm thanh",
+      "image": "Ảnh",
+      "document": "Tài liệu",
+      "archive": "File nén",
+      "program": "Chương trình",
+      "other": "Khác"
     }
   },
   "cookies": {

@@ -4,6 +4,7 @@ import { siteId } from '../../../shared/video-sites'
 import type { VideoJob } from '../../../shared/videos'
 import { formatBytes } from '../format'
 import { removeInParts } from '../remove-in-parts'
+import type { TransferFilter } from '../transfer-filter'
 import { qualityName, videoStatus } from '../video-text'
 import { EmptyState } from './EmptyState'
 import type { MenuEntry } from './MenuList'
@@ -16,6 +17,12 @@ import { CloseIcon, ReloadIcon, VideoIcon } from './icons'
 const busy = (job: VideoJob): boolean => job.state === 'waiting' || job.state === 'running'
 const usable = (job: VideoJob): boolean => job.state === 'done' && !job.missing
 const canRetry = (job: VideoJob): boolean => job.state === 'failed' || job.state === 'cancelled'
+
+const STATES = ['active', 'done', 'failed', 'cancelled', 'missing'] as const
+const stateOf = (job: VideoJob): (typeof STATES)[number] => {
+  if (job.state === 'waiting' || job.state === 'running') return 'active'
+  return job.state === 'done' && job.missing ? 'missing' : job.state
+}
 
 /** Danh sách tải của tiện ích; các lượt này cũng có ở hộp Tải về. */
 export function VideoList({ jobs }: { jobs: VideoJob[] }) {
@@ -122,6 +129,34 @@ export function VideoList({ jobs }: { jobs: VideoJob[] }) {
     [t, locale, act],
   )
 
+  const filters = useMemo<TransferFilter<VideoJob>[]>(
+    () => [
+      {
+        key: 'state',
+        label: t('filters.status'),
+        value: stateOf,
+        name: (state) => t(`filters.transfer.${state}`),
+        order: STATES,
+      },
+      {
+        key: 'kind',
+        label: t('filters.videoKind'),
+        value: (job) => (job.format === 'mp3' ? 'audio' : 'video'),
+        name: (kind) => t(`filters.fileKind.${kind}`),
+        order: ['video', 'audio'],
+      },
+      {
+        key: 'site',
+        label: t('videos.table.col.site'),
+        value: (job) => job.site,
+        name: (site) => site,
+        icon: (site) => <VideoSiteIcon id={siteId(site)} name={site} size={16} />,
+        search: t('filters.findSite'),
+      },
+    ],
+    [t],
+  )
+
   const open = (job: VideoJob): void => {
     if (usable(job)) act(() => window.api.openVideo(job.id))
   }
@@ -183,6 +218,8 @@ export function VideoList({ jobs }: { jobs: VideoJob[] }) {
         storageKey="tabby.videoColumnWidths.v1"
         searchPlaceholder={t('videos.table.search')}
         searchText={(job) => job.title}
+        filters={filters}
+        date={(job) => job.createdAt}
         noMatch={t('videos.table.empty')}
         total={(count) => t('videos.table.total', { count })}
         busy={busy}

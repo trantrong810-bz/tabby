@@ -48,3 +48,7 @@ DeepSeek đang tạm dừng (chủ dự án, 2026-12-30), nên không có mục 
 ## Xong khi
 
 Kiểm tra chuẩn và e2e xanh, chủ dự án xem ảnh app thật trước khi phát hành.
+
+## Bổ sung: nút lọc ở hai danh sách tải
+
+Chủ dự án yêu cầu 2027-01-02. Nút lọc cạnh ô tìm của cả hai bảng, theo mẫu bảng lọc chung (`FilterPanel`, `FilterChip`): trạng thái, loại, trang, tài khoản (chỉ hộp Tải về), ngày tải. Chỉ hiện giá trị đang có; nhóm trên 8 giá trị có ô tìm. Đang tìm hoặc lọc thì “Bỏ các mục đã xong” chỉ bỏ mục đang hiện. MCP không đổi: đây là cách xem trên màn hình, AI đã thấy đủ các trường để tự lọc.

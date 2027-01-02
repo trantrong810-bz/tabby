@@ -6,10 +6,18 @@ import { TABLE_ROW_HEIGHT, useRowTable } from '../hooks/useRowTable'
 import { useTableRange } from '../hooks/useTableRange'
 import { rowLayout } from '../row-layout'
 import { EMPTY_SELECTION, type RowSelection } from '../row-selection'
+import {
+  NO_FILTERS,
+  hasFilters,
+  passesFilters,
+  type PickedFilters,
+  type TransferFilter,
+} from '../transfer-filter'
 import { CheckIcon } from './icons'
 import { MenuList, type MenuEntry } from './MenuList'
 import { SortableTh, useTableSort } from './SortableTh'
 import { TableStatusBar } from './TableStatusBar'
+import { TransferFilterButton, TransferFilterChips } from './TransferFilters'
 
 export interface TransferColumn<T> {
   key: string
@@ -29,6 +37,10 @@ export interface TransferTableProps<T extends { id: number }> {
   storageKey: string
   searchPlaceholder: string
   searchText: (row: T) => string
+  /** Các nhóm của nút lọc; nhóm ngày có sẵn. */
+  filters: readonly TransferFilter<T>[]
+  /** Ngày của hàng (ISO). */
+  date: (row: T) => string
   noMatch: string
   total: (count: number) => string
   busy: (row: T) => boolean
@@ -47,6 +59,8 @@ export function TransferTable<T extends { id: number }>({
   storageKey,
   searchPlaceholder,
   searchText,
+  filters,
+  date,
   noMatch,
   total,
   busy,
@@ -58,11 +72,17 @@ export function TransferTable<T extends { id: number }>({
 }: TransferTableProps<T>) {
   const { t, i18n } = useTranslation()
   const [query, setQuery] = useState('')
+  const [picks, setPicks] = useState<PickedFilters>(NO_FILTERS)
   const [selection, setSelection] = useState<RowSelection>(EMPTY_SELECTION)
 
   const needle = normalizeText(query.trim())
-  const found = needle
-    ? rows.filter((row) => normalizeText(searchText(row)).includes(needle))
+  const narrowed = needle !== '' || hasFilters(picks)
+  const found = narrowed
+    ? rows.filter(
+        (row) =>
+          passesFilters(row, filters, picks, date) &&
+          normalizeText(searchText(row)).includes(needle),
+      )
     : rows
 
   const sortValue = useCallback(
@@ -125,9 +145,11 @@ export function TransferTable<T extends { id: number }>({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+        <TransferFilterButton rows={rows} filters={filters} picked={picks} onPicked={setPicks} />
       </div>
+      <TransferFilterChips filters={filters} picked={picks} onPicked={setPicks} />
       <div className="transfer-scroll" ref={scrollRef}>
-        {count === 0 && needle ? (
+        {count === 0 && narrowed ? (
           <p className="transfer-empty" role="status">
             {noMatch}
           </p>
@@ -191,8 +213,13 @@ export function TransferTable<T extends { id: number }>({
           hint={selection.ids.size === 1 ? t('downloads.table.hint') : undefined}
           onClear={() => setSelection(EMPTY_SELECTION)}
         />
-        {rows.some((row) => !busy(row)) && (
-          <button type="button" className="btn btn-sm btn-ghost" onClick={onClear}>
+        {found.some((row) => !busy(row)) && (
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            // Đang tìm hoặc lọc thì chỉ bỏ những mục đang hiện.
+            onClick={() => (narrowed ? onRemove(found.filter((row) => !busy(row))) : onClear())}
+          >
             {clearLabel}
           </button>
         )}
