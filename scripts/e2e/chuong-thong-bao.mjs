@@ -118,7 +118,7 @@ if (before) {
   process.exit(0)
 }
 
-const bell = page.locator('.activity-bar .activity-button[aria-haspopup="dialog"]')
+const bell = page.locator('[data-feature="notifications"]')
 const badge = bell.locator('.activity-badge')
 const panel = page.locator('.noti-panel')
 const rows = panel.locator('.noti-row')

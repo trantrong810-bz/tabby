@@ -16,6 +16,7 @@ import type { BrowserActions } from '../hooks/useBrowserActions'
 import type { PageTools } from '../hooks/usePageTools'
 import type { Screens } from '../hooks/useScreens'
 import { useUpdateState } from '../hooks/useUpdateState'
+import { UTILITIES, type UtilityId } from '../utilities'
 import { AccountForm } from './AccountForm'
 import { AccountTypeForm } from './AccountTypeForm'
 import { AccountTypesDialog } from './AccountTypesDialog'
@@ -46,6 +47,7 @@ export interface AppDialogsProps {
   downloads: DownloadEntry[]
   leaving: BrowserActions['leaving']
   screens: Screens
+  onOpenUtility: (id: UtilityId) => void
   onShowNotifications: (accountId: number | null) => void
   onTrashType: (type: AccountType) => Promise<void>
   pageTools: Pick<PageTools, 'qr' | 'closeQr'>
@@ -66,6 +68,7 @@ export function AppDialogs({
   downloads,
   leaving,
   screens,
+  onOpenUtility,
   onShowNotifications,
   onTrashType,
   pageTools: { qr, closeQr },
@@ -136,6 +139,11 @@ export function AppDialogs({
       label: t('proxies.title'),
       run: () => screens.open({ kind: 'proxies', selectId: null }),
     },
+    ...UTILITIES.map(({ id }) => ({
+      id: `utility-${id}`,
+      label: t(`utilities.name.${id}`),
+      run: () => onOpenUtility(id),
+    })),
     { id: 'notifications', label: t('notifications.title'), run: () => onShowNotifications(null) },
   ]
 

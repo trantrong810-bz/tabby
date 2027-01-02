@@ -40,6 +40,12 @@ async function setup(downloads: DownloadEntry[]) {
 const row = (name: string): HTMLElement => screen.getByText(name).closest('li')!
 
 describe('DownloadsDialog', () => {
+  it('has no pause button for a download that cannot pause', async () => {
+    await setup([entry({ state: 'progressing', fileName: 'phim.mp4', canPause: false })])
+    const buttons = within(row('phim.mp4')).getAllByRole('button')
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Hủy tải'])
+  })
+
   it('explains where files go when the list is empty', async () => {
     await setup([])
     expect(screen.getByText('Chưa tải file nào')).toBeTruthy()

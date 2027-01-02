@@ -671,7 +671,8 @@
     "proxies": "Quản lý proxy",
     "notifications": "Thông báo",
     "notificationsCount_one": "Thông báo (1 mới)",
-    "notificationsCount_other": "Thông báo ({{count}} mới)"
+    "notificationsCount_other": "Thông báo ({{count}} mới)",
+    "utilities": "Tiện ích"
   },
   "filters": {
     "status": "Trạng thái",
@@ -1224,7 +1225,7 @@
     "close": "Đóng màn Thông báo",
     "unreadMark": "Chưa đọc",
     "empty": "Chưa có thông báo nào",
-    "emptyHint": "Việc thêm, sửa, xóa tài khoản, proxy và cookie sẽ hiện ở đây.",
+    "emptyHint": "Việc thêm, sửa, xóa tài khoản, proxy, cookie và trạng thái tải video sẽ hiện ở đây.",
     "emptyUnread": "Không có thông báo chưa đọc",
     "emptyUnreadHint": "Việc AI làm sẽ hiện ở đây cho tới khi bạn bấm vào.",
     "noRows": "Không có thông báo nào khớp",
@@ -1246,19 +1247,23 @@
     "kind": {
       "account": "Tài khoản",
       "proxy": "Proxy",
-      "cookie": "Cookie"
+      "cookie": "Cookie",
+      "video": "Video",
+      "utility": "Tiện ích"
     },
     "verbLabel": "Việc",
     "verb": {
       "create": "Thêm",
       "update": "Sửa",
-      "delete": "Xóa"
+      "delete": "Xóa",
+      "done": "Xong",
+      "failed": "Lỗi"
     },
     "col": {
       "at": "Lúc",
       "actor": "Ai làm",
       "action": "Việc",
-      "target": "Tài khoản, proxy",
+      "target": "Tài khoản, proxy, video",
       "detail": "Chi tiết"
     },
     "accounts_one": "1 tài khoản",
@@ -1308,6 +1313,14 @@
         "delete": "Xóa cookie",
         "restore": "Khôi phục cookie",
         "purge": "Xóa cookie"
+      },
+      "video": {
+        "done": "Tải xong video",
+        "failed": "Video tải lỗi"
+      },
+      "utility": {
+        "done": "Tải xong tiện ích",
+        "failed": "Tiện ích tải lỗi"
       }
     },
     "text": {
@@ -1338,6 +1351,16 @@
         "delete_other": "{{actor}} đã xóa {{count}} cookie của {{target}}",
         "restore_one": "{{actor}} đã khôi phục 1 cookie của {{target}}",
         "restore_other": "{{actor}} đã khôi phục {{count}} cookie của {{target}}"
+      },
+      "video": {
+        "done": "Đã tải xong video {{target}}",
+        "doneMany": "Đã tải xong {{target}}",
+        "failed": "Không tải được video {{target}}",
+        "failedMany": "Không tải được {{target}}"
+      },
+      "utility": {
+        "done": "Tiện ích {{target}} đã sẵn sàng",
+        "failed": "Chưa tải được tiện ích {{target}}"
       }
     },
     "time": {
@@ -1364,11 +1387,13 @@
       "expiresToday": "Proxy {{target}} hết hạn hôm nay",
       "expired": "Proxy {{target}} đã hết hạn",
       "signedOut": "{{target}} đã bị đăng xuất"
-    }
+    },
+    "videos_one": "1 video",
+    "videos_other": "{{count}} video"
   },
   "alertToast": {
     "label": "Hiện thông báo Windows",
-    "hint": "Khi proxy lỗi hoặc sắp hết hạn, và khi tài khoản Facebook, Gmail, YouTube bị đăng xuất.",
+    "hint": "Khi proxy lỗi hoặc sắp hết hạn, khi tài khoản Facebook, Gmail, YouTube bị đăng xuất, và khi tải xong video hoặc tiện ích.",
     "error": "Chưa lưu được cài đặt thông báo. Thử lại."
   },
   "background": {
@@ -1409,6 +1434,99 @@
       "geminiText": "Đã chép đoạn chữ. Bấm vào ô hỏi của Gemini rồi nhấn Ctrl+V để dán.",
       "lensPaste": "Google không tự xem được ảnh này nên Tabby đã chép ảnh. Nhấn Ctrl+V để dán và tìm.",
       "notArticle": "Không tìm thấy bài viết trong trang này nên không mở được chế độ đọc."
+    }
+  },
+  "utilities": {
+    "title": "Tiện ích",
+    "open": "Tiện ích đang mở",
+    "close": "Đóng {{name}}",
+    "name": {
+      "video": "Tải video"
+    }
+  },
+  "videos": {
+    "link": "Link video",
+    "linkPlaceholder": "Dán link vào đây",
+    "paste": "Dán",
+    "clear": "Xóa",
+    "pasteEmpty": "Chưa có link nào được sao chép.",
+    "hint": "YouTube, Facebook, TikTok, Instagram và nhiều trang khác. Video có khóa bản quyền thì không tải được.",
+    "looking": "Đang xem link…",
+    "thumbnail": "Ảnh bìa video",
+    "format": "Định dạng",
+    "formats": {
+      "mp4": "Video MP4",
+      "mp3": "Chỉ âm thanh MP3"
+    },
+    "quality": "Chất lượng",
+    "notAvailable": "không có",
+    "sizeUnknown": "chưa rõ cỡ",
+    "subtitles": "Phụ đề",
+    "subtitle": {
+      "vi": "Tiếng Việt",
+      "en": "Tiếng Anh"
+    },
+    "inPlaylist": "Link này nằm trong playlist “{{name}}” có {{count}} video",
+    "isPlaylist": "Link này là playlist “{{name}}” có {{count}} video",
+    "onlyThis": "Chỉ tải video này",
+    "all": "Tải cả {{count}} video",
+    "allSize": "Tải cả {{count}} video, khoảng {{size}} ở {{quality}}",
+    "folder": "Lưu vào Downloads\\Tabby",
+    "start": "Tải video",
+    "startAudio": "Tải MP3",
+    "startAll": "Tải {{count}} video",
+    "startFailed": "Chưa bắt đầu tải được. Thử lại.",
+    "list": "Danh sách tải",
+    "clearDone": "Bỏ các mục đã xong",
+    "emptyTitle": "Chưa tải video nào",
+    "emptyHint": "Video tải xong nằm trong Downloads\\Tabby và hiện ở đây.",
+    "state": {
+      "waiting": "Đang chờ",
+      "starting": "Đang bắt đầu",
+      "finishing": "Đang ghép video",
+      "done": "Xong",
+      "cancelled": "Đã hủy",
+      "missing": "File đã bị xóa hoặc chuyển đi"
+    },
+    "progress": "{{received}} / {{total}}",
+    "speed": "{{speed}}/giây",
+    "seconds_one": "còn 1 giây",
+    "seconds_other": "còn {{count}} giây",
+    "minutes_one": "còn 1 phút",
+    "minutes_other": "còn {{count}} phút",
+    "cancel": "Hủy tải",
+    "retry": "Thử lại",
+    "open": "Mở file",
+    "showInFolder": "Mở thư mục chứa file",
+    "remove": "Bỏ khỏi danh sách",
+    "actionFailed": "Chưa làm được. Thử lại.",
+    "error": {
+      "badLink": "Link này không dùng được.",
+      "unsupported": "Không tìm thấy video ở link này.",
+      "drm": "Video này có khóa bản quyền (DRM) nên không tải được.",
+      "login": "Video này cần đăng nhập mới xem được.",
+      "bot": "Trang đang yêu cầu xác minh không phải robot. Thử lại sau.",
+      "removed": "Video đã bị xóa hoặc để riêng tư.",
+      "region": "Video không xem được ở nước này.",
+      "live": "Video đang phát trực tiếp hoặc chưa bắt đầu.",
+      "network": "Lỗi mạng hoặc trang không trả lời. Thử lại.",
+      "disk": "Ổ đĩa không còn đủ chỗ.",
+      "tools": "Bộ công cụ tải video bị thiếu. Đóng tab này rồi mở lại.",
+      "stopped": "Tabby tắt giữa chừng.",
+      "unknown": "Chưa tải được video này."
+    },
+    "kit": {
+      "loading": "Đang tải tiện ích…",
+      "once": "Chỉ cần tải một lần.",
+      "cancel": "Hủy",
+      "retry": "Thử lại",
+      "failedTitle": "Chưa tải được tiện ích",
+      "error": {
+        "network": "Lỗi mạng. Kiểm tra kết nối rồi thử lại.",
+        "checksum": "File tải về không khớp mã kiểm tra nên đã bị bỏ. Thử lại.",
+        "disk": "Không ghi được vào ổ đĩa. Kiểm tra chỗ trống rồi thử lại.",
+        "unpack": "Không giải nén được file tải về. Thử lại."
+      }
     }
   }
 }

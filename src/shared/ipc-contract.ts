@@ -23,7 +23,6 @@ import type {
   CookieKey,
   CookieRecord,
   CopyField,
-  DownloadEntry,
   LockSnapshot,
   McpAuditEntry,
   McpStatus,
@@ -48,8 +47,11 @@ import type {
   WhatsNew,
 } from './types'
 import type { ThemeChoice, ThemeState } from './theme'
+import type { DownloadsApi } from './downloads-api'
+import { VIDEO_IPC, type VideosApi } from './videos'
 
 export const IPC = {
+  ...VIDEO_IPC,
   accountTypesList: 'accountTypes:list',
   accountTypesCreate: 'accountTypes:create',
   accountTypesUpdate: 'accountTypes:update',
@@ -294,6 +296,10 @@ export const IPC_EVENTS = {
   aiGoTo: 'ai:goToTab',
   /** Theme vừa đổi (người dùng, AI hoặc Windows). */
   themeChanged: 'theme:changed',
+  /** Danh sách video hoặc bộ công cụ tải video đổi (tối đa 2 lần/giây). */
+  videosChanged: 'videos:changed',
+  /** Bấm thông báo Windows về video: mở màn Tải video. */
+  videosOpened: 'videos:opened',
 } as const
 
 /** Hàm xóa vĩnh viễn: trong main trả uid (để xóa dữ liệu trang), giao diện chỉ nhận số đã xóa. */
@@ -673,30 +679,6 @@ export interface VaultApi {
   getTotpCode: (id: number) => Promise<TotpCode>
 }
 
-/**
- * Tải file: mọi tab tự lưu vào Downloads\Tabby\ với tên `ID_tên gốc`; một danh sách chung
- * (200 dòng mới nhất). Mọi id là id của lượt tải.
- */
-export interface DownloadsApi {
-  listDownloads: () => Promise<DownloadEntry[]>
-  /** Trả hàm hủy đăng ký. */
-  onDownloads: (listener: (list: DownloadEntry[]) => void) => () => void
-  pauseDownload: (id: number) => Promise<void>
-  resumeDownload: (id: number) => Promise<void>
-  cancelDownload: (id: number) => Promise<void>
-  /**
-   * Mở file đã tải. File chạy được (`dangerous`) phải gọi với `confirmed` = true sau khi
-   * người dùng xác nhận; không thì ném ConfirmRequiredError. File mất thì ném NotFoundError.
-   */
-  openDownload: (id: number, confirmed?: boolean) => Promise<void>
-  /** Mở Explorer, chọn sẵn file (file mất thì mở thư mục Tabby). */
-  showDownloadInFolder: (id: number) => Promise<void>
-  /** Bỏ khỏi danh sách (file giữ nguyên); đang tải thì hủy. */
-  removeDownload: (id: number) => Promise<void>
-  /** Bỏ mọi dòng không còn tải khỏi danh sách (file giữ nguyên). Trả số dòng đã bỏ. */
-  clearDownloads: () => Promise<number>
-}
-
 /** Kết quả xuất file proxy. */
 export type ProxyExportResult =
   | { status: 'saved'; count: number }
@@ -726,8 +708,7 @@ export interface ProxiesApi {
   /** Main mở hộp chọn file .txt (≤ 1 MB) rồi đọc; null nếu hủy. */
   previewProxyImportFile: () => Promise<ProxyImportPreview | null>
   commitProxyImport: (token: string, decisions: ProxyImportDecisions) => Promise<ProxyImportResult>
-  /** Main kiểm tra PIN, mở hộp lưu file rồi ghi mọi proxy (có mật khẩu). */
-  /** `pin` null chỉ khi không dùng mã PIN (giao diện đã hỏi xác nhận). */
+  /** Main mở hộp lưu file rồi ghi mọi proxy (có mật khẩu). `pin` null chỉ khi không dùng mã PIN. */
   exportProxiesFile: (pin: string | null) => Promise<ProxyExportResult>
   /** Trả hàm hủy đăng ký. */
   onProxiesChanged: (listener: () => void) => () => void
@@ -742,6 +723,7 @@ export type AppApi = AccApi &
   UpdatesApi &
   VaultApi &
   DownloadsApi &
+  VideosApi &
   ProxiesApi
 
 export class NotFoundError extends Error {

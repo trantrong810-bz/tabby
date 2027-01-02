@@ -52,7 +52,7 @@ export async function iconToPng(bytes: Uint8Array): Promise<string | null> {
 }
 
 /** Tải tối đa `maxBytes`, tự đi theo chuyển hướng (kiểm tra từng địa chỉ là công khai), có giới hạn giờ. */
-async function limitedFetch(url: string, maxBytes: number): Promise<Uint8Array | null> {
+export async function limitedFetch(url: string, maxBytes: number): Promise<Uint8Array | null> {
   return (await limitedFetchPage(url, maxBytes))?.bytes ?? null
 }
 

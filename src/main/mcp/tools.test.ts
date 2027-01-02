@@ -267,6 +267,8 @@ function setup(answer: ApprovalResult = 'allowed') {
     isLocked: () => locked.value,
     page,
     downloads: () => downloadList,
+    // video-tools.test.ts thử các tool này.
+    videos: {} as ToolDeps['videos'],
     now: () => clock.t,
     sleep: (ms) => {
       clock.t += ms

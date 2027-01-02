@@ -28,6 +28,7 @@ import { PageControl, withTimeout } from './page-control'
 import type { Security } from './security'
 import type { TabManager } from './tabs'
 import type { Vault } from './vault'
+import type { VideosSetup } from './videos-setup'
 
 /** Chụp ảnh tab cho MCP tối đa 5 giây. */
 const SCREENSHOT_TIMEOUT_MS = 5_000
@@ -57,6 +58,7 @@ export interface McpSetupDeps
   lifecycle: LifecycleController
   downloads: DownloadManager
   downloadsDir: string
+  videos: Pick<VideosSetup, 'videos' | 'kit' | 'install'>
   updateState(): unknown
   onDataChanged(): void
 }
@@ -179,6 +181,18 @@ function createToolDeps(deps: McpSetupDeps, approvals: ApprovalQueue): ToolDeps 
       fs: { realpath, stat },
     }),
     downloads: () => downloads.list(),
+    videos: {
+      state: () => deps.videos.videos.state(),
+      job: (id) => deps.videos.videos.job(id),
+      info: (url) => deps.videos.videos.info(url),
+      start: (request) => deps.videos.videos.start(request, 'ai'),
+      cancel: (id) => deps.videos.videos.cancel(id),
+      retry: (id) => deps.videos.videos.retry(id, 'ai'),
+      remove: (id) => deps.videos.videos.remove(id),
+      open: (id) => deps.videos.videos.open(id),
+      showInFolder: (id) => deps.videos.videos.showInFolder(id),
+      install: () => deps.videos.install('ai'),
+    },
     history: {
       list: (query) => deps.activityLog.list(query),
       asAi: (fn) => recorder.runAs('ai', fn),

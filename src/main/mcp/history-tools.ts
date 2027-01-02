@@ -40,7 +40,7 @@ export const HISTORY_TOOLS: ToolDef[] = [
   {
     name: 'list_activity',
     description:
-      'Who (user or ai) added, changed or deleted accounts, proxies and cookies in the last 90 days, newest first. changed lists field names only, cookies is a count: values are never kept. Accounts deleted forever are left out.',
+      'Who (user or ai) added, changed or deleted accounts, proxies and cookies in the last 90 days, newest first, and which video downloads (what: video, ids from list_videos) and utility tools finished (action done or failed). changed lists field names only, cookies is a count: values are never kept. Accounts deleted forever are left out.',
     input: {
       account_id: id.optional().describe('Only this account, its cookies included'),
       by: z.enum(['user', 'ai']).optional(),
@@ -57,10 +57,10 @@ export const HISTORY_TOOLS: ToolDef[] = [
       if (accountId !== null && !names.has(accountId))
         throw new NotFoundError(`account ${accountId} not found`)
       const view = (item: ActivityItem) => {
-        const ids =
-          item.kind === 'proxy' ? item.targetIds : item.targetIds.filter((x) => names.has(x))
+        const ofAccount = item.kind === 'account' || item.kind === 'cookie'
+        const ids = ofAccount ? item.targetIds.filter((x) => names.has(x)) : item.targetIds
         // Tên lưu lúc đó, hoặc tên hiện tại khi cả nhóm chỉ còn một tài khoản AI được thấy.
-        const name = item.name || (item.kind === 'proxy' ? '' : (names.get(ids[0] ?? 0) ?? ''))
+        const name = item.name || (ofAccount ? (names.get(ids[0] ?? 0) ?? '') : '')
         return {
           at: item.at,
           by: item.actor,

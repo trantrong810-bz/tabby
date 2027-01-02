@@ -68,7 +68,7 @@ describe('NotificationsScreen', () => {
       'Lúc',
       'Ai làm',
       'Việc',
-      'Tài khoản, proxy',
+      'Tài khoản, proxy, video',
       'Chi tiết',
     ])
     const cells = within(bodyRows()[1]!)
@@ -175,7 +175,7 @@ describe('NotificationsScreen', () => {
     expect(head('Lúc').getAttribute('aria-sort')).toBe('none')
 
     // Số so theo số, không theo chữ.
-    await press('Tài khoản, proxy')
+    await press('Tài khoản, proxy, video')
     expect(targets()).toEqual(['#2', '#3', '#10'])
     // Bằng nhau thì mới nhất trước.
     await press('Ai làm')

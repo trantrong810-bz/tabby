@@ -1,0 +1,189 @@
+// Bảng `videos`: danh sách của tiện ích Tải video. Link chỉ giữ tới khi tải xong, để thử lại.
+import type { DatabaseSync } from 'node:sqlite'
+import type { ActivityActor } from '../shared/activity'
+import {
+  VIDEO_ERRORS,
+  VIDEO_SUBTITLES,
+  type VideoErrorCode,
+  type VideoFormat,
+  type VideoJobState,
+  type VideoQuality,
+  type VideoSubtitle,
+} from '../shared/videos'
+
+/** Giữ bấy nhiêu dòng mới nhất (dòng chưa xong không bị xóa). */
+export const MAX_VIDEOS = 200
+
+export interface VideoRow {
+  id: number
+  url: string
+  videoId: string
+  title: string
+  site: string
+  format: VideoFormat
+  quality: VideoQuality
+  subtitles: VideoSubtitle[]
+  /** Dung lượng ước tính lúc đặt tải, rồi dung lượng thật khi xong. */
+  bytes: number
+  state: VideoJobState
+  error: VideoErrorCode | null
+  errorText: string
+  path: string
+  /** Các video đặt tải cùng lúc (playlist) chung một số: báo một lần khi cả nhóm xong. */
+  batch: number
+  actor: ActivityActor
+  createdAt: string
+}
+
+export type NewVideo = Pick<
+  VideoRow,
+  | 'url'
+  | 'videoId'
+  | 'title'
+  | 'site'
+  | 'format'
+  | 'quality'
+  | 'subtitles'
+  | 'bytes'
+  | 'actor'
+  | 'createdAt'
+>
+
+const COLUMNS = `id, url, video_id, title, site, format, quality, subtitles, bytes, state, error,
+  error_text, path, batch, actor, created_at`
+
+function parseSubtitles(raw: unknown): VideoSubtitle[] {
+  const parts = String(raw).split(',')
+  return VIDEO_SUBTITLES.filter((s) => parts.includes(s))
+}
+
+const toRow = (r: Record<string, unknown>): VideoRow => ({
+  id: Number(r.id),
+  url: String(r.url),
+  videoId: String(r.video_id),
+  title: String(r.title),
+  site: String(r.site),
+  format: r.format === 'mp3' ? 'mp3' : 'mp4',
+  quality: Number(r.quality) as VideoQuality,
+  subtitles: parseSubtitles(r.subtitles),
+  bytes: Number(r.bytes),
+  state: String(r.state) as VideoRow['state'],
+  error: VIDEO_ERRORS.find((code) => code === r.error) ?? null,
+  errorText: String(r.error_text),
+  path: String(r.path),
+  batch: Number(r.batch),
+  actor: r.actor === 'ai' ? 'ai' : 'user',
+  createdAt: String(r.created_at),
+})
+
+export class VideoStore {
+  constructor(private readonly db: DatabaseSync) {
+    // App tắt giữa chừng: file dở đã mất, chỉ thử lại từ đầu được.
+    db.exec(
+      "UPDATE videos SET state = 'failed', error = 'stopped' WHERE state IN ('waiting', 'running')",
+    )
+  }
+
+  list(): VideoRow[] {
+    return this.db.prepare(`SELECT ${COLUMNS} FROM videos ORDER BY id DESC`).all().map(toRow)
+  }
+
+  get(id: number): VideoRow | null {
+    const row = this.db.prepare(`SELECT ${COLUMNS} FROM videos WHERE id = ?`).get(id)
+    return row ? toRow(row) : null
+  }
+
+  /** Dòng chờ lâu nhất. */
+  nextWaiting(): VideoRow | null {
+    const row = this.db
+      .prepare(`SELECT ${COLUMNS} FROM videos WHERE state = 'waiting' ORDER BY queued, id LIMIT 1`)
+      .get()
+    return row ? toRow(row) : null
+  }
+
+  /** Thêm một nhóm; trả id theo thứ tự. */
+  add(videos: NewVideo[]): number[] {
+    const insert = this.db.prepare(
+      `INSERT INTO videos (url, video_id, title, site, format, quality, subtitles, bytes, actor,
+        created_at, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'waiting')`,
+    )
+    const ids = videos.map((v) =>
+      Number(
+        insert.run(
+          v.url,
+          v.videoId,
+          v.title,
+          v.site,
+          v.format,
+          v.quality,
+          v.subtitles.join(','),
+          v.bytes,
+          v.actor,
+          v.createdAt,
+        ).lastInsertRowid,
+      ),
+    )
+    const first = ids[0] ?? 0
+    const last = ids.at(-1) ?? 0
+    this.db
+      .prepare('UPDATE videos SET batch = ?, queued = id WHERE id BETWEEN ? AND ?')
+      .run(first, first, last)
+    this.db
+      .prepare(
+        `DELETE FROM videos WHERE state NOT IN ('waiting', 'running')
+          AND id NOT IN (SELECT id FROM videos ORDER BY id DESC LIMIT ?)`,
+      )
+      .run(MAX_VIDEOS)
+    return ids
+  }
+
+  running(id: number): void {
+    this.db.prepare("UPDATE videos SET state = 'running' WHERE id = ?").run(id)
+  }
+
+  done(id: number, path: string, bytes: number): void {
+    this.db
+      .prepare("UPDATE videos SET state = 'done', url = '', path = ?, bytes = ? WHERE id = ?")
+      .run(path, bytes, id)
+  }
+
+  failed(id: number, error: VideoErrorCode, errorText: string): void {
+    this.db
+      .prepare("UPDATE videos SET state = 'failed', error = ?, error_text = ? WHERE id = ?")
+      .run(error, errorText, id)
+  }
+
+  cancelled(id: number): void {
+    this.db.prepare("UPDATE videos SET state = 'cancelled' WHERE id = ?").run(id)
+  }
+
+  /** Xếp lại vào cuối hàng, thành một nhóm riêng của người vừa bấm. */
+  requeue(id: number, actor: ActivityActor): void {
+    this.db
+      .prepare(
+        `UPDATE videos SET state = 'waiting', error = NULL, error_text = '', batch = id, actor = ?,
+          queued = (SELECT MAX(queued) + 1 FROM videos) WHERE id = ?`,
+      )
+      .run(actor, id)
+  }
+
+  thumbnail(id: number): string | null {
+    const row = this.db.prepare('SELECT thumbnail FROM videos WHERE id = ?').get(id)
+    return typeof row?.thumbnail === 'string' ? row.thumbnail : null
+  }
+
+  setThumbnail(id: number, image: string): void {
+    this.db.prepare('UPDATE videos SET thumbnail = ? WHERE id = ?').run(image, id)
+  }
+
+  remove(id: number): void {
+    this.db.prepare('DELETE FROM videos WHERE id = ?').run(id)
+  }
+
+  /** Bỏ mọi dòng không còn tải; trả số dòng. */
+  clear(): number {
+    return Number(
+      this.db.prepare("DELETE FROM videos WHERE state NOT IN ('waiting', 'running')").run().changes,
+    )
+  }
+}

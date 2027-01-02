@@ -671,7 +671,8 @@
     "proxies": "Proxy manager",
     "notifications": "Notifications",
     "notificationsCount_one": "Notifications (1 new)",
-    "notificationsCount_other": "Notifications ({{count}} new)"
+    "notificationsCount_other": "Notifications ({{count}} new)",
+    "utilities": "Utilities"
   },
   "filters": {
     "status": "Status",
@@ -1224,7 +1225,7 @@
     "close": "Close Notifications",
     "unreadMark": "Unread",
     "empty": "No notifications yet",
-    "emptyHint": "Accounts, proxies and cookies that are added, edited or deleted show up here.",
+    "emptyHint": "Changes to accounts, proxies and cookies, and the status of video downloads, show up here.",
     "emptyUnread": "No unread notifications",
     "emptyUnreadHint": "What AI does shows up here until you click it.",
     "noRows": "No notifications match",
@@ -1246,19 +1247,23 @@
     "kind": {
       "account": "Accounts",
       "proxy": "Proxies",
-      "cookie": "Cookies"
+      "cookie": "Cookies",
+      "video": "Video",
+      "utility": "Utility"
     },
     "verbLabel": "Action",
     "verb": {
       "create": "Added",
       "update": "Edited",
-      "delete": "Deleted"
+      "delete": "Deleted",
+      "done": "Done",
+      "failed": "Failed"
     },
     "col": {
       "at": "When",
       "actor": "Who",
       "action": "Action",
-      "target": "Account, proxy",
+      "target": "Account, proxy, video",
       "detail": "Details"
     },
     "accounts_one": "1 account",
@@ -1308,6 +1313,14 @@
         "delete": "Cookies deleted",
         "restore": "Cookies restored",
         "purge": "Cookies deleted"
+      },
+      "video": {
+        "done": "Video downloaded",
+        "failed": "Video failed"
+      },
+      "utility": {
+        "done": "Utility ready",
+        "failed": "Utility failed"
       }
     },
     "text": {
@@ -1338,6 +1351,16 @@
         "delete_other": "{{actor}} deleted {{count}} cookies of {{target}}",
         "restore_one": "{{actor}} restored 1 cookie of {{target}}",
         "restore_other": "{{actor}} restored {{count}} cookies of {{target}}"
+      },
+      "video": {
+        "done": "Video {{target}} was downloaded",
+        "doneMany": "{{target}} were downloaded",
+        "failed": "Video {{target}} could not be downloaded",
+        "failedMany": "{{target}} could not be downloaded"
+      },
+      "utility": {
+        "done": "{{target}} is ready",
+        "failed": "{{target}} could not be downloaded"
       }
     },
     "time": {
@@ -1364,11 +1387,13 @@
       "expiresToday": "Proxy {{target}} expires today",
       "expired": "Proxy {{target}} has expired",
       "signedOut": "{{target}} was signed out"
-    }
+    },
+    "videos_one": "1 video",
+    "videos_other": "{{count}} videos"
   },
   "alertToast": {
     "label": "Show Windows notifications",
-    "hint": "When a proxy is down or about to expire, and when a Facebook, Gmail or YouTube account is signed out.",
+    "hint": "When a proxy is down or about to expire, when a Facebook, Gmail or YouTube account is signed out, and when a video or utility has finished downloading.",
     "error": "Could not save the notification setting. Try again."
   },
   "background": {
@@ -1409,6 +1434,99 @@
       "geminiText": "Text copied. Click Gemini's prompt box, then press Ctrl+V to paste.",
       "lensPaste": "Google can't view this image itself, so Tabby copied it. Press Ctrl+V to paste and search.",
       "notArticle": "No article found on this page, so reader mode couldn't open."
+    }
+  },
+  "utilities": {
+    "title": "Utilities",
+    "open": "Open utilities",
+    "close": "Close {{name}}",
+    "name": {
+      "video": "Video downloader"
+    }
+  },
+  "videos": {
+    "link": "Video link",
+    "linkPlaceholder": "Paste a link here",
+    "paste": "Paste",
+    "clear": "Clear",
+    "pasteEmpty": "No link has been copied.",
+    "hint": "YouTube, Facebook, TikTok, Instagram and many other sites. Copy-protected videos cannot be downloaded.",
+    "looking": "Checking the link…",
+    "thumbnail": "Video cover",
+    "format": "Format",
+    "formats": {
+      "mp4": "MP4 video",
+      "mp3": "MP3 audio only"
+    },
+    "quality": "Quality",
+    "notAvailable": "none",
+    "sizeUnknown": "size unknown",
+    "subtitles": "Subtitles",
+    "subtitle": {
+      "vi": "Vietnamese",
+      "en": "English"
+    },
+    "inPlaylist": "This link is in the playlist “{{name}}” with {{count}} videos",
+    "isPlaylist": "This link is the playlist “{{name}}” with {{count}} videos",
+    "onlyThis": "Download only this video",
+    "all": "Download all {{count}} videos",
+    "allSize": "Download all {{count}} videos, about {{size}} at {{quality}}",
+    "folder": "Saved to Downloads\\Tabby",
+    "start": "Download video",
+    "startAudio": "Download MP3",
+    "startAll": "Download {{count}} videos",
+    "startFailed": "Could not start the download. Try again.",
+    "list": "Downloads",
+    "clearDone": "Clear finished",
+    "emptyTitle": "No videos yet",
+    "emptyHint": "Finished videos are saved in Downloads\\Tabby and listed here.",
+    "state": {
+      "waiting": "Waiting",
+      "starting": "Starting",
+      "finishing": "Joining the video",
+      "done": "Done",
+      "cancelled": "Cancelled",
+      "missing": "The file was deleted or moved"
+    },
+    "progress": "{{received}} / {{total}}",
+    "speed": "{{speed}}/s",
+    "seconds_one": "1 second left",
+    "seconds_other": "{{count}} seconds left",
+    "minutes_one": "1 minute left",
+    "minutes_other": "{{count}} minutes left",
+    "cancel": "Cancel download",
+    "retry": "Try again",
+    "open": "Open file",
+    "showInFolder": "Show in folder",
+    "remove": "Remove from list",
+    "actionFailed": "That did not work. Try again.",
+    "error": {
+      "badLink": "This link cannot be used.",
+      "unsupported": "No video was found at this link.",
+      "drm": "This video is copy-protected (DRM) and cannot be downloaded.",
+      "login": "You need to sign in to watch this video.",
+      "bot": "The site asked to confirm you are not a robot. Try again later.",
+      "removed": "The video was removed or is private.",
+      "region": "The video is not available in this country.",
+      "live": "The video is live or has not started yet.",
+      "network": "Network error, or the site did not answer. Try again.",
+      "disk": "The disk does not have enough free space.",
+      "tools": "The video tools are missing. Close this tab and open it again.",
+      "stopped": "Tabby was closed during the download.",
+      "unknown": "This video could not be downloaded."
+    },
+    "kit": {
+      "loading": "Downloading the utility…",
+      "once": "This is needed only once.",
+      "cancel": "Cancel",
+      "retry": "Try again",
+      "failedTitle": "Could not download the utility",
+      "error": {
+        "network": "Network error. Check your connection and try again.",
+        "checksum": "The downloaded file did not match its checksum, so it was discarded. Try again.",
+        "disk": "Could not write to the disk. Check the free space and try again.",
+        "unpack": "Could not unpack the downloaded file. Try again."
+      }
     }
   }
 }

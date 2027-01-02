@@ -43,6 +43,7 @@ Bản đồ để biết sửa ở đâu mà không phải dò cả repo. Mỗi 
 | 3l | Chuông, cảnh báo | `activity-recorder.ts`, `activity-log.ts`; `alerts.ts`, `alert-store.ts`, `alert-toast.ts`, `sign-ins.ts` |
 | 3m | Muse | `muse-watcher.ts` (lúc nào đọc), `muse-reader.ts` (đọc trang ẩn), `muse-parse.ts`, `muse-chats.ts`, `muse-store.ts` |
 | 3n | File, icon | `account-import.ts`, `account-export.ts`, `account-files.ts`, `downloads.ts`, `type-icons.ts` |
+| 3p | Tiện ích Tải video | `videos.ts` (hàng đợi), `yt-dlp.ts` (tham số, đọc kết quả), `video-run.ts` (chạy, dừng), `video-kit.ts` (tải bộ công cụ), `video-store.ts`, `video-notices.ts`, `videos-setup.ts` |
 | 3o | AI (MCP) | `mcp-setup.ts` (AI chạm được gì), `mcp/server.ts`, `mcp/controller.ts` (token), `mcp/scope.ts` (AI thấy gì), `mcp/tools.ts` (danh sách), `mcp/<vùng>-tools.ts`, `mcp/approval.ts`, `mcp/audit.ts`, `mcp/activity.ts` (dừng AI); `agent-views.ts`, `hide-usernames.ts`; `page-control.ts` (bấm, gõ trên trang), `debugger-lease.ts`; dấu hiệu AI: `ai-overlay.ts`; cầu nối: `bridge-install.ts`, `mcp/stdio-bridge.ts` |
 
 Lớp trên cửa sổ, từ dưới lên: khung app (HTML), trang web, dấu hiệu AI, lớp khóa. Trang web luôn đè lên HTML của khung app, nên bảng chọn hay hộp thoại phủ vùng trang phải ẩn trang (4c).
@@ -54,7 +55,7 @@ Lớp trên cửa sổ, từ dưới lên: khung app (HTML), trang web, dấu hi
 | 4a | Trang | `main.tsx` chọn theo `#hash`: `App.tsx` (cửa sổ chính), `LockOverlayApp.tsx` (`#lock`), `AiOverlayApp.tsx` (`#ai-pill`, `#ai-panel`) |
 | 4b | Khung | `ActivityBar`, `AppSidebar` → `Sidebar`, `BrowserView` → `PageStrip`, `BrowserToolbar`, `FindBar`, `TabArea` |
 | 4c | Trạng thái của khung | `useScreens` (đang ở màn nào), `useAppDialogs` (hộp nào đang mở), `usePageCovers` (cái gì đang che trang), `useAppShortcuts`, `useBrowserActions`, `usePageFocus` |
-| 4d | Màn | `AccountsScreen`, `ProxiesScreen`, `NotificationsScreen`, `IntroScreen`, `LockScreen`; Cài đặt: `SettingsScreen` |
+| 4d | Màn | `AccountsScreen`, `ProxiesScreen`, `NotificationsScreen`, `UtilitiesScreen` (tiện ích: `UtilityMenu`, `VideoUtility`), `IntroScreen`, `LockScreen`; Cài đặt: `SettingsScreen` |
 | 4e | Hộp thoại | vẽ ở `AppDialogs`; khung chung `Dialog`, `ConfirmDialog`, `PinExportDialog` |
 | 4f | Dùng chung | `MenuList`, `PickerFrame`, `IconSelect`, `Tooltip`, `InfoTip`, `TypeText`, `TypeName`, `ProxyDot`, `PasswordInput`, `PinInput`; bảng: `SortableTh` (tiêu đề), `useColumnWidths` (kéo cột), `useRowTable`, `row-selection.ts`, `CellEditor` |
 | 4g | Hàm thuần | `*.ts` ở gốc: `accounts-table.ts`, `activity-text.ts`, `muse-format.ts`… |
@@ -71,6 +72,7 @@ Lớp trên cửa sổ, từ dưới lên: khung app (HTML), trang web, dấu hi
 | 5e | Thêm màn | `useScreens.ts`, `App.tsx`, nút ở `ActivityBar.tsx` |
 | 5f | Thêm phím tắt | trong khung app: `useAppShortcuts.ts`; khi con trỏ ở trang web: `shortcuts.ts` |
 | 5g | Thêm một cụm ở main | `X.ts` và `X-setup.ts`, dựng ở `index.ts`, tắt đúng chỗ trong `close` hoặc `will-quit` |
+| 5i | Thêm tiện ích | một dòng ở `utilities.tsx`, tên ở `utilities.name` của i18n, vẽ màn trong `UtilitiesScreen` ở `App.tsx` |
 | 5h | Thêm kịch bản chạy app thật | `scripts/e2e/<tên>.mjs`, thêm vào `SUITE` ở `scripts/e2e/run.mjs` |
 
 Chi tiết 5a, 5b, 5h ở `docs/quy-tac-lam-viec.md`. File chạm mật khẩu, cookie, phiên, quyền hay AI là **file chỉ Claude được sửa**: ghi vào danh sách ở `CLAUDE.md` và `PROTECTED` trong `scripts/ds-task.mjs`.

@@ -18,6 +18,7 @@ const TAIL_LINES = 40
  */
 export const SUITE = [
   'luu-tai-khoan-moi-tab',
+  'tai-video',
   'gd1-dot6-mcp',
   'gd2-dot2-pin',
   'gd2-dot1-vault',

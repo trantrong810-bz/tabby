@@ -21,6 +21,7 @@ import type {
   TabsSnapshot,
   TabState,
 } from '../../shared/types'
+import type { VideoInfo, VideoJob, VideoRequest, VideoState } from '../../shared/videos'
 import { validateSecretsPatch } from '../../shared/validation'
 import { usernameHider } from '../hide-usernames'
 import type { AppBehaviorController, DownloadsController, ProxiesController } from '../ipc/types'
@@ -137,6 +138,20 @@ export interface ToolDeps {
   alerts(): AlertItem[]
   /** Danh sách tải chung (mới nhất trước). */
   downloads(): DownloadEntry[]
+  /** Tiện ích Tải video. Không thuộc tài khoản nào, nên không lọc theo `visibleScope`. */
+  videos: {
+    state(): VideoState
+    job(id: number): VideoJob
+    info(url: string): Promise<VideoInfo>
+    start(request: VideoRequest): Promise<number[]>
+    cancel(id: number): void
+    retry(id: number): void
+    remove(id: number): void
+    open(id: number): Promise<void>
+    showInFolder(id: number): void
+    /** Tải bộ công cụ; trả true khi dùng được. */
+    install(): Promise<boolean>
+  }
   /** Để test: chờ và đồng hồ. */
   sleep?: (ms: number) => Promise<void>
   now?: () => number

@@ -8,6 +8,8 @@ Danh sách việc chờ làm, xếp theo ưu tiên. Làm xong việc nào thì x
 
 ## Tiếp theo
 
+- [ ] Chủ dự án thử **Tải video** trên Windows thật: tải bộ công cụ lần đầu, rồi YouTube, Facebook, TikTok, một playlist (cloud không vào được các trang này; mới thử yt-dlp thật với trang video dựng trên máy).
+- [ ] **Tải video, đợt 2**: video cần đăng nhập, dùng phiên của tài khoản chọn trong Tabby, chủ dự án đồng ý từng lần, AI không thấy cookie.
 - [ ] **Menu chuột phải trong trang, đợt 3** (`docs/plans/menu-chuot-phai-trong-trang.md`): bản thử dịch cả trang.
 - [ ] Chủ dự án thử trên trang thật: chế độ đọc với báo hay đọc, dán ảnh vào Google Lens, dán vào Gemini (cloud không vào được Google).
 - [ ] Chủ dự án thử **In…** ở menu chuột phải trên Windows thật (cloud không có máy in nên chưa thử được hộp in).

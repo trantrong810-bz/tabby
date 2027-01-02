@@ -3,6 +3,7 @@ import type { ActivityItem } from '../../../shared/activity'
 import type { AlertItem } from '../../../shared/alerts'
 import type { Account, ProxyServer } from '../../../shared/types'
 import { activityDestination } from '../activity-text'
+import type { UtilityId } from '../utilities'
 import { useActivity } from './useActivity'
 import { useAlerts } from './useAlerts'
 import type { Screens } from './useScreens'
@@ -10,7 +11,7 @@ import type { Screens } from './useScreens'
 /** Số thông báo mới nhất trong bảng thả xuống; cũ hơn thì xem ở "Xem tất cả thông báo". */
 const PANEL_ITEMS = 50
 /** Nút chuông ở cột tính năng. */
-const BELL = '.activity-button[aria-haspopup="dialog"]'
+const BELL = '[data-feature="notifications"]'
 
 export interface NotificationsOptions {
   accounts: Account[]
@@ -19,6 +20,7 @@ export interface NotificationsOptions {
   openTrash: () => void
   /** Đóng Cài đặt, Tải về, Thùng rác trước khi tới chỗ của thông báo. Hàm giữ nguyên giữa các lần vẽ. */
   closeDialogs: () => void
+  openUtility: (id: UtilityId) => void
 }
 
 /** Chuông thông báo (docs/plans/chuong-thong-bao.md): bảng thả xuống, số chưa xem và nơi mỗi thông báo dẫn tới. */
@@ -28,6 +30,7 @@ export function useNotifications({
   screens: { open: openScreen, close: closeScreens, manageAccounts },
   openTrash,
   closeDialogs,
+  openUtility,
 }: NotificationsOptions) {
   const [open, setOpen] = useState(false)
   const activityPage = useActivity(PANEL_ITEMS)
@@ -73,6 +76,7 @@ export function useNotifications({
     if (to?.kind === 'accounts') manageAccounts(to.ids, '', to.ids.length > 1)
     else if (to?.kind === 'proxies') openProxyScreen(to.id)
     else if (to?.kind === 'trash') openTrash()
+    else if (to?.kind === 'utility') openUtility(to.id)
   }
   /** Tới proxy có cảnh báo, hoặc mở tài khoản bị đăng xuất để đăng nhập lại. */
   const openAlert = ({ kind, targetId }: Pick<AlertItem, 'kind' | 'targetId'>): void => {
