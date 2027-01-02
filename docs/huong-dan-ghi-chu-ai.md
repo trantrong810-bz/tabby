@@ -77,7 +77,7 @@ Từ 2026-12-24 AI làm được gần như mọi việc trong app (chủ dự �
 | Lịch sử thay đổi | `list_activity`: ai (anh hay AI) đã thêm, sửa, xóa tài khoản, proxy, cookie nào, video nào tải xong hay lỗi, trong 90 ngày; chỉ có tên trường và số lượng |
 | Cảnh báo cần xử lý | `list_alerts`: proxy lỗi, proxy hết hạn hoặc sắp hết hạn, tài khoản bị đăng xuất; chỉ xem. Đặt ngày hết hạn proxy bằng `expires_on` ở `create_proxy`, `update_proxy` |
 | Tải video từ link | `get_video_info`, `download_video` (mặc định MP4 480p), `wait_for_video`, `list_videos`, `control_video`, `install_video_tools`. Lần đầu AI hỏi anh trước khi tải bộ công cụ (khoảng 163 MB); cả playlist thì AI nói số video và hỏi anh trước. Không cần mở tài khoản nào; video cần đăng nhập hoặc có khóa bản quyền thì không tải được |
-| App | `control_download`, `get_tab_settings`, `update_tab_settings`, `get_app_theme`, `set_app_theme`, `get_app_info`, `update_app_settings` (thu xuống khay, tự chạy cùng Windows, mở gì khi khởi động) |
+| App | `control_download`, `get_tab_settings`, `update_tab_settings`, `get_app_theme`, `set_app_theme`, `get_app_info` (phiên bản và hướng dẫn hiện tại cho AI; AI gọi trước mỗi việc mới), `update_app_settings` (thu xuống khay, tự chạy cùng Windows, mở gì khi khởi động) |
 
 - **Hỏi anh trên app trước** (hết 60 giây thì từ chối): xóa vĩnh viễn, xóa proxy, xóa cookie, mở file chạy được, xóa loại có tài khoản đang ẩn với AI. Chuyển vào Thùng rác thì không hỏi.
 - **Mọi thay đổi AI làm hiện ở chuông thông báo** (số đỏ ở cột trái). AI không đánh dấu đã đọc và không gỡ được thông báo hay cảnh báo.

@@ -1,5 +1,10 @@
 # Ghi chú phát hành
 
+## 0.80.1 — 2027-01-02
+
+- Nhờ AI tải video từ link thì AI được dặn dùng thẳng trình tải video của Tabby, không mở trình duyệt
+- AI được dặn đối chiếu phiên bản Tabby trước mỗi việc mới và lấy lại hướng dẫn nếu Tabby đã cập nhật
+
 ## 0.80.0 — 2027-01-02
 
 - Thêm nút Tiện ích ở cột trái; tiện ích đầu tiên là Tải video

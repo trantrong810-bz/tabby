@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.80.1 — 2027-01-02
+
+### Developer
+
+- Point open_blank_browser, navigate_tab and open_page to download_video in their descriptions, which agents reload after an update, unlike the server instructions
+- Move the video line to the top of MCP_INSTRUCTIONS and test that it fits the first 2,048 characters
+- Return the current instructions from get_app_info and put the version in the server instructions, so agents connected before an update can tell theirs are old
+
+### Commits
+
+#### Fixes
+
+- 9d18568 fix(mcp): make agents use the video downloader and check the tabby version
+
 ## 0.80.0 — 2027-01-02
 
 ### Developer

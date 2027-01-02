@@ -13,6 +13,7 @@
 - Giao diện: cho xem ảnh trước khi ghi quyết định và trước khi phát hành. Ảnh kiểm tra luôn là **cặp trước và sau**. **Khoanh đỏ chỗ thay đổi** trong ảnh gửi chủ dự án, đánh số để đối chiếu với lời giải thích (2026-12-23).
 - **Tên loại tài khoản ở bất cứ đâu trong app đều có icon loại đứng trước** (2026-12-29), như tên proxy luôn có chấm trạng thái. Cách làm: `.claude/skills/tabby-ui`.
 - **Vẽ sơ đồ thì đánh số ở mọi nơi** để tiện trao đổi (2026-12-29): mỗi ô một số (1, 2, 3...), mỗi nhánh rẽ là số của ô cộng chữ cái (2a, 2b). Sơ đồ flow vẽ bằng draw.io, gửi kèm ảnh PNG.
+- **Mỗi lần dùng một ứng dụng, đối chiếu phiên bản của nó trước** và cập nhật hướng dẫn theo bản đang chạy rồi mới dùng (chủ dự án, 2027-01-02). Với Tabby: gọi `get_app_info`, tool này trả về phiên bản và hướng dẫn hiện tại; khác bản đã biết thì theo bản mới và lấy lại danh sách tool.
 - Rà soát kỹ **trước và sau** mọi thay đổi. Lỗi đã gặp thì thêm kiểm tra tự động để không lặp lại.
 
 ## 2. Code, git, PR
@@ -23,6 +24,7 @@
 - Sửa giao diện: đọc `.claude/skills/tabby-ui` trước (ưu tiên cao nhất), rồi `frontend-design`, `ui-ux-pro-max`, `impeccable`, `web-design-guidelines`. Thứ tự: rà soát, thiết kế, làm, rà soát lại.
 - Thêm một hàm IPC (2026-12-30): (1) `src/shared`: khai báo hàm và kênh ở `ipc-contract.ts`, nối tên hàm với kênh ở `ipc-api.ts`; (2) handler ở nhóm hợp với nó trong `src/main/ipc/`; (3) chỗ dùng. Preload và `createMockApi` tự có. Quên bước nào thì typecheck hoặc test đỏ.
 - Thêm một tool MCP (2026-12-30): viết ở file vùng hợp với nó, `src/main/mcp/<vùng>-tools.ts`; tool đổi dữ liệu loại hay tài khoản thì đặt `changesData: true` để giao diện tải lại; chạy `npx vitest run src/main/mcp/tool-list.test.ts -u` rồi đọc lại phần đổi trong file `.snap` (đó là đúng những gì AI thấy) và sửa số tool ở test đó.
+- Lời dặn AI chọn tool nào phải nằm ở **mô tả tool** dễ bị chọn nhầm, không chỉ ở `MCP_INSTRUCTIONS` (2027-01-02): hướng dẫn chỉ gửi lúc AI kết nối nên app Claude mở sẵn vẫn giữ bản cũ sau khi Tabby cập nhật, còn danh sách tool thì được lấy lại. Claude Code cắt hướng dẫn ở 4.096 ký tự (trước 2.1.296 là 2.048): điều quan trọng để lên đầu.
 - Thêm, đổi tên hay tách file thì sửa `docs/so-do-module.md` trong cùng PR. Xong một đợt thì thêm một dòng vào cuối `docs/lich-su.md`, không viết nhật ký vào `CLAUDE.md` (2026-12-30).
 - Tên nhánh theo công việc, không theo mã thread (`docs/quy-dinh-git.md`).
 - Claude tự mở PR và tự merge (merge commit) khi CI xanh, không cần hỏi, trừ khi chủ dự án dặn chờ. **Merge xong xóa nhánh ngay.**

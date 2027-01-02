@@ -4,6 +4,7 @@ import { THEME_CHOICES, type ThemeChoice, type ThemeState } from '../../shared/t
 import { type AppBehavior, STARTUP_MODES, type TabLifecycleSettings } from '../../shared/types'
 import { validateAppBehaviorPatch, validateTabLifecycleSettings } from '../../shared/validation'
 import { id, type ToolDef, type ToolDeps, visibleAccount, visibleScope, visibleTabs } from './scope'
+import { instructionsFor } from './server'
 import { pick } from './tool-helpers'
 
 const THEMES_HELP =
@@ -102,9 +103,16 @@ export const APP_TOOLS: ToolDef[] = [
   },
   {
     name: 'get_app_info',
-    description: `Tabby version and update status. close_to_tray: the window close button hides Tabby in the system tray and accounts keep running. start_with_windows: null when not available. ${STARTUP_HELP} startup_hidden_accounts: how many chosen accounts you cannot see.`,
+    description: `Call this first for each new request that uses Tabby. Returns the version of Tabby running now, its update status and instructions, the current guide to these tools: Tabby may have been updated since you connected, so follow it instead of an older one. close_to_tray: the window close button hides Tabby in the system tray and accounts keep running. start_with_windows: null when not available. ${STARTUP_HELP} startup_hidden_accounts: how many chosen accounts you cannot see.`,
     input: {},
-    run: (_a, d) => ({ ...d.manage.app(), ...behaviorView(d.manage.background.behavior(), d) }),
+    run: (_a, d) => {
+      const info = d.manage.app()
+      return {
+        ...info,
+        ...behaviorView(d.manage.background.behavior(), d),
+        instructions: instructionsFor(info.version),
+      }
+    },
   },
   {
     name: 'update_app_settings',

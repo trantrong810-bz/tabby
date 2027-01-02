@@ -102,7 +102,7 @@ static class Text
     public const string Lost =
         "Tabby closed while it was handling this request (it may be updating). The action may or may not have been done: check before trying again.";
     public const string Instructions =
-        "Tabby runs many web accounts side by side. It was not running when this session started, so it has no tools yet: ask the user to open Tabby, then its tools appear.";
+        "Tabby runs many web accounts side by side. It was not running when this session started, so it has no tools yet: ask the user to open Tabby, then its tools appear. They include download_video: use it, not a browser, to download a video from a link.";
 }
 
 static class Program
