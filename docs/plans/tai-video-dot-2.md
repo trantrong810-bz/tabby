@@ -1,6 +1,6 @@
 # Tải video, đợt 2: cookie, danh sách trang hỗ trợ, dặn AI về xác minh robot
 
-**Trạng thái: chờ chủ dự án duyệt (2027-01-02), chưa viết code.** Nối tiếp `tien-ich-tai-video.md`.
+**Trạng thái: đã chọn phương án, chờ duyệt ảnh mẫu (2027-01-02), chưa viết code.** Nối tiếp `tien-ich-tai-video.md`.
 
 Chủ dự án, 2027-01-02:
 
@@ -8,13 +8,14 @@ Chủ dự án, 2027-01-02:
 - "Phải có nơi liệt kê danh sách website mà tool đang hỗ trợ"
 - "Video mà cần cookie để tải thì cần input cookie"
 
-## Cần chủ dự án chọn
+## Chủ dự án đã chọn (2027-01-02): 1A 2A 3B
 
-| Câu | A (đề xuất) | B |
-|---|---|---|
-| 1. Lấy cookie từ đâu | Dán hoặc mở file cookie, **và** chọn một tài khoản đang có trong Tabby | Chỉ dán hoặc mở file |
-| 2. Giữ cookie bao lâu | Nhớ theo từng trang, mã hóa trên máy, xóa được bất cứ lúc nào | Dùng cho một lần tải rồi quên |
-| 3. AI muốn tải bằng cookie | Tabby hỏi trên app **từng lần** | Cho phép một lần cho mỗi trang, sau đó AI tự dùng |
+"1a 2a 3b. Cần có cảnh báo tài khoản có thể bị khóa, gợi ý dùng tài khoản phụ trước khi tải".
+
+1. Cookie lấy từ tài khoản đang có trong Tabby, hoặc dán, hoặc mở file.
+2. Nhớ theo từng trang, mã hóa trên máy, xóa được bất cứ lúc nào.
+3. AI được dùng sau khi chủ dự án **cho phép một lần cho mỗi trang**. Lần đầu Tabby hỏi trên app, hộp hỏi có cảnh báo; bật, tắt lại bằng ô "Cho AI dùng cookie này mà không hỏi lại". Xóa hoặc đổi cookie thì phải cho phép lại.
+4. **Mỗi lần tải bằng cookie** đều hiện cảnh báo ngay trên nút Tải: trang có thể khóa tài khoản, nên dùng tài khoản phụ. AI cũng phải nói câu này với người dùng trước khi tải.
 
 ## Phần 1: dặn AI về xác minh robot
 
@@ -52,7 +53,7 @@ Chủ dự án, 2027-01-02:
 | Tool | Đổi |
 |---|---|
 | `list_video_sites` (mới, tổng 74) | Tìm trang theo tên; trả tên, đã thử thật chưa, có đang hỏng không |
-| `get_video_info`, `download_video` | Thêm `use_cookies`; Tabby hỏi người dùng trên app (3A). Lỗi `login`/`bot` kèm `cookies_saved` để AI biết đã có cookie của trang chưa |
+| `get_video_info`, `download_video` | Thêm `use_cookies`; lần đầu với mỗi trang Tabby hỏi trên app (3B); mô tả dặn AI cảnh báo khóa tài khoản và gợi ý tài khoản phụ trước khi tải. Lỗi `login`/`bot` kèm `cookies_saved` để AI biết đã có cookie của trang chưa |
 | `MCP_INSTRUCTIONS`, `docs/huong-dan-ghi-chu-ai.md` | Câu dặn của phần 1, nhắc `list_video_sites`, và: **không xin người dùng dán cookie vào chat**, mời họ nhập ở màn Tải video |
 
 AI không đọc và không nhập được cookie. Tổng hướng dẫn phải dưới 4.096 ký tự (test đã giữ).
