@@ -1,5 +1,14 @@
 # Ghi chú phát hành
 
+## 0.82.0 — 2027-01-02
+
+- Màn Tải video chia hai cột: bên trái dán link, bên phải là danh sách tải có ô tìm và cuộn riêng
+- Dán link playlist thì hiện danh sách video để chọn video muốn tải, có ô tìm và nút chọn tất cả
+- Hộp Tải về thành bảng: tìm theo tên file, thêm cột ngày, bấm tiêu đề cột để sắp xếp
+- Danh sách tải giữ lại mọi mục, không còn giới hạn 200
+- Trang hỗ trợ tải video: mỗi trang có icon, hai dòng trang nổi tiếng ở trên cùng, ghi tổng số trang
+- AI xem được danh sách video trong playlist và tải đúng những video bạn chọn
+
 ## 0.81.0 — 2027-01-02
 
 - Tải được video cần đăng nhập: bấm “Dùng cookie…”, lấy từ tài khoản trong Tabby, dán hoặc mở file
