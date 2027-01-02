@@ -2441,7 +2441,7 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
   {
     "_meta": undefined,
     "annotations": undefined,
-    "description": "Look at a video link before downloading it: title, length, the qualities it has with estimated sizes, and how many videos the playlist around it has. Works with YouTube, Facebook, TikTok, Instagram and many other sites, without any account. Videos that need signing in or are copy-protected (DRM) return an error.",
+    "description": "Look at a video link before downloading it: title, length, the qualities it has with estimated sizes, and how many videos the playlist around it has. Works with YouTube, Facebook, TikTok, Instagram and many other sites, without any account. Sites sometimes ask to sign in or to confirm this is not a robot: the error says what to do. Copy-protected videos (DRM) cannot be downloaded.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -2453,6 +2453,10 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
           "maxLength": 2048,
           "minLength": 1,
           "type": "string",
+        },
+        "use_cookies": {
+          "description": "Use the cookies the user saved for this site, only after the site asked to sign in. Tabby asks the user the first time for each site. The site may lock the account behind the cookies, for a while or for good: tell the user this and suggest a secondary account before downloading.",
+          "type": "boolean",
         },
       },
       "required": [
@@ -2514,6 +2518,10 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
           "maxLength": 2048,
           "minLength": 1,
           "type": "string",
+        },
+        "use_cookies": {
+          "description": "Use the cookies the user saved for this site, only after the site asked to sign in. Tabby asks the user the first time for each site. The site may lock the account behind the cookies, for a while or for good: tell the user this and suggest a secondary account before downloading.",
+          "type": "boolean",
         },
         "whole_playlist": {
           "type": "boolean",
@@ -2611,6 +2619,33 @@ exports[`shows agents the same tools, descriptions and inputs 1`] = `
       "type": "object",
     },
     "name": "control_video",
+    "title": undefined,
+  },
+  {
+    "_meta": undefined,
+    "annotations": undefined,
+    "description": "Sites the video downloader knows, from the yt-dlp on this computer. tested: Tabby really downloaded from it; broken: yt-dlp says it does not work now. Being listed is no promise and other sites can work too: the sure way is get_video_info with a link.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "limit": {
+          "description": "Default 50",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "search": {
+          "description": "Part of the name, such as "vimeo"",
+          "maxLength": 100,
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "list_video_sites",
     "title": undefined,
   },
   {

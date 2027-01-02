@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.81.0 — 2027-01-02
+
+### Developer
+
+- Add `video-cookies.ts` and migration 26 (`video_cookies`): per-site cookies sealed by the vault, with a per-site AI permission that resets when the cookies change
+- Pass cookies to yt-dlp through a temporary cookies.txt that exists only during the run, and hide their values in its error text
+- Split `video-look.ts` out of `videos.ts`; cache looks per cookie set; add `cookieExpired` and `cookieMissing` errors
+- Add MCP tool `list_video_sites` (74 total) and `use_cookies` on `get_video_info` and `download_video`; explain robot checks in errors and server instructions
+- Add `VideoCookieControl`, `VideoCookiesDialog` and `VideoSitesDialog`
+
+### Commits
+
+#### Features
+
+- 81ee5c6 feat(videos): download sign-in videos with saved cookies and list sites
+
 ## 0.80.1 — 2027-01-02
 
 ### Developer

@@ -4,48 +4,34 @@ import { basename, dirname, extname, join } from 'node:path'
 import type { ActivityActor } from '../shared/activity'
 import { NotFoundError } from '../shared/ipc-contract'
 import {
-  VIDEO_QUALITIES,
+  videoSiteOf,
   type VideoErrorCode,
   type VideoInfo,
   type VideoJob,
   type VideoRequest,
+  type VideoSite,
   type VideoState,
 } from '../shared/videos'
 import type { DownloadManager } from './downloads'
 import { VideoItem } from './video-item'
 import type { VideoKit } from './video-kit'
+import { siteError, VideoLooks } from './video-look'
 import { VideoError, VideoPrograms, type ProgramsDeps } from './video-programs'
 import type { NewVideo, VideoRow, VideoStore } from './video-store'
 import {
-  classifyError,
   downloadArgs,
   expectedBytes,
-  infoArgs,
   isPlayable,
-  isPlaylist,
-  mayHavePlaylist,
   OUTPUT_STEM,
-  parsePlaylist,
   parseProgress,
-  parseVideo,
   pickSubtitles,
   videoStem,
   worthRetry,
-  type ParsedPlaylist,
 } from './yt-dlp'
 
 const PUBLISH_MS = 500
-const INFO_TIMEOUT_MS = 90_000
-/** Đọc playlist quanh một video: lâu hơn thì bỏ, chỉ tải video. */
-const PLAYLIST_TIMEOUT_MS = 30_000
-/** Xem link rồi bấm Tải trong khoảng này thì không phải hỏi trang lần nữa. */
-const LOOK_TTL_MS = 10 * 60_000
-const MAX_LOOKS = 20
 /** Ít hơn chừng này thì không bắt đầu tải. */
 export const MIN_FREE_BYTES = 500 * 1024 * 1024
-
-const timedOut = (signal: AbortSignal): boolean =>
-  signal.reason instanceof DOMException && signal.reason.name === 'TimeoutError'
 
 /** Một lần đặt tải (một video hoặc cả playlist) vừa xong hết. */
 export interface VideoReport {
@@ -62,6 +48,8 @@ export interface VideosDeps extends ProgramsDeps {
   allowed(url: string): boolean
   /** Ảnh JPEG data URL từ địa chỉ đầu tiên đọc được; null nếu không có. */
   image(urls: string[]): Promise<string | null>
+  /** cookies.txt đã lưu của trang; null nếu không có hoặc không mở được. */
+  cookies(site: string): string | null
   /** Chỗ trống ở thư mục tải về; null nếu không biết. */
   freeBytes(): Promise<number | null>
   /** File đang tải: cùng ổ với thư mục tải về, để xong chỉ cần đổi tên. */
@@ -71,6 +59,7 @@ export interface VideosDeps extends ProgramsDeps {
     size(path: string): number
     makeDir(path: string): Promise<void>
     removeDir(path: string): Promise<void>
+    writeSecret(path: string, text: string): Promise<void>
     removeFile(path: string): Promise<void>
     list(path: string): Promise<string[]>
     move(from: string, to: string): Promise<void>
@@ -81,15 +70,6 @@ export interface VideosDeps extends ProgramsDeps {
   report(report: VideoReport): void
   now?(): number
   log?(message: string, error?: unknown): void
-}
-
-/** Kết quả xem một link. */
-interface Look {
-  at: number
-  info: VideoInfo
-  videoId: string
-  thumbnailUrls: string[]
-  playlist: ParsedPlaylist | null
 }
 
 interface Active {
@@ -103,7 +83,7 @@ interface Active {
 }
 
 export class Videos {
-  private readonly looks = new Map<string, Look>()
+  private readonly looks: VideoLooks
   /** Địa chỉ ảnh bìa của các dòng đang chờ. */
   private readonly covers = new Map<number, string[]>()
   private active: Active | null = null
@@ -113,6 +93,7 @@ export class Videos {
 
   constructor(private readonly deps: VideosDeps) {
     this.programs = new VideoPrograms(deps)
+    this.looks = new VideoLooks(deps, this.programs)
   }
 
   state(): VideoState {
@@ -123,14 +104,21 @@ export class Videos {
     return this.toJob(this.row(id))
   }
 
-  /** Xem link. Ném VideoError. */
-  async info(url: string, signal?: AbortSignal): Promise<VideoInfo> {
-    return (await this.look(url, signal)).info
+  /** Xem link, `cookies` là dùng cookie đã lưu của trang. Ném VideoError. */
+  async info(url: string, cookies = false, signal?: AbortSignal): Promise<VideoInfo> {
+    const jar = this.cookiesOf(cookies ? videoSiteOf(url) : '')
+    return (await this.looks.look(url, jar, signal)).info
+  }
+
+  sites(): Promise<VideoSite[]> {
+    if (!this.deps.kit.ready()) return Promise.reject(new VideoError('tools'))
+    return this.programs.sites()
   }
 
   /** Thêm vào hàng đợi; trả id. Ném VideoError khi không xem được link. */
   async start(request: VideoRequest, actor: ActivityActor): Promise<number[]> {
-    const look = await this.look(request.url)
+    const cookieSite = request.cookies ? videoSiteOf(request.url) : ''
+    const look = await this.looks.look(request.url, this.cookiesOf(cookieSite))
     const { format, quality, subtitles } = request
     const base = {
       format,
@@ -138,6 +126,7 @@ export class Videos {
       subtitles: format === 'mp3' ? [] : subtitles,
       site: look.info.site,
       actor,
+      cookieSite,
       createdAt: new Date(this.now()).toISOString(),
     }
     const whole = (request.playlist || look.info.playlistOnly) && look.playlist
@@ -238,6 +227,14 @@ export class Videos {
     if (!this.stopped) this.deps.publish(this.state())
   }
 
+  /** Nội dung cookies.txt của trang; '' khi không dùng cookie. */
+  private cookiesOf(site: string): string {
+    if (site === '') return ''
+    const jar = this.deps.cookies(site)
+    if (jar === null) throw new VideoError('cookieMissing')
+    return jar
+  }
+
   private now(): number {
     return this.deps.now?.() ?? Date.now()
   }
@@ -281,129 +278,8 @@ export class Videos {
       path: row.path,
       missing: done && !this.deps.files.exists(row.path),
       createdAt: row.createdAt,
+      cookieSite: row.cookieSite,
     }
-  }
-
-  // ---- Xem link ----
-
-  private async look(url: string, signal?: AbortSignal): Promise<Look> {
-    const known = this.looks.get(url)
-    if (known && this.now() - known.at < LOOK_TTL_MS) return known
-    if (!this.deps.allowed(url)) throw new VideoError('badLink')
-    if (!this.deps.kit.ready()) throw new VideoError('tools')
-    const limit = AbortSignal.timeout(INFO_TIMEOUT_MS)
-    const stop = signal ? AbortSignal.any([signal, limit]) : limit
-    let look: Look
-    try {
-      look = await this.ask(url, stop)
-    } catch (error) {
-      if (!(error instanceof VideoError) || !worthRetry(error.code) || stop.aborted) throw error
-      const updated = await this.programs.update()
-      // Trang không có video thì hỏi lại cũng vậy, trừ khi vừa có bản yt-dlp mới.
-      if (!updated && error.code === 'unsupported') throw error
-      look = await this.ask(url, stop)
-    }
-    this.looks.delete(url)
-    this.looks.set(url, look)
-    for (const old of this.looks.keys()) {
-      if (this.looks.size <= MAX_LOOKS) break
-      this.looks.delete(old)
-    }
-    return look
-  }
-
-  private async ask(url: string, signal: AbortSignal): Promise<Look> {
-    const data = await this.json(url, false, signal)
-    if (isPlaylist(data)) {
-      const playlist = parsePlaylist(data, url)
-      const [first, ...rest] = playlist.entries
-      if (!first) throw new VideoError('unsupported')
-      // "Playlist" một video (một bài đăng có một video) thì là video đó; link y hệt thì giữ nguyên.
-      if (rest.length === 0 && first.url !== url) {
-        if (!this.deps.allowed(first.url)) throw new VideoError('badLink')
-        const only = await this.ask(first.url, signal)
-        return { ...only, info: { ...only.info, url } }
-      }
-      return {
-        at: this.now(),
-        videoId: '',
-        thumbnailUrls: first.thumbnailUrls,
-        playlist,
-        info: {
-          url,
-          title: playlist.title,
-          site: playlist.site,
-          uploader: playlist.uploader,
-          seconds: null,
-          thumbnail: await this.deps.image(first.thumbnailUrls),
-          playlistOnly: true,
-          options: VIDEO_QUALITIES.map((quality) => ({ quality, bytes: null })),
-          audioBytes: null,
-          playlist: {
-            title: playlist.title,
-            count: playlist.entries.length,
-            seconds: playlist.seconds,
-            cut: playlist.cut,
-          },
-        },
-      }
-    }
-    const video = parseVideo(data, url)
-    if (video.live) throw new VideoError('live')
-    const [thumbnail, playlist] = await Promise.all([
-      this.deps.image(video.thumbnailUrls),
-      this.playlistAround(url, signal),
-    ])
-    return {
-      at: this.now(),
-      videoId: video.videoId,
-      thumbnailUrls: video.thumbnailUrls,
-      playlist,
-      info: {
-        ...video.info,
-        url,
-        thumbnail,
-        playlist: playlist && {
-          title: playlist.title,
-          count: playlist.entries.length,
-          seconds: playlist.seconds,
-          cut: playlist.cut,
-        },
-      },
-    }
-  }
-
-  /** Playlist chứa video này; không đọc được thì coi như không có, vẫn tải được video. */
-  private async playlistAround(url: string, signal: AbortSignal): Promise<ParsedPlaylist | null> {
-    if (!mayHavePlaylist(url)) return null
-    const limit = AbortSignal.any([signal, AbortSignal.timeout(PLAYLIST_TIMEOUT_MS)])
-    try {
-      const data = await this.json(url, true, limit)
-      if (!isPlaylist(data)) return null
-      const playlist = parsePlaylist(data, url)
-      return playlist.entries.length > 1 ? playlist : null
-    } catch (error) {
-      if (signal.aborted && !timedOut(signal)) throw error
-      return null
-    }
-  }
-
-  private async json(
-    url: string,
-    playlist: boolean,
-    signal: AbortSignal,
-  ): Promise<Record<string, unknown>> {
-    const kit = this.deps.kit.paths()
-    const result = await this.programs.ytDlp(infoArgs(kit, url, playlist), { signal })
-    if (signal.aborted) throw new VideoError(timedOut(signal) ? 'network' : 'stopped')
-    try {
-      const data: unknown = JSON.parse(result.stdout)
-      if (typeof data === 'object' && data !== null) return data as Record<string, unknown>
-    } catch {
-      // Không có JSON: lý do ở stderr.
-    }
-    const { code, text } = classifyError(result.stderr)
-    throw new VideoError(code, text)
   }
 
   // ---- Hàng đợi ----
@@ -486,6 +362,7 @@ export class Videos {
     const { row, abort, item } = active
     const { files, kit, partDir } = this.deps
     const out = join(partDir, 'out')
+    const cookies = this.cookiesOf(row.cookieSite)
     /** Các phần (hình, tiếng) đã tải xong. */
     let before = 0
     const onLine = (line: string): void => {
@@ -511,13 +388,10 @@ export class Videos {
         dir: out,
         tempDir: join(partDir, 'tmp'),
       })
-      const result = await this.programs.ytDlp(args, { signal: abort.signal, onLine })
+      const result = await this.programs.ytDlp(args, { signal: abort.signal, onLine }, cookies)
       if (abort.signal.aborted) throw new VideoError('stopped')
       const made = join(out, `${OUTPUT_STEM}.${row.format}`)
-      if (!files.exists(made)) {
-        const { code, text } = classifyError(result.stderr)
-        throw new VideoError(code, text)
-      }
+      if (!files.exists(made)) throw siteError(result.stderr, cookies)
       await this.probe(made, abort.signal)
       await this.keep(active, out, made)
     } finally {

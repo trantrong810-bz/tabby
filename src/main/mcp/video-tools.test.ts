@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { VideoInfo, VideoJob, VideoKitState } from '../../shared/videos'
+import type { SavedVideoCookies, VideoInfo, VideoJob, VideoKitState } from '../../shared/videos'
 import { VideoError } from '../video-programs'
 import type { ToolDeps } from './scope'
 import { VIDEO_TOOLS } from './video-tools'
@@ -33,11 +33,13 @@ const job = (patch: Partial<VideoJob> = {}): VideoJob => ({
   path: '',
   missing: false,
   createdAt: '',
+  cookieSite: '',
   ...patch,
 })
 
 function setup(kit: VideoKitState = { status: 'ready' }) {
   const jobs = [job()]
+  const saved: { value: SavedVideoCookies | null } = { value: null }
   const videos = {
     state: () => ({ kit, jobs }),
     job: vi.fn(() => jobs[0]!),
@@ -49,10 +51,20 @@ function setup(kit: VideoKitState = { status: 'ready' }) {
     open: vi.fn(() => Promise.resolve()),
     showInFolder: vi.fn(),
     install: vi.fn(() => Promise.resolve(true)),
+    sites: vi.fn(() =>
+      Promise.resolve([
+        { name: 'YouTube', tested: true, broken: false },
+        { name: 'FPT Play', tested: false, broken: true },
+      ]),
+    ),
+    cookies: vi.fn((): SavedVideoCookies | null => saved.value),
+    allowCookies: vi.fn(),
   }
+  const approve = vi.fn(() => Promise.resolve('allowed'))
   const clock = { t: 0 }
   const deps = {
     videos,
+    approve,
     now: () => clock.t,
     sleep: (ms: number) => {
       clock.t += ms
@@ -65,7 +77,7 @@ function setup(kit: VideoKitState = { status: 'ready' }) {
     const tool = VIDEO_TOOLS.find((t) => t.name === name)!
     return await tool.run(args, deps)
   }
-  return { videos, run }
+  return { videos, run, saved, approve, jobs }
 }
 
 describe('video tools', () => {
@@ -88,6 +100,7 @@ describe('video tools', () => {
       quality: 480,
       subtitles: [],
       playlist: false,
+      cookies: false,
     })
   })
 
@@ -138,5 +151,84 @@ describe('video tools', () => {
     await t.run('control_video', { video_id: 5, action: 'retry' })
     expect(t.videos.cancel).toHaveBeenCalledWith(5)
     expect(t.videos.retry).toHaveBeenCalledWith(5)
+  })
+
+  it('lists the sites, by any part of the name', async () => {
+    const t = setup()
+    expect(await t.run('list_video_sites', { limit: 1 })).toEqual({
+      total: 2,
+      sites: [{ name: 'YouTube', tested: true, broken: false }],
+    })
+    expect(await t.run('list_video_sites', { search: 'fptplay' })).toMatchObject({ total: 1 })
+  })
+
+  it('a sign-in error says where cookies go, and warns when there are some', async () => {
+    const t = setup()
+    t.videos.info.mockRejectedValue(new VideoError('login'))
+    const look = () => t.run('get_video_info', { url: info.url })
+    await expect(look()).rejects.toThrow(/No cookies are saved for y\.vn.*Never ask for cookies/)
+    t.saved.value = { count: 1, savedAt: 'a', ai: false }
+    await expect(look()).rejects.toThrow(/use_cookies: true.*lock the account.*secondary/)
+    t.videos.info.mockRejectedValue(new VideoError('drm'))
+    await expect(look()).rejects.toThrow(/^(?!.*ookie)/)
+  })
+})
+
+describe('cookies for AI', () => {
+  const ask = { url: info.url, use_cookies: true }
+  const withCookies = (ai = false) => {
+    const t = setup()
+    t.saved.value = { count: 3, savedAt: 'a', ai }
+    return t
+  }
+
+  it('asks the user the first time, with the warning, and remembers the yes', async () => {
+    const t = withCookies()
+    const out = await t.run('download_video', ask)
+    expect(out).toMatchObject({ started: true, warning: expect.stringMatching(/lock/) as string })
+    expect(t.approve).toHaveBeenCalledWith(expect.stringMatching(/y\.vn.*khóa hẳn.*tài khoản phụ/))
+    expect(t.videos.allowCookies).toHaveBeenCalledWith('y.vn')
+    expect(t.videos.info).toHaveBeenCalledWith(info.url, true)
+    expect(t.videos.start).toHaveBeenCalledWith(expect.objectContaining({ cookies: true }))
+  })
+
+  it('does not ask again once allowed', async () => {
+    const t = withCookies(true)
+    await t.run('get_video_info', ask)
+    expect(t.approve).not.toHaveBeenCalled()
+  })
+
+  it('a no, or no answer, touches nothing', async () => {
+    for (const answer of ['denied', 'timeout']) {
+      const t = withCookies()
+      t.approve.mockResolvedValue(answer)
+      await expect(t.run('download_video', ask)).rejects.toThrow()
+      expect(t.videos.allowCookies).not.toHaveBeenCalled()
+      expect(t.videos.info).not.toHaveBeenCalled()
+    }
+  })
+
+  it('a yes does not cover cookies saved while it was asked', async () => {
+    const t = withCookies()
+    t.approve.mockImplementation(() => {
+      t.saved.value = { count: 1, savedAt: 'b', ai: false }
+      return Promise.resolve('allowed')
+    })
+    await expect(t.run('get_video_info', ask)).rejects.toThrow(/changed/)
+    expect(t.videos.allowCookies).not.toHaveBeenCalled()
+  })
+
+  it('says so when nothing is saved, without asking', async () => {
+    const t = setup()
+    await expect(t.run('get_video_info', ask)).rejects.toThrow(/never in the chat/)
+    expect(t.approve).not.toHaveBeenCalled()
+  })
+
+  it('trying again a download that used cookies needs the same yes', async () => {
+    const t = withCookies()
+    t.approve.mockResolvedValue('denied')
+    t.videos.job.mockReturnValue(job({ state: 'failed', cookieSite: 'y.vn' }))
+    await expect(t.run('control_video', { video_id: 5, action: 'retry' })).rejects.toThrow()
+    expect(t.videos.retry).not.toHaveBeenCalled()
   })
 })

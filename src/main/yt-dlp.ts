@@ -7,6 +7,7 @@ import {
   type VideoOption,
   type VideoQuality,
   type VideoRequest,
+  type VideoSite,
 } from '../shared/videos'
 
 /** Nơi có từng công cụ. */
@@ -88,6 +89,40 @@ export function infoArgs(kit: KitPaths, url: string, playlist: boolean): string[
     '--',
     url,
   ]
+}
+
+export const SITES_ARGS = ['--ignore-config', '--list-extractors']
+
+/** Trang đã tải thử thật (docs/ra-soat-tai-video.md), và tên đẹp của vài trang quen. */
+const TESTED = ['youtube', 'facebook', 'tiktok']
+const SITE_NAMES: Readonly<Record<string, string>> = {
+  youtube: 'YouTube',
+  facebook: 'Facebook',
+  tiktok: 'TikTok',
+  twitter: 'X (Twitter)',
+  vimeo: 'Vimeo',
+  dailymotion: 'Dailymotion',
+  fptplay: 'FPT Play',
+  zingmp3: 'Zing MP3',
+}
+
+/** `--list-extractors`: mỗi dòng một bộ đọc (`youtube:tab`); gom theo phần trước dấu hai chấm. */
+export function parseSites(stdout: string): VideoSite[] {
+  const found = new Map<string, VideoSite>()
+  for (const line of stdout.split(/\r?\n/)) {
+    const broken = line.endsWith(' (CURRENTLY BROKEN)')
+    const name = line.replace(' (CURRENTLY BROKEN)', '').split(':')[0]!.trim()
+    const key = name.toLowerCase()
+    if (key === '' || key === 'generic') continue
+    const known = found.get(key)
+    // Còn một bộ đọc chạy được thì trang chưa hỏng hẳn.
+    if (known) known.broken &&= broken
+    else found.set(key, { name: SITE_NAMES[key] ?? name, tested: TESTED.includes(key), broken })
+  }
+  const rank = (key: string): number => (TESTED.includes(key) ? TESTED.indexOf(key) : TESTED.length)
+  return [...found]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([, site]) => site)
 }
 
 const PROGRESS = 'TABBY-DL'
@@ -390,6 +425,8 @@ export const BLOCKED_REASON = 'Tabby-Blocked-Address'
 const ERROR_PATTERNS: readonly [VideoErrorCode, RegExp][] = [
   ['badLink', new RegExp(BLOCKED_REASON)],
   ['drm', /\bDRM\b/],
+  // "Private video. Sign in if you've been granted access": người được mời xem được khi đăng nhập.
+  ['login', /private video.*sign in/i],
   ['limited', /rate.?limited|try again later|HTTP Error 429/i],
   ['bot', /confirm you.?re not a bot|captcha|unusual traffic/i],
   [
@@ -436,6 +473,8 @@ const FINAL: ReadonlySet<VideoErrorCode> = new Set([
   'badLink',
   'drm',
   'login',
+  'cookieExpired',
+  'cookieMissing',
   'removed',
   'region',
   'live',

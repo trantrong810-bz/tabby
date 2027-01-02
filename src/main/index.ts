@@ -2,7 +2,7 @@ import { app, clipboard, dialog, ipcMain, session } from 'electron'
 import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import trayIcon from '../../build/icon.ico?asset'
-import { accountShortName } from '../shared/account-name'
+import { accountDisplayName, accountShortName } from '../shared/account-name'
 import { IPC_EVENTS } from '../shared/ipc-contract'
 import { createAccountColumns } from './account-columns'
 import { setupAccountFiles } from './account-files'
@@ -148,9 +148,24 @@ void app.whenReady().then(() => {
     dir: downloadsDir,
     publish: (list) => shell.send(IPC_EVENTS.downloadsChanged, list),
   })
+  const vault = createVault(settings, env)
   // Tiện ích Tải video (docs/plans/tien-ich-tai-video.md).
   const videos = setupVideos({
     db,
+    vault,
+    cookies: {
+      accounts: () =>
+        repo.listAccountTypes().flatMap((type) =>
+          repo.listAccounts(type.id).map((account) => ({
+            id: account.id,
+            name: accountDisplayName(account),
+            homeUrl: type.homeUrl,
+          })),
+        ),
+      accountCookies: (id) => sessions.editor.list(browsers.uidOf(id)),
+      pickFile: () =>
+        files.readText({ name: 'Cookie (JSON, cookies.txt)', extensions: ['json', 'txt'] }, 2),
+    },
     win,
     env,
     root: join(app.getPath('userData'), 'video-kit'),
@@ -179,7 +194,6 @@ void app.whenReady().then(() => {
   })
 
   // Kho mã hóa, proxy riêng từng tài khoản, rồi tới tab.
-  const vault = createVault(settings, env)
   const publishProxies = (): void => {
     // Proxy vừa kiểm tra, sửa, xóa: cảnh báo của nó có thể đã xong.
     alerts.center.sync()

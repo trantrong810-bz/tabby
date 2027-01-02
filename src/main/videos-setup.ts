@@ -2,8 +2,8 @@
 // trình ngoài.
 import { clipboard, nativeImage, session, shell, type BrowserWindow } from 'electron'
 import { execFile } from 'node:child_process'
-import { existsSync, statSync } from 'node:fs'
-import { mkdir, readdir, rename, rm, statfs } from 'node:fs/promises'
+import { existsSync, rmSync, statSync } from 'node:fs'
+import { mkdir, readdir, rename, rm, statfs, writeFile } from 'node:fs/promises'
 import type { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -16,6 +16,11 @@ import type { VideosController } from './ipc/types'
 import type { Toasts } from './toasts'
 import { isPublicWebUrl } from './type-icons'
 import { limitedFetch } from './type-icons-setup'
+import {
+  createVideoCookiesController,
+  VideoCookies,
+  type VideoCookiesControllerDeps,
+} from './video-cookies'
 import { VideoGuard } from './video-guard'
 import { VideoKit } from './video-kit'
 import { kitToast, videoToast } from './video-notices'
@@ -23,6 +28,7 @@ import { killAllRuns, run } from './video-run'
 import { VideoStore } from './video-store'
 import { VideoError } from './video-programs'
 import { Videos, type VideoReport } from './videos'
+import type { Vault } from './vault'
 
 const MAX_COVER_BYTES = 3 * 1024 * 1024
 const COVER_WIDTH = 320
@@ -51,6 +57,8 @@ async function coverImage(urls: string[]): Promise<string | null> {
 
 export interface VideosSetupDeps {
   db: DatabaseSync
+  vault: Pick<Vault, 'encrypt' | 'decrypt'>
+  cookies: Omit<VideoCookiesControllerDeps, 'store'>
   win: BrowserWindow
   env: E2eEnv
   /** Thư mục dữ liệu của bộ công cụ. */
@@ -71,6 +79,7 @@ export interface VideosSetupDeps {
 
 export interface VideosSetup {
   videos: Videos
+  cookies: VideoCookies
   kit: VideoKit
   controller: VideosController
   /** Tải bộ công cụ, xong hay lỗi thì báo; trả true khi dùng được. */
@@ -137,7 +146,9 @@ export function setupVideos(deps: VideosSetupDeps): VideosSetup {
     systemProxy: (url) => session.defaultSession.resolveProxy(url),
     log,
   })
+  const cookies = new VideoCookies(deps.db, deps.vault)
   const videos = new Videos({
+    cookies: (site) => cookies.read(site),
     store: new VideoStore(deps.db),
     kit,
     proxy: () => guard.url(),
@@ -164,6 +175,7 @@ export function setupVideos(deps: VideosSetupDeps): VideosSetup {
       removeFile: (path) => rm(path, { force: true, maxRetries: 5 }),
       list: (path) => readdir(path),
       move: rename,
+      writeSecret: (path, text) => writeFile(path, text, { mode: 0o600 }),
     },
     openPath: (path) => shell.openPath(path),
     showItemInFolder: (path) => shell.showItemInFolder(path),
@@ -189,12 +201,12 @@ export function setupVideos(deps: VideosSetupDeps): VideosSetup {
     state: () => videos.state(),
     installKit: () => void install('user'),
     cancelKit: () => kit.cancel(),
-    info: async (url) => {
+    info: async (url, useCookies) => {
       looking?.abort()
       const current = new AbortController()
       looking = current
       try {
-        return { ok: true, info: await videos.info(url, current.signal) }
+        return { ok: true, info: await videos.info(url, useCookies, current.signal) }
       } catch (error) {
         if (error instanceof VideoError) return { ok: false, error: error.code, text: error.text }
         log('info failed', error)
@@ -218,10 +230,13 @@ export function setupVideos(deps: VideosSetupDeps): VideosSetup {
     clear: () => videos.clear(),
     open: (id) => videos.open(id),
     showInFolder: (id) => videos.showInFolder(id),
+    sites: () => videos.sites(),
+    cookies: createVideoCookiesController({ ...deps.cookies, store: cookies }),
   }
 
   return {
     videos,
+    cookies,
     kit,
     controller,
     install,
@@ -229,6 +244,12 @@ export function setupVideos(deps: VideosSetupDeps): VideosSetup {
       videos.stop()
       kit.cancel()
       killAllRuns()
+      // App thoát ngay sau đây, không chờ việc dọn chạy nền: file cookie không được ở lại trên đĩa.
+      try {
+        rmSync(runRoot, { recursive: true, force: true, maxRetries: 3 })
+      } catch (error) {
+        log('cannot remove the temp folder', error)
+      }
       guard.close()
     },
   }

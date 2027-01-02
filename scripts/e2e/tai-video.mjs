@@ -1,6 +1,6 @@
 /* global window, document */
 // Tiện ích Tải video trên app thật, với yt-dlp giả (fake-yt-dlp.mjs) và máy chủ bộ công cụ giả trên 127.0.0.1:
-// bảng tiện ích, tải bộ công cụ lần đầu (hủy, lỗi mã kiểm tra, xong), dán link, tải, playlist, lỗi, chuông,
+// cookie của trang, danh sách trang, bảng tiện ích, tải bộ công cụ lần đầu (hủy, lỗi mã kiểm tra, xong), dán link, tải, playlist, lỗi, chuông,
 // hộp Tải về, MCP, mở lại app.
 // Chạy: npm run build && npm run e2e -- tai-video
 // Có SHOTS=<thư mục> thì chụp ảnh.
@@ -112,6 +112,7 @@ const check = async (name, fn) => {
     console.log(`PASS ${name}`)
   } catch (err) {
     failures++
+    await shot(`loi-${failures}`).catch(() => undefined)
     console.log(`FAIL ${name}: ${err.stack}`)
   }
 }
@@ -156,6 +157,24 @@ const until = async (ok, ms = 30000) => {
     await new Promise((r) => setTimeout(r, 200))
   }
   throw new Error('video state did not change in time')
+}
+
+/** AI nối vào MCP của app. */
+async function connectAi() {
+  await page.evaluate(() => window.api.setMcpEnabled(true))
+  const status = await page.evaluate(() => window.api.getMcpStatus())
+  const client = new Client({ name: 'e2e-agent', version: '1.0' })
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(status.url), {
+      requestInit: { headers: { Authorization: `Bearer ${status.token}` } },
+    }),
+  )
+  const call = async (name, args = {}) => {
+    const r = await client.callTool({ name, arguments: args }, undefined, { timeout: 60000 })
+    const text = r.content.find((c) => c.type === 'text')?.text ?? ''
+    return r.isError ? { error: text } : JSON.parse(text)
+  }
+  return { client, call }
 }
 
 await launch()
@@ -260,19 +279,7 @@ await check('garbage instead of a video is an error, and no file is kept', async
 })
 
 await check('AI downloads a video through MCP, retrying once after a network error', async () => {
-  await page.evaluate(() => window.api.setMcpEnabled(true))
-  const status = await page.evaluate(() => window.api.getMcpStatus())
-  const client = new Client({ name: 'e2e-agent', version: '1.0' })
-  await client.connect(
-    new StreamableHTTPClientTransport(new URL(status.url), {
-      requestInit: { headers: { Authorization: `Bearer ${status.token}` } },
-    }),
-  )
-  const call = async (name, args = {}) => {
-    const r = await client.callTool({ name, arguments: args }, undefined, { timeout: 60000 })
-    const text = r.content.find((c) => c.type === 'text')?.text ?? ''
-    return r.isError ? { error: text } : JSON.parse(text)
-  }
+  const { client, call } = await connectAi()
   const asked = await call('download_video', {
     url: `${origin}/watch?v=a&list=T`,
     whole_playlist: true,
@@ -292,6 +299,114 @@ await check('AI downloads a video through MCP, retrying once after a network err
   // AI đặt tải cũng hiện trong danh sách của người dùng.
   await page.locator('.video-list li').nth(4).waitFor()
   await client.close()
+})
+
+const PRIVATE = 'https://www.facebook.com/watch?v=a&rieng=1'
+const LOCK = /Trang có thể khóa tạm thời hoặc khóa hẳn tài khoản/
+/** Không file cookies.txt nào còn trên đĩa. */
+const noJar = () => {
+  const left = readdirSync(dataDir, { recursive: true }).filter((f) => /cookies\.txt$/.test(f))
+  assert.deepEqual(left, [])
+}
+
+await check('the list of sites is searched without accents or spaces', async () => {
+  await button('Trang hỗ trợ').click()
+  const dialog = page.getByRole('dialog', { name: 'Trang hỗ trợ tải video' })
+  await dialog.getByText('AcFun').waitFor()
+  await shot('10-trang-ho-tro')
+  await dialog.getByRole('searchbox').fill('fptplay')
+  await dialog.getByText('FPT Play').waitFor()
+  assert.equal(await dialog.locator('li').count(), 1)
+  await button('Đóng', dialog).click()
+  await dialog.waitFor({ state: 'detached' })
+})
+
+await check('a video that needs a sign-in downloads with the cookies of an account', async () => {
+  await page.evaluate(async () => {
+    const homeUrl = 'https://www.facebook.com/'
+    const type = await window.api.createAccountType({ name: 'Facebook', homeUrl, color: null })
+    for (const nickname of ['Shop phụ 1', 'Shop phụ 2'])
+      await window.api.createAccount({ typeId: type.id, nickname, username: null })
+  })
+  await link().fill(PRIVATE)
+  await button('Dùng cookie…').waitFor()
+  await shot('11-can-dang-nhap')
+  await button('Dùng cookie…').click()
+  const dialog = page.getByRole('dialog', { name: 'Cookie cho facebook.com' })
+  await dialog.getByText(LOCK).waitFor()
+  await shot('12-cookie-tai-khoan')
+  await button('Lưu và xem lại link', dialog).click()
+  await dialog.getByText('Tài khoản này chưa đăng nhập facebook.com.').waitFor()
+  await dialog.getByText('Dán hoặc mở file').click()
+  await dialog.locator('textarea').fill('Cookie: c_user=100; xs=BI-MAT-E2E')
+  await shot('13-cookie-dan')
+  await button('Lưu và xem lại link', dialog).click()
+  await page.getByRole('heading', { name: /bánh chưng/ }).waitFor()
+  await page.locator('.notice-warning').getByText(LOCK).waitFor()
+  await page.getByText('2 cookie, lưu hôm nay').waitFor()
+  await shot('14-tai-bang-cookie')
+  if (shots) {
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme)
+      await page.waitForTimeout(400)
+      await shot(`14-${theme}`)
+    }
+    await page.evaluate(() => (document.documentElement.dataset.theme = 'modern'))
+  }
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setContentSize(900, 600),
+  )
+  await page.waitForFunction(() => window.innerWidth === 900)
+  await page.locator('.video-start').scrollIntoViewIfNeeded()
+  await shot('14b-cua-so-nho')
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setContentSize(1280, 860),
+  )
+  await page.locator('.video-start').getByRole('button').click()
+  const state = await until((s) => s.jobs[0].cookieSite !== '' && s.jobs[0].state === 'done')
+  assert.equal(state.jobs[0].cookieSite, 'facebook.com')
+  noJar()
+  assert.ok(!readFileSync(join(dataDir, 'data.db')).includes('BI-MAT-E2E'))
+})
+
+await check('AI must ask before it uses the saved cookies, once', async () => {
+  const { client, call } = await connectAi()
+  const answer = (response) =>
+    app.evaluate(({ dialog }, button) => {
+      globalThis.asked = []
+      dialog.showMessageBox = (...args) => {
+        globalThis.asked.push(args.at(-1).message + ' ' + (args.at(-1).detail ?? ''))
+        return Promise.resolve({ response: button, checkboxChecked: false })
+      }
+    }, response)
+  const asked = () => app.evaluate(() => globalThis.asked)
+  const hint = await call('get_video_info', { url: PRIVATE })
+  assert.match(hint.error, /use_cookies: true/)
+  await answer(0)
+  assert.match((await call('get_video_info', { url: PRIVATE, use_cookies: true })).error, /denied/)
+  await answer(1)
+  const seen = await call('get_video_info', { url: PRIVATE, use_cookies: true })
+  assert.match(seen.title, /bánh chưng/)
+  const started = await call('download_video', { url: PRIVATE, use_cookies: true })
+  assert.match(started.warning, /lock the account/)
+  assert.equal((await asked()).length, 1)
+  assert.match((await asked())[0], /facebook\.com.*tài khoản phụ/)
+  const end = await call('wait_for_video', { video_id: started.video_ids[0], timeout_seconds: 30 })
+  assert.equal(end.video.used_cookies_of, 'facebook.com')
+  assert.ok(!JSON.stringify([hint, seen, started, end]).includes('BI-MAT'))
+  const sites = await call('list_video_sites', { search: 'face' })
+  assert.equal(sites.sites[0].name, 'Facebook')
+  await client.close()
+})
+
+await check('deleting the cookies brings the sign-in error back', async () => {
+  await link().fill(PRIVATE)
+  await button('Xóa cookie').click()
+  await button('Dùng cookie…').waitFor()
+  const state = await page.evaluate((url) => window.api.getVideoCookies(url), PRIVATE)
+  assert.equal(state.saved, null)
+  await button('Xóa', page.locator('.video-link')).click()
+  noJar()
 })
 
 await check('a download cut off by closing the app is an error that can be retried', async () => {

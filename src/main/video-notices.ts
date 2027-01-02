@@ -10,6 +10,8 @@ const REASONS: Record<VideoErrorCode, { vi: string; en: string }> = {
   unsupported: { vi: 'Không tìm thấy video ở link này.', en: 'No video was found at this link.' },
   drm: { vi: 'Video có khóa bản quyền (DRM).', en: 'The video is copy-protected (DRM).' },
   login: { vi: 'Video cần đăng nhập mới xem được.', en: 'The video needs you to sign in.' },
+  cookieExpired: { vi: 'Cookie đã hết hạn.', en: 'The cookies have expired.' },
+  cookieMissing: { vi: 'Cookie của trang đã bị xóa.', en: 'The cookies were removed.' },
   bot: {
     vi: 'Trang yêu cầu xác minh không phải robot.',
     en: 'The site asked to confirm you are not a robot.',

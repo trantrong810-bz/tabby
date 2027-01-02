@@ -78,4 +78,11 @@ describe('clearAllSecrets', () => {
     expect(db.prepare('SELECT password_enc FROM proxies').get()).toEqual({ password_enc: null })
     expect(deleted).toEqual(['mcp.tokenEnc'])
   })
+
+  it('drops the saved video cookies', async () => {
+    const { db } = await setup()
+    db.exec("INSERT INTO video_cookies VALUES ('x.com', 'v1.x', 1, '', 1)")
+    clearAllSecrets(db, () => undefined)
+    expect(db.prepare('SELECT * FROM video_cookies').all()).toEqual([])
+  })
 })

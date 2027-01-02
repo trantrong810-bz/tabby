@@ -1,5 +1,6 @@
 // Tiện ích Tải video (docs/plans/tien-ich-tai-video.md): kiểu, kênh IPC, kiểm tra đầu vào.
 // CHỈ CLAUDE sửa file này.
+import { siteOfPageUrl } from './cookies'
 import { ValidationError } from './validation'
 
 /** Chất lượng theo chiều cao chuẩn (2160 là 4K). Tải mức gần nhất không lớn hơn. */
@@ -18,13 +19,16 @@ export const MAX_PLAYLIST_VIDEOS = 500
 
 /**
  * Vì sao không tải được. `tools`: chưa có bộ công cụ; `bot`: trang nghi là máy tự động; `limited`: trang tạm
- * giới hạn lượt tải; `broken`: file tải về không phải video.
+ * giới hạn lượt tải; `broken`: file tải về không phải video; `cookieExpired`: đã dùng cookie mà trang vẫn đòi
+ * đăng nhập; `cookieMissing`: cookie đã bị xóa hoặc không mở được.
  */
 export const VIDEO_ERRORS = [
   'badLink',
   'unsupported',
   'drm',
   'login',
+  'cookieExpired',
+  'cookieMissing',
   'bot',
   'limited',
   'broken',
@@ -71,6 +75,8 @@ export interface VideoRequest {
   subtitles: VideoSubtitle[]
   /** Tải cả playlist chứa link này. */
   playlist: boolean
+  /** Dùng cookie đã lưu của trang này. */
+  cookies: boolean
 }
 
 export type VideoJobState = 'waiting' | 'running' | 'done' | 'failed' | 'cancelled'
@@ -98,6 +104,8 @@ export interface VideoJob {
   /** File đã xong nhưng không còn trên đĩa. */
   missing: boolean
   createdAt: string
+  /** Tải bằng cookie của trang này; '' nếu không dùng cookie. */
+  cookieSite: string
 }
 
 export type VideoKitError = 'network' | 'checksum' | 'disk' | 'unpack'
@@ -120,6 +128,36 @@ export interface VideoState {
   jobs: VideoJob[]
 }
 
+/** Cookie đã lưu của một trang, không kèm giá trị. */
+export interface SavedVideoCookies {
+  count: number
+  savedAt: string
+  /** AI được dùng mà không phải hỏi lại. */
+  ai: boolean
+}
+
+/** Cookie dùng được cho một link. */
+export interface VideoCookiesState {
+  /** Tên miền gốc, ví dụ "facebook.com". */
+  site: string
+  saved: SavedVideoCookies | null
+  /** Tài khoản trong Tabby có loại thuộc trang này. */
+  accounts: { id: number; name: string }[]
+}
+
+/** `invalid`: không đọc được; `noneForSite`: đọc được nhưng không có cookie nào của trang. */
+export type VideoCookiesResult =
+  { ok: true; state: VideoCookiesState } | { ok: false; reason: 'invalid' | 'noneForSite' }
+
+/** Một trang mà yt-dlp khai báo. */
+export interface VideoSite {
+  name: string
+  /** Tabby đã tải thử thật. */
+  tested: boolean
+  /** yt-dlp ghi là đang hỏng. */
+  broken: boolean
+}
+
 export const VIDEO_IPC = {
   videosState: 'videos:state',
   videosInstallKit: 'videos:installKit',
@@ -134,6 +172,13 @@ export const VIDEO_IPC = {
   videosClear: 'videos:clear',
   videosOpen: 'videos:open',
   videosShowInFolder: 'videos:showInFolder',
+  videosSites: 'videos:sites',
+  videosCookies: 'videos:cookies',
+  videosCookiesSave: 'videos:cookiesSave',
+  videosCookiesFile: 'videos:cookiesFile',
+  videosCookiesAccount: 'videos:cookiesAccount',
+  videosCookiesAi: 'videos:cookiesAi',
+  videosCookiesRemove: 'videos:cookiesRemove',
 } as const
 
 /** Kết quả xem link: lỗi trả về như dữ liệu, vì IPC của Electron chỉ giữ lại chữ của lỗi. */
@@ -151,7 +196,7 @@ export interface VideosApi {
   installVideoKit: () => Promise<void>
   cancelVideoKit: () => Promise<void>
   /** Xem link trước khi tải. Gọi lần nữa thì lần trước dừng. */
-  getVideoInfo: (url: string) => Promise<VideoInfoResult>
+  getVideoInfo: (url: string, cookies: boolean) => Promise<VideoInfoResult>
   /** Link http/https trong clipboard; null nếu không phải link (chữ khác không gửi cho giao diện). */
   pasteVideoLink: () => Promise<string | null>
   /** Thêm vào hàng đợi; trả id của các video. */
@@ -165,6 +210,19 @@ export interface VideosApi {
   clearVideos: () => Promise<number>
   openVideo: (id: number) => Promise<void>
   showVideoInFolder: (id: number) => Promise<void>
+  /** Các trang yt-dlp trên máy này hỗ trợ; trang đã thử thật đứng đầu. */
+  getVideoSites: () => Promise<VideoSite[]>
+  /** Cookie đã lưu và tài khoản dùng được cho trang của link. Giá trị cookie không bao giờ gửi sang. */
+  getVideoCookies: (url: string) => Promise<VideoCookiesState>
+  /** Lưu cookie dán vào (JSON, cookies.txt, dòng `Cookie:`) cho trang của link. */
+  saveVideoCookies: (url: string, text: string) => Promise<VideoCookiesResult>
+  /** Chọn file cookie; null nếu hủy. */
+  saveVideoCookiesFile: (url: string) => Promise<VideoCookiesResult | null>
+  /** Chép cookie của trang từ một tài khoản trong Tabby. */
+  saveVideoCookiesFromAccount: (url: string, accountId: number) => Promise<VideoCookiesResult>
+  /** Cho hoặc thôi cho AI dùng cookie của trang mà không hỏi lại. */
+  setVideoCookiesAi: (url: string, allowed: boolean) => Promise<VideoCookiesState>
+  removeVideoCookies: (url: string) => Promise<VideoCookiesState>
 }
 
 const MAX_URL = 2048
@@ -190,6 +248,21 @@ export function validateVideoUrl(v: unknown): string {
   return url.href
 }
 
+/** Link rút gọn và tên miền phụ của cùng một trang: cookie nằm ở tên miền chính. */
+const SITE_ALIASES: Readonly<Record<string, string>> = {
+  'youtu.be': 'youtube.com',
+  'youtube-nocookie.com': 'youtube.com',
+  'fb.watch': 'facebook.com',
+  'instagr.am': 'instagram.com',
+  'twitter.com': 'x.com',
+}
+
+/** Trang giữ cookie của link: `https://youtu.be/a` → `youtube.com`. */
+export function videoSiteOf(url: string): string {
+  const site = siteOfPageUrl(url)
+  return SITE_ALIASES[site] ?? site
+}
+
 const oneOf = <T>(list: readonly T[], v: unknown, field: string): T => {
   if (!(list as readonly unknown[]).includes(v))
     throw new ValidationError(field, `must be one of ${list.join(', ')}`)
@@ -200,11 +273,13 @@ export function validateVideoRequest(v: unknown): VideoRequest {
   const r = (v ?? {}) as Record<string, unknown>
   if (!Array.isArray(r.subtitles)) throw new ValidationError('subtitles', 'must be a list')
   if (typeof r.playlist !== 'boolean') throw new ValidationError('playlist', 'must be a boolean')
+  if (typeof r.cookies !== 'boolean') throw new ValidationError('cookies', 'must be a boolean')
   return {
     url: validateVideoUrl(r.url),
     format: oneOf(VIDEO_FORMATS, r.format, 'format'),
     quality: oneOf(VIDEO_QUALITIES, r.quality, 'quality'),
     subtitles: [...new Set(r.subtitles.map((s) => oneOf(VIDEO_SUBTITLES, s, 'subtitles')))],
     playlist: r.playlist,
+    cookies: r.cookies,
   }
 }

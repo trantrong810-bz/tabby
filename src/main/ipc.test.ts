@@ -174,6 +174,15 @@ function setup() {
     clear: vi.fn(() => 0),
     open: vi.fn(() => Promise.resolve()),
     showInFolder: vi.fn(),
+    sites: vi.fn(() => Promise.resolve([])),
+    cookies: {
+      state: vi.fn(() => ({ site: 'y.vn', saved: null, accounts: [] })),
+      saveText: vi.fn(() => ({ ok: false as const, reason: 'invalid' as const })),
+      saveFile: vi.fn(() => Promise.resolve(null)),
+      saveAccount: vi.fn(() => Promise.resolve({ ok: false as const, reason: 'invalid' as const })),
+      setAi: vi.fn(() => ({ site: 'y.vn', saved: null, accounts: [] })),
+      remove: vi.fn(() => ({ site: 'y.vn', saved: null, accounts: [] })),
+    },
   }
   const proxies = {
     list: vi.fn(() => []),
@@ -283,6 +292,7 @@ function setup() {
     handlers.get(ch)!({ senderFrame: url ? { url } : null }, ...args)
   return {
     activity,
+    videos,
     alerts,
     background,
     handlers,
@@ -297,7 +307,6 @@ function setup() {
     partitions,
     lifecycle,
     downloads,
-    videos,
     typeIcons,
     columns,
     cookies,
@@ -1087,6 +1096,24 @@ describe('download channels', () => {
     const { call, unlocked } = setup()
     unlocked.value = false
     expect(() => call(IPC.downloadsList, 'app://ok')).toThrow(LockedError)
+  })
+})
+
+describe('video cookie channels', () => {
+  const FB = 'https://www.facebook.com/watch?v=1'
+
+  it('checks the link, the text and the account', () => {
+    const { call, videos } = setup()
+    call(IPC.videosCookiesSave, 'app://ok', FB, 'xs=1')
+    expect(videos.cookies.saveText).toHaveBeenCalledWith(FB, 'xs=1')
+    call(IPC.videosCookiesAi, 'app://ok', FB, 'yes')
+    expect(videos.cookies.setAi).toHaveBeenCalledWith(FB, false)
+    expect(() => call(IPC.videosCookiesSave, 'app://ok', FB, 1)).toThrow()
+    expect(() => call(IPC.videosCookiesSave, 'app://ok', 'file:///c:/a', 'xs=1')).toThrow()
+    expect(() => call(IPC.videosCookiesAccount, 'app://ok', FB, -1)).toThrow()
+    expect(() => call(IPC.videosCookies, 'https://evil.example', FB)).toThrow()
+    call(IPC.videosInfo, 'app://ok', FB, true)
+    expect(videos.info).toHaveBeenLastCalledWith(FB, true)
   })
 })
 

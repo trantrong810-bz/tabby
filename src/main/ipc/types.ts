@@ -38,7 +38,8 @@ import type { AccountExportResult, ProxyExportResult } from '../../shared/ipc-co
 import type { Repository } from '../../shared/repository-contract'
 import type { Security } from '../security'
 import type { ThemeController } from '../theme'
-import type { VideoInfoResult, VideoRequest, VideoState } from '../../shared/videos'
+import type { VideoInfoResult, VideoRequest, VideoSite, VideoState } from '../../shared/videos'
+import type { VideoCookiesController } from '../video-cookies'
 
 /** Phần TabManager mà IPC dùng. */
 export type TabController = Pick<
@@ -199,7 +200,7 @@ export interface VideosController {
   /** Chạy nền. */
   installKit(): void
   cancelKit(): void
-  info(url: string): Promise<VideoInfoResult>
+  info(url: string, cookies: boolean): Promise<VideoInfoResult>
   /** Link trong clipboard; null nếu không phải link. */
   pasteLink(): Promise<string | null>
   start(request: VideoRequest): Promise<number[]>
@@ -210,6 +211,8 @@ export interface VideosController {
   clear(): number
   open(id: number): Promise<void>
   showInFolder(id: number): void
+  sites(): Promise<VideoSite[]>
+  cookies: VideoCookiesController
 }
 
 /** Icon loại tài khoản (main/type-icons.ts). */

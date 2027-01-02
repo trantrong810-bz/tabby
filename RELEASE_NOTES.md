@@ -1,5 +1,13 @@
 # Ghi chú phát hành
 
+## 0.81.0 — 2027-01-02
+
+- Tải được video cần đăng nhập: bấm “Dùng cookie…”, lấy từ tài khoản trong Tabby, dán hoặc mở file
+- Cookie chỉ giữ của đúng trang đó, mã hóa trên máy và xóa được bất cứ lúc nào
+- Trước khi tải bằng cookie, app nhắc rằng trang có thể khóa tài khoản và nên dùng tài khoản phụ
+- Thêm danh sách “Trang hỗ trợ” có ô tìm trong Tải video
+- AI phải xin phép trước khi dùng cookie của mỗi trang, và biết cách xử lý khi trang đòi xác minh robot
+
 ## 0.80.1 — 2027-01-02
 
 - Nhờ AI tải video từ link thì AI được dặn dùng thẳng trình tải video của Tabby, không mở trình duyệt

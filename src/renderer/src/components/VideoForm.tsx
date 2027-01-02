@@ -4,19 +4,26 @@ import {
   VIDEO_FORMATS,
   VIDEO_QUALITIES,
   VIDEO_SUBTITLES,
+  type VideoErrorCode,
   type VideoInfo,
 } from '../../../shared/videos'
 import type { VideoDraft } from '../hooks/useVideoDraft'
 import { formatBytes } from '../format'
 import { playlistBytes, qualityName, videoErrorText, videoLength } from '../video-text'
 import { ChoiceGroup } from './ChoiceGroup'
+import { VideoCookieControl } from './VideoCookieControl'
+import { VideoSitesDialog } from './VideoSitesDialog'
 import { VideoIcon } from './icons'
+
+/** Lỗi mà dùng cookie có thể sửa được. */
+const COOKIE_ERRORS: readonly VideoErrorCode[] = ['login', 'bot', 'cookieExpired', 'cookieMissing']
 
 /** Dán link, xem video, chọn cách tải. */
 export function VideoForm({ draft }: { draft: VideoDraft }) {
   const { t } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [nothingToPaste, setNothingToPaste] = useState(false)
+  const [showSites, setShowSites] = useState(false)
   const inputId = useId()
   const noteId = useId()
   const { link, look } = draft
@@ -35,9 +42,14 @@ export function VideoForm({ draft }: { draft: VideoDraft }) {
   return (
     <>
       <div className="field">
-        <label className="field-label" htmlFor={inputId}>
-          {t('videos.link')}
-        </label>
+        <div className="video-link-head">
+          <label className="field-label" htmlFor={inputId}>
+            {t('videos.link')}
+          </label>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowSites(true)}>
+            {t('videos.sites.open')}
+          </button>
+        </div>
         <div className="video-link">
           <input
             ref={inputRef}
@@ -85,7 +97,11 @@ export function VideoForm({ draft }: { draft: VideoDraft }) {
             {nothingToPaste ? t('videos.pasteEmpty') : t('videos.hint')}
           </p>
         ) : null}
+        {look?.status === 'error' && (draft.cookies || COOKIE_ERRORS.includes(look.error)) && (
+          <VideoCookieControl draft={draft} />
+        )}
       </div>
+      {showSites && <VideoSitesDialog onClose={() => setShowSites(false)} />}
       {look?.status === 'ready' && <VideoOptions draft={draft} info={look.info} />}
     </>
   )
@@ -95,7 +111,7 @@ function VideoOptions({ draft, info }: { draft: VideoDraft; info: VideoInfo }) {
   const { t, i18n } = useTranslation()
   const [starting, setStarting] = useState(false)
   const [failed, setFailed] = useState(false)
-  const { format, quality, subtitles, playlist } = draft
+  const { format, quality, subtitles, playlist, cookies } = draft
   const size = (n: number): string => formatBytes(n, i18n.language)
   const audio = format === 'mp3'
   const bytes = audio
@@ -114,6 +130,7 @@ function VideoOptions({ draft, info }: { draft: VideoDraft; info: VideoInfo }) {
         quality,
         subtitles: audio ? [] : subtitles,
         playlist,
+        cookies,
       })
       draft.setLink('')
     } catch {
@@ -227,7 +244,17 @@ function VideoOptions({ draft, info }: { draft: VideoDraft; info: VideoInfo }) {
             </div>
           </>
         )}
+        {draft.cookieState && (
+          <div className="video-option video-option-top" role="group" aria-label="Cookie">
+            <span className="field-label" aria-hidden="true">
+              Cookie
+            </span>
+            <VideoCookieControl draft={draft} />
+          </div>
+        )}
       </div>
+
+      {cookies && <p className="notice notice-warning">{t('videos.cookie.warning')}</p>}
 
       <div className="video-start">
         <p className={failed ? 'field-error' : undefined} role={failed ? 'alert' : undefined}>

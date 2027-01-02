@@ -6,6 +6,7 @@ import {
   infoArgs,
   isPlayable,
   parsePlaylist,
+  parseSites,
   parseProgress,
   parseVideo,
   pickSubtitles,
@@ -32,9 +33,16 @@ describe('links', () => {
   })
 
   it('checks every field of a request', () => {
-    const ok = { url: URL_, format: 'mp4', quality: 480, subtitles: ['vi', 'vi'], playlist: false }
+    const choices = { format: 'mp4', quality: 480, subtitles: ['vi', 'vi'] }
+    const ok = { url: URL_, ...choices, playlist: false, cookies: false }
     expect(validateVideoRequest(ok)).toEqual({ ...ok, subtitles: ['vi'] })
-    for (const bad of [{ format: 'exe' }, { quality: 481 }, { subtitles: ['x'] }, { playlist: 1 }])
+    for (const bad of [
+      { format: 'exe' },
+      { quality: 481 },
+      { subtitles: ['x'] },
+      { playlist: 1 },
+      { cookies: 1 },
+    ])
       expect(() => validateVideoRequest({ ...ok, ...bad })).toThrow()
   })
 })
@@ -230,7 +238,7 @@ describe('errors', () => {
     ],
     ['ERROR: [x] 1: This video is DRM protected', 'drm'],
     ['ERROR: [youtube] a: Sign in to confirm you’re not a bot. Use --cookies', 'bot'],
-    ['ERROR: [youtube] a: Private video. Sign in if you have been granted access', 'removed'],
+    ['ERROR: [youtube] a: Private video. Sign in if you have been granted access', 'login'],
     ['ERROR: [Instagram] a: You need to log in to access this content', 'login'],
     [
       'ERROR: [youtube] a: The uploader has not made this video available in your country',
@@ -257,5 +265,19 @@ describe('errors', () => {
   it('does not retry what an update cannot fix', () => {
     expect(worthRetry('drm')).toBe(false)
     expect(worthRetry('unknown')).toBe(true)
+  })
+})
+
+describe('parseSites', () => {
+  it('groups readers by site, tested ones first', () => {
+    const out = ['generic', 'vimeo', 'vimeo:album (CURRENTLY BROKEN)', 'AcFun (CURRENTLY BROKEN)']
+    out.push('TikTok', 'youtube', 'youtube:tab', 'FptPlay', '')
+    expect(parseSites(out.join('\r\n'))).toEqual([
+      { name: 'YouTube', tested: true, broken: false },
+      { name: 'TikTok', tested: true, broken: false },
+      { name: 'AcFun', tested: false, broken: true },
+      { name: 'FPT Play', tested: false, broken: false },
+      { name: 'Vimeo', tested: false, broken: false },
+    ])
   })
 })

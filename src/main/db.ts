@@ -380,6 +380,17 @@ CREATE TABLE IF NOT EXISTS videos (
   created_at TEXT NOT NULL
 );
 `,
+  // 26 (2027-01-02): cookie để tải video cần đăng nhập (docs/plans/tai-video-dot-2.md), mã hóa bằng kho. `ai`:
+  // chủ dự án đã cho AI dùng. Cột `videos.cookie_site` ở REQUIRED_COLUMNS.
+  `
+CREATE TABLE IF NOT EXISTS video_cookies (
+  site        TEXT PRIMARY KEY,
+  cookies_enc TEXT NOT NULL,
+  count       INTEGER NOT NULL,
+  saved_at    TEXT NOT NULL,
+  ai          INTEGER NOT NULL DEFAULT 0
+);
+`,
 ]
 
 /** Chỉ số (từ 0) của migration đầu tiên cần đủ cột trong REQUIRED_COLUMNS (migration 13). */
@@ -425,6 +436,8 @@ export const REQUIRED_COLUMNS: { table: string; column: string; definition: stri
   { table: 'proxies', column: 'expires_on', definition: 'TEXT' },
   // Tổng độ dài (giây) các video trong tin; NULL = chưa đọc được (2026-12-26).
   { table: 'muse_messages', column: 'seconds', definition: 'INTEGER' },
+  // Trang có cookie dùng để tải; '' = không dùng cookie (2027-01-02).
+  { table: 'videos', column: 'cookie_site', definition: "TEXT NOT NULL DEFAULT ''" },
 ]
 
 export function ensureColumns(db: DatabaseSync): void {

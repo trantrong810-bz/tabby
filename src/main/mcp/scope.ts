@@ -21,7 +21,14 @@ import type {
   TabsSnapshot,
   TabState,
 } from '../../shared/types'
-import type { VideoInfo, VideoJob, VideoRequest, VideoState } from '../../shared/videos'
+import type {
+  SavedVideoCookies,
+  VideoInfo,
+  VideoJob,
+  VideoRequest,
+  VideoSite,
+  VideoState,
+} from '../../shared/videos'
 import { validateSecretsPatch } from '../../shared/validation'
 import { usernameHider } from '../hide-usernames'
 import type { AppBehaviorController, DownloadsController, ProxiesController } from '../ipc/types'
@@ -142,7 +149,12 @@ export interface ToolDeps {
   videos: {
     state(): VideoState
     job(id: number): VideoJob
-    info(url: string): Promise<VideoInfo>
+    info(url: string, cookies: boolean): Promise<VideoInfo>
+    sites(): Promise<VideoSite[]>
+    /** Cookie đã lưu của trang, không có giá trị. */
+    cookies(site: string): SavedVideoCookies | null
+    /** Người dùng vừa đồng ý cho AI dùng cookie của trang. */
+    allowCookies(site: string): void
     start(request: VideoRequest): Promise<number[]>
     cancel(id: number): void
     retry(id: number): void

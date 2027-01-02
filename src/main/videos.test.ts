@@ -18,6 +18,7 @@ const request = (patch: Partial<VideoRequest> = {}): VideoRequest => ({
   quality: 480,
   subtitles: [],
   playlist: false,
+  cookies: false,
   ...patch,
 })
 const video = {
@@ -75,6 +76,9 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
     setTimer: () => undefined,
   })
   const publish = vi.fn()
+  /** Cookie đã lưu theo trang, và các file cookies.txt đã ghi. */
+  const cookies = new Map<string, string>()
+  const secrets: [string, string][] = []
   const videos = new Videos({
     store: new VideoStore(db),
     kit,
@@ -85,7 +89,8 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
         const stdout = probe.shift() ?? '{"streams":[{"codec_type":"video"}]}'
         return { code: 0, stdout, stderr: '' }
       }
-      expect(args.slice(0, 2)).toEqual(['--proxy', 'http://127.0.0.1:9'])
+      const plain = args[0] === '--cookies' ? args.slice(2) : args
+      expect(plain.slice(0, 2)).toEqual(['--proxy', 'http://127.0.0.1:9'])
       calls.push(args)
       temps.push(runOptions.tempDir ?? '')
       const base = { code: 0, stdout: '', stderr: '' }
@@ -103,6 +108,7 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
     },
     allowed: (url) => !url.includes('192.168.'),
     image: (urls) => Promise.resolve(urls[0] ? `img:${urls[0]}` : null),
+    cookies: (site) => cookies.get(site) ?? null,
     freeBytes: () => Promise.resolve(free.value),
     partDir: PART,
     runRoot: RUNS,
@@ -120,6 +126,11 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
         if (to.includes(answers.locked)) return Promise.reject(new Error('EPERM'))
         expect(disk.delete(from)).toBe(true)
         disk.add(to)
+        return Promise.resolve()
+      },
+      writeSecret: (path, text) => {
+        secrets.push([path, text])
+        disk.add(path)
         return Promise.resolve()
       },
       removeDir: (path) => {
@@ -146,6 +157,8 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
     db,
     disk,
     removed,
+    cookies,
+    secrets,
     probe,
     temps,
     calls,
@@ -488,6 +501,7 @@ describe('Videos', () => {
       subtitles: [],
       bytes: 0,
       actor: 'user',
+      cookieSite: '',
       createdAt: '',
     })
     const ids = store.add(Array.from({ length: 300 }, (_, n) => make(n)))
@@ -520,5 +534,49 @@ describe('Videos', () => {
     expect(t.kit.update).not.toHaveBeenCalled()
     t.videos.cancel(id!)
     await t.settled()
+  })
+})
+
+describe('with the cookies of the site', () => {
+  const JAR = '.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tBI-MAT-123'
+
+  it('looks and downloads with them, and leaves none on the disk', async () => {
+    const t = setup()
+    t.cookies.set('youtube.com', JAR)
+    await t.videos.start(request({ cookies: true }), 'user')
+    await t.settled()
+    expect(t.calls.every((c) => c[0] === '--cookies')).toBe(true)
+    expect(t.calls.flat().join(' ')).not.toContain('BI-MAT')
+    expect(t.secrets).toHaveLength(2)
+    for (const [path] of t.secrets) expect(t.disk.has(path)).toBe(false)
+    expect(t.jobs()[0]).toMatchObject({ state: 'done', cookieSite: 'youtube.com' })
+  })
+
+  it('a look without them is not reused, and a plain download has none', async () => {
+    const t = setup()
+    t.cookies.set('youtube.com', JAR)
+    await t.videos.info(ONE)
+    expect(t.secrets).toHaveLength(0)
+    await t.videos.info(ONE, true)
+    expect(t.calls).toHaveLength(2)
+  })
+
+  it('cancelling removes the file', async () => {
+    const t = setup()
+    t.cookies.set('youtube.com', JAR)
+    t.steps.push(untilAborted)
+    const [id] = await t.videos.start(request({ cookies: true }), 'user')
+    await vi.waitFor(() => expect(t.secrets).toHaveLength(2))
+    t.videos.cancel(id!)
+    await vi.waitFor(() => expect(t.disk.has(t.secrets[1]![0])).toBe(false))
+  })
+
+  it('tells expired cookies from missing ones', async () => {
+    const t = setup()
+    t.answers.error = 'ERROR: [youtube] a: Sign in to confirm your age'
+    await expect(t.videos.info(ONE, true)).rejects.toMatchObject({ code: 'cookieMissing' })
+    t.cookies.set('youtube.com', JAR)
+    await expect(t.videos.info(ONE, true)).rejects.toMatchObject({ code: 'cookieExpired' })
+    await expect(t.videos.info(ONE)).rejects.toMatchObject({ code: 'login' })
   })
 })

@@ -35,6 +35,8 @@ export interface VideoRow {
   batch: number
   actor: ActivityActor
   createdAt: string
+  /** Tải bằng cookie của trang này; '' nếu không. */
+  cookieSite: string
 }
 
 export type NewVideo = Pick<
@@ -50,10 +52,11 @@ export type NewVideo = Pick<
   | 'bytes'
   | 'actor'
   | 'createdAt'
+  | 'cookieSite'
 >
 
 const COLUMNS = `id, url, video_id, item, title, site, format, quality, subtitles, bytes, state, error,
-  error_text, path, batch, actor, created_at`
+  error_text, path, batch, actor, created_at, cookie_site`
 
 function parseSubtitles(raw: unknown): VideoSubtitle[] {
   const parts = String(raw).split(',')
@@ -78,6 +81,7 @@ const toRow = (r: Record<string, unknown>): VideoRow => ({
   batch: Number(r.batch),
   actor: r.actor === 'ai' ? 'ai' : 'user',
   createdAt: String(r.created_at),
+  cookieSite: String(r.cookie_site),
 })
 
 export class VideoStore {
@@ -109,7 +113,7 @@ export class VideoStore {
   add(videos: NewVideo[]): number[] {
     const insert = this.db.prepare(
       `INSERT INTO videos (url, video_id, item, title, site, format, quality, subtitles, bytes, actor,
-        created_at, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'waiting')`,
+        created_at, cookie_site, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'waiting')`,
     )
     const ids = videos.map((v) =>
       Number(
@@ -125,6 +129,7 @@ export class VideoStore {
           v.bytes,
           v.actor,
           v.createdAt,
+          v.cookieSite,
         ).lastInsertRowid,
       ),
     )
