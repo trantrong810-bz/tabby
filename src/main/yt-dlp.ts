@@ -330,7 +330,10 @@ const ERROR_PATTERNS: readonly [VideoErrorCode, RegExp][] = [
     'login',
     /log ?in|sign in|logged.in|cookies|members.only|join this channel|registered users|authentication|HTTP Error 401/i,
   ],
-  ['region', /not (made this video )?available in your (country|location|region)|geo.?restrict/i],
+  [
+    'region',
+    /not (made this video )?available in your (country|location|region)|geo.?restrict|ip address is blocked/i,
+  ],
   ['unsupported', /unsupported url|no video (formats )?(found|could be found)|there is no video/i],
   ['disk', /no space left|ENOSPC|Errno 28/i],
   [

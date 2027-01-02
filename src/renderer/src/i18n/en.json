@@ -1507,7 +1507,7 @@
       "login": "You need to sign in to watch this video.",
       "bot": "The site asked to confirm you are not a robot. Try again later.",
       "removed": "The video was removed or is private.",
-      "region": "The video is not available in this country.",
+      "region": "The site does not show this video in this country or on this network.",
       "live": "The video is live or has not started yet.",
       "network": "Network error, or the site did not answer. Try again.",
       "disk": "The disk does not have enough free space.",

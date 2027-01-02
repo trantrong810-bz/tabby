@@ -15,7 +15,10 @@ const REASONS: Record<VideoErrorCode, { vi: string; en: string }> = {
     en: 'The site asked to confirm you are not a robot.',
   },
   removed: { vi: 'Video đã bị xóa hoặc để riêng tư.', en: 'The video was removed or is private.' },
-  region: { vi: 'Video không xem được ở nước này.', en: 'The video is not available here.' },
+  region: {
+    vi: 'Video không xem được ở nước hoặc mạng này.',
+    en: 'The video is not available here.',
+  },
   live: { vi: 'Video đang phát trực tiếp.', en: 'The video is live.' },
   network: { vi: 'Lỗi mạng hoặc trang không trả lời.', en: 'Network error, or no answer.' },
   disk: { vi: 'Ổ đĩa không còn đủ chỗ.', en: 'The disk is full.' },

@@ -1507,7 +1507,7 @@
       "login": "Video này cần đăng nhập mới xem được.",
       "bot": "Trang đang yêu cầu xác minh không phải robot. Thử lại sau.",
       "removed": "Video đã bị xóa hoặc để riêng tư.",
-      "region": "Video không xem được ở nước này.",
+      "region": "Trang không cho xem video này ở nước hoặc mạng đang dùng.",
       "live": "Video đang phát trực tiếp hoặc chưa bắt đầu.",
       "network": "Lỗi mạng hoặc trang không trả lời. Thử lại.",
       "disk": "Ổ đĩa không còn đủ chỗ.",

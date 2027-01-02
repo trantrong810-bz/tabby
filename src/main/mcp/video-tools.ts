@@ -29,7 +29,7 @@ const REASONS: Record<VideoErrorCode, string> = {
   login: 'the video needs a signed-in account; Tabby cannot download those yet',
   bot: 'the site asked to confirm this is not a robot; try again later',
   removed: 'the video was removed or is private',
-  region: 'the video is not available in this country',
+  region: 'the site does not show this video in this country or on this network',
   live: 'the video is live or has not started',
   network: 'network error, or the site did not answer',
   disk: 'the disk does not have enough free space',

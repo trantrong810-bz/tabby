@@ -192,6 +192,11 @@ describe('errors', () => {
     expect(classifyError(line).code).toBe(code)
   })
 
+  it('a site blocking the network address is about the place, not an unknown error', () => {
+    const line = 'ERROR: [TikTok] 674: Your IP address is blocked from accessing this post'
+    expect(classifyError(line)).toEqual({ code: 'region', text: '' })
+  })
+
   it('keeps the words of an unknown error only', () => {
     expect(classifyError('ERROR: [x] a1: Something odd').text).toBe('Something odd')
     expect(classifyError('ERROR: Unsupported URL: https://x/').text).toBe('')
