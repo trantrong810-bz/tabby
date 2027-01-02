@@ -1,6 +1,6 @@
 # Tải video, đợt 2: cookie, danh sách trang hỗ trợ, dặn AI về xác minh robot
 
-**Trạng thái: đã chọn phương án, chờ duyệt ảnh mẫu (2027-01-02), chưa viết code.** Nối tiếp `tien-ich-tai-video.md`.
+**Trạng thái: ảnh mẫu đã duyệt ("Làm đi", 2027-01-02), đã làm xong phần code.** Nối tiếp `tien-ich-tai-video.md`.
 
 Chủ dự án, 2027-01-02:
 

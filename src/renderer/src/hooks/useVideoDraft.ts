@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   DEFAULT_VIDEO_QUALITY,
+  type VideoCookiesState,
   type VideoErrorCode,
   type VideoFormat,
   type VideoInfo,
@@ -16,8 +17,8 @@ export type VideoLook =
   | { status: 'ready'; info: VideoInfo }
   | { status: 'error'; error: VideoErrorCode; text: string }
 
-/** Link kết quả này thuộc về, để không hiện kết quả của link cũ. */
-type Answer = { link: string; look: VideoLook }
+/** Link và lượt hỏi cookie mà kết quả thuộc về, để không hiện kết quả cũ. */
+type Answer = { link: string; round: number; look: VideoLook }
 
 /** Video sắp tải: link và các lựa chọn. Đặt ở App để sang màn khác rồi quay lại không mất. */
 export function useVideoDraft() {
@@ -27,24 +28,28 @@ export function useVideoDraft() {
   const [wanted, setQuality] = useState<VideoQuality>(DEFAULT_VIDEO_QUALITY)
   const [subtitles, setSubtitles] = useState<VideoSubtitle[]>([])
   const [whole, setWhole] = useState(false)
+  // `round` tăng mỗi khi cookie của lượt xem đổi (bật, tắt, lưu mới).
+  const [use, setUse] = useState({ cookies: false, round: 0 })
+  const [saved, setSaved] = useState<{ link: string; state: VideoCookiesState } | null>(null)
+  const { cookies, round } = use
   const url = link.trim()
 
   useEffect(() => {
     if (url === '') return
     let cancelled = false
     const timer = setTimeout(() => {
-      window.api.getVideoInfo(url).then(
+      window.api.getVideoInfo(url, cookies).then(
         (result) => {
           if (cancelled) return
           const look: VideoLook = result.ok
             ? { status: 'ready', info: result.info }
             : { status: 'error', error: result.error, text: result.text }
-          setAnswer({ link: url, look })
+          setAnswer({ link: url, round, look })
         },
         // Main từ chối link (sai dạng, không phải http).
         () => {
           if (!cancelled)
-            setAnswer({ link: url, look: { status: 'error', error: 'badLink', text: '' } })
+            setAnswer({ link: url, round, look: { status: 'error', error: 'badLink', text: '' } })
         },
       )
     }, LOOK_DELAY_MS)
@@ -52,19 +57,53 @@ export function useVideoDraft() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [url])
+  }, [url, cookies, round])
+
+  // Cookie đã lưu của trang: hỏi khi link đã có kết quả xem.
+  useEffect(() => {
+    if (!answer) return
+    let cancelled = false
+    window.api.getVideoCookies(answer.link).then(
+      (state) => {
+        if (!cancelled) setSaved({ link: answer.link, state })
+      },
+      () => undefined,
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [answer])
 
   const look: VideoLook | null =
-    url === '' ? null : answer?.link === url ? answer.look : { status: 'looking' }
+    url === ''
+      ? null
+      : answer?.link === url && answer.round === round
+        ? answer.look
+        : { status: 'looking' }
   const info = look?.status === 'ready' ? look.info : null
   // Mức đang chọn mà video này không có thì lấy mức cao nhất nó có.
   const available = info?.options.map((o) => o.quality) ?? []
   const quality = available.includes(wanted) ? wanted : (available.at(-1) ?? wanted)
   const playlist = info !== null && info.playlist !== null && (whole || info.playlistOnly)
 
+  const setCookies = (next: boolean): void =>
+    setUse((prev) => (prev.cookies === next ? prev : { cookies: next, round: prev.round + 1 }))
+
   return {
     link,
     look,
+    /** Link này dùng cookie đã lưu của trang. */
+    cookies,
+    setCookies,
+    cookieState: saved?.link === url ? saved.state : null,
+    /** Trạng thái mới sau khi cho AI dùng hoặc xóa; đã sang link khác thì bỏ. */
+    setCookieState: (state: VideoCookiesState): void =>
+      setSaved((prev) => (prev?.link === url ? { link: url, state } : prev)),
+    /** Vừa lưu cookie mới: bật cookie và xem lại link. */
+    cookiesSaved: (state: VideoCookiesState): void => {
+      setSaved({ link: url, state })
+      setUse((prev) => ({ cookies: true, round: prev.round + 1 }))
+    },
     format,
     quality,
     subtitles,
@@ -73,7 +112,10 @@ export function useVideoDraft() {
     setLink: (next: string): void => {
       setLinkText(next)
       // Dán lại link vừa lỗi thì hỏi lại từ đầu, không hiện lỗi cũ.
-      if (next.trim() !== url) setAnswer(null)
+      if (next.trim() !== url) {
+        setAnswer(null)
+        setCookies(false)
+      }
       setWhole(false)
     },
     setFormat,

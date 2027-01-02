@@ -412,3 +412,136 @@
   padding: var(--space-1) 0 0;
   overflow: visible;
 }
+
+/* ----- Cookie và trang hỗ trợ ----- */
+.video-link-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.video-option-top {
+  align-items: start;
+}
+
+.video-option-top > .field-label {
+  line-height: var(--control-height-md);
+}
+
+.video-cookie {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.video-cookie .field-error {
+  margin: 0;
+}
+
+.video-cookie-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--control-height-md);
+}
+
+.video-cookie-actions {
+  white-space: nowrap;
+}
+
+.video-cookie-note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.video-utility > .notice {
+  margin: 0;
+}
+
+/* Nhãn của ô chọn nguồn chỉ cần cho trình đọc màn hình: hai ô đã tự nói rõ. */
+.video-cookie-source .video-option {
+  display: flex;
+}
+
+.video-cookie-source .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dialog-body > .notice {
+  margin: 0;
+}
+
+/* Cao cố định: gõ tìm không làm hộp co giãn. */
+.dialog:has(.video-sites) {
+  height: min(680px, 90vh);
+}
+
+.video-sites-search {
+  position: sticky;
+  top: -3px;
+  z-index: 1;
+  margin: -3px 0 0;
+  padding: 3px 0 var(--space-2);
+  background: var(--color-surface);
+}
+
+.video-sites h3 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.video-sites ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.video-sites li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--row-height);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--row-height);
+}
+
+.video-site-tested,
+.video-site-broken {
+  flex: none;
+  font-size: var(--font-size-sm);
+}
+
+.video-site-tested {
+  color: var(--color-success);
+}
+
+.video-site-broken {
+  color: var(--color-danger);
+}
+
+.video-sites-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-5) 0;
+  color: var(--color-text-muted);
+}
+
+.video-sites-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

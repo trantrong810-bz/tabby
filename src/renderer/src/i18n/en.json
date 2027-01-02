@@ -1506,7 +1506,9 @@
       "unsupported": "No video was found at this link.",
       "drm": "This video is copy-protected (DRM) and cannot be downloaded.",
       "login": "You need to sign in to watch this video.",
-      "bot": "The site asked to confirm you are not a robot. Try again later.",
+      "cookieExpired": "The cookies have expired, or that account cannot watch this video.",
+      "cookieMissing": "The cookies for this site were deleted.",
+      "bot": "The site wants to check you are not a robot. This is common and the link is fine: try again in a few minutes, or use cookies.",
       "limited": "The site is limiting downloads from this network. Try again in about an hour.",
       "broken": "The site sent a broken file instead of the video. Try again later.",
       "removed": "The video was removed or is private.",
@@ -1530,6 +1532,50 @@
         "disk": "Could not write to the disk. Check the free space and try again.",
         "unpack": "Could not unpack the downloaded file. Try again."
       }
+    },
+    "cookie": {
+      "add": "Use cookies…",
+      "addHint": "Download with your sign-in on {{site}}.",
+      "use": "Use {{site}} cookies",
+      "saved_one": "{{count}} cookie, saved {{date}}",
+      "saved_other": "{{count}} cookies, saved {{date}}",
+      "today": "today",
+      "change": "Change…",
+      "remove": "Delete",
+      "removeLabel": "Delete cookies",
+      "ai": "Let AI use these cookies without asking again",
+      "warning": "The site may temporarily or permanently lock the account these cookies belong to when they are used to download videos. Use a spare account.",
+      "title": "Cookies for {{site}}",
+      "source": "Take cookies from",
+      "fromAccount": "Account in Tabby",
+      "fromPaste": "Paste or open a file",
+      "account": "{{site}} account",
+      "accountHint": "Tabby takes only the {{site}} cookies from this account.",
+      "paste": "Paste cookies",
+      "pastePlaceholder": "JSON, cookies.txt or a Cookie: line",
+      "pasteHint": "Only {{site}} cookies are kept, encrypted on this computer. You can delete them at any time.",
+      "openFile": "Open file…",
+      "save": "Save and check again",
+      "problem": {
+        "invalid": "Could not read the cookies. Paste JSON, cookies.txt or a Cookie: line.",
+        "noneInAccount": "This account is not signed in to {{site}}.",
+        "noneInText": "There are no {{site}} cookies.",
+        "failed": "Could not save. Try again."
+      }
+    },
+    "sites": {
+      "open": "Supported sites",
+      "title": "Supported video sites",
+      "search": "Find a site",
+      "searchPlaceholder": "Find a site, e.g. vimeo",
+      "loading": "Getting the list…",
+      "failed": "Could not get the list of sites.",
+      "tested": "Tested by Tabby",
+      "others": "Other sites listed by yt-dlp",
+      "badge": "Tested",
+      "broken": "Broken now",
+      "empty": "No matching site.",
+      "note": "A listed site is not guaranteed to work, and an unlisted one may still work. The surest way is to paste the link and try."
     }
   }
 }

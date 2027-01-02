@@ -65,11 +65,12 @@ export class AccountSecrets {
 }
 
 /**
- * Xóa mọi bí mật đã mã hóa bằng kho: mật khẩu, khóa 2FA (kể cả trong Thùng rác), mật khẩu proxy và
- * token MCP. Dùng khi bắt đầu lại kho vì Windows không mở được khóa cũ (bản mã không mở được nữa).
+ * Xóa mọi bí mật đã mã hóa bằng kho: mật khẩu, khóa 2FA (kể cả trong Thùng rác), mật khẩu proxy,
+ * cookie tải video và token MCP. Dùng khi bắt đầu lại kho vì Windows không mở được khóa cũ (bản mã không mở được nữa).
  */
 export function clearAllSecrets(db: DatabaseSync, deleteSetting: (key: string) => void): void {
   db.exec('UPDATE accounts SET password_enc = NULL, totp_enc = NULL')
   db.exec('UPDATE proxies SET password_enc = NULL')
+  db.exec('DELETE FROM video_cookies')
   deleteSetting('mcp.tokenEnc')
 }

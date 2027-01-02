@@ -19,6 +19,8 @@ export function vaultStatus(patch: Partial<VaultStatus> = {}): VaultStatus {
   }
 }
 
+const noVideoCookies = { site: 'youtube.com', saved: null, accounts: [] }
+
 const mocks = (names: object, make: () => unknown): Record<string, unknown> =>
   Object.fromEntries(Object.keys(names).map((name) => [name, make()]))
 
@@ -141,6 +143,13 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     getVideoThumbnail: vi.fn().mockResolvedValue(null),
     pasteVideoLink: vi.fn().mockResolvedValue(null),
     startVideo: vi.fn().mockResolvedValue([1]),
+    getVideoSites: vi.fn().mockResolvedValue([]),
+    getVideoCookies: vi.fn().mockResolvedValue(noVideoCookies),
+    saveVideoCookies: vi.fn().mockResolvedValue({ ok: false, reason: 'invalid' }),
+    saveVideoCookiesFile: vi.fn().mockResolvedValue(null),
+    saveVideoCookiesFromAccount: vi.fn().mockResolvedValue({ ok: false, reason: 'noneForSite' }),
+    setVideoCookiesAi: vi.fn().mockResolvedValue(noVideoCookies),
+    removeVideoCookies: vi.fn().mockResolvedValue(noVideoCookies),
     listProxies: vi.fn().mockResolvedValue([]),
     removeProxies: vi.fn().mockResolvedValue(0),
     checkProxies: vi.fn().mockResolvedValue([]),

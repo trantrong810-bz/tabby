@@ -58,7 +58,7 @@ export interface McpSetupDeps
   lifecycle: LifecycleController
   downloads: DownloadManager
   downloadsDir: string
-  videos: Pick<VideosSetup, 'videos' | 'kit' | 'install'>
+  videos: Pick<VideosSetup, 'videos' | 'cookies' | 'kit' | 'install'>
   updateState(): unknown
   onDataChanged(): void
 }
@@ -184,7 +184,10 @@ function createToolDeps(deps: McpSetupDeps, approvals: ApprovalQueue): ToolDeps 
     videos: {
       state: () => deps.videos.videos.state(),
       job: (id) => deps.videos.videos.job(id),
-      info: (url) => deps.videos.videos.info(url),
+      info: (url, cookies) => deps.videos.videos.info(url, cookies),
+      sites: () => deps.videos.videos.sites(),
+      cookies: (site) => deps.videos.cookies.get(site),
+      allowCookies: (site) => deps.videos.cookies.setAi(site, true),
       start: (request) => deps.videos.videos.start(request, 'ai'),
       cancel: (id) => deps.videos.videos.cancel(id),
       retry: (id) => deps.videos.videos.retry(id, 'ai'),

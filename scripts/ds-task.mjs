@@ -27,6 +27,7 @@ const PROTECTED = [
   'src/main/app-url.ts',
   'src/main/app-window.ts',
   'src/main/alerts-setup.ts',
+  'src/main/video-cookies.ts',
   'src/main/video-guard.ts',
   'src/main/video-kit.ts',
   'src/main/video-programs.ts',

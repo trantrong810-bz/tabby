@@ -13,7 +13,7 @@ const MAX_BODY = 1024 * 1024
  * Claude in Chrome làm: đọc phần tử thay vì đọc cả trang, thấy ảnh sau mỗi bước, chờ đúng kết quả.
  */
 export const MCP_INSTRUCTIONS = `Tabby runs many web accounts side by side, one tab per account, each in its own session. Work fast:
-- To download a video or its sound from a link (YouTube, Facebook, TikTok and many other sites), use get_video_info then download_video. Never open a browser or a tab for it, in Tabby or elsewhere, unless the user asks: no account is needed. Use 480p MP4 unless the user asks for something else. Ask the user before install_video_tools and before downloading a whole playlist. The file goes to Downloads\\Tabby, so upload_file can use it. The user is notified when it is done.
+- To download a video or its sound from a link (YouTube, Facebook, TikTok and many more: list_video_sites), use get_video_info then download_video, never a browser or a tab, unless the user asks. Default 480p MP4. Ask the user before install_video_tools and before a whole playlist. Sites often ask for a robot check or sign-in (YouTube: about half of our tests): retry once after some minutes, then follow the error. The user saves cookies in Tabby, never in the chat; before use_cookies, warn that the site may lock that account and suggest a secondary one. Files go to Downloads\\Tabby.
 - open_account_tab returns ai_notes: the user's notes on how to work with that site. Read them first and follow them.
 - Tabs keep working in the background: use background: true to avoid switching the user's screen.
 - Find what you need with find_element (text, role or CSS selector) instead of reading the whole page; use get_page_elements only to explore.

@@ -42,6 +42,7 @@ const job = (patch: Partial<VideoJob> = {}): VideoJob => ({
   path: 'P',
   missing: false,
   createdAt: '',
+  cookieSite: '',
   ...patch,
 })
 const READY: VideoState = { kit: { status: 'ready' }, jobs: [] }
@@ -128,6 +129,7 @@ describe('VideoUtility, a new link', () => {
       quality: 480,
       subtitles: [],
       playlist: false,
+      cookies: false,
     })
     await waitFor(() =>
       expect(screen.getByLabelText<HTMLInputElement>('Link video').value).toBe(''),

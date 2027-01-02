@@ -1,10 +1,17 @@
 #!/usr/bin/env node
 // yt-dlp giả cho tai-video.mjs: cùng tham số và cùng kiểu dòng in ra, không dùng mạng.
-// Link quyết định kết quả: /drm lỗi khóa bản quyền, /hong-mot-lan lỗi lần đầu, ?list= là playlist ba video.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+// Link quyết định kết quả: /drm lỗi khóa bản quyền, /hong-mot-lan lỗi lần đầu, ?list= là playlist ba video,
+// ?rieng cần cookie tên xs.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const args = process.argv.slice(2)
+if (args.includes('--list-extractors')) {
+  console.log(
+    'facebook\nyoutube\nyoutube:tab\nTikTok\nvimeo\nFptPlay\nAcFun (CURRENTLY BROKEN)\ngeneric',
+  )
+  process.exit(0)
+}
 const url = new URL(args.at(-1))
 const after = (flag, start = '') =>
   args.find((a, i) => args[i - 1] === flag && a.startsWith(start))?.slice(start.length) ?? ''
@@ -36,6 +43,9 @@ const video = (id) => ({
 const id = url.searchParams.get('v') ?? 'a'
 
 if (url.pathname === '/drm') fail('The requested site is known to use DRM protection')
+const jar = after('--cookies')
+if (url.searchParams.has('rieng') && !(jar && /\txs\t/.test(readFileSync(jar, 'utf8'))))
+  fail('This video is only available for registered users. Use --cookies to sign in')
 if (args.includes('--dump-single-json')) {
   const whole = url.searchParams.has('list') && args.includes('--yes-playlist')
   const data = whole

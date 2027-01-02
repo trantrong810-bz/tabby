@@ -1506,7 +1506,9 @@
       "unsupported": "Không tìm thấy video ở link này.",
       "drm": "Video này có khóa bản quyền (DRM) nên không tải được.",
       "login": "Video này cần đăng nhập mới xem được.",
-      "bot": "Trang đang yêu cầu xác minh không phải robot. Thử lại sau.",
+      "cookieExpired": "Cookie đã hết hạn, hoặc tài khoản đó không xem được video này.",
+      "cookieMissing": "Cookie của trang này đã bị xóa.",
+      "bot": "Trang đang yêu cầu xác minh không phải robot. Chuyện này hay gặp, link không hỏng: thử lại sau vài phút, hoặc dùng cookie.",
       "limited": "Trang đang giới hạn lượt tải từ mạng này. Thử lại sau khoảng một giờ.",
       "broken": "Trang trả về file hỏng, không phải video. Thử lại sau.",
       "removed": "Video đã bị xóa hoặc để riêng tư.",
@@ -1530,6 +1532,50 @@
         "disk": "Không ghi được vào ổ đĩa. Kiểm tra chỗ trống rồi thử lại.",
         "unpack": "Không giải nén được file tải về. Thử lại."
       }
+    },
+    "cookie": {
+      "add": "Dùng cookie…",
+      "addHint": "Tải bằng đăng nhập của bạn ở {{site}}.",
+      "use": "Dùng cookie {{site}}",
+      "saved_one": "{{count}} cookie, lưu {{date}}",
+      "saved_other": "{{count}} cookie, lưu {{date}}",
+      "today": "hôm nay",
+      "change": "Đổi…",
+      "remove": "Xóa",
+      "removeLabel": "Xóa cookie",
+      "ai": "Cho AI dùng cookie này mà không hỏi lại",
+      "warning": "Trang có thể khóa tạm thời hoặc khóa hẳn tài khoản của cookie này khi dùng để tải video. Nên dùng tài khoản phụ.",
+      "title": "Cookie cho {{site}}",
+      "source": "Lấy cookie từ",
+      "fromAccount": "Tài khoản trong Tabby",
+      "fromPaste": "Dán hoặc mở file",
+      "account": "Tài khoản {{site}}",
+      "accountHint": "Tabby chỉ lấy cookie của {{site}} từ tài khoản này.",
+      "paste": "Dán cookie",
+      "pastePlaceholder": "JSON, cookies.txt hoặc dòng Cookie:",
+      "pasteHint": "Chỉ giữ cookie của {{site}}, mã hóa trên máy này. Xóa được bất cứ lúc nào.",
+      "openFile": "Mở file…",
+      "save": "Lưu và xem lại link",
+      "problem": {
+        "invalid": "Không đọc được cookie. Dán JSON, cookies.txt hoặc dòng Cookie:.",
+        "noneInAccount": "Tài khoản này chưa đăng nhập {{site}}.",
+        "noneInText": "Không có cookie nào của {{site}}.",
+        "failed": "Chưa lưu được. Thử lại."
+      }
+    },
+    "sites": {
+      "open": "Trang hỗ trợ",
+      "title": "Trang hỗ trợ tải video",
+      "search": "Tìm trang",
+      "searchPlaceholder": "Tìm trang, ví dụ: vimeo",
+      "loading": "Đang lấy danh sách…",
+      "failed": "Chưa lấy được danh sách trang.",
+      "tested": "Tabby đã tải thử thật",
+      "others": "Trang khác theo yt-dlp",
+      "badge": "Đã thử",
+      "broken": "Đang hỏng",
+      "empty": "Không có trang nào khớp.",
+      "note": "Có tên ở đây không bảo đảm tải được, và trang không có tên vẫn có thể tải được. Cách chắc nhất là dán link để thử."
     }
   }
 }
