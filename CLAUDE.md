@@ -33,9 +33,9 @@ App desktop **Windows 11** để đăng nhập và dùng song song nhiều tài 
 ## Trạng thái hiện tại
 Cập nhật 2027-01-02. Nhật ký từng đợt ở `docs/lich-su.md`: xong đợt nào thêm một dòng ở đó, mục này chỉ sửa cho đúng, không dài thêm.
 - **Giai đoạn 1 và 2 xong phần code** (`docs/giai-doan-2.md`), sau đó làm thêm nhiều tính năng theo yêu cầu. Chủ dự án đang dùng thật và gửi góp ý.
-- **Bản phát hành gần nhất: 0.79.0** (kéo cột ở bảng cookie và nhật ký AI).
+- **Bản phát hành gần nhất: 0.80.0** (tiện ích Tải video).
 - **Refactor xong cả 6 đợt** (`docs/plans/refactor.md`). Đã thử trên Windows 2026-12-30 và phát hành.
-- **Tiện ích Tải video** (`docs/plans/tien-ich-tai-video.md`): đợt 1 xong phần code, chờ chủ dự án thử trên Windows. Đợt 2 (video cần đăng nhập) chưa làm.
+- **Tiện ích Tải video** (`docs/plans/tien-ich-tai-video.md`): đợt 1 xong, đã thử trên Windows. Đợt 2 (video cần đăng nhập) chưa làm.
 - **DeepSeek đang tạm dừng** (mục đầu file).
 - **Hoãn**: lưới 4–9 ô, thông báo Windows và số tin chưa đọc của trang web. **Chưa làm**: đồng bộ Google Drive.
 - Việc chờ làm, chờ chủ dự án thử hoặc trả lời: `docs/to-do.md`.

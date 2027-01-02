@@ -214,6 +214,26 @@ describe('Videos', () => {
     expect(t.reports.at(-1)?.actor).toBe('ai')
   })
 
+  it('looking at a link also tries once more, since some site errors come and go', async () => {
+    const bot = 'ERROR: [youtube] a: Sign in to confirm you’re not a bot'
+    t.answers.error = bot
+    t.kit.update.mockImplementationOnce(() => {
+      t.answers.error = ''
+      return Promise.resolve(false)
+    })
+    await expect(t.videos.info(ONE)).resolves.toMatchObject({ title: 'Bánh / chưng' })
+    t.answers.error = bot
+    const before = t.calls.length
+    await expect(t.videos.info('https://y.vn/2')).rejects.toMatchObject({ code: 'bot' })
+    expect(t.calls.length - before).toBe(2)
+  })
+
+  it('does not ask twice about a page without a video', async () => {
+    t.answers.error = 'ERROR: Unsupported URL: https://y.vn/'
+    await expect(t.videos.info('https://y.vn/')).rejects.toMatchObject({ code: 'unsupported' })
+    expect(t.calls).toHaveLength(1)
+  })
+
   it('does not retry a protected video', async () => {
     t.steps.push(() => ({ code: 1, stderr: 'ERROR: [x] a: This video is DRM protected' }))
     await t.videos.start(request(), 'user')

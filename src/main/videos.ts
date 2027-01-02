@@ -292,7 +292,9 @@ export class Videos {
       look = await this.ask(url, stop)
     } catch (error) {
       if (!(error instanceof VideoError) || !worthRetry(error.code) || stop.aborted) throw error
-      if (!(await this.deps.kit.update())) throw error
+      const updated = await this.deps.kit.update()
+      // Trang không có video thì hỏi lại cũng vậy, trừ khi vừa có bản yt-dlp mới.
+      if (!updated && error.code === 'unsupported') throw error
       look = await this.ask(url, stop)
     }
     this.looks.delete(url)

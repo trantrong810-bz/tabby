@@ -59,7 +59,9 @@ Phiên chính làm hết. DeepSeek đang tạm dừng; phần ở `src/main` và
 
 - Giao diện viết test trước. Phần lõi viết code trước test (sai quy trình), nên kiểm lại bằng cách cố ý làm hỏng 23 chỗ: test bắt được 17, thêm test cho 6 chỗ còn lại, nay bắt được cả 23.
 - `scripts/e2e/tai-video.mjs`: app thật với yt-dlp giả. Chạy tay thêm yt-dlp thật với trang video trên 127.0.0.1: MP4 720p từ HLS, MP3, link không có video.
-- **Chưa kiểm được trên cloud**: trang thật (YouTube, Facebook, TikTok), tải bộ công cụ thật, `tar.exe` và `taskkill` của Windows.
+- **Windows thật** (2027-01-02, chạy từ mã nguồn trên máy chủ dự án, hai lượt): tải bộ công cụ 37 giây; YouTube MP4, MP3, phụ đề; TikTok 3 trên 4 link; Facebook; đọc playlist 47 video; tắt app giữa chừng không sót tiến trình, file dở, mở lại báo lỗi thử lại được.
+- **Giới hạn đã biết**: YouTube đòi "xác minh không phải robot" khoảng một nửa số lần hỏi, chạy thẳng `yt-dlp.exe` cũng vậy. Không lách: thử lại đúng một lần rồi báo. Đợt 2 (dùng phiên đăng nhập) là cách giải quyết.
+- **Chưa gặp trên Windows**: bấm Hủy giữa chừng với video thật (YouTube chặn trước khi kịp tải). Cùng cách dừng với lúc tắt app.
 
 ## Review Focus
 
