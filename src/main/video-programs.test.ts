@@ -70,7 +70,9 @@ describe('cookies for one run', () => {
 describe('sites', () => {
   it('are read once, and again after an update', async () => {
     const t = setup(() => Promise.resolve({ stdout: 'vimeo\n' }))
-    expect(await t.programs.sites()).toEqual([{ name: 'Vimeo', tested: false, broken: false }])
+    expect(await t.programs.sites()).toEqual([
+      { id: 'vimeo', name: 'Vimeo', popular: true, broken: false },
+    ])
     await t.programs.sites()
     expect(t.calls).toHaveLength(1)
     await t.programs.update()

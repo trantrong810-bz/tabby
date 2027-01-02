@@ -482,7 +482,23 @@
     "dangerousTitle": "Open an executable file?",
     "dangerousMessage": "“{{name}}” is a program or script that can change your computer. Open it only if you trust where it came from ({{host}}).",
     "dangerousConfirm": "Open anyway",
-    "openFailed": "Couldn't open the file. It may have been deleted, or no app can open this file type."
+    "openFailed": "Couldn't open the file. It may have been deleted, or no app can open this file type.",
+    "table": {
+      "search": "Search by file name",
+      "empty": "No files match.",
+      "removeCount": "Remove {{count}} items from the list",
+      "col": {
+        "name": "File name",
+        "account": "Account",
+        "site": "Site",
+        "size": "Size",
+        "date": "Date",
+        "state": "Status"
+      },
+      "total_one": "1 file",
+      "total_other": "{{count, number}} files",
+      "hint": "Double-click to open a file, right-click for actions"
+    }
   },
   "typeIcon": {
     "label": "Icon",
@@ -1450,7 +1466,7 @@
     "paste": "Paste",
     "clear": "Clear",
     "pasteEmpty": "No link has been copied.",
-    "hint": "YouTube, Facebook, TikTok, Instagram and many other sites. Copy-protected videos cannot be downloaded.",
+    "hint": "Paste a link to download videos from YouTube, Facebook, TikTok, Douyin and over 1,000 other sites. Copy-protected videos cannot be downloaded.",
     "looking": "Checking the link…",
     "thumbnail": "Video cover",
     "format": "Format",
@@ -1459,25 +1475,17 @@
       "mp3": "MP3 audio only"
     },
     "quality": "Quality",
-    "notAvailable": "none",
-    "sizeUnknown": "size unknown",
     "subtitles": "Subtitles",
     "subtitle": {
       "vi": "Vietnamese",
       "en": "English"
     },
-    "inPlaylist": "This link is in the playlist “{{name}}” with {{count}} videos",
-    "isPlaylist": "This link is the playlist “{{name}}” with {{count}} videos",
     "cut": "This playlist is longer than {{count}} videos: only the first {{count}} can be downloaded.",
-    "onlyThis": "Download only this video",
-    "all": "Download all {{count}} videos",
-    "allSize": "Download all {{count}} videos, about {{size}} at {{quality}}",
     "folder": "Saved to Downloads\\Tabby",
     "start": "Download video",
     "startAudio": "Download MP3",
     "startAll": "Download {{count}} videos",
     "startFailed": "Could not start the download. Try again.",
-    "list": "Downloads",
     "clearDone": "Clear finished",
     "emptyTitle": "No videos yet",
     "emptyHint": "Finished videos are saved in Downloads\\Tabby and listed here.",
@@ -1567,15 +1575,45 @@
       "open": "Supported sites",
       "title": "Supported video sites",
       "search": "Find a site",
-      "searchPlaceholder": "Find a site, e.g. vimeo",
+      "searchPlaceholder": "Search {{count, number}} sites, for example: vimeo",
       "loading": "Getting the list…",
       "failed": "Could not get the list of sites.",
-      "tested": "Tested by Tabby",
-      "others": "Other sites listed by yt-dlp",
-      "badge": "Tested",
-      "broken": "Broken now",
+      "broken": "Not working for now",
       "empty": "No matching site.",
-      "note": "A listed site is not guaranteed to work, and an unlisted one may still work. The surest way is to paste the link and try."
+      "note": "A listed site is not guaranteed to work, and an unlisted one may still work. The surest way is to paste the link and try.",
+      "all": "All {{count, number}} sites",
+      "popular": "Popular sites",
+      "found_one": "1 matching site",
+      "found_other": "{{count, number}} matching sites"
+    },
+    "qualityMissing": "{{quality}}, not available",
+    "qualitySize": "{{quality}}, {{size}}",
+    "startThis": "Download this video",
+    "playlist": {
+      "search": "Search the playlist",
+      "all": "Select all",
+      "picked": "{{picked}} / {{count}} selected",
+      "size": "about {{size}}",
+      "empty": "No videos match.",
+      "none": "Select at least one video.",
+      "title_one": "Playlist “{{name}}”, 1 video",
+      "title_other": "Playlist “{{name}}”, {{count}} videos"
+    },
+    "table": {
+      "label": "Downloaded videos",
+      "search": "Search by video name",
+      "empty": "No videos match.",
+      "removeCount": "Remove {{count}} items from the list",
+      "col": {
+        "title": "Name",
+        "site": "Site",
+        "quality": "Quality",
+        "size": "Size",
+        "date": "Date",
+        "state": "Status"
+      },
+      "total_one": "1 video",
+      "total_other": "{{count, number}} videos"
     }
   }
 }

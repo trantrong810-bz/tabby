@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { I18nextProvider } from 'react-i18next'
 import { describe, expect, it, vi } from 'vitest'
 import type { DownloadEntry } from '../../../shared/types'
@@ -37,7 +37,12 @@ async function setup(downloads: DownloadEntry[]) {
   return { onClose, user: userEvent.setup() }
 }
 
-const row = (name: string): HTMLElement => screen.getByText(name).closest('li')!
+const row = (name: string): HTMLElement => screen.getByText(name).closest('tr')!
+
+const choose = async (user: UserEvent, name: string, item: string | RegExp): Promise<void> => {
+  await user.pointer({ keys: '[MouseRight]', target: screen.getByText(name) })
+  await user.click(screen.getByRole('menuitem', { name: item }))
+}
 
 describe('DownloadsDialog', () => {
   it('has no pause button for a download that cannot pause', async () => {
@@ -57,14 +62,25 @@ describe('DownloadsDialog', () => {
       entry({ id: 2, fileName: '7_anh.png', accountLabel: '7 (Muse)', host: 'muse.ai' }),
       entry({}),
     ])
-    const items = within(screen.getByRole('list')).getAllByRole('listitem')
-    expect(items).toHaveLength(2)
-    expect(
-      within(row('12_hoadon.pdf')).getByText(
-        /12 \(Shop\) - a@x.vn · cdn.example.com · 2 KB · Xong/,
-      ),
-    ).toBeTruthy()
-    expect(within(row('7_anh.png')).getByText(/7 \(Muse\) · muse.ai/)).toBeTruthy()
+    expect(screen.getAllByRole('columnheader').map((th) => th.getAttribute('aria-label'))).toEqual([
+      'Tên file',
+      'Tài khoản',
+      'Trang',
+      'Dung lượng',
+      'Ngày',
+      'Trạng thái',
+    ])
+    const cells = within(row('12_hoadon.pdf')).getAllByRole('gridcell')
+    const texts = cells.map((cell) => cell.textContent)
+    expect(texts.slice(0, 4)).toEqual([
+      '12_hoadon.pdf',
+      '12 (Shop) - a@x.vn',
+      'cdn.example.com',
+      '2 KB',
+    ])
+    expect(texts[4]).toMatch(/2026/)
+    expect(texts[5]).toBe('Xong')
+    expect(within(row('7_anh.png')).getByText('7 (Muse)')).toBeTruthy()
   })
 
   it('pauses, resumes and cancels running downloads', async () => {
@@ -90,21 +106,33 @@ describe('DownloadsDialog', () => {
 
   it('opens finished files and their folder, and removes entries', async () => {
     const { user } = await setup([entry({})])
-    const r = row('12_hoadon.pdf')
-    await user.click(within(r).getByRole('button', { name: 'Mở file' }))
+    await user.dblClick(screen.getByText('12_hoadon.pdf'))
     expect(window.api.openDownload).toHaveBeenCalledWith(1)
-    await user.click(within(r).getByRole('button', { name: 'Mở thư mục chứa file' }))
+    await choose(user, '12_hoadon.pdf', 'Mở thư mục chứa file')
     expect(window.api.showDownloadInFolder).toHaveBeenCalledWith(1)
-    await user.click(within(r).getByRole('button', { name: 'Bỏ khỏi danh sách' }))
-    expect(window.api.removeDownload).toHaveBeenCalledWith(1)
+    await choose(user, '12_hoadon.pdf', /Bỏ khỏi danh sách/)
+    expect(window.api.removeDownloads).toHaveBeenCalledWith([1])
     await user.click(screen.getByRole('button', { name: 'Bỏ các mục đã xong' }))
     expect(window.api.clearDownloads).toHaveBeenCalled()
+  })
+
+  it('removes several at once, and never a running one', async () => {
+    const { user } = await setup([
+      entry({ id: 9, fileName: 'a.zip', state: 'progressing' }),
+      entry({ id: 8, fileName: 'b.zip' }),
+      entry({ id: 7, fileName: 'c.zip' }),
+    ])
+    await user.click(screen.getByText('a.zip'))
+    await user.keyboard('{Control>}a{/Control}')
+    await choose(user, 'a.zip', /Bỏ 2 mục khỏi danh sách/)
+    expect(window.api.removeDownloads).toHaveBeenCalledWith([8, 7])
+    expect(window.api.cancelDownload).not.toHaveBeenCalled()
   })
 
   it('asks before opening an executable file', async () => {
     const { user } = await setup([entry({ fileName: '12_setup.exe', dangerous: true })])
     expect(within(row('12_setup.exe')).getByText('File chạy được')).toBeTruthy()
-    await user.click(within(row('12_setup.exe')).getByRole('button', { name: 'Mở file' }))
+    await user.dblClick(screen.getByText('12_setup.exe'))
     expect(window.api.openDownload).not.toHaveBeenCalled()
     expect(screen.getByText(/“12_setup.exe” là chương trình/)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Vẫn mở' }))
@@ -114,9 +142,10 @@ describe('DownloadsDialog', () => {
   it('marks missing files and reports open errors', async () => {
     const { user } = await setup([entry({ missing: true }), entry({ id: 5, fileName: 'x.pdf' })])
     expect(within(row('12_hoadon.pdf')).getByText(/File đã bị xóa hoặc chuyển đi/)).toBeTruthy()
-    expect(within(row('12_hoadon.pdf')).queryByRole('button', { name: 'Mở file' })).toBeNull()
+    await user.dblClick(screen.getByText('12_hoadon.pdf'))
+    expect(window.api.openDownload).not.toHaveBeenCalled()
     vi.mocked(window.api.openDownload).mockRejectedValueOnce(new Error('no app'))
-    await user.click(within(row('x.pdf')).getByRole('button', { name: 'Mở file' }))
+    await user.dblClick(screen.getByText('x.pdf'))
     expect((await screen.findByRole('alert')).textContent).toContain('Không mở được file')
   })
 

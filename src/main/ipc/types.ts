@@ -205,9 +205,10 @@ export interface VideosController {
   pasteLink(): Promise<string | null>
   start(request: VideoRequest): Promise<number[]>
   thumbnail(id: number): string | null
+  playlistThumbnail(url: string, cookies: boolean, id: string): Promise<string | null>
   cancel(id: number): void
   retry(id: number): void
-  remove(id: number): void
+  remove(ids: readonly number[]): void
   clear(): number
   open(id: number): Promise<void>
   showInFolder(id: number): void

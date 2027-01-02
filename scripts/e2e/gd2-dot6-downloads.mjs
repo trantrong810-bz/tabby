@@ -189,7 +189,7 @@ await check(
     const button = page.locator('.activity-bar').getByRole('button', { name: T.button })
     assert.equal(await page.locator('.activity-badge').textContent(), '1')
     await button.click()
-    const row = page.locator('.downloads-row', { hasText: `${id}_lon.bin` })
+    const row = page.locator('.transfer-table tbody tr', { hasText: `${id}_lon.bin` })
     await row.getByRole('button', { name: T.pause }).click()
     await waitList(page, (l) => byName(l, `${id}_lon.bin`)?.state === 'paused')
     const paused = byName(await list(page), `${id}_lon.bin`).receivedBytes
@@ -211,8 +211,8 @@ await check(
 await check('an executable file needs confirmation before opening', async () => {
   await clickLink(app, '/f/setup.exe')
   await waitList(page, (l) => byName(l, `${id}_setup.exe`)?.state === 'completed')
-  const row = page.locator('.downloads-row', { hasText: `${id}_setup.exe` })
-  await row.getByRole('button', { name: T.open }).click()
+  const row = page.locator('.transfer-table tbody tr', { hasText: `${id}_setup.exe` })
+  await row.dblclick()
   const confirm = page.getByRole('dialog', { name: T.confirmTitle })
   await confirm.waitFor()
   await shot('02-xac-nhan-file-chay-duoc')
@@ -243,7 +243,7 @@ await check('closing the app mid-download leaves it as failed after restart', as
   assert.equal(l[0].state, 'interrupted')
   assert.equal(l.length, 5)
   await page.locator('.activity-bar').getByRole('button', { name: T.button }).click()
-  await page.locator('.downloads-row').first().waitFor()
+  await page.locator('.transfer-table tbody tr').first().waitFor()
   await shot('03-sau-khi-mo-lai')
 })
 

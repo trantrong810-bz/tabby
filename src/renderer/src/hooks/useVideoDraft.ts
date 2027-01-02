@@ -11,14 +11,23 @@ import {
 
 /** Chờ gõ xong rồi mới hỏi trang. */
 const LOOK_DELAY_MS = 400
+const NOTHING: ReadonlySet<string> = new Set()
 
 export type VideoLook =
   | { status: 'looking' }
   | { status: 'ready'; info: VideoInfo }
-  | { status: 'error'; error: VideoErrorCode; text: string }
+  | { status: 'error'; error: VideoErrorCode }
 
 /** Link và lượt hỏi cookie mà kết quả thuộc về, để không hiện kết quả cũ. */
 type Answer = { link: string; round: number; look: VideoLook }
+
+/** Link chỉ là playlist thì chọn sẵn tất cả; link một video thì chỉ chọn video đó. */
+function defaultPick(info: VideoInfo | null): ReadonlySet<string> {
+  if (!info?.playlist) return NOTHING
+  const { videos, current } = info.playlist
+  if (info.playlistOnly) return new Set(videos.map((video) => video.id))
+  return current === null ? NOTHING : new Set([current])
+}
 
 /** Video sắp tải: link và các lựa chọn. Đặt ở App để sang màn khác rồi quay lại không mất. */
 export function useVideoDraft() {
@@ -27,7 +36,8 @@ export function useVideoDraft() {
   const [format, setFormat] = useState<VideoFormat>('mp4')
   const [wanted, setQuality] = useState<VideoQuality>(DEFAULT_VIDEO_QUALITY)
   const [subtitles, setSubtitles] = useState<VideoSubtitle[]>([])
-  const [whole, setWhole] = useState(false)
+  /** Video đã chọn của playlist; null là chưa đổi gì so với mặc định. */
+  const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
   // `round` tăng mỗi khi cookie của lượt xem đổi (bật, tắt, lưu mới).
   const [use, setUse] = useState({ cookies: false, round: 0 })
   const [saved, setSaved] = useState<{ link: string; state: VideoCookiesState } | null>(null)
@@ -43,13 +53,13 @@ export function useVideoDraft() {
           if (cancelled) return
           const look: VideoLook = result.ok
             ? { status: 'ready', info: result.info }
-            : { status: 'error', error: result.error, text: result.text }
+            : { status: 'error', error: result.error }
           setAnswer({ link: url, round, look })
         },
         // Main từ chối link (sai dạng, không phải http).
         () => {
           if (!cancelled)
-            setAnswer({ link: url, round, look: { status: 'error', error: 'badLink', text: '' } })
+            setAnswer({ link: url, round, look: { status: 'error', error: 'badLink' } })
         },
       )
     }, LOOK_DELAY_MS)
@@ -84,7 +94,6 @@ export function useVideoDraft() {
   // Mức đang chọn mà video này không có thì lấy mức cao nhất nó có.
   const available = info?.options.map((o) => o.quality) ?? []
   const quality = available.includes(wanted) ? wanted : (available.at(-1) ?? wanted)
-  const playlist = info !== null && info.playlist !== null && (whole || info.playlistOnly)
 
   const setCookies = (next: boolean): void =>
     setUse((prev) => (prev.cookies === next ? prev : { cookies: next, round: prev.round + 1 }))
@@ -107,8 +116,9 @@ export function useVideoDraft() {
     format,
     quality,
     subtitles,
-    /** Tải cả playlist. */
-    playlist,
+    /** Mã các video đã chọn của playlist. */
+    picked: chosen ?? defaultPick(info),
+    setPicked: setChosen,
     setLink: (next: string): void => {
       setLinkText(next)
       // Dán lại link vừa lỗi thì hỏi lại từ đầu, không hiện lỗi cũ.
@@ -116,7 +126,7 @@ export function useVideoDraft() {
         setAnswer(null)
         setCookies(false)
       }
-      setWhole(false)
+      setChosen(null)
     },
     setFormat,
     setQuality,
@@ -124,7 +134,6 @@ export function useVideoDraft() {
       setSubtitles((prev) =>
         prev.includes(language) ? prev.filter((s) => s !== language) : [...prev, language],
       ),
-    setWhole,
   }
 }
 

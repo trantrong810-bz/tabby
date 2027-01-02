@@ -1,17 +1,20 @@
-import { useId, useRef, useState } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   VIDEO_FORMATS,
   VIDEO_QUALITIES,
   VIDEO_SUBTITLES,
   type VideoErrorCode,
+  type VideoFormat,
   type VideoInfo,
+  type VideoQuality,
 } from '../../../shared/videos'
 import type { VideoDraft } from '../hooks/useVideoDraft'
 import { formatBytes } from '../format'
-import { playlistBytes, qualityName, videoErrorText, videoLength } from '../video-text'
-import { ChoiceGroup } from './ChoiceGroup'
+import { qualityName, videoErrorText, videoLength } from '../video-text'
+import { Field } from './Field'
 import { VideoCookieControl } from './VideoCookieControl'
+import { VideoPlaylist } from './VideoPlaylist'
 import { VideoSitesDialog } from './VideoSitesDialog'
 import { VideoIcon } from './icons'
 
@@ -27,7 +30,7 @@ export function VideoForm({ draft }: { draft: VideoDraft }) {
   const inputId = useId()
   const noteId = useId()
   const { link, look } = draft
-  const error = look?.status === 'error' ? videoErrorText(t, look.error, look.text) : null
+  const error = look?.status === 'error' ? videoErrorText(t, look.error) : null
 
   const change = (next: string): void => {
     setNothingToPaste(false)
@@ -109,16 +112,37 @@ export function VideoForm({ draft }: { draft: VideoDraft }) {
 
 function VideoOptions({ draft, info }: { draft: VideoDraft; info: VideoInfo }) {
   const { t, i18n } = useTranslation()
+  const ids = useId()
   const [starting, setStarting] = useState(false)
   const [failed, setFailed] = useState(false)
-  const { format, quality, subtitles, playlist, cookies } = draft
-  const size = (n: number): string => formatBytes(n, i18n.language)
+  const { format, quality, subtitles, picked, cookies } = draft
   const audio = format === 'mp3'
   const bytes = audio
     ? info.audioBytes
     : (info.options.find((o) => o.quality === quality)?.bytes ?? null)
-  const count = info.playlist?.count ?? 0
-  const all = playlistBytes(info, bytes)
+  const { playlist } = info
+  // Chỉ chọn đúng video của link thì tải như một link thường.
+  const one = playlist === null || (picked.size === 1 && picked.has(playlist.current ?? ''))
+  // Link một video mà không thấy nó trong playlist: chưa chọn gì thì vẫn tải được video của link.
+  const linkOnly = playlist !== null && playlist.current === null && !info.playlistOnly
+  const nothing = !one && picked.size === 0 && !linkOnly
+  const label = one
+    ? t(audio ? 'videos.startAudio' : 'videos.start')
+    : picked.size === 0 && linkOnly
+      ? t('videos.startThis')
+      : t('videos.startAll', { count: picked.size })
+
+  const thumbnail = useCallback(
+    (id: string) => window.api.getPlaylistThumbnail(info.url, cookies, id),
+    [info.url, cookies],
+  )
+  const qualityLabel = (id: VideoQuality): string => {
+    const option = info.options.find((o) => o.quality === id)
+    if (!option) return t('videos.qualityMissing', { quality: qualityName(id) })
+    if (option.bytes === null) return qualityName(id)
+    const size = formatBytes(option.bytes, i18n.language)
+    return t('videos.qualitySize', { quality: qualityName(id), size })
+  }
 
   const start = async (): Promise<void> => {
     setStarting(true)
@@ -129,7 +153,7 @@ function VideoOptions({ draft, info }: { draft: VideoDraft; info: VideoInfo }) {
         format,
         quality,
         subtitles: audio ? [] : subtitles,
-        playlist,
+        videos: one || picked.size === 0 ? null : [...picked],
         cookies,
       })
       draft.setLink('')
@@ -158,119 +182,91 @@ function VideoOptions({ draft, info }: { draft: VideoDraft; info: VideoInfo }) {
         </div>
       </div>
 
-      {info.playlist && (
-        <fieldset className="video-playlist">
-          <legend>
-            {t(info.playlistOnly ? 'videos.isPlaylist' : 'videos.inPlaylist', {
-              name: info.playlist.title,
-              count,
-            })}
-          </legend>
-          {info.playlist.cut && <p className="field-hint">{t('videos.cut', { count })}</p>}
-          {!info.playlistOnly && (
-            <>
-              <label className="check">
-                <input
-                  type="radio"
-                  name="video-playlist"
-                  checked={!playlist}
-                  onChange={() => draft.setWhole(false)}
-                />
-                {t('videos.onlyThis')}
-              </label>
-              <label className="check">
-                <input
-                  type="radio"
-                  name="video-playlist"
-                  checked={playlist}
-                  onChange={() => draft.setWhole(true)}
-                />
-                {all === null
-                  ? t('videos.all', { count })
-                  : t('videos.allSize', {
-                      count,
-                      size: size(all),
-                      quality: audio ? 'MP3' : qualityName(quality),
-                    })}
-              </label>
-            </>
-          )}
-        </fieldset>
+      {playlist && (
+        <VideoPlaylist
+          playlist={playlist}
+          picked={picked}
+          onPicked={draft.setPicked}
+          bytesPerSecond={bytes !== null && info.seconds ? bytes / info.seconds : null}
+          thumbnail={thumbnail}
+        />
       )}
 
-      <div className="video-options">
-        <ChoiceGroup
-          label={t('videos.format')}
-          value={format}
-          onChange={draft.setFormat}
-          options={VIDEO_FORMATS.map((id) => ({ id, label: t(`videos.formats.${id}`) }))}
-        />
+      <div className="video-selects">
+        <Field id={`${ids}-format`} label={t('videos.format')}>
+          <select
+            value={format}
+            onChange={(event) => draft.setFormat(event.target.value as VideoFormat)}
+          >
+            {VIDEO_FORMATS.map((id) => (
+              <option key={id} value={id}>
+                {t(`videos.formats.${id}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
         {!audio && (
-          <>
-            <ChoiceGroup
-              label={t('videos.quality')}
+          <Field id={`${ids}-quality`} label={t('videos.quality')}>
+            <select
               value={quality}
-              onChange={draft.setQuality}
-              options={VIDEO_QUALITIES.map((id) => {
-                const option = info.options.find((o) => o.quality === id)
-                return {
-                  id,
-                  label: qualityName(id),
-                  disabled: option === undefined,
-                  note: !option
-                    ? t('videos.notAvailable')
-                    : option.bytes !== null
-                      ? size(option.bytes)
-                      : t('videos.sizeUnknown'),
-                }
-              })}
-            />
-            <div className="video-option" role="group" aria-label={t('videos.subtitles')}>
-              <span className="field-label" aria-hidden="true">
-                {t('videos.subtitles')}
-              </span>
-              <div className="video-checks">
-                {VIDEO_SUBTITLES.map((language) => (
-                  <label key={language} className="check">
-                    <input
-                      type="checkbox"
-                      checked={subtitles.includes(language)}
-                      onChange={() => draft.toggleSubtitle(language)}
-                    />
-                    {t(`videos.subtitle.${language}`)}
-                  </label>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
-        {draft.cookieState && (
-          <div className="video-option video-option-top" role="group" aria-label="Cookie">
-            <span className="field-label" aria-hidden="true">
-              Cookie
-            </span>
-            <VideoCookieControl draft={draft} />
-          </div>
+              onChange={(event) => draft.setQuality(Number(event.target.value) as VideoQuality)}
+            >
+              {VIDEO_QUALITIES.map((id) => (
+                <option
+                  key={id}
+                  value={id}
+                  disabled={!info.options.some((option) => option.quality === id)}
+                >
+                  {qualityLabel(id)}
+                </option>
+              ))}
+            </select>
+          </Field>
         )}
       </div>
+      {!audio && (
+        <div className="field" role="group" aria-labelledby={`${ids}-subtitles`}>
+          <span className="field-label" id={`${ids}-subtitles`}>
+            {t('videos.subtitles')}
+          </span>
+          <div className="video-checks">
+            {VIDEO_SUBTITLES.map((language) => (
+              <label key={language} className="check">
+                <input
+                  type="checkbox"
+                  checked={subtitles.includes(language)}
+                  onChange={() => draft.toggleSubtitle(language)}
+                />
+                {t(`videos.subtitle.${language}`)}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+      {draft.cookieState && (
+        <div className="field" role="group" aria-label="Cookie">
+          <span className="field-label" aria-hidden="true">
+            Cookie
+          </span>
+          <VideoCookieControl draft={draft} />
+        </div>
+      )}
 
       {cookies && <p className="notice notice-warning">{t('videos.cookie.warning')}</p>}
 
       <div className="video-start">
-        <p className={failed ? 'field-error' : undefined} role={failed ? 'alert' : undefined}>
-          {t(failed ? 'videos.startFailed' : 'videos.folder')}
-        </p>
         <button
           type="button"
           className="btn btn-primary"
           aria-busy={starting || undefined}
-          disabled={starting}
+          disabled={starting || nothing}
           onClick={() => void start()}
         >
-          {playlist
-            ? t('videos.startAll', { count })
-            : t(audio ? 'videos.startAudio' : 'videos.start')}
+          {label}
         </button>
+        <p className={failed ? 'field-error' : undefined} role={failed ? 'alert' : undefined}>
+          {t(failed ? 'videos.startFailed' : nothing ? 'videos.playlist.none' : 'videos.folder')}
+        </p>
       </div>
     </>
   )

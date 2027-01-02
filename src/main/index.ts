@@ -146,7 +146,7 @@ void app.whenReady().then(() => {
     db,
     repo,
     dir: downloadsDir,
-    publish: (list) => shell.send(IPC_EVENTS.downloadsChanged, list),
+    publish: (change) => shell.send(IPC_EVENTS.downloadsChanged, change),
   })
   const vault = createVault(settings, env)
   // Tiện ích Tải video (docs/plans/tien-ich-tai-video.md).
@@ -176,7 +176,7 @@ void app.whenReady().then(() => {
     toastsOn: () => alerts.controller.toasts(),
     locked: () => !security.isUnlocked(),
     record: (entry) => activityLog.record(entry),
-    publish: (state) => shell.send(IPC_EVENTS.videosChanged, state),
+    publish: (change) => shell.send(IPC_EVENTS.videosChanged, change),
     onOpen: () => {
       shell.show()
       shell.send(IPC_EVENTS.videosOpened)

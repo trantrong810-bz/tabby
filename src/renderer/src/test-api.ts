@@ -141,6 +141,7 @@ export function createMockApi(overrides: Partial<AppApi> = {}): AppApi {
     clearDownloads: vi.fn().mockResolvedValue(0),
     getVideoState: vi.fn().mockResolvedValue({ kit: { status: 'ready' }, jobs: [] }),
     getVideoThumbnail: vi.fn().mockResolvedValue(null),
+    getPlaylistThumbnail: vi.fn().mockResolvedValue(null),
     pasteVideoLink: vi.fn().mockResolvedValue(null),
     startVideo: vi.fn().mockResolvedValue([1]),
     getVideoSites: vi.fn().mockResolvedValue([]),

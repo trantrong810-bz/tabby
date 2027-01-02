@@ -144,7 +144,7 @@ const shot = async (name) => {
 const button = (name, scope = page) => scope.getByRole('button', { name, exact: true })
 const tab = () => page.getByRole('tab', { name: 'Tải video' })
 const link = () => page.getByLabel('Link video')
-const row = (title) => page.locator('.video-list li', { hasText: title })
+const row = (title) => page.locator('.video-list tbody tr', { hasText: title })
 const openUtility = async () => {
   await page.locator('[data-feature="utilities"]').click()
   await button('Tải video', page.getByRole('dialog', { name: 'Tiện ích' })).click()
@@ -214,8 +214,9 @@ await check('a tool with the wrong checksum is refused, then trying again works'
 await check('a link shows its video, and downloads as 480p MP4', async () => {
   await link().fill(`${origin}/watch?v=a&cham=1`)
   await page.getByRole('heading', { name: /Cách gói bánh chưng/ }).waitFor()
-  assert.equal(await page.getByRole('radio', { name: /480p/ }).getAttribute('aria-checked'), 'true')
-  assert.ok(await page.getByRole('radio', { name: /4K/ }).isDisabled())
+  const quality = page.getByLabel('Chất lượng')
+  assert.equal(await quality.inputValue(), '480')
+  assert.ok(await quality.locator('option', { hasText: '4K' }).isDisabled())
   await page.getByRole('img', { name: 'Ảnh bìa video' }).waitFor()
   await shot('04-da-dan-link')
   await page.locator('.video-start').getByRole('button').click()
@@ -227,7 +228,7 @@ await check('a link shows its video, and downloads as 480p MP4', async () => {
 await check('closing the tab keeps downloading; Downloads shows it without Pause', async () => {
   await button('Đóng Tải video').click()
   await page.locator('[data-feature="downloads"]').click()
-  const item = page.getByRole('dialog').locator('li', { hasText: 'bánh chưng' })
+  const item = page.getByRole('dialog').locator('tbody tr', { hasText: 'bánh chưng' })
   await item.waitFor()
   assert.equal(await item.getByRole('button', { name: 'Tạm dừng' }).count(), 0)
   await shot('05b-hop-tai-ve')
@@ -243,20 +244,44 @@ await check('the bell tells about the tools and the video, and leads back to the
   await panel.getByText(/đã sẵn sàng/).waitFor()
   await shot('06-thong-bao')
   await panel.getByText(/Đã tải xong video/).click()
-  await row('bánh chưng').getByRole('button', { name: 'Mở file' }).waitFor()
+  await row('bánh chưng').getByText('Xong').waitFor()
 })
 
-await check('a playlist asks first, then downloads every video', async () => {
+await check('a playlist shows its videos, and downloads the picked ones', async () => {
   await link().fill(`${origin}/watch?v=a&list=T`)
-  await page.getByText(/“Món Tết miền Bắc” có 3 video/).waitFor()
-  await page.getByRole('radio', { name: /Tải cả 3 video/ }).check()
+  const list = page.getByRole('group', { name: 'Playlist “Món Tết miền Bắc”, 3 video' })
+  await list.waitFor()
+  // Link một video thì chỉ chọn sẵn video đó.
+  await list.getByText(/Đã chọn 1 \/ 3/).waitFor()
   await shot('07-playlist')
+  await list.locator('li img').nth(2).waitFor()
+  await list.getByRole('checkbox', { name: 'Chọn tất cả' }).check()
+  await shot('07a-playlist-tat-ca')
+  // Nút tải ghim ở đáy cột: không cuộn vẫn bấm được.
+  const box = await button('Tải 3 video').boundingBox()
+  const inner = await page.evaluate(() => window.innerHeight)
+  assert.ok(box !== null && box.y + box.height <= inner)
   await button('Tải 3 video').click()
   await until((s) => s.jobs.filter((j) => j.state === 'done').length === 4)
   assert.equal(readdirSync(dlDir).length, 4)
   // Video trong playlist cũng có ảnh bìa.
-  await page.locator('.video-list li img').nth(3).waitFor()
+  await page.locator('.video-list tbody tr img').nth(3).waitFor()
   await shot('07b-playlist-xong')
+})
+
+await check('the list is searched and sorted in its own column', async () => {
+  const list = page.locator('.video-list')
+  await list.getByRole('searchbox').fill('canh mang')
+  assert.equal(await list.locator('tbody tr').count(), 1)
+  await list.getByRole('searchbox').fill('')
+  await list.getByRole('button', { name: 'Tên' }).click()
+  const names = await list.locator('.transfer-title').allTextContents()
+  assert.deepEqual(
+    names,
+    [...names].sort((a, b) => a.localeCompare(b, 'vi')),
+  )
+  await list.getByRole('button', { name: 'Ngày' }).click()
+  await list.getByRole('button', { name: 'Ngày' }).click()
 })
 
 await check('a protected video says why', async () => {
@@ -274,7 +299,8 @@ await check('garbage instead of a video is an error, and no file is kept', async
   const state = await until((s) => s.jobs[0].title === 'Video rac' && s.jobs[0].state === 'failed')
   assert.equal(state.jobs[0].error, 'broken')
   assert.deepEqual(readdirSync(dlDir), before)
-  await row('Video rac').getByRole('button', { name: 'Bỏ khỏi danh sách' }).click()
+  await row('Video rac').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: /Bỏ khỏi danh sách/ }).click()
   await row('Video rac').waitFor({ state: 'detached' })
 })
 
@@ -286,6 +312,7 @@ await check('AI downloads a video through MCP, retrying once after a network err
   })
   assert.equal(asked.started, false)
   assert.equal(asked.playlist.playlist_count, 3)
+  assert.equal(asked.playlist.videos.length, 3)
   const started = await call('download_video', {
     url: `${origin}/watch?v=b&hong=1`,
     format: 'mp3',
@@ -297,7 +324,7 @@ await check('AI downloads a video through MCP, retrying once after a network err
   const drm = await call('get_video_info', { url: `${origin}/drm` })
   assert.match(drm.error, /DRM/)
   // AI đặt tải cũng hiện trong danh sách của người dùng.
-  await page.locator('.video-list li').nth(4).waitFor()
+  await page.locator('.video-list tbody tr').nth(4).waitFor()
   await client.close()
 })
 
@@ -313,9 +340,10 @@ await check('the list of sites is searched without accents or spaces', async () 
   await button('Trang hỗ trợ').click()
   const dialog = page.getByRole('dialog', { name: 'Trang hỗ trợ tải video' })
   await dialog.getByText('AcFun').waitFor()
+  assert.doesNotMatch(await dialog.innerText(), /yt-?dlp/i)
   await shot('10-trang-ho-tro')
   await dialog.getByRole('searchbox').fill('fptplay')
-  await dialog.getByText('FPT Play').waitFor()
+  await dialog.getByRole('heading', { name: '1 trang khớp' }).waitFor()
   assert.equal(await dialog.locator('li').count(), 1)
   await button('Đóng', dialog).click()
   await dialog.waitFor({ state: 'detached' })

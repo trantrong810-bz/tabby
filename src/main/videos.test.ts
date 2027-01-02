@@ -1,10 +1,10 @@
 import { basename, dirname, join, sep } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { VideoRequest } from '../shared/videos'
+import type { VideoRequest, VideoUpdate } from '../shared/videos'
 import { openDatabase } from './db'
 import { DownloadManager } from './downloads'
 import type { RunOptions, RunResult } from './video-run'
-import { MAX_VIDEOS, VideoStore, type NewVideo } from './video-store'
+import { VideoStore, type NewVideo } from './video-store'
 import { Videos, type VideoReport } from './videos'
 
 const DIR = join('/home', 'u', 'Downloads', 'Tabby')
@@ -12,12 +12,13 @@ const PART = join(DIR, '.dang-tai-video')
 const RUNS = join('/home', 'u', 'kit', 'tmp')
 const ONE = 'https://www.youtube.com/watch?v=abc'
 const LIST = `${ONE}&list=PL1`
+const ALL = ['https://y.vn/a', 'https://y.vn/b', 'https://y.vn/c']
 const request = (patch: Partial<VideoRequest> = {}): VideoRequest => ({
   url: ONE,
   format: 'mp4',
   quality: 480,
   subtitles: [],
-  playlist: false,
+  videos: null,
   cookies: false,
   ...patch,
 })
@@ -31,7 +32,12 @@ const video = {
 const playlist = {
   title: 'Món Tết',
   extractor_key: 'YoutubeTab',
-  entries: ['a', 'b', 'c'].map((id) => ({ id, title: `Video ${id}`, url: `https://y.vn/${id}` })),
+  entries: ['a', 'b', 'c'].map((id) => ({
+    id,
+    title: `Video ${id}`,
+    url: `https://y.vn/${id}`,
+    thumbnails: [{ url: `https://i.vn/${id}.jpg` }],
+  })),
 }
 
 type Step = (
@@ -75,7 +81,7 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
     showItemInFolder: () => undefined,
     setTimer: () => undefined,
   })
-  const publish = vi.fn()
+  const publish = vi.fn<(update: VideoUpdate) => void>()
   /** Cookie đã lưu theo trang, và các file cookies.txt đã ghi. */
   const cookies = new Map<string, string>()
   const secrets: [string, string][] = []
@@ -153,6 +159,7 @@ function setup(options: { db?: ReturnType<typeof openDatabase> } = {}) {
   const downloadsOf = () => calls.filter((c) => !c.includes('--dump-single-json'))
   return {
     videos,
+    publish,
     downloads,
     db,
     disk,
@@ -248,8 +255,9 @@ describe('Videos', () => {
       id,
       state: 'failed',
       error: 'unknown',
-      errorText: 'odd thing',
     })
+    // Lời của công cụ bên trong chỉ nằm trong máy, không gửi cho giao diện.
+    expect(JSON.stringify(t.videos.state())).not.toContain('odd thing')
     expect(t.downloads.list()[0]!.state).toBe('interrupted')
     t.videos.retry(id!, 'ai')
     await t.settled()
@@ -286,11 +294,20 @@ describe('Videos', () => {
   })
 
   it('a playlist link gives one video unless the whole list is asked for', async () => {
-    expect((await t.videos.info(LIST)).playlist).toMatchObject({ title: 'Món Tết', count: 3 })
+    expect((await t.videos.info(LIST)).playlist).toEqual({
+      title: 'Món Tết',
+      videos: ['a', 'b', 'c'].map((id) => ({
+        id: `https://y.vn/${id}`,
+        title: `Video ${id}`,
+        seconds: null,
+      })),
+      current: null,
+      cut: false,
+    })
     expect(await t.videos.start(request({ url: LIST }), 'user')).toHaveLength(1)
     await t.settled()
     t.reports.length = 0
-    expect(await t.videos.start(request({ url: LIST, playlist: true }), 'user')).toHaveLength(3)
+    expect(await t.videos.start(request({ url: LIST, videos: ALL }), 'user')).toHaveLength(3)
     await t.settled()
     expect(
       t
@@ -305,7 +322,7 @@ describe('Videos', () => {
 
   it('downloads one at a time; cancelling works from either list', async () => {
     t.steps.push(untilAborted)
-    const ids = await t.videos.start(request({ url: LIST, playlist: true }), 'user')
+    const ids = await t.videos.start(request({ url: LIST, videos: ALL }), 'user')
     await vi.waitFor(() => expect(t.downloadsOf()).toHaveLength(1))
     t.videos.cancel(ids[1]!)
     t.downloads.cancel(t.downloads.list()[0]!.id)
@@ -318,7 +335,7 @@ describe('Videos', () => {
     t.steps.push(untilAborted)
     const [id] = await t.videos.start(request(), 'user')
     await vi.waitFor(() => expect(t.downloadsOf()).toHaveLength(1))
-    t.videos.remove(id!)
+    t.videos.remove([id!])
     await vi.waitFor(() => expect(t.downloads.list()[0]!.state).toBe('cancelled'))
     expect(t.jobs()).toEqual([])
     expect(t.reports).toEqual([])
@@ -347,7 +364,7 @@ describe('Videos', () => {
       return {}
     }
     t.steps.push(slow, slow, slow)
-    await t.videos.start(request({ url: LIST, playlist: true }), 'user')
+    await t.videos.start(request({ url: LIST, videos: ALL }), 'user')
     await t.videos.start(request(), 'user')
     await t.settled()
     expect(most).toBe(1)
@@ -481,14 +498,14 @@ describe('Videos', () => {
 
   it('trying one video of a playlist again tells about that one only', async () => {
     t.steps.push(() => ({ code: 1, stderr: 'ERROR: [x] a: Private video' }))
-    const ids = await t.videos.start(request({ url: LIST, playlist: true }), 'user')
+    const ids = await t.videos.start(request({ url: LIST, videos: ALL }), 'user')
     await t.settled()
     t.videos.retry(ids[0]!, 'user')
     await t.settled()
     expect(t.reports.map((r) => r.done.length)).toEqual([2, 1])
   })
 
-  it('a playlist still downloading keeps all its rows', () => {
+  it('keeps every row, however many', () => {
     const store = new VideoStore(openDatabase(':memory:'))
     const make = (n: number): NewVideo => ({
       url: `https://y.vn/${n}`,
@@ -508,9 +525,40 @@ describe('Videos', () => {
     for (const id of ids.slice(0, 250)) store.failed(id, 'network', '')
     store.add([make(999)])
     expect(store.list()).toHaveLength(301)
-    for (const id of ids.slice(250)) store.done(id, 'p', 1)
-    store.add([make(1000)])
-    expect(store.list()).toHaveLength(MAX_VIDEOS)
+    expect(store.list(2).map((row) => row.title)).toEqual(['999', '299'])
+    expect(store.clear()).toHaveLength(250)
+    expect(store.list()).toHaveLength(51)
+  })
+
+  it('downloads the picked videos only, in the order of the playlist', async () => {
+    const pick = ['https://y.vn/c', 'https://y.vn/gone', 'https://y.vn/a']
+    await t.videos.start(request({ url: LIST, videos: pick }), 'user')
+    await t.settled()
+    expect(t.downloadsOf().map((c) => c.at(-1))).toEqual(['https://y.vn/a', 'https://y.vn/c'])
+    await expect(
+      t.videos.start(request({ url: LIST, videos: ['https://y.vn/gone'] }), 'user'),
+    ).rejects.toMatchObject({ code: 'removed' })
+  })
+
+  it('sends only the rows that changed', async () => {
+    await t.videos.start(request({ url: LIST, videos: ALL }), 'user')
+    await t.settled()
+    t.publish.mockClear()
+    const [id] = await t.videos.start(request(), 'user')
+    await t.settled()
+    const changes = t.publish.mock.calls.map(([update]) => update.jobs)
+    expect(new Set(changes.flatMap((c) => c.rows.map((row) => row.id)))).toEqual(new Set([id]))
+    t.videos.remove([id!])
+    expect(t.publish.mock.lastCall![0].jobs).toEqual({ rows: [], gone: [id] })
+    t.videos.clear()
+    expect(t.publish.mock.lastCall![0].jobs.gone).toHaveLength(3)
+  })
+
+  it('gives the picture of a playlist video only after the playlist was looked at', async () => {
+    expect(await t.videos.playlistThumbnail(LIST, false, ALL[0]!)).toBeNull()
+    await t.videos.info(LIST)
+    expect(await t.videos.playlistThumbnail(LIST, false, ALL[0]!)).toBe('img:https://i.vn/a.jpg')
+    expect(await t.videos.playlistThumbnail(LIST, false, 'https://y.vn/x')).toBeNull()
   })
 
   it('a playlist that answers too slowly does not stop the video', async () => {

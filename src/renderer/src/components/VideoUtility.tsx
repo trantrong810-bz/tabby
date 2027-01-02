@@ -40,8 +40,12 @@ export function VideoUtility({ draft, onClose }: VideoUtilityProps) {
     )
   return (
     <div className="video-utility">
-      <VideoForm draft={draft} />
-      <VideoList jobs={state.jobs} />
+      <div className="video-new">
+        <VideoForm draft={draft} />
+      </div>
+      <div className="video-list">
+        <VideoList jobs={state.jobs} />
+      </div>
     </div>
   )
 }

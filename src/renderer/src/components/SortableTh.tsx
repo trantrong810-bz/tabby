@@ -28,12 +28,13 @@ export function useTableSort<T, K extends string>(
   rows: readonly T[],
   valueOf: (row: T, key: K) => SortValue,
   lang: string,
+  initial: TableSort<K> = null,
 ): {
   sort: TableSort<K>
   toggle: (key: K) => void
   sorted: T[]
 } {
-  const [sort, setSort] = useState<TableSort<K>>(null)
+  const [sort, setSort] = useState<TableSort<K>>(initial)
   const sorted = useMemo(() => {
     if (sort === null) return [...rows]
     const collator = new Intl.Collator(lang, { numeric: true, sensitivity: 'base' })

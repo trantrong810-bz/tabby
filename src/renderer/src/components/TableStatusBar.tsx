@@ -7,6 +7,8 @@ interface TableStatusBarProps {
   selected: number
   onSelectAll?: () => void
   onClear: () => void
+  /** Chú thích thay cho câu mặc định khi chưa chọn hàng nào. */
+  idleHint?: string
   /** Chú thích thay cho câu mặc định khi có hàng đang chọn. */
   hint?: string
   /** Tin vừa xong, ví dụ "Đã chép 2 cookie.": hiện thay chú thích, không đẩy bảng xuống. */
@@ -24,6 +26,7 @@ export function TableStatusBar({
   selected,
   onSelectAll,
   onClear,
+  idleHint,
   hint,
   message = null,
   children,
@@ -41,7 +44,7 @@ export function TableStatusBar({
       ) : (
         <span className="table-status-hint">
           {selected === 0
-            ? t('selection.hintNone')
+            ? (idleHint ?? t('selection.hintNone'))
             : (hint ?? t(selected === 1 ? 'selection.hintOne' : 'selection.hintMany'))}
         </span>
       )}

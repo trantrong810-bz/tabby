@@ -9,6 +9,7 @@ import {
   type VideoRequest,
   type VideoSite,
 } from '../shared/videos'
+import { POPULAR_SITES, siteDisplayName, siteId } from '../shared/video-sites'
 
 /** Nơi có từng công cụ. */
 export interface KitPaths {
@@ -24,6 +25,7 @@ export interface PlaylistEntry {
   url: string
   videoId: string
   title: string
+  seconds: number | null
   thumbnailUrls: string[]
   /** Thứ tự trong bài đăng khi nhiều video dùng chung một link, còn lại là 1. */
   item: number
@@ -41,7 +43,6 @@ export interface ParsedPlaylist {
   title: string
   site: string
   uploader: string
-  seconds: number | null
   entries: PlaylistEntry[]
   /** Playlist dài hơn `MAX_PLAYLIST_VIDEOS`, phần sau bị bỏ. */
   cut: boolean
@@ -93,36 +94,23 @@ export function infoArgs(kit: KitPaths, url: string, playlist: boolean): string[
 
 export const SITES_ARGS = ['--ignore-config', '--list-extractors']
 
-/** Trang đã tải thử thật (docs/ra-soat-tai-video.md), và tên đẹp của vài trang quen. */
-const TESTED = ['youtube', 'facebook', 'tiktok']
-const SITE_NAMES: Readonly<Record<string, string>> = {
-  youtube: 'YouTube',
-  facebook: 'Facebook',
-  tiktok: 'TikTok',
-  twitter: 'X (Twitter)',
-  vimeo: 'Vimeo',
-  dailymotion: 'Dailymotion',
-  fptplay: 'FPT Play',
-  zingmp3: 'Zing MP3',
-}
-
-/** `--list-extractors`: mỗi dòng một bộ đọc (`youtube:tab`); gom theo phần trước dấu hai chấm. */
+/** `--list-extractors`: mỗi dòng một bộ đọc (`youtube:tab`, `BiliBiliBangumi`); gom theo trang. */
 export function parseSites(stdout: string): VideoSite[] {
+  const order: readonly string[] = POPULAR_SITES.map((site) => site.id)
   const found = new Map<string, VideoSite>()
   for (const line of stdout.split(/\r?\n/)) {
     const broken = line.endsWith(' (CURRENTLY BROKEN)')
-    const name = line.replace(' (CURRENTLY BROKEN)', '').split(':')[0]!.trim()
-    const key = name.toLowerCase()
-    if (key === '' || key === 'generic') continue
-    const known = found.get(key)
+    const reader = line.replace(' (CURRENTLY BROKEN)', '').split(':')[0]!.trim()
+    const name = siteDisplayName(reader)
+    const id = siteId(name)
+    if (id === '' || id === 'generic') continue
+    const known = found.get(id)
     // Còn một bộ đọc chạy được thì trang chưa hỏng hẳn.
     if (known) known.broken &&= broken
-    else found.set(key, { name: SITE_NAMES[key] ?? name, tested: TESTED.includes(key), broken })
+    else found.set(id, { id, name, popular: order.includes(id), broken })
   }
-  const rank = (key: string): number => (TESTED.includes(key) ? TESTED.indexOf(key) : TESTED.length)
-  return [...found]
-    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([, site]) => site)
+  const rank = ({ id, popular }: VideoSite): number => (popular ? order.indexOf(id) : order.length)
+  return [...found.values()].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
 }
 
 const PROGRESS = 'TABBY-DL'
@@ -305,7 +293,7 @@ function thumbnails(data: Json): string[] {
 function siteName(data: Json, url: string): string {
   const key = text(data.extractor_key) || text(data.ie_key)
   const clean = key.replace(/(Tab|Playlist|IE)$/, '')
-  if (clean !== '' && clean !== 'Generic') return clean === 'Youtube' ? 'YouTube' : clean
+  if (clean !== '' && clean !== 'Generic') return siteDisplayName(clean)
   try {
     return new URL(text(data.webpage_url) || url).hostname.replace(/^www\./, '')
   } catch {
@@ -339,15 +327,22 @@ export function parseVideo(data: Json, url: string): ParsedVideo {
   }
 }
 
+/** Mã của một video trong playlist. */
+export const entryId = (entry: Pick<PlaylistEntry, 'url' | 'item'>): string =>
+  entry.item === 1 ? entry.url : `${entry.url}#${entry.item}`
+
 /** Mọi video của playlist, kể cả playlist lồng nhau (trang kênh của YouTube). */
 export function parsePlaylist(data: Json, url: string): ParsedPlaylist {
   const entries: PlaylistEntry[] = []
-  let seconds: number | null = 0
+  const known = new Set<string>()
   let cut = false
   const top = list(data.entries)
   const linkOf = (item: Json): string => text(item.webpage_url) || text(item.url)
-  const uses = new Map<string, number>()
-  for (const item of top) uses.set(linkOf(item), (uses.get(linkOf(item)) ?? 0) + 1)
+  const ids = new Map<string, string[]>()
+  for (const [index, item] of top.entries()) {
+    const link = linkOf(item)
+    ids.set(link, [...(ids.get(link) ?? []), text(item.id) || String(index)])
+  }
   const add = (items: Json[]): void => {
     for (const [index, item] of items.entries()) {
       if (isPlaylist(item)) {
@@ -356,21 +351,25 @@ export function parsePlaylist(data: Json, url: string): ParsedPlaylist {
       }
       const link = linkOf(item)
       if (!/^https?:/.test(link)) continue
-      if (entries.length >= MAX_PLAYLIST_VIDEOS) {
-        cut = true
-        continue
-      }
       // Bài đăng nhiều video: mọi video mang link của bài, phải chỉ rõ là video thứ mấy.
-      const shared = items === top && ((uses.get(link) ?? 0) > 1 || link === url)
-      entries.push({
+      const shared = items === top && (new Set(ids.get(link)).size > 1 || link === url)
+      const entry: PlaylistEntry = {
         url: link,
         videoId: text(item.id),
         title: text(item.title) || text(item.id) || link,
         thumbnailUrls: thumbnails(item),
         item: shared ? index + 1 : 1,
-      })
-      const length = num(item.duration)
-      seconds = seconds === null || length === null ? null : seconds + length
+        seconds: num(item.duration),
+      }
+      // Một video có hai lần trong playlist thì chỉ tải một lần.
+      const key = entryId(entry)
+      if (known.has(key)) continue
+      if (entries.length >= MAX_PLAYLIST_VIDEOS) {
+        cut = true
+        continue
+      }
+      known.add(key)
+      entries.push(entry)
     }
   }
   add(top)
@@ -378,7 +377,6 @@ export function parsePlaylist(data: Json, url: string): ParsedPlaylist {
     title: text(data.title) || text(data.id),
     site: siteName(data, url),
     uploader: uploaderOf(data),
-    seconds: entries.length === 0 ? null : seconds,
     entries,
     cut,
   }

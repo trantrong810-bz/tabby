@@ -482,7 +482,23 @@
     "dangerousTitle": "Mở file chạy được?",
     "dangerousMessage": "“{{name}}” là chương trình hoặc tệp lệnh, có thể thay đổi máy tính. Chỉ mở khi bạn tin nguồn của file ({{host}}).",
     "dangerousConfirm": "Vẫn mở",
-    "openFailed": "Không mở được file. Có thể file đã bị xóa hoặc chưa có ứng dụng mở loại file này."
+    "openFailed": "Không mở được file. Có thể file đã bị xóa hoặc chưa có ứng dụng mở loại file này.",
+    "table": {
+      "search": "Tìm theo tên file",
+      "empty": "Không có file nào khớp.",
+      "removeCount": "Bỏ {{count}} mục khỏi danh sách",
+      "col": {
+        "name": "Tên file",
+        "account": "Tài khoản",
+        "site": "Trang",
+        "size": "Dung lượng",
+        "date": "Ngày",
+        "state": "Trạng thái"
+      },
+      "total_one": "{{count, number}} file",
+      "total_other": "{{count, number}} file",
+      "hint": "Nhấp đúp để mở file, chuột phải để xem thao tác"
+    }
   },
   "typeIcon": {
     "label": "Icon",
@@ -1450,7 +1466,7 @@
     "paste": "Dán",
     "clear": "Xóa",
     "pasteEmpty": "Chưa có link nào được sao chép.",
-    "hint": "YouTube, Facebook, TikTok, Instagram và nhiều trang khác. Video có khóa bản quyền thì không tải được.",
+    "hint": "Dán link là tải được video từ YouTube, Facebook, TikTok, Douyin và hơn 1.000 trang khác. Video có khóa bản quyền thì không tải được.",
     "looking": "Đang xem link…",
     "thumbnail": "Ảnh bìa video",
     "format": "Định dạng",
@@ -1459,25 +1475,17 @@
       "mp3": "Chỉ âm thanh MP3"
     },
     "quality": "Chất lượng",
-    "notAvailable": "không có",
-    "sizeUnknown": "chưa rõ cỡ",
     "subtitles": "Phụ đề",
     "subtitle": {
       "vi": "Tiếng Việt",
       "en": "Tiếng Anh"
     },
-    "inPlaylist": "Link này nằm trong playlist “{{name}}” có {{count}} video",
-    "isPlaylist": "Link này là playlist “{{name}}” có {{count}} video",
     "cut": "Playlist dài hơn {{count}} video: chỉ tải được {{count}} video đầu.",
-    "onlyThis": "Chỉ tải video này",
-    "all": "Tải cả {{count}} video",
-    "allSize": "Tải cả {{count}} video, khoảng {{size}} ở {{quality}}",
     "folder": "Lưu vào Downloads\\Tabby",
     "start": "Tải video",
     "startAudio": "Tải MP3",
     "startAll": "Tải {{count}} video",
     "startFailed": "Chưa bắt đầu tải được. Thử lại.",
-    "list": "Danh sách tải",
     "clearDone": "Bỏ các mục đã xong",
     "emptyTitle": "Chưa tải video nào",
     "emptyHint": "Video tải xong nằm trong Downloads\\Tabby và hiện ở đây.",
@@ -1567,15 +1575,45 @@
       "open": "Trang hỗ trợ",
       "title": "Trang hỗ trợ tải video",
       "search": "Tìm trang",
-      "searchPlaceholder": "Tìm trang, ví dụ: vimeo",
+      "searchPlaceholder": "Tìm trong {{count, number}} trang, ví dụ: vimeo",
       "loading": "Đang lấy danh sách…",
       "failed": "Chưa lấy được danh sách trang.",
-      "tested": "Tabby đã tải thử thật",
-      "others": "Trang khác theo yt-dlp",
-      "badge": "Đã thử",
-      "broken": "Đang hỏng",
+      "broken": "Tạm chưa tải được",
       "empty": "Không có trang nào khớp.",
-      "note": "Có tên ở đây không bảo đảm tải được, và trang không có tên vẫn có thể tải được. Cách chắc nhất là dán link để thử."
+      "note": "Có tên ở đây không bảo đảm tải được, và trang không có tên vẫn có thể tải được. Cách chắc nhất là dán link để thử.",
+      "all": "Tất cả {{count, number}} trang",
+      "popular": "Các trang nhiều người dùng",
+      "found_one": "{{count, number}} trang khớp",
+      "found_other": "{{count, number}} trang khớp"
+    },
+    "qualityMissing": "{{quality}}, không có",
+    "qualitySize": "{{quality}}, {{size}}",
+    "startThis": "Tải video này",
+    "playlist": {
+      "search": "Tìm trong playlist",
+      "all": "Chọn tất cả",
+      "picked": "Đã chọn {{picked}} / {{count}}",
+      "size": "khoảng {{size}}",
+      "empty": "Không có video nào khớp.",
+      "none": "Chọn ít nhất một video.",
+      "title_one": "Playlist “{{name}}”, {{count}} video",
+      "title_other": "Playlist “{{name}}”, {{count}} video"
+    },
+    "table": {
+      "label": "Danh sách video đã tải",
+      "search": "Tìm theo tên video",
+      "empty": "Không có video nào khớp.",
+      "removeCount": "Bỏ {{count}} mục khỏi danh sách",
+      "col": {
+        "title": "Tên",
+        "site": "Trang",
+        "quality": "Chất lượng",
+        "size": "Dung lượng",
+        "date": "Ngày",
+        "state": "Trạng thái"
+      },
+      "total_one": "{{count, number}} video",
+      "total_other": "{{count, number}} video"
     }
   }
 }

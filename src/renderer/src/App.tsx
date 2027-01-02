@@ -143,7 +143,7 @@ function UnlockedApp({
   )
 
   // Danh sách tải chung (mọi tab); nút ở chân thanh bên hiện số file đang tải.
-  const downloads = useDownloads()
+  const downloads = useDownloads(dialogs.isOpen('downloads'))
   const activeDownloads = downloads.filter(
     (d) => d.state === 'progressing' || d.state === 'paused',
   ).length

@@ -97,84 +97,300 @@
   padding: var(--space-6) var(--space-5);
 }
 
-/* Hộp Tải về: khung như Thùng rác */
+/* Hộp Tải về: khung như Thùng rác, rộng hơn vì là bảng nhiều cột */
 .downloads-dialog {
-  width: min(760px, 94vw);
-  height: min(600px, 90vh);
+  width: min(1040px, 94vw);
+  height: min(680px, 90vh);
 }
 
 .downloads-error {
   margin: var(--space-3) var(--space-5) 0;
 }
 
-.downloads-list {
-  flex: 1;
-  min-height: 0;
+.downloads-note {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
-  overflow-y: auto;
-  list-style: none;
-}
-
-.downloads-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-}
-
-.downloads-row:hover {
-  background: var(--color-surface-hover);
-}
-
-.downloads-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.downloads-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--font-weight-semibold);
-}
-
-.downloads-name-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  font-weight: var(--font-weight-semibold);
-  text-align: left;
-  cursor: pointer;
-}
-
-.downloads-name-link:hover {
-  color: var(--color-accent);
-  text-decoration: underline;
-}
-
-.downloads-row:is([data-state='cancelled'], [data-state='missing']) .downloads-name {
-  color: var(--color-text-muted);
-  text-decoration: line-through;
-}
-
-.downloads-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding: var(--space-2) var(--space-5);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+/* ----- Bảng tải, dùng chung cho hộp Tải về và danh sách của tiện ích Tải video ----- */
+.transfer {
+  container: transfer / inline-size;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.transfer-tools {
+  flex: none;
+  padding: var(--space-3);
+}
+
+.transfer-tools .input {
+  width: 100%;
+}
+
+.transfer-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.transfer-empty {
+  margin: var(--space-6) var(--space-3);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* Cột tên lấy hết phần còn lại; kéo mép cột thì theo độ rộng đã kéo. */
+.transfer-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.transfer-table :is(th, td).transfer-site {
+  width: 120px;
+}
+
+.transfer-table :is(th, td).transfer-account {
+  width: 190px;
+}
+
+.transfer-table :is(th, td).transfer-host {
+  width: 150px;
+}
+
+.transfer-table :is(th, td).transfer-short {
+  width: 96px;
+}
+
+.transfer-table :is(th, td).transfer-date {
+  width: 136px;
   font-variant-numeric: tabular-nums;
 }
 
-.downloads-row[data-state='interrupted'] .downloads-meta {
+.transfer-table :is(th, td).transfer-state {
+  width: 200px;
+}
+
+/* Dấu ✓ của hàng đang chọn nằm trong lề trái của ô tên, như cột ID ở bảng quản lý. */
+.accounts-table.transfer-table :is(td.transfer-name, th:first-child) {
+  padding-left: var(--space-6);
+}
+
+.transfer-name {
+  position: relative;
+}
+
+.transfer-name > svg {
+  position: absolute;
+  top: 50%;
+  left: var(--space-2);
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  color: var(--color-accent);
+}
+
+.transfer-name-text,
+.transfer-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.transfer-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.transfer-table .downloads-warning {
+  flex: none;
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.transfer-site .site-icon {
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+.transfer-status-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.transfer-status-text {
+  display: block;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+
+.transfer-status progress + .transfer-status-text {
+  font-size: var(--font-size-sm);
+  line-height: 1.3;
+}
+
+.transfer-status .downloads-progress {
+  display: block;
+}
+
+.transfer-status .btn-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+.transfer-status[data-tone='muted'] .transfer-status-text {
+  color: var(--color-text-muted);
+}
+
+.transfer-status[data-tone='error'] .transfer-status-text {
   color: var(--color-danger);
+}
+
+.transfer-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-right: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  background: var(--color-surface-muted);
+}
+
+.transfer-bar .table-status-bar {
+  flex: 1;
+  min-width: 0;
+  border-top: 0;
+}
+
+/* Hẹp dần: bỏ cột phụ, cột Trang chỉ còn icon, cuối cùng chỉ còn tên và trạng thái. */
+@container transfer (max-width: 820px) {
+  .transfer-table .transfer-wide {
+    display: none;
+  }
+
+  .transfer-table :is(th, td).transfer-site {
+    width: 68px;
+  }
+
+  .transfer-site .site-icon + span {
+    display: none;
+  }
+
+  .transfer-table :is(th, td).transfer-account {
+    width: 140px;
+  }
+
+  .transfer-table :is(th, td).transfer-state {
+    width: 150px;
+  }
+}
+
+@container transfer (max-width: 500px) {
+  .transfer-table :is(.transfer-site, .transfer-account, .transfer-date, .video-thumb) {
+    display: none;
+  }
+
+  .transfer-table :is(th, td).transfer-state {
+    width: 116px;
+  }
+
+  .transfer-bar .table-status-hint {
+    visibility: hidden;
+  }
+}
+
+.downloads-warning {
+  flex: none;
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.transfer-site .site-icon {
+  margin-right: 6px;
+  vertical-align: -3px;
+}
+
+.transfer-status-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.transfer-status-text {
+  display: block;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+
+.transfer-status progress + .transfer-status-text {
+  font-size: var(--font-size-sm);
+  line-height: 1.3;
+}
+
+.transfer-status .downloads-progress {
+  display: block;
+}
+
+.transfer-status .btn-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+
+.transfer-status[data-tone='muted'] .transfer-status-text {
+  color: var(--color-text-muted);
+}
+
+.transfer-status[data-tone='error'] .transfer-status-text {
+  color: var(--color-danger);
+}
+
+.transfer-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-right: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border-subtle);
+  background: var(--color-surface-muted);
+}
+
+.transfer-bar .table-status-bar {
+  flex: 1;
+  min-width: 0;
+  border-top: 0;
+}
+
+@container transfer (max-width: 820px) {
+  .transfer-table .transfer-wide {
+    display: none;
+  }
+}
+
+@container transfer (max-width: 620px) {
+  .transfer-table :is(.transfer-site, .transfer-account) {
+    display: none;
+  }
+
+  .transfer-table :is(th, td).transfer-state {
+    width: 140px;
+  }
+
+  .transfer-table :is(th, td).transfer-date {
+    width: 118px;
+  }
+
+  .transfer-bar .table-status-hint {
+    visibility: hidden;
+  }
 }
 
 .downloads-warning {
@@ -204,17 +420,6 @@
 
 .downloads-progress::-webkit-progress-value {
   background: var(--color-accent-fill);
-}
-
-.downloads-row[data-state='paused'] .downloads-progress::-webkit-progress-value {
-  background: var(--color-text-disabled);
-}
-
-.downloads-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex-shrink: 0;
 }
 
 .mcp-audit-head .mcp-audit-hint {

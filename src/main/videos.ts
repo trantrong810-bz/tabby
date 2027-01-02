@@ -11,6 +11,7 @@ import {
   type VideoRequest,
   type VideoSite,
   type VideoState,
+  type VideoUpdate,
 } from '../shared/videos'
 import type { DownloadManager } from './downloads'
 import { VideoItem } from './video-item'
@@ -20,6 +21,7 @@ import { VideoError, VideoPrograms, type ProgramsDeps } from './video-programs'
 import type { NewVideo, VideoRow, VideoStore } from './video-store'
 import {
   downloadArgs,
+  entryId,
   expectedBytes,
   isPlayable,
   OUTPUT_STEM,
@@ -27,6 +29,8 @@ import {
   pickSubtitles,
   videoStem,
   worthRetry,
+  type ParsedPlaylist,
+  type PlaylistEntry,
 } from './yt-dlp'
 
 const PUBLISH_MS = 500
@@ -66,7 +70,7 @@ export interface VideosDeps extends ProgramsDeps {
   }
   openPath(path: string): Promise<string>
   showItemInFolder(path: string): void
-  publish(state: VideoState): void
+  publish(update: VideoUpdate): void
   report(report: VideoReport): void
   now?(): number
   log?(message: string, error?: unknown): void
@@ -89,6 +93,9 @@ export class Videos {
   private active: Active | null = null
   private stopped = false
   private publishTimer: NodeJS.Timeout | null = null
+  /** Dòng đã đổi và đã bỏ từ lần gửi trước. */
+  private readonly dirty = new Set<number>()
+  private gone: number[] = []
   private readonly programs: VideoPrograms
 
   constructor(private readonly deps: VideosDeps) {
@@ -97,7 +104,12 @@ export class Videos {
   }
 
   state(): VideoState {
-    return { kit: this.deps.kit.state(), jobs: this.deps.store.list().map((r) => this.toJob(r)) }
+    return { kit: this.deps.kit.state(), jobs: this.jobs() }
+  }
+
+  /** Mới nhất trước. */
+  jobs(limit?: number): VideoJob[] {
+    return this.deps.store.list(limit).map((r) => this.toJob(r))
   }
 
   job(id: number): VideoJob {
@@ -129,9 +141,9 @@ export class Videos {
       cookieSite,
       createdAt: new Date(this.now()).toISOString(),
     }
-    const whole = (request.playlist || look.info.playlistOnly) && look.playlist
-    const videos: (NewVideo & { covers: string[] })[] = whole
-      ? whole.entries.map((entry) => ({
+    const picked = this.picked(request, look.playlist, look.info.playlistOnly)
+    const videos: (NewVideo & { covers: string[] })[] = picked
+      ? picked.map((entry) => ({
           ...base,
           url: entry.url,
           videoId: entry.videoId,
@@ -153,11 +165,25 @@ export class Videos {
         ]
     const ids = this.deps.store.add(videos)
     ids.forEach((id, i) => this.covers.set(id, videos[i]?.covers ?? []))
-    if (!whole && look.info.thumbnail !== null && ids[0] !== undefined)
+    if (!picked && look.info.thumbnail !== null && ids[0] !== undefined)
       this.deps.store.setThumbnail(ids[0], look.info.thumbnail)
-    this.publishNow()
+    this.publishNow(...ids)
     this.pump()
     return ids
+  }
+
+  /** Video cần tải của playlist, theo thứ tự trong playlist; null là chỉ tải video của link. */
+  private picked(
+    request: VideoRequest,
+    playlist: ParsedPlaylist | null,
+    playlistOnly: boolean,
+  ): PlaylistEntry[] | null {
+    if (request.videos === null && !playlistOnly) return null
+    const wanted = request.videos && new Set(request.videos)
+    const found = (playlist?.entries ?? []).filter((e) => !wanted || wanted.has(entryId(e)))
+    // Playlist vừa đổi, không còn video nào đã chọn.
+    if (found.length === 0) throw new VideoError('removed')
+    return found
   }
 
   cancel(id: number): void {
@@ -167,7 +193,7 @@ export class Videos {
       this.deps.store.cancelled(id)
       this.covers.delete(id)
       this.reportBatch(row.batch)
-      this.publishNow()
+      this.publishNow(id)
     }
   }
 
@@ -176,25 +202,35 @@ export class Videos {
     if ((row.state !== 'failed' && row.state !== 'cancelled') || row.url === '')
       throw new NotFoundError('video cannot be retried')
     this.deps.store.requeue(id, actor)
-    this.publishNow()
+    this.publishNow(id)
     this.pump()
   }
 
-  remove(id: number): void {
-    this.cancel(id)
-    this.deps.store.remove(id)
-    this.covers.delete(id)
+  remove(ids: readonly number[]): void {
+    for (const id of ids) {
+      this.cancel(id)
+      this.covers.delete(id)
+    }
+    this.deps.store.remove(ids)
+    this.gone.push(...ids)
     this.publishNow()
   }
 
   clear(): number {
-    const count = this.deps.store.clear()
+    const gone = this.deps.store.clear()
+    this.gone.push(...gone)
     this.publishNow()
-    return count
+    return gone.length
   }
 
   thumbnail(id: number): string | null {
     return this.deps.store.thumbnail(id)
+  }
+
+  /** Ảnh bìa của một video trong playlist vừa xem. */
+  playlistThumbnail(url: string, cookies: boolean, id: string): Promise<string | null> {
+    const jar = cookies ? (this.deps.cookies(videoSiteOf(url)) ?? '') : ''
+    return this.looks.image(url, jar, id)
   }
 
   async open(id: number): Promise<void> {
@@ -223,8 +259,18 @@ export class Videos {
     }, PUBLISH_MS)
   }
 
-  private publishNow(): void {
-    if (!this.stopped) this.deps.publish(this.state())
+  private publishNow(...changed: number[]): void {
+    if (this.stopped) return
+    for (const id of changed) this.dirty.add(id)
+    if (this.active) this.dirty.add(this.active.row.id)
+    const rows = [...this.dirty].flatMap((id) => this.deps.store.get(id) ?? [])
+    const gone = this.gone
+    this.dirty.clear()
+    this.gone = []
+    this.deps.publish({
+      kit: this.deps.kit.state(),
+      jobs: { rows: rows.map((row) => this.toJob(row)), gone },
+    })
   }
 
   /** Nội dung cookies.txt của trang; '' khi không dùng cookie. */
@@ -249,7 +295,7 @@ export class Videos {
     const row = this.row(id)
     if (row.state !== 'done') throw new NotFoundError('video is not downloaded yet')
     if (!this.deps.files.exists(row.path)) {
-      this.publishNow()
+      this.publishNow(id)
       throw new NotFoundError('file no longer exists')
     }
     return row.path
@@ -274,7 +320,6 @@ export class Videos {
           ? Math.ceil((live.total - live.received) / live.speed)
           : null,
       error: row.state === 'failed' ? (row.error ?? 'unknown') : null,
-      errorText: row.state === 'failed' ? row.errorText : '',
       path: row.path,
       missing: done && !this.deps.files.exists(row.path),
       createdAt: row.createdAt,
@@ -331,10 +376,12 @@ export class Videos {
     } else {
       item.finish('interrupted')
       store.failed(row.id, failure.code, failure.text)
+      // Lời của công cụ bên trong không hiện cho người dùng (chủ dự án, 2027-01-02).
+      if (failure.text !== '') this.deps.log?.(`video ${row.id} failed: ${failure.text}`)
     }
     this.active = null
     this.reportBatch(row.batch)
-    this.publishNow()
+    this.publishNow(row.id)
     this.pump()
   }
 
@@ -437,7 +484,7 @@ export class Videos {
   }
 
   private reportBatch(batch: number): void {
-    const rows = this.deps.store.list().filter((r) => r.batch === batch)
+    const rows = this.deps.store.batch(batch)
     if (rows.some((r) => r.state === 'waiting' || r.state === 'running')) return
     const done = rows.filter((r) => r.state === 'done').map(({ id, title }) => ({ id, title }))
     const failed = rows
